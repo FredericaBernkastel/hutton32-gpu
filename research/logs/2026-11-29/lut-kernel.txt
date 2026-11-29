@@ -1,0 +1,35 @@
+=== lut-kernel       the byte-LUT kernel, workgroup shapes, DX12 (gpu-brute)
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 8x8 workgroups): advanced counter v2.rle x1 -> 199x205 = 40795 cells
+  65536 gens in 0.240s = 272942.3 gens/s = 1.113e10 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 2.6697e5, max 2.7545e5
+  verify vs CPU: 0 mismatching cells (CPU reference: 2.499e8 cell-updates/s single thread)
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 8x8 workgroups): hutton32b_8bit_counter.rle x1 -> 199x205 = 40795 cells
+  65536 gens in 0.240s = 272505.4 gens/s = 1.112e10 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 2.6812e5, max 2.7406e5
+  verify vs CPU: 0 mismatching cells (CPU reference: 2.454e8 cell-updates/s single thread)
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 8x8 workgroups): squares.rle x1 -> 658x431 = 283598 cells
+  65536 gens in 0.376s = 174420.9 gens/s = 4.947e10 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 1.7346e5, max 1.7503e5
+  verify vs CPU: 0 mismatching cells (CPU reference: 2.374e8 cell-updates/s single thread)
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 8x8 workgroups): hutton32_8bit_counter_old.rle x8 -> 5128x3656 = 18747968 cells
+  2048 gens in 0.221s = 9279.8 gens/s = 1.740e11 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 9.2163e3, max 9.3204e3
+  verify vs CPU: 0 mismatching cells (CPU reference: 2.538e8 cell-updates/s single thread)
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 8x8 workgroups): hutton32_8bit_counter_old.rle x24 -> 15384x10968 = 168731712 cells
+  512 gens in 0.467s = 1095.5 gens/s = 1.848e11 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 1.0888e3, max 1.0973e3
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 8x8 workgroups): hutton32_8bit_counter_old.rle x24 -> 15384x10968 = 168731712 cells
+  512 gens in 0.467s = 1095.3 gens/s = 1.848e11 cell-updates/s
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 16x16 workgroups): hutton32_8bit_counter_old.rle x24 -> 15384x10968 = 168731712 cells
+  512 gens in 0.471s = 1087.4 gens/s = 1.835e11 cell-updates/s
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 32x8 workgroups): hutton32_8bit_counter_old.rle x24 -> 15384x10968 = 168731712 cells
+  512 gens in 0.464s = 1103.0 gens/s = 1.861e11 cell-updates/s
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+brute (byte cells, 64x4 workgroups): hutton32_8bit_counter_old.rle x24 -> 15384x10968 = 168731712 cells
+  512 gens in 0.464s = 1103.4 gens/s = 1.862e11 cell-updates/s
+GPU: NVIDIA GeForce RTX 5060 Ti [Dx12, driver ] max_buffer=2047 MiB max_storage_binding=2047 MiB
+brute (byte cells, 8x8 workgroups): hutton32_8bit_counter_old.rle x24 -> 15384x10968 = 168731712 cells
+  512 gens in 0.474s = 1080.8 gens/s = 1.824e11 cell-updates/s

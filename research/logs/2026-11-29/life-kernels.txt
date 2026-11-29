@@ -1,0 +1,43 @@
+=== life-kernels      Life: bit-sliced Moore kernel by grid size, shared tile on small grids (gpu-life)
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 512x512 = 262144 cells | plain kernel, 8x8 workgroups | 0 MiB per buffer
+  life kernel: 1024 gens in 0.0043s = 239638.7 gens/s = 6.282e10 cell-updates/s
+  final state after 1024 gens: population 11279 bbox 512x512 hash a75cb93ec982babd
+  warning: live cells reached the edge of the grid; the result is the bounded grid's, not the plane's
+  verify vs the table on the CPU: 0 mismatching cells
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 512x512 = 262144 cells | shared tile, k = 16, tiles of 192 x 32 cells | 0 MiB per buffer
+  life kernel: 1024 gens in 0.0011s = 952469.5 gens/s = 2.497e11 cell-updates/s
+  final state after 1024 gens: population 11279 bbox 512x512 hash a75cb93ec982babd
+  warning: live cells reached the edge of the grid; the result is the bounded grid's, not the plane's
+  verify vs the table on the CPU: 0 mismatching cells
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 256x256 = 65536 cells | plain kernel, 8x8 workgroups | 0 MiB per buffer
+  life kernel: 65536 gens in 0.1422s = 461026.3 gens/s = 3.021e10 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 4.5454e5, max 4.6324e5
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 1024x1024 = 1048576 cells | plain kernel, 8x8 workgroups | 0 MiB per buffer
+  life kernel: 8192 gens in 0.0244s = 336335.9 gens/s = 3.527e11 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 3.3427e5, max 3.4710e5
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 4096x4096 = 16777216 cells | plain kernel, 8x8 workgroups | 2 MiB per buffer
+  life kernel: 2048 gens in 0.0241s = 84807.2 gens/s = 1.423e12 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 8.0597e4, max 8.5022e4
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 16384x16384 = 268435456 cells | plain kernel, 8x8 workgroups | 32 MiB per buffer
+  life kernel: 256 gens in 0.0489s = 5229.9 gens/s = 1.404e12 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 5.1476e3, max 5.2960e3
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 32768x32768 = 1073741824 cells | plain kernel, 8x8 workgroups | 128 MiB per buffer
+  life kernel: 64 gens in 0.0473s = 1352.8 gens/s = 1.453e12 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 9.6955e2, max 1.3568e3
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 256x256 = 65536 cells | shared tile, k = 16, tiles of 192 x 32 cells | 0 MiB per buffer
+  life kernel: 65536 gens in 0.0328s = 1996983.3 gens/s = 1.309e11 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 1.8560e6, max 2.0390e6
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: random soup, density 0.5 | 1024x1024 = 1048576 cells | shared tile, k = 16, tiles of 192 x 32 cells | 0 MiB per buffer
+  life kernel: 8192 gens in 0.0116s = 705507.5 gens/s = 7.398e11 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 6.6955e5, max 7.1952e5
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: Unit-Life-Cell-512x512.rle with a margin of 64 cells | 640x639 = 408960 cells | plain kernel, 8x8 workgroups | 0 MiB per buffer
+  life kernel: 11520 gens in 0.0327s = 352021.2 gens/s = 1.440e11 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 3.3574e5, max 3.7658e5
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+rule B3/S23 | content: Unit-Life-Cell-512x512.rle with a margin of 64 cells | 640x639 = 408960 cells | shared tile, k = 16, tiles of 192 x 32 cells | 0 MiB per buffer
+  life kernel: 11520 gens in 0.0102s = 1124813.3 gens/s = 4.600e11 cell-updates/s | 5 runs after a warm-up, median of gens/s: min 1.0783e6, max 1.1503e6
+  final state after 11520 gens: population 4695 bbox 640x639 hash c2e766f892cfbfd7
+  warning: live cells reached the edge of the grid; the result is the bounded grid's, not the plane's
+  verify vs the table on the CPU: 0 mismatching cells

@@ -1,0 +1,7 @@
+# 2 x 2 Unit Life Cells at their pitch of 512 (the headline's panel 4), written by ghl/examples/figdata.rs
+# to research/out/figdata/ulc2x2.rle; each engine alone and the two races across run lengths:
+#   python ghl/tests/fixtures/vs_golly.py --suite ghl/tests/fixtures/vs_golly_ulc2x2.tsv --ghl gpu,auto,host,tiles,shared
+../out/figdata/ulc2x2.rle	1024
+../out/figdata/ulc2x2.rle	4096
+../out/figdata/ulc2x2.rle	16384
+../out/figdata/ulc2x2.rle	65536

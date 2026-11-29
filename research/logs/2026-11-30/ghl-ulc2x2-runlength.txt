@@ -1,0 +1,9 @@
+=== ulc2x2 runlength  started 00:43:46
+pattern                                         gens rule           golly s golly config          ghl gpu      x     ghl auto      x     ghl host      x    ghl tiles      x   ghl shared      x  state
+../out/figdata/ulc2x2.rle                       1024 B3/S23          0.0336 HashLife 2^10          0.0048   7.05       0.0140   2.39       0.0142   2.37       0.0144   2.33       0.0025  13.42  same,same,same,same,same  GpuSharedTile | Host | Host | Host | GpuSharedTile
+../out/figdata/ulc2x2.rle                       4096 B3/S23          0.0441 HashLife 2^10          0.0122   3.61       0.0219   2.02       0.0216   2.04       0.0225   1.96       0.0089   4.95  same,same,same,same,same  GpuSharedTile | Host | Host | Host | GpuSharedTile
+../out/figdata/ulc2x2.rle                      16384 B3/S23          0.0513 HashLife 2^14          0.0233   2.20       0.0262   1.96       0.0251   2.04       0.0253   2.03       0.0458   1.12  same,same,same,same,same  Host | Host | Host | Host | GpuSharedTile
+../out/figdata/ulc2x2.rle                      65536 B3/S23          0.0531 HashLife 2^10          0.0238   2.22       0.0255   2.08       0.0260   2.04       0.0254   2.08       0.2343   0.23  same,same,same,same,same  Host | Host | Host | Host | GpuSharedTile
+
+GHL (gpu) is faster than Golly on 4 of 4 cases.
+=== finished 00:44:38

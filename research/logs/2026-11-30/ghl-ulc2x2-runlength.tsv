@@ -1,0 +1,5 @@
+pattern	generations	rule	golly_s	golly_config	ghl_gpu_s	ghl_gpu_x	ghl_auto_s	ghl_auto_x	ghl_host_s	ghl_host_x	ghl_tiles_s	ghl_tiles_x	ghl_shared_s	ghl_shared_x	state	engines
+../out/figdata/ulc2x2.rle	1024	B3/S23	0.03355540009215474	HashLife 2^10	0.004757	7.054	0.014028	2.392	0.014182	2.366	0.014414	2.328	0.002501	13.417	same,same,same,same,same	GpuSharedTile | Host | Host | Host | GpuSharedTile
+../out/figdata/ulc2x2.rle	4096	B3/S23	0.04408830008469522	HashLife 2^10	0.012219	3.608	0.021855	2.017	0.021631	2.038	0.022458	1.963	0.008909	4.949	same,same,same,same,same	GpuSharedTile | Host | Host | Host | GpuSharedTile
+../out/figdata/ulc2x2.rle	16384	B3/S23	0.05134030000772327	HashLife 2^14	0.023333	2.200	0.02619	1.960	0.025111	2.045	0.025282	2.031	0.045839	1.120	same,same,same,same,same	Host | Host | Host | Host | GpuSharedTile
+../out/figdata/ulc2x2.rle	65536	B3/S23	0.053051200113259256	HashLife 2^10	0.023849	2.224	0.025486	2.082	0.026008	2.040	0.025449	2.085	0.234348	0.226	same,same,same,same,same	Host | Host | Host | Host | GpuSharedTile

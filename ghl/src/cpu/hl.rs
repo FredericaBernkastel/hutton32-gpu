@@ -153,6 +153,14 @@ impl Level {
     (self.nodes.capacity() * std::mem::size_of::<Node>() + self.slots.len() * 8) as u64
   }
 
+  /// The table as it lies in memory, for figures and diagnostics: per slot `None` if it is empty,
+  /// else how many slots past its home (the slot its hash points at) the node in it lies.
+  pub fn slot_displacements(&self) -> Vec<Option<u32>> {
+    let n = self.slots.len();
+    let home = |id: u32| (node_hash(self.nodes[id as usize].ch) >> self.shift) as usize;
+    self.slots.iter().enumerate().map(|(i, &s)| if s as u32 == NONE { None } else { Some(((i + n - home(s as u32)) & (n - 1)) as u32) }).collect()
+  }
+
   /// The node with these children, if it exists.
   #[inline]
   pub fn find(&self, ch: [u32; 4]) -> Option<u32> {

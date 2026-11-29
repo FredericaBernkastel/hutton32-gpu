@@ -1,0 +1,9 @@
+=== panel5-extra  started 23:22:24
+pattern                                         gens rule           golly s golly config         ghl auto      x      ghl gpu      x  state
+misc/extra/lotr1.ANSI-1M.rle                    1056 Hutton32b     265.8070 RuleLoader 2^5         2.8138  94.46       0.0965 2755.56  same,same  HostCells | GpuSharedTile
+misc/extra/lotr1.ANSI-1M.rle                    2112 Hutton32b     265.8496 RuleLoader 2^6         5.3535  49.66       0.1667 1594.80  same,same  HostCells | GpuSharedTile
+../out/golly/sparse100k.mc                     16384 Hutton32b       4.2493 RuleLoader 2^10        1.2511   3.40       1.2408   3.42  same,same  Host | Host
+../out/life/sparse_ulc.mc                      16384 B3/S23          0.0497 HashLife 2^14          0.0213   2.33       0.0201   2.47  same,same  Host | Host
+
+GHL (auto) is faster than Golly on 4 of 4 cases.
+=== finished 23:32:11

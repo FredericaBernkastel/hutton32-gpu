@@ -1,0 +1,27 @@
+=== ulc2x2 gpu trace: GHL's active tiles alone on 2 x 2 Unit Life Cells, 16,384 generations, GHL_GPU_TRACE=1; started 00:43:43
+gpu: upload: bounding box 0.035 ms
+gpu: upload: grid of 7167x7167 cells 0.105 ms
+gpu: upload: 3096 tiles packed 0.114 ms
+gpu: upload: scatter 0.200 ms
+gpu: upload 0.807 ms
+gpu: 1024 generations, last region Some((32, 42, 80, 107)) of 113x150 tiles: record 0.475 ms, wait and flags 1.555 ms; Activity { tiles: Some((48, 64, 64, 86)), changed: 256, live: 289 }
+gpu: variant 0 (active tile, k = 16): 2.588 us a generation
+gpu: 2048 generations, last region Some((16, 21, 96, 129)) of 113x150 tiles: record 0.738 ms, wait and flags 2.925 ms; Activity { tiles: Some((43, 53, 71, 92)), changed: 277, live: 307 }
+gpu: variant 0 (active tile, k = 16): 2.063 us a generation
+gpu: 2040 generations, last region Some((11, 10, 103, 135)) of 113x150 tiles: record 0.939 ms, wait and flags 3.112 ms; Activity { tiles: Some((35, 42, 79, 103)), changed: 277, live: 310 }
+gpu: variant 1 (active tile, k = 12), a trial: 2.129 us a generation
+gpu: grown to (15104, 15216) cells, room 6144: 0.337 ms
+gpu: 2048 generations, last region Some((64, 85, 172, 232)) of 237x317 tiles: record 0.801 ms, wait and flags 3.356 ms; Activity { tiles: Some((88, 118, 148, 200)), changed: 283, live: 313 }
+gpu: variant 0 (active tile, k = 16): 2.171 us a generation
+gpu: 2048 generations, last region Some((56, 75, 180, 243)) of 237x317 tiles: record 0.843 ms, wait and flags 3.283 ms; Activity { tiles: Some((80, 107, 156, 210)), changed: 303, live: 330 }
+gpu: variant 0 (active tile, k = 16): 2.160 us a generation
+gpu: 2048 generations, last region Some((48, 64, 188, 253)) of 237x317 tiles: record 0.728 ms, wait and flags 3.379 ms; Activity { tiles: Some((72, 96, 164, 221)), changed: 303, live: 332 }
+gpu: variant 0 (active tile, k = 16): 2.147 us a generation
+gpu: 2048 generations, last region Some((40, 53, 196, 264)) of 237x317 tiles: record 0.725 ms, wait and flags 3.371 ms; Activity { tiles: Some((64, 86, 172, 232)), changed: 312, live: 338 }
+gpu: variant 0 (active tile, k = 16): 2.142 us a generation
+gpu: 2048 generations, last region Some((32, 43, 204, 275)) of 237x317 tiles: record 0.717 ms, wait and flags 3.715 ms; Activity { tiles: Some((56, 75, 180, 242)), changed: 327, live: 352 }
+gpu: variant 0 (active tile, k = 16): 2.317 us a generation
+gpu: 1032 generations, last region Some((40, 53, 196, 264)) of 237x317 tiles: record 0.487 ms, wait and flags 3.015 ms; Activity { tiles: None, changed: 0, live: 0 }
+gpu: variant 0 (active tile, k = 16): 3.644 us a generation
+ghl config shared seconds 0.042133 runs 1 population 19668 bbox 8409x8499 hash 299cac3b16831b3f engines GpuSharedTile
+=== finished 00:43:46

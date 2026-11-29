@@ -11,6 +11,7 @@ mod cmd_life;
 mod cmd_life_cubecl;
 mod cmd_insert;
 mod cmd_lut;
+mod cmd_mem;
 mod cmd_overview;
 mod cmd_sparse;
 mod cmd_stats;
@@ -116,6 +117,7 @@ fn main() {
     "gpu-brute" => cmd_gpu::brute(rest),
     "gpu-sweep" => cmd_gpu::sweep(rest),
     "gpu-probe" => cmd_gpu::probe(rest),
+    "gpu-mem" => cmd_mem::run(rest),
     "gpu-latency" => cmd_gpu::latency(rest),
     "gpu-insert" => cmd_insert::run(rest),
     "gpu-brute2" => cmd_brute2::run(rest),
@@ -154,6 +156,7 @@ fn main() {
           "  gpu-window [--windows N --pattern P --wgsl F]  32x32 windows, 8 generations in one dispatch (miss path)",
           "  gpu-tile [--k K --tw W --th H --side N --pattern P]  K generations per pass in workgroup-shared memory",
           "  gpu-probe [--log2-slots a,b,c]               random table-entry fetch rate vs table size (to 8 GiB)",
+          "  gpu-mem [--max-log2 N]                       read bandwidth: workgroup memory, global memory by footprint, PCIe, host",
           "  gpu-insert [--log2-slots N --n N]            concurrent find-or-insert with 32-bit CAS",
           "  gpu-latency [--n N]                          dispatch / pass / submit / readback costs",
           "  gpu-sweep --pattern P [--lt L --reps N --cycles C]   dense universe: flat tile CA (memo hit path)",

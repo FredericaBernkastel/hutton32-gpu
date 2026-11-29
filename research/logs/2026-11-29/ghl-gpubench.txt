@@ -1,0 +1,37 @@
+NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB
+limits: invocations/workgroup 1024 workgroup size 1024x1024x64 workgroup storage 49152 B, storage buffers/stage 524288, workgroups/dimension 65535
+latency: chained dispatch 3.09 us, pass 10.49 us, submit 35.42 us, dispatch with read-back 126.6 us
+B3/S23: shared tile (2, 48, 16)
+     64^2 plain      3.73 us/generation   1.097e9 cell-updates/s
+     64^2 shared     0.65 us/generation   6.271e9 cell-updates/s
+    256^2 plain      3.74 us/generation  1.755e10 cell-updates/s
+    256^2 shared     0.97 us/generation  6.722e10 cell-updates/s
+    512^2 plain      3.74 us/generation  7.015e10 cell-updates/s
+    512^2 shared     1.04 us/generation  2.521e11 cell-updates/s
+   1024^2 plain      3.88 us/generation  2.703e11 cell-updates/s
+   1024^2 shared     2.15 us/generation  4.869e11 cell-updates/s
+   2048^2 plain      5.78 us/generation  7.259e11 cell-updates/s
+   2048^2 shared     4.95 us/generation  8.471e11 cell-updates/s
+   4096^2 plain     11.96 us/generation  1.402e12 cell-updates/s
+   4096^2 shared    16.62 us/generation  1.009e12 cell-updates/s
+   8192^2 plain     33.50 us/generation  2.003e12 cell-updates/s
+   8192^2 shared    61.23 us/generation  1.096e12 cell-updates/s
+Hutton32: shared tile (2, 48, 16)
+     64^2 plain      3.79 us/generation   1.080e9 cell-updates/s
+     64^2 shared     0.68 us/generation   6.047e9 cell-updates/s
+    256^2 plain      3.76 us/generation  1.743e10 cell-updates/s
+    256^2 shared     0.65 us/generation  1.005e11 cell-updates/s
+    512^2 plain      5.77 us/generation  4.547e10 cell-updates/s
+    512^2 shared     2.06 us/generation  1.271e11 cell-updates/s
+   1024^2 plain      7.82 us/generation  1.340e11 cell-updates/s
+   1024^2 shared     2.82 us/generation  3.718e11 cell-updates/s
+   2048^2 plain     14.20 us/generation  2.953e11 cell-updates/s
+   2048^2 shared     6.85 us/generation  6.126e11 cell-updates/s
+   4096^2 plain     40.96 us/generation  4.096e11 cell-updates/s
+   4096^2 shared    24.17 us/generation  6.942e11 cell-updates/s
+   8192^2 plain    229.75 us/generation  2.921e11 cell-updates/s
+   8192^2 shared    88.28 us/generation  7.601e11 cell-updates/s
+
+real	0m7.206s
+user	0m0.000s
+sys	0m0.078s

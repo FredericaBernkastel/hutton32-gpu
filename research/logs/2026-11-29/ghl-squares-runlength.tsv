@@ -1,0 +1,7 @@
+pattern	generations	rule	golly_s	golly_config	ghl_gpu_s	ghl_gpu_x	ghl_auto_s	ghl_auto_x	ghl_host_s	ghl_host_x	ghl_tiles_s	ghl_tiles_x	ghl_shared_s	ghl_shared_x	state	engines
+misc/squares.rle	1024	Hutton32	0.011582199949771166	JvN 2^10	0.005691	2.035	0.006844	1.692	0.006851	1.691	0.020885	0.555	0.003224	3.592	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	4096	Hutton32	0.04604669997934252	JvN 2^10	0.012545	3.671	0.026536	1.735	0.025102	1.834	0.076826	0.599	0.010676	4.313	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	16384	Hutton32	0.3593967000488192	JvN 2^10	0.044784	8.025	0.140074	2.566	0.149715	2.401	0.351634	1.022	0.043848	8.196	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	65536	Hutton32	2.2897318999748677	JvN 2^16	0.172086	13.306	1.040175	2.201	1.020056	2.245	1.669469	1.372	0.170573	13.424	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	262144	Hutton32	17.17046809999738	JvN 2^10	0.694095	24.738	7.332709	2.342	6.625592	2.592	5.906787	2.907	0.676323	25.388	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	1048576	Hutton32	87.13273789989762	JvN 2^20	2.871824	30.341	40.817366	2.135	38.721429	2.250	26.871012	3.243	3.352543	25.990	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile

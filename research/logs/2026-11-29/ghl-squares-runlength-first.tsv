@@ -1,0 +1,11 @@
+pattern	generations	rule	golly_s	golly_config	ghl_gpu_s	ghl_gpu_x	ghl_auto_s	ghl_auto_x	ghl_host_s	ghl_host_x	ghl_tiles_s	ghl_tiles_x	ghl_shared_s	ghl_shared_x	state	engines
+misc/squares.rle	1024	Hutton32	0.011582199949771166	JvN 2^10	0.005139	2.254	0.006871	1.686	0.006037	1.919	0.016628	0.697	0.003318	3.491	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	4096	Hutton32	0.04604669997934252	JvN 2^10	0.017287	2.664	0.030805	1.495	0.053882	0.855	3.52333	0.013	0.012485	3.688	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	16384	Hutton32	0.3593967000488192	JvN 2^10	0.047335	7.593	0.164873	2.180	0.156504	2.296	1.874793	0.192	0.044735	8.034	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	65536	Hutton32	2.2897318999748677	JvN 2^16	0.197351	11.602	1.158779	1.976	1.053112	2.174	1.501388	1.525	0.18117	12.639	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	262144	Hutton32	17.17046809999738	JvN 2^10	0.705745	24.330	6.709888	2.559	7.107171	2.416	5.950731	2.885	0.701306	24.484	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	1048576	Hutton32	87.13273789989762	JvN 2^20	3.005473	28.991	41.078638	2.121	39.305529	2.217	27.306178	3.191	2.706654	32.192	same,same,same,same,same	GpuSharedTile | Host | Host | HostCells | GpuSharedTile
+misc/squares.rle	4194304	Hutton32				nan		nan		nan	125.069093	nan	10.793424	nan	?,?,?,?,?	mory allocation of 2147483648 bytes failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | mory allocation of 2147483648 bytes failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | mory allocation of 2147483648 bytes failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | HostCells | GpuSharedTile

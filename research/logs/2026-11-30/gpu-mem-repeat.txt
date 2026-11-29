@@ -1,0 +1,50 @@
+=== gpu-mem  bandwidth of each level: workgroup memory, global memory swept by footprint (L1, L2, VRAM), copies, host<->GPU by size, host memory; run 2, started 01:51:19
+GPU: NVIDIA GeForce RTX 5060 Ti [Vulkan, driver 591.59] max_buffer=4094 MiB max_storage_binding=2047 MiB
+workgroup memory read: 4096 workgroups of 256 lanes, 16 KiB each, every entry in turn: 10365.7 GB/s
+global memory read, a sweep of 1024 MiB per dispatch that wraps at the footprint:
+  footprint    16 KiB:   7381.4 GB/s
+  footprint    32 KiB:   7364.1 GB/s
+  footprint    64 KiB:   7362.2 GB/s
+  footprint   128 KiB:   7089.8 GB/s
+  footprint   256 KiB:   5672.2 GB/s
+  footprint   512 KiB:   5256.0 GB/s
+  footprint     1 MiB:   3620.1 GB/s
+  footprint     2 MiB:   2712.9 GB/s
+  footprint     4 MiB:   2418.6 GB/s
+  footprint     8 MiB:   2290.4 GB/s
+  footprint    16 MiB:   2244.7 GB/s
+  footprint    32 MiB:   2218.2 GB/s
+  footprint    64 MiB:    426.4 GB/s
+  footprint   128 MiB:    426.8 GB/s
+  footprint   256 MiB:    426.7 GB/s
+  footprint   512 MiB:    427.2 GB/s
+  footprint  1024 MiB:    426.9 GB/s
+global memory copy, the same sweep (bytes read + bytes written), by footprint of each buffer:
+  footprint    16 KiB each:   3171.9 GB/s
+  footprint    32 KiB each:   2849.4 GB/s
+  footprint    64 KiB each:   2981.7 GB/s
+  footprint   128 KiB each:   8202.3 GB/s
+  footprint   256 KiB each:   8399.1 GB/s
+  footprint   512 KiB each:   4876.2 GB/s
+  footprint     1 MiB each:   2451.5 GB/s
+  footprint     2 MiB each:   2097.3 GB/s
+  footprint     4 MiB each:   1997.2 GB/s
+  footprint     8 MiB each:   2131.2 GB/s
+  footprint    16 MiB each:   2109.8 GB/s
+  footprint    32 MiB each:    630.8 GB/s
+  footprint    64 MiB each:    383.5 GB/s
+  footprint   128 MiB each:    383.9 GB/s
+  footprint   256 MiB each:    384.2 GB/s
+  footprint   512 MiB each:    383.8 GB/s
+host to GPU (queue.write_buffer),    64 KiB:      83.1 us, 0.79 GB/s (fastest of 9: 81.9 us)
+host to GPU (queue.write_buffer),     1 MiB:     255.9 us, 4.10 GB/s (fastest of 9: 253.8 us)
+host to GPU (queue.write_buffer),    16 MiB:    4082.6 us, 4.11 GB/s (fastest of 9: 3032.3 us)
+host to GPU (queue.write_buffer),   256 MiB:  117803.3 us, 2.28 GB/s (fastest of 9: 111598.6 us)
+GPU to host (copy to a mappable buffer, map, read),    64 KiB:      94.8 us, 0.69 GB/s (fastest of 9: 93.6 us)
+GPU to host (copy to a mappable buffer, map, read),     1 MiB:     571.0 us, 1.84 GB/s (fastest of 9: 530.6 us)
+GPU to host (copy to a mappable buffer, map, read),    16 MiB:    6956.7 us, 2.41 GB/s (fastest of 9: 6627.1 us)
+GPU to host (copy to a mappable buffer, map, read),   256 MiB:  152961.7 us, 1.75 GB/s (fastest of 9: 149978.3 us)
+host memory read, 1 thread (1024 MiB): 13.0 GB/s
+host memory read, 4 threads (1024 MiB): 14.4 GB/s
+host memory copy, 1 thread (1024 MiB copied): 5.1 GB/s
+=== finished 01:51:34

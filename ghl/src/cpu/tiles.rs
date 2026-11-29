@@ -228,6 +228,12 @@ impl Tiles {
     let b = self.base(t, self.cur, k);
     &self.rows[b..b + T]
   }
+  /// The tiles stepped in the last generation, for introspection: each one's tile coordinates, the
+  /// strips stepped (of sixteen) and the mask of the strips whose cells changed against two
+  /// generations before.
+  pub fn last_generation(&self) -> Vec<((i32, i32), u32, u16)> {
+    self.next.iter().zip(&self.flags).map(|(&t, &f)| (self.pos[t as usize], (f >> 48) as u32, self.mask[t as usize])).collect()
+  }
   /// Tile coordinates of tile `t`.
   pub fn position(&self, t: u32) -> (i32, i32) {
     self.pos[t as usize]
