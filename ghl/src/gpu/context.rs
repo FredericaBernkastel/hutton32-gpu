@@ -34,6 +34,9 @@ impl GpuContext {
   pub fn new() -> Result<GpuContext> {
     let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
     desc.backends = wgpu::Backends::from_env().unwrap_or(wgpu::Backends::PRIMARY);
+    // wgpu checks the counts of an indirect dispatch with a dispatch of its own before each; the
+    // only indirect dispatches here take theirs from the scan kernel, which bounds them
+    desc.flags.remove(wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL);
     let instance = wgpu::Instance::new(desc);
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }))
       .map_err(|e| Error::Gpu(format!("no GPU adapter: {e}")))?;
@@ -134,6 +137,11 @@ impl GpuContext {
   /// A compute pipeline; `trusted` drops naga's runtime checks (only for kernels whose indices are
   /// checked against the CPU).
   pub fn pipeline(&self, label: &str, wgsl: &str, entry: &str, trusted: bool) -> Result<wgpu::ComputePipeline> {
+    self.pipeline_in(label, wgsl, entry, trusted, None)
+  }
+
+  /// [`GpuContext::pipeline`] on a given layout (`None`: the layout the entry point implies).
+  pub fn pipeline_in(&self, label: &str, wgsl: &str, entry: &str, trusted: bool, layout: Option<&wgpu::PipelineLayout>) -> Result<wgpu::ComputePipeline> {
     // a shader compiler's or driver's failure is an error of this call, not a panic of the process
     let oom = self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
     let internal = self.device.push_error_scope(wgpu::ErrorFilter::Internal);
@@ -145,7 +153,7 @@ impl GpuContext {
     } else {
       self.device.create_shader_module(desc)
     };
-    let p = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(label), layout: None, module: &module, entry_point: Some(entry), compilation_options: Default::default(), cache: None });
+    let p = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(label), layout, module: &module, entry_point: Some(entry), compilation_options: wgpu::PipelineCompilationOptions { zero_initialize_workgroup_memory: !(trusted && self.trusted) || std::env::var("GHL_ZERO_INIT").is_ok(), ..Default::default() }, cache: None });
     let errors = [pollster::block_on(scope.pop()), pollster::block_on(internal.pop()), pollster::block_on(oom.pop())];
     if let Some(e) = errors.into_iter().flatten().next() {
       return Err(Error::Gpu(format!("kernel {label}: {e:?}")));

@@ -76,6 +76,18 @@ pub struct GpuCore {
   /// windows per level and wave of the miss path: doubled after a wave overflows, kept across
   /// rebuilds of the miss path
   wave_cap: u32,
+  /// the dense grid's variant (`DenseKernels::variants`): the best so far, its time per generation
+  /// in the last epoch it ran, epochs since a trial of another and the epochs to wait before the
+  /// next, trials made, and the share of tiles that changed in the last epoch of the active tile
+  variant_best: usize,
+  variant_per_gen: f64,
+  since_trial: u32,
+  trial_gap: u32,
+  trials: u32,
+  changed_share: f64,
+  /// the box of live cells grew in the last epoch: the grid is made larger as soon as an epoch
+  /// does not fit, rather than the epochs shorter
+  expanding: bool,
 }
 
 /// The buffers a UI on the same device draws from, with their layouts.
@@ -88,6 +100,20 @@ pub enum GpuView {
   /// (eight words per entry) and the tile store (`tile_words` per tile, bit-planes)
   /// The node table may be split into shards of `2^shard_log2` entries (a slot's shard is its top bits).
   Ids { ids: wgpu::Buffer, nx: u32, ny: u32, lt: u32, x0: i64, y0: i64, nodes: Vec<wgpu::Buffer>, shard_log2: u32, tile_slots: wgpu::Buffer, tile_store: wgpu::Buffer, base_tile: u32, tile_words: u32 },
+}
+
+/// Free cells to leave around a universe of `bw × bh` cells in a dense grid: room for the rest of a
+/// short run or for a few epochs of `gens` generations, within 256 MiB a buffer (and one
+/// binding), and 64 cells at the least. A tile that nothing reaches is never dispatched, so room
+/// costs memory and its clearing, not steps.
+fn dense_room(left: u64, gens: u64, bw: u64, bh: u64, planes: u64, max_binding: u64) -> i64 {
+  let budget = max_binding.min(256 << 20);
+  // the last epoch of a run needs room for itself only
+  let mut room = if left <= gens { left + 32 } else { left.clamp(256, (2 * gens).max(1024)) + gens };
+  while room > 64 && ((bw + 2 * room).div_ceil(32) + 2) * (bh + 2 * room + 2) * planes * 4 > budget {
+    room = (room / 2).max(64);
+  }
+  room as i64
 }
 
 fn random_grid(w: usize, h: usize, states: u32, seed: u32) -> Grid {
@@ -116,7 +142,7 @@ impl GpuCore {
       state: State::None,
       memo: None,
       miss: None,
-      dense_gens: 64,
+      dense_gens: 1024,
       burst: 8,
       overflows: 0,
       gpu_miss: config.gpu_miss_path,
@@ -129,6 +155,13 @@ impl GpuCore {
       last_inserts: (0, 0),
       table_growths: 0,
       wave_cap: config.gpu_wave_capacity.unwrap_or(4096).max(1),
+      variant_best: 0,
+      variant_per_gen: f64::INFINITY,
+      since_trial: 0,
+      trial_gap: 2,
+      trials: 0,
+      changed_share: 0.0,
+      expanding: true,
     };
     core.self_test()?;
     Ok(core)
@@ -151,7 +184,54 @@ impl GpuCore {
       let got = got.crop(0, 0, padded.w, padded.h);
       if got.cells != want {
         let bad = got.cells.iter().zip(&want).filter(|(a, b)| a != b).count();
-        return Err(Error::Gpu(format!("the {} kernel differs from the host on {bad} cells ({})", if shared { "shared-tile" } else { "plain" }, k.name())));
+        return Err(Error::Gpu(format!("the {} kernel differs from the host on {bad} cells ({})", if shared { "active-tile" } else { "plain" }, k.name())));
+      }
+    }
+    // the active-tile kernel where most tiles are left alone: a thin pattern, three epochs with
+    // the flags read and the region laid out again between them, the last ending on the plain
+    // kernel
+    let kk = k.tile_shape.2 as u64;
+    let (tw, th) = (k.tile_shape.0 as usize * 32, k.tile_shape.1 as usize);
+    let mut g = Grid::new(2 * tw + 40, 3 * th + 9);
+    let mut seed = 0x2545_F491u32;
+    for c in g.cells.iter_mut() {
+      seed ^= seed << 13;
+      seed ^= seed >> 17;
+      seed ^= seed << 5;
+      *c = if seed % 23 == 0 { 1 + (seed >> 8) as u8 % (self.rule.states().max(2) - 1) as u8 } else { 0 };
+    }
+    let epochs = [3 * kk, 2 * kk, kk + 5];
+    let total: u64 = epochs.iter().sum();
+    let m = total as usize + 2;
+    let padded = g.padded(m, m, g.w + 2 * m, g.h + 2 * m);
+    let mut pg = PlaneGrid::from_cells(self.rule.planes() as usize, padded.w, padded.h, &padded.cells);
+    let mut tmp = pg.clone();
+    crate::cpu::Leaf::new(&self.rule).step(&mut pg, &mut tmp, total as usize, 0);
+    let want = pg.to_cells(padded.w, padded.h);
+    // over rectangles, over lists of the active tiles, and switching between the variants from
+    // epoch to epoch (the light cone's plain kernel among them)
+    let nvar = k.variants();
+    let last = nvar - 1;
+    let plans: Vec<(&str, u32, Vec<usize>)> = vec![
+      ("rectangles", u32::MAX, vec![0, 0, 0]),
+      ("lists", 1, vec![0, 0, 0]),
+      ("variants, plain kernel in the middle", 1, vec![(1).min(last), last, 0]),
+      ("variants, plain kernel around", 1, vec![last, 0, last]),
+    ];
+    for (way, list_from, plan) in plans {
+      let mut dg = DenseGrid::new(&self.ctx, k, padded.w as u64, padded.h as u64, 0, 0, Some(&padded))?;
+      dg.list_from = list_from;
+      let mut gen0 = 0u64;
+      for (gens, v) in epochs.iter().zip(plan) {
+        dg.set_variant(v);
+        dg.step(&self.ctx, k, *gens, gen0, true);
+        dg.refresh(&self.ctx, k);
+        gen0 += gens;
+      }
+      let got = dg.download(&self.ctx).crop(0, 0, padded.w, padded.h);
+      if got.cells != want {
+        let bad = got.cells.iter().zip(&want).filter(|(a, b)| a != b).count();
+        return Err(Error::Gpu(format!("the dense grid over {way} differs from the host on {bad} cells of a thin pattern ({})", k.name())));
       }
     }
     Ok(())
@@ -218,28 +298,320 @@ impl GpuCore {
     self.overflows + self.miss.as_ref().map(|m| m.overflows).unwrap_or(0)
   }
 
+  /// Epochs aim at the target time: the read-back at an epoch's end is paid once per epoch.
+  fn adapt_epoch(&mut self, wall: Duration) {
+    let kk = self.kernels.tile_shape.2 as u64;
+    let target = self.epoch_target.as_secs_f64();
+    if wall.as_secs_f64() < target / 2.0 && self.dense_gens < 1 << 16 {
+      self.dense_gens *= 2;
+    } else if wall.as_secs_f64() > 2.0 * target && self.dense_gens > kk.max(1) {
+      self.dense_gens /= 2;
+    }
+  }
+
+  /// One epoch of the active tiles on the dense grid the GPU holds, at most `left` generations from
+  /// generation `gen0`: the generations run, where cells may have been live before and after, and
+  /// the time.
+  ///
+  /// The variant (`DenseKernels::variants`) is the one that stepped fastest per generation. Now and
+  /// then an epoch of at least 64 generations tries another in turn, which takes over if it was
+  /// at least 10 % faster; the epochs between two trials double while the best stays the best.
+  /// Which is fastest depends on the content: the period with which its activity repeats (the
+  /// active tile's generations per dispatch), and how much of it is active at once. The plain
+  /// kernel is tried only where nine tiles in ten changed in the last epoch of the active tile: on
+  /// anything sparser it steps far more than the active tiles do, and its trial alone would cost
+  /// more than any choice saves.
+  ///
+  /// With `cancel`, the epoch is waited for by polling, and `Ok(None)` comes back as soon as the
+  /// flag is set: the grid then holds no state any more (an epoch may still run on the GPU).
+  #[allow(clippy::type_complexity)]
+  fn dense_advance(&mut self, left: u64, gen0: u64, cancel: Option<&std::sync::atomic::AtomicBool>) -> Result<Option<(u64, Option<(i64, i64, i64, i64)>, Option<(i64, i64, i64, i64)>, Duration)>> {
+    let nvar = self.kernels.variants();
+    let plain = nvar - 1;
+    let dense = self.changed_share >= 0.9;
+    let mut others: Vec<usize> = (0..nvar).filter(|&v| v != self.variant_best && (v != plain || dense)).collect();
+    if dense {
+      // the plain kernel first where it can win
+      others.sort_by_key(|&v| v != plain);
+    }
+    let trial = !others.is_empty() && self.dense_gens >= 64 && left >= 2 * self.dense_gens && self.since_trial >= self.trial_gap;
+    let variant = if trial { others[self.trials as usize % others.len()] } else { self.variant_best };
+    let kk = self.kernels.k_of(variant);
+    let mut gens = self.dense_gens.min(left).max(1);
+    let State::Dense(d) = &mut self.state else { unreachable!("a dense grid") };
+    // a tail shorter than half an epoch joins this one where the grid has room for it: an epoch
+    // costs a read-back at its end, a larger grid an allocation
+    if left - gens < gens / 2 && (left as i64) < d.margin() {
+      gens = left;
+    }
+    // the first epoch of a variant pays for a dispatch over every tile of its rectangle: the
+    // epoch after a trial does not measure the best variant's pace
+    let switched = d.variant() != variant;
+    d.set_variant(variant);
+    // whole dispatches of the active-tile kernel; what is left of a run below one dispatch goes to
+    // the plain kernel over the light cone, within the run's last epoch
+    if gens >= kk && gens < left {
+      gens -= gens % kk;
+    }
+    // cells move a cell per generation at most, and the step dispatches the tiles they can have
+    // reached: the grid has to hold them. An epoch is never longer than the room there is. Content
+    // that spreads gets a larger grid as soon as an epoch does not fit; content that stays where it
+    // is only when it comes within 512 cells of the edge: a larger grid is an allocation (about
+    // 6 ms for 10^8 cells of five planes), a shorter epoch a read-back.
+    let grow_at = if self.expanding { gens } else { gens.min(512) };
+    if d.margin() <= grow_at as i64 {
+      let side = |a: i64, b: i64| (b - a).max(1) as u64;
+      let (bw, bh) = d.live_box().map(|b| (side(b.0, b.2), side(b.1, b.3))).unwrap_or((64, 64));
+      let room = dense_room(left, gens, bw, bh, d.b as u64, self.ctx.max_binding());
+      let t = Instant::now();
+      let nd = d.grown(&self.ctx, &self.kernels, room)?;
+      *d = nd;
+      if std::env::var("GHL_GPU_TRACE").is_ok() {
+        self.ctx.wait();
+        eprintln!("gpu: grown to {:?} cells, room {room}: {:.3} ms", d.cells(), t.elapsed().as_secs_f64() * 1e3);
+      }
+    }
+    if d.margin() <= gens as i64 {
+      gens = (d.margin() - 1).max(1) as u64;
+      if gens >= kk {
+        gens -= gens % kk;
+      }
+    }
+    let bbox0 = d.live_box();
+    let t = Instant::now();
+    d.step(&self.ctx, &self.kernels, gens, gen0, true);
+    if let Some(c) = cancel {
+      // a duel's side: the run may be over elsewhere before this epoch is
+      let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+      let flag = done.clone();
+      self.ctx.queue.on_submitted_work_done(move || flag.store(true, std::sync::atomic::Ordering::Release));
+      loop {
+        let _ = self.ctx.device.poll(wgpu::PollType::Poll);
+        if done.load(std::sync::atomic::Ordering::Acquire) {
+          break;
+        }
+        if c.load(std::sync::atomic::Ordering::Relaxed) {
+          self.state = State::None;
+          return Ok(None);
+        }
+        std::thread::yield_now();
+      }
+    }
+    let t1 = Instant::now();
+    d.refresh(&self.ctx, &self.kernels);
+    if std::env::var("GHL_GPU_TRACE").is_ok() {
+      eprintln!("gpu: {gens} generations, last region {:?} of {}x{} tiles: record {:.3} ms, wait and flags {:.3} ms; {:?}", d.region(), d.ntx, d.nty, (t1 - t).as_secs_f64() * 1e3, t1.elapsed().as_secs_f64() * 1e3, d.activity);
+    }
+    let out = (bbox0, d.live_box(), t.elapsed());
+    let (d_tiles, changed) = (d.activity.tiles, d.activity.changed);
+    self.expanding = match (out.0, out.1) {
+      (Some(a), Some(b)) => b.0 < a.0 || b.1 < a.1 || b.2 > a.2 || b.3 > a.3,
+      _ => false,
+    };
+    if std::env::var("GHL_GPU_TRACE").is_ok() {
+      eprintln!("gpu: variant {} ({}){}: {:.3} us a generation", variant, self.kernels.variant_name(variant), if trial { ", a trial" } else { "" }, out.2.as_secs_f64() * 1e6 / gens as f64);
+    }
+    self.last_active = out.1.map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
+    let per = out.2.as_secs_f64() / gens as f64;
+    if variant < plain {
+      self.changed_share = d_tiles.map_or(0.0, |(a, b, c, e)| changed as f64 / (((c - a) * (e - b)) as f64).max(1.0));
+    }
+    if trial {
+      if per < 0.9 * self.variant_per_gen {
+        self.variant_best = variant;
+        self.variant_per_gen = per;
+        self.trial_gap = 2;
+      } else {
+        self.trial_gap = (self.trial_gap * 2).min(64);
+      }
+      self.since_trial = 0;
+      self.trials += 1;
+    } else {
+      if !switched || !self.variant_per_gen.is_finite() {
+        self.variant_per_gen = per;
+      }
+      self.since_trial += 1;
+    }
+    self.adapt_epoch(out.2);
+    Ok(Some((gens, out.0, out.1, out.2)))
+  }
+
+  /// The host's root as a dense grid for a run of `gens` generations on the active tiles: `false`
+  /// where it would not fit one binding (the GPU then sits the run out, holding nothing).
+  pub(crate) fn prepare_dense(&mut self, host: &Engine, root: Root, gens: u64) -> Result<bool> {
+    // a universe beyond one binding is not taken (its upload alone would cost more than the host's
+    // run)
+    let Some((x0, y0, x1, y1)) = host.bbox(root.id, root.level, root.x, root.y) else { return Ok(false) };
+    let words = (((x1 - x0) as u64 + 128).div_ceil(32) + 2) * ((y1 - y0) as u64 + 130) * self.rule.planes() as u64;
+    if words * 4 > self.ctx.max_binding().min(256 << 20) {
+      return Ok(false);
+    }
+    // the first epochs are not long: an epoch's light cone grows with it, and trials of the
+    // variants need a few (the GPU's thread sees a cancel while it waits for an epoch)
+    let kk = self.kernels.tile_shape.2 as u64;
+    self.dense_gens = 32 * kk;
+    (self.variant_best, self.variant_per_gen, self.since_trial, self.trial_gap, self.trials, self.changed_share, self.expanding) = (0, f64::INFINITY, 0, 2, 0, 0.0, true);
+    self.upload_dense(host, root, gens, self.dense_gens.min(gens).max(1))?;
+    if matches!(self.state, State::Dense(_)) {
+      return Ok(true);
+    }
+    self.state = State::None;
+    Ok(false)
+  }
+
+  /// `gens` generations from generation `gen0` on the active tiles of the grid that
+  /// [`GpuCore::prepare_dense`] made, epoch by epoch, until they are done (`true`) or `cancel` is
+  /// set between two epochs.
+  pub(crate) fn dense_side(&mut self, gens: u64, gen0: u64, cancel: &std::sync::atomic::AtomicBool) -> Result<bool> {
+    let mut done = 0u64;
+    while done < gens {
+      if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        return Ok(false);
+      }
+      match self.dense_advance(gens - done, gen0 + done, Some(cancel))? {
+        Some((ran, _, _, _)) => done += ran,
+        None => return Ok(false),
+      }
+    }
+    Ok(true)
+  }
+
   // ---- conversions --------------------------------------------------------------------------------
 
-  /// The dense grid of the host's root with `margin` free cells around its live cells.
-  fn upload_dense(&mut self, host: &Engine, root: Root, margin: i64) -> Result<()> {
+  /// The dense grid of the host's root, with room for `gens` generations of a run of `left`. The
+  /// grid is made empty on the GPU and only the rows of the bounding box are uploaded, written
+  /// from the host's base tiles as the bit-planes they are; a grid beyond one binding goes in
+  /// shards, from cells.
+  fn upload_dense(&mut self, host: &Engine, root: Root, left: u64, gens: u64) -> Result<()> {
+    let trace = std::env::var("GHL_GPU_TRACE").is_ok();
+    let t0 = Instant::now();
     let (x0, y0, x1, y1) = host.bbox(root.id, root.level, root.x, root.y).unwrap_or((root.x, root.y, root.x + 1, root.y + 1));
-    let (gx0, gy0) = (x0 - margin, y0 - margin);
-    let (w, h) = ((x1 + margin - gx0) as usize, (y1 + margin - gy0) as usize);
-    let w = w.div_ceil(32) * 32;
-    let mut g = Grid::new(w, h);
-    host.read_rect(root.id, root.level, root.x, root.y, gx0, gy0, w, h, &mut g.cells);
-    let words = ((w as u64).div_ceil(32) + 2) * (h as u64 + 2) * self.rule.planes() as u64;
-    let shard_words = self.grid_shard_words.unwrap_or((self.ctx.max_binding() / 4) & !1023).max(words.div_ceil(4));
-    if words > shard_words {
+    if trace {
+      eprintln!("gpu: upload: bounding box {:.3} ms", t0.elapsed().as_secs_f64() * 1e3);
+    }
+    let planes = self.rule.planes() as usize;
+    let (bw, bh) = ((x1 - x0) as u64, (y1 - y0) as u64);
+    let least = ((bw + 128).div_ceil(32) + 2) * (bh + 130) * planes as u64;
+    let shard_words = self.grid_shard_words.unwrap_or((self.ctx.max_binding() / 4) & !1023).max(least.div_ceil(4));
+    if least > shard_words {
       // beyond one binding: the grid in shards, one kernel spanning them
+      let margin = 64i64;
+      let (gx0, gy0) = (x0 - margin, y0 - margin);
+      let (w, h) = (((x1 + margin - gx0) as usize).div_ceil(32) * 32, (y1 + margin - gy0) as usize);
+      let mut g = Grid::new(w, h);
+      host.read_rect(root.id, root.level, root.x, root.y, gx0, gy0, w, h, &mut g.cells);
       let s = shard::ShardedGrid::new(&self.ctx, &self.kernels.src, self.kernels.extra.as_ref(), w as u64, h as u64, gx0, gy0, Some(&g), shard_words)?;
       self.last_active = s.last.bbox.map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
       self.state = State::Sharded(s);
       return Ok(());
     }
-    let mut d = DenseGrid::new(&self.ctx, &self.kernels, w as u64, h as u64, gx0, gy0, Some(&g))?;
-    d.census(&self.ctx, &self.kernels);
-    self.last_active = d.last.bbox.map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
+    let room = dense_room(left, gens, bw, bh, planes as u64, self.ctx.max_binding());
+    // the box's left edge on a group boundary
+    // the grid's first group on a multiple of 32 cells: a base tile of up to 32 cells, which lies
+    // on a multiple of its side, then never straddles two groups
+    let (gx0, gy0) = ((x0 - room).div_euclid(32) * 32, y0 - room);
+    let (w, h) = ((x1 + room - gx0) as u64, (y1 + room - gy0) as u64);
+    let t1 = Instant::now();
+    let mut d = DenseGrid::new(&self.ctx, &self.kernels, w, h, gx0, gy0, None)?;
+    if trace {
+      eprintln!("gpu: upload: grid of {w}x{h} cells {:.3} ms", t1.elapsed().as_secs_f64() * 1e3);
+    }
+    let t2 = Instant::now();
+    let geom = host.geom;
+    let (side, wpp) = (geom.side, geom.wpp);
+    if side <= 32 {
+      // the tiles as the store holds them, and where each goes: the GPU puts their rows into the
+      // grid (a host loop over 10^5 tiles writing rows 10^4 bytes apart is bound by the misses of
+      // the address translation, not by the bytes)
+      let (mut words, mut pos) = (Vec::new(), Vec::new());
+      let mut aligned = true;
+      host.for_each_tile(root.id, root.level, root.x, root.y, &mut |tx, ty, id| {
+        let cx = (tx - gx0) as u64;
+        aligned &= cx % side as u64 == 0;
+        words.extend_from_slice(host.tile_words(id));
+        pos.extend_from_slice(&[(1 + cx / 32) as u32, (cx % 32) as u32, (ty - gy0 + 1) as u32]);
+      });
+      if aligned {
+        if trace {
+          eprintln!("gpu: upload: {} tiles packed {:.3} ms", pos.len() / 3, t2.elapsed().as_secs_f64() * 1e3);
+        }
+        let t3 = Instant::now();
+        d.scatter_tiles(&self.ctx, &self.kernels, side as u32, wpp as u32, &words, &pos, Some((x0, y0, x1, y1)));
+        if trace {
+          self.ctx.wait();
+          eprintln!("gpu: upload: scatter {:.3} ms", t3.elapsed().as_secs_f64() * 1e3);
+        }
+        self.last_active = (bw * bh) as f64;
+        self.state = State::Dense(d);
+        return Ok(());
+      }
+    }
+    let ww = d.ww as usize;
+    let mut data = vec![0u32; bh as usize * ww * planes];
+    let geom = host.geom;
+    if trace {
+      let (t, mut n) = (Instant::now(), 0u64);
+      host.for_each_tile(root.id, root.level, root.x, root.y, &mut |_, _, _| n += 1);
+      eprintln!("gpu: upload: walking {n} tiles {:.3} ms", t.elapsed().as_secs_f64() * 1e3);
+    }
+    let (side, wpp) = (geom.side, geom.wpp);
+    let rows_per_word = (32 / side).max(1);
+    let mask = if side >= 32 { u32::MAX } else { (1u32 << side) - 1 };
+    host.for_each_tile(root.id, root.level, root.x, root.y, &mut |tx, ty, id| {
+      let words = host.tile_words(id);
+      let cx = (tx - gx0) as usize;
+      let (group, shift) = (1 + cx / 32, cx % 32);
+      let row0 = (ty - y0) as usize * ww;
+      if side <= 32 && shift % side == 0 {
+        // a row of the tile is `side` bits of a word, and lands in one group
+        for k in 0..planes {
+          for (i, &w) in words[k * wpp..(k + 1) * wpp].iter().enumerate() {
+            if w == 0 {
+              continue;
+            }
+            for j in 0..rows_per_word {
+              let yy = i * rows_per_word + j;
+              if yy >= side {
+                break;
+              }
+              let r = (w >> (j * side % 32)) & mask;
+              if r != 0 {
+                data[((row0 + yy * ww) + group) * planes + k] |= r << shift;
+              }
+            }
+          }
+        }
+        return;
+      }
+      for k in 0..planes {
+        for yy in 0..side {
+          let row = geom.row(words, k, yy);
+          if row == 0 {
+            continue;
+          }
+          // a live cell lies inside the bounding box: so does its row
+          let at = ((row0 + yy * ww) + group) * planes + k;
+          let v = (row as u128) << shift;
+          data[at] |= v as u32;
+          if (v >> 32) as u32 != 0 {
+            data[at + planes] |= (v >> 32) as u32;
+          }
+          if (v >> 64) as u32 != 0 {
+            data[at + 2 * planes] |= (v >> 64) as u32;
+          }
+        }
+      }
+    });
+    if trace {
+      eprintln!("gpu: upload: tiles into rows {:.3} ms", t2.elapsed().as_secs_f64() * 1e3);
+    }
+    let t3 = Instant::now();
+    d.write_rows(&self.ctx, (y0 - gy0) as u32 + 1, &data, Some((x0, y0, x1, y1)));
+    if trace {
+      self.ctx.wait();
+      eprintln!("gpu: upload: write {:.3} ms", t3.elapsed().as_secs_f64() * 1e3);
+    }
+    self.last_active = (bw * bh) as f64;
     self.state = State::Dense(d);
     Ok(())
   }
@@ -281,7 +653,7 @@ impl GpuCore {
 
   pub fn population(&self) -> u64 {
     match &self.state {
-      State::Dense(d) => d.last.population,
+      State::Dense(d) => d.census(&self.ctx, &self.kernels).population,
       State::Sharded(s) => s.last.population,
       State::Ids(g) => {
         let memo = self.memo.as_ref().unwrap();
@@ -302,7 +674,7 @@ impl GpuCore {
 
   pub fn bounding_box(&self) -> Option<Rect> {
     match &self.state {
-      State::Dense(d) => d.last.bbox.map(|(a, b, c, e)| Rect::from_corners(a, b, c, e)),
+      State::Dense(d) => d.census(&self.ctx, &self.kernels).bbox.map(|(a, b, c, e)| Rect::from_corners(a, b, c, e)),
       State::Sharded(s) => s.last.bbox.map(|(a, b, c, e)| Rect::from_corners(a, b, c, e)),
       State::Ids(_) => {
         let mut e = Engine::new(&self.rule, self.a as usize, 1);
@@ -588,23 +960,35 @@ impl Core {
       self.sync_host();
       let (root, gens) = (self.root, self.gpu.as_ref().unwrap().dense_gens);
       let g = self.gpu.as_mut().unwrap();
-      g.upload_dense(&self.host, root, (4 * gens as i64).max(256))?;
+      let t = Instant::now();
+      g.upload_dense(&self.host, root, left, gens.min(left).max(1))?;
+      if std::env::var("GHL_GPU_TRACE").is_ok() {
+        g.ctx.wait();
+        eprintln!("gpu: upload {:.3} ms", t.elapsed().as_secs_f64() * 1e3);
+      }
     }
     let gen0 = self.generation;
     let g = self.gpu.as_mut().unwrap();
-    let gens = g.dense_gens.min(left).max(1);
+    let mut gens = g.dense_gens.min(left).max(1);
     let mut shared = regime == Regime::SharedTile;
-    let (bbox0, census, wall) = match &mut g.state {
+    let kk = g.kernels.tile_shape.2 as u64;
+    let active = shared && matches!(g.state, State::Dense(_));
+    let (bbox0, bbox1, wall) = match &mut g.state {
+      State::Dense(_) if active => {
+        let (ran, b0, b1, wall) = g.dense_advance(left, gen0, None)?.expect("an epoch without a cancel");
+        gens = ran;
+        (b0, b1, wall)
+      }
       State::Dense(d) => {
         if d.margin() <= gens as i64 + 1 {
           let nd = d.grown(&g.ctx, &g.kernels, (4 * gens as i64).max(256))?;
           *d = nd;
         }
-        let bbox0 = d.last.bbox;
+        let bbox0 = d.live_box();
         let t = Instant::now();
-        d.step(&g.ctx, &g.kernels, gens, gen0, shared);
-        let census = d.census(&g.ctx, &g.kernels);
-        (bbox0, census, t.elapsed())
+        d.step(&g.ctx, &g.kernels, gens, gen0, false);
+        d.refresh(&g.ctx, &g.kernels);
+        (bbox0, d.live_box(), t.elapsed())
       }
       State::Sharded(s) => {
         // the plain kernel only (the grid grew through the host above)
@@ -613,23 +997,21 @@ impl Core {
         let t = Instant::now();
         s.step(&g.ctx, gens, gen0);
         let census = s.census(&g.ctx);
-        (bbox0, census, t.elapsed())
+        (bbox0, census.bbox, t.elapsed())
       }
       _ => unreachable!(),
     };
-    g.last_active = census.bbox.map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
-    let area = bbox0.or(census.bbox).map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
+    g.last_active = bbox1.map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
+    let area = bbox0.or(bbox1).map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
     let cu = area * gens as f64;
-    // epochs aim at the target time; the census read-back is paid once per epoch
-    let target = g.epoch_target.as_secs_f64();
-    if wall.as_secs_f64() < target / 2.0 && g.dense_gens < 1 << 16 {
-      g.dense_gens *= 2;
-    } else if wall.as_secs_f64() > 2.0 * target && g.dense_gens > 1 {
-      g.dense_gens /= 2;
+    // epochs aim at the target time; the read-back is paid once per epoch
+    if !active {
+      g.adapt_epoch(wall);
     }
     let (tw, th, k) = g.kernels.tile_shape;
-    let kernel = format!("{} {}", g.kernels.name(), if shared { "shared tile" } else { "plain" });
+    let kernel = format!("{} {}", g.kernels.name(), if shared && gens >= kk { "active tile" } else { "plain" });
     self.generation += gens;
+    let shared = shared && gens >= kk;
     let engine = if shared { EngineKind::GpuSharedTile } else { EngineKind::GpuPlain };
     self.account(engine, gens, cu, wall);
     if self.sched.racer.current == Some(regime) {

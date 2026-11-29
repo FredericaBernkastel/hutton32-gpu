@@ -1,0 +1,46 @@
+pattern	generations	rule	golly_s	golly_config	ghl_gpu_s	ghl_gpu_x	state	engines
+misc/Segmented ROM (256k).mc	16777216	Hutton32b	1.7963078999891877	RuleLoader 2^24	0.520438	3.452	same	Host
+16x16 movie/16x16 movie.mc	16777216	Hutton32	1.9632708999561146	JvN 2^24	1.106243	1.775	same	Host
+misc/serial display (32x32).mc	16777216	Hutton32b	0.23118739994242787	RuleLoader 2^24	0.104762	2.207	same	Host
+misc/BIN2BCD.rle	16777216	Hutton32b	0.06720410007983446	RuleLoader 2^24	0.010596	6.342	same	Host
+misc/parallel display (16x16).mc	16777216	Hutton32	0.0033489500638097525	JvN 2^24	0.002213	1.513	same	Host
+misc/efficient_demultiplexer.mc	16777216	Hutton32	0.01568150008097291	JvN 2^24	0.007144	2.195	same	Host
+misc/weird designs/cpu.mc	16777216	Hutton32	0.0071965999668464065	JvN 2^24	0.004469	1.610	same	Host
+32x32 movie/32x32 movie.mc	65536	Hutton32b	5.9101612999802455	RuleLoader 2^16	0.423129	13.968	same	GpuSharedTile
+misc/squares.rle	65536	Hutton32	2.2897318999748677	JvN 2^16	0.16926	13.528	same	GpuSharedTile
+replicators/Hutton-replicator.rle	65536	Hutton32	3.1080926000140607	JvN 2^10	0.257687	12.062	same	GpuSharedTile
+advanced counter v2.rle	16384	Hutton32b	0.07291430002078414	RuleLoader 2^10	0.025763	2.830	same	Host
+advanced counter v2.rle	1048576	Hutton32b	2.3006217000074685	RuleLoader 2^10	0.446102	5.157	same	Host
+advanced counter v2.rle	16777216	Hutton32b	2.407581500010565	RuleLoader 2^24	0.421301	5.715	same	Host
+misc/chaotic.rle	16384	Hutton32b	0.4432213999098167	RuleLoader 2^14	0.029962	14.793	same	GpuSharedTile
+misc/chaotic.rle	1048576	Hutton32b	3.7328432999784127	RuleLoader 2^10	1.405243	2.656	same	Host
+misc/chaotic.rle	16777216	Hutton32b	6.21533419995103	RuleLoader 2^10	2.843866	2.186	same	Host
+life/metapixel-galaxy.mc	16777216	B3/S23	0.7052359000081196	HashLife 2^24	0.166251	4.242	same	Host
+life/Unit-Life-Cell-512x512.rle	16777216	B3/S23	0.048714099917560816	HashLife 2^24	0.016602	2.934	same	Host
+life/ruler.mc	16777216	B3/S23	0.05826359987258911	HashLife 2^24	0.031032	1.878	same	Host
+life/wedge-grow.mc	16777216	B3/S23	0.565268499951344	HashLife 2^24	0.178052	3.175	same	Host
+life/gotts-dots.mc	16777216	B3/S23	1.018987949937582	HashLife 2^24	0.4048	2.517	same	Host
+life/metacatacryst.mc	16777216	B3/S23	0.5747016998939216	HashLife 2^24	0.191963	2.994	same	Host
+life/catacryst.mc	1048576	B3/S23	0.42827849998138845	HashLife 2^20	0.154718	2.768	same	Host
+life/mosquito5.mc	1048576	B3/S23	1.3053625000175089	HashLife 2^20	0.432928	3.015	same	Host
+life/jagged.mc	1048576	B3/S23	0.622962350025773	HashLife 2^20	0.395864	1.574	same	Host
+life/totalperiodic.mc	1048576	B3/S23	1.6420051000313833	HashLife 2^20	1.147181	1.431	same	Host
+life/Unit-Life-Cell-512x512.rle	4096	B3/S23	0.041947799967601895	HashLife 2^12	0.008131	5.159	same	GpuSharedTile
+misc/squares.rle	4096	Hutton32	0.04604669997934252	JvN 2^10	0.012205	3.773	same	GpuSharedTile
+misc/chaotic.rle	4096	Hutton32b	0.051768000004813075	RuleLoader 2^12	0.008847	5.851	same	GpuSharedTile
+soup:512:1	1024	B3/S23	0.04176669998560101	QuickLife 2^10	0.003215	12.991	same	GpuSharedTile
+soup:2048:1	4096	B3/S23	1.122646499890834	QuickLife 2^10	0.026875	41.773	same	GpuSharedTile
+soup:256:1	65536	B3/S23	0.16370560007635504	QuickLife 2^10	0.120775	1.355	same	Host
+soup:256:2	1024	B0/S8	0.5246423500357196	QuickLife 2^10	0.005071	103.459	same	GpuSharedTile
+soup:512:2	4096	B03/S23	2.51692679990083	QuickLife 2^10	0.017144	146.811	same	GpuSharedTile
+soup:512:2	4096	B0123478/S01234678	0.07657170004677027	QuickLife 2^10	0.008025	9.542	same	GpuSharedTile
+soup:512:2	4096	B0/S	0.00042685004882514477	QuickLife 2^10	0.000283	1.508	same	HostCells
+soup:512:2	1024	B0125/S0135	0.048572100000455976	QuickLife 2^10	0.00343	14.161	same	GpuSharedTile
+soup:512:3	4096	B36/S23	0.04162689996883273	QuickLife 2^10	0.007473	5.570	same	GpuSharedTile
+soup:512:3	4096	B3678/S34678	0.1100762999849394	QuickLife 2^10	0.007074	15.561	same	GpuSharedTile
+soup:256:3	1024	B1357/S1357	0.4769165001343936	QuickLife 2^10	0.004399	108.415	same	GpuSharedTile
+Self-Rep/JvN/codon4-auto-retract.rle	65536	Nobili32	0.05311849992722273	JvN 2^16	0.036002	1.475	same	Host
+Self-Rep/JvN/codon4-auto-retract.rle	16777216	Nobili32	1.1314393999055028	JvN 2^24	0.760883	1.487	same	Host
+Self-Rep/JvN/codon4-auto-retract.rle	4311744512	Nobili32	48.728913599974476	JvN 2^24	33.141016	1.470	same	Host
+misc/extra/lotr1.PPMd-244K.rle	2112	Hutton32b	44.18604459997732	RuleLoader 2^6	0.043163	1023.702	same	GpuSharedTile
+misc/extra/lotr1.ANSI-1M.rle	2112	Hutton32b	265.8495830000611	RuleLoader 2^6	0.130169	2042.342	same	GpuSharedTile

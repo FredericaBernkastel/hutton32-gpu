@@ -1611,6 +1611,36 @@ fn host_run(e: &mut Engine, mut root: Root, mut left: u64, min_level: usize, cap
   Some(root)
 }
 
+/// The recursion alone for at most `lead`: the new root when it finished in time. A step it gave up
+/// leaves what it memoized for the next.
+#[allow(clippy::too_many_arguments)]
+#[cfg(feature = "gpu")]
+fn host_lead(e: &mut Engine, root: Root, gens: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, lead: Duration) -> Option<Root> {
+  use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+  let cancel = Arc::new(AtomicBool::new(false));
+  let done = AtomicBool::new(false);
+  e.set_cancel(Some(cancel.clone()));
+  let t0 = Instant::now();
+  let out = std::thread::scope(|sc| {
+    let (flag, finished) = (&cancel, &done);
+    sc.spawn(move || {
+      while !finished.load(Relaxed) {
+        if t0.elapsed() >= lead {
+          flag.store(true, Relaxed);
+          return;
+        }
+        std::hint::spin_loop();
+        std::thread::yield_now();
+      }
+    });
+    let out = host_run(e, root, gens, min_level, cap, memory_limit, threads, None, Some(flag));
+    finished.store(true, Relaxed);
+    out
+  });
+  e.set_cancel(None);
+  out
+}
+
 /// The tiles' side of a duel: `gens` generations beside the recursion, `true` when they finished
 /// (`false`: cancelled, or the tiles outgrew a quarter of the memory limit).
 ///
@@ -1717,7 +1747,7 @@ impl Core {
   /// no trace, no fixed step.
   fn cpu_bulk(&self) -> bool {
     #[cfg(feature = "gpu")]
-    if self.gpu.is_some() {
+    if self.gpu.is_some() && self.config.regime.is_some_and(|r| r != Regime::HostRecursion) {
       return false;
     }
     self.policy.is_none() && !self.config.trace && self.config.host_step_log2.is_none() && !matches!(self.config.regime, Some(Regime::Memo) | Some(Regime::SharedTile))
@@ -1897,10 +1927,11 @@ impl Core {
     (EngineKind::HostCells, cu, t.elapsed())
   }
 
-  /// `gens` generations: the recursion and the tiles at once (the tiles have run `tiles_done` of
-  /// them already), and the state of the first to finish; or one of them.
+  /// `gens` generations: the recursion, the tiles (which have run `tiles_done` of them already)
+  /// and, with a GPU, its active tiles, at once, and the state of the first to finish; or one of
+  /// them.
   fn duel(&mut self, gens: u64, host: bool, tiles: bool, tiles_done: u64) -> EngineKind {
-    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
     debug_assert!(host || tiles);
     let t0 = Instant::now();
     let limit = self.config.host_memory_limit;
@@ -1908,9 +1939,62 @@ impl Core {
     let mut cap = self.host_step_cap;
     let all = cpu::leaf::threads();
     let few = self.census.3 <= 256;
-    let host_out = match (host, tiles) {
-      (true, false) => host_run(&mut self.host, root, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), None, None),
-      (false, _) => {
+    // the GPU joins a run long enough to pay for its upload and short enough for plain cells to
+    // finish it (from 2^21 generations on, a dispatch's latency alone, a microsecond a generation,
+    // loses to the memo), from the host's state (the tiles' lead does not move it). The recursion
+    // runs alone for a millisecond first, unless the content is a wide one for plain cells (many
+    // mostly distinct tiles, where the memo seldom finishes at once): many runs are over by then,
+    // and the GPU costs them nothing.
+    #[cfg(feature = "gpu")]
+    let gpu_wanted = host && (64..=1 << 21).contains(&gens) && self.config.regime.is_none() && self.gpu.is_some();
+    #[cfg(feature = "gpu")]
+    if gpu_wanted && (!tiles || few) {
+      let tl = Instant::now();
+      let lead = host_lead(&mut self.host, root, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), Duration::from_millis(1));
+      if std::env::var("GHL_GPU_TRACE").is_ok() {
+        eprintln!("duel: host lead {:.3} ms, finished: {}", tl.elapsed().as_secs_f64() * 1e3, lead.is_some());
+      }
+      if let Some(r) = lead {
+        self.host_step_cap = cap;
+        self.generation += gens;
+        self.root = r;
+        self.tiles_ahead = false;
+        self.tiles_at = None;
+        if let Some(g) = self.gpu.as_mut() {
+          g.invalidate();
+        }
+        return EngineKind::Host;
+      }
+    }
+    let tp = Instant::now();
+    #[cfg(feature = "gpu")]
+    let gpu_side = gpu_wanted && {
+      let (h, r) = (&self.host, self.root);
+      match self.gpu.as_mut().map(|g| g.prepare_dense(h, r, gens)) {
+        Some(Ok(ok)) => ok,
+        Some(Err(e)) => {
+          eprintln!("ghl: GPU engine disabled after an error: {e}");
+          self.gpu_error = Some(e.to_string());
+          self.gpu = None;
+          false
+        }
+        None => false,
+      }
+    };
+    #[cfg(not(feature = "gpu"))]
+    let gpu_side = false;
+    if std::env::var("GHL_GPU_TRACE").is_ok() {
+      eprintln!("duel: GPU side prepared ({}) {:.3} ms", gpu_side, tp.elapsed().as_secs_f64() * 1e3);
+    }
+    let tr = Instant::now();
+    // who finished first: 1 the recursion, 2 the plain cells, 3 the GPU
+    let winner = AtomicUsize::new(0);
+    let host_out = match (host, tiles, gpu_side) {
+      (true, false, false) => {
+        winner.store(1, SeqCst);
+        host_run(&mut self.host, root, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), None, None)
+      }
+      (false, _, _) => {
         match (self.tiles.as_mut(), self.sparse.as_mut()) {
           (Some(tl), _) => {
             let done = tl.run(gens - tiles_done, generation + tiles_done, all, None);
@@ -1921,50 +2005,106 @@ impl Core {
           }
           (None, None) => unreachable!("no engine of plain cells"),
         }
+        winner.store(2, SeqCst);
         None
       }
-      (true, true) => {
+      (true, _, _) => {
         let cancel = Arc::new(AtomicBool::new(false));
         let tiles_busy = AtomicBool::new(false);
         let host_threads = self.config.threads.unwrap_or(1);
         let e = &mut self.host;
-        let (mut tl, mut ev) = (self.tiles.as_mut(), self.sparse.as_mut());
+        let (mut tl, mut ev) = if tiles { (self.tiles.as_mut(), self.sparse.as_mut()) } else { (None, None) };
+        #[cfg(feature = "gpu")]
+        let mut gpu = if gpu_side { self.gpu.as_mut() } else { None };
+        let gpu_error: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
         e.set_cancel(Some(cancel.clone()));
         let out = std::thread::scope(|sc| {
-          let (flag, busy) = (&cancel, &tiles_busy);
-          let other = sc.spawn(move || {
-            let done = match (tl.as_mut(), ev.as_mut()) {
-              (Some(tl), _) => tiles_side(tl, gens - tiles_done, generation + tiles_done, limit, flag, busy, few, all.saturating_sub(1).max(1), t0),
-              (None, Some(ev)) => sparse_side(ev, gens - tiles_done, limit, flag, few, t0),
-              (None, None) => false,
-            };
-            if done {
+          let (flag, busy, win, gerr) = (&cancel, &tiles_busy, &winner, &gpu_error);
+          let finish = move |who: usize| {
+            if win.compare_exchange(0, who, SeqCst, SeqCst).is_ok() {
               flag.store(true, SeqCst);
             }
-            done
+          };
+          let other = tiles.then(|| {
+            sc.spawn(move || {
+              let done = match (tl.as_mut(), ev.as_mut()) {
+                // a core for the recursion, and one for the GPU's thread when it runs: a thread
+                // that records and waits for the GPU's epochs loses whole epochs when it waits
+                // for a core
+                (Some(tl), _) => tiles_side(tl, gens - tiles_done, generation + tiles_done, limit, flag, busy, few, all.saturating_sub(1 + gpu_side as usize).max(1), t0),
+                (None, Some(ev)) => sparse_side(ev, gens - tiles_done, limit, flag, few, t0),
+                (None, None) => false,
+              };
+              if done {
+                finish(2);
+              }
+            })
+          });
+          #[cfg(feature = "gpu")]
+          let device = gpu.take().map(|g| {
+            sc.spawn(move || match g.dense_side(gens, generation, flag) {
+              Ok(true) => finish(3),
+              Ok(false) => {}
+              Err(err) => *gerr.lock().unwrap() = Some(err.to_string()),
+            })
           });
           let out = host_run(e, root, gens, min_level, &mut cap, limit, host_threads, Some(busy), Some(flag));
           if out.is_some() {
-            flag.store(true, SeqCst);
+            finish(1);
           }
-          let tiles_done = other.join().expect("the tiles' thread");
-          debug_assert!(out.is_some() || tiles_done);
+          let tj = Instant::now();
+          if std::env::var("GHL_GPU_TRACE").is_ok() {
+            eprintln!("duel: recursion done ({}) after {:.3} ms", out.is_some(), tr.elapsed().as_secs_f64() * 1e3);
+          }
+          if let Some(h) = other {
+            h.join().expect("the tiles' thread");
+          }
+          #[cfg(feature = "gpu")]
+          if let Some(h) = device {
+            h.join().expect("the GPU's thread");
+          }
+          if std::env::var("GHL_GPU_TRACE").is_ok() {
+            eprintln!("duel: joined the other sides {:.3} ms", tj.elapsed().as_secs_f64() * 1e3);
+          }
+          let _ = gerr;
           out
         });
         e.set_cancel(None);
+        if let Some(err) = gpu_error.into_inner().unwrap() {
+          eprintln!("ghl: GPU engine disabled after an error: {err}");
+          self.gpu_error = Some(err);
+          #[cfg(feature = "gpu")]
+          {
+            self.gpu = None;
+          }
+        }
         out
       }
     };
     self.host_step_cap = cap;
     self.generation += gens;
-    match host_out {
-      Some(r) => {
+    let who = winner.load(SeqCst);
+    // what lost holds no state any more
+    #[cfg(feature = "gpu")]
+    if who != 3 {
+      if let Some(g) = self.gpu.as_mut() {
+        g.invalidate();
+      }
+    }
+    match (who, host_out) {
+      (1, Some(r)) => {
         self.root = r;
         self.tiles_ahead = false;
         self.tiles_at = None;
         EngineKind::Host
       }
-      None => {
+      (3, _) => {
+        // the GPU holds the state: the host takes it when it is read
+        self.tiles_ahead = false;
+        self.tiles_at = None;
+        EngineKind::GpuSharedTile
+      }
+      _ => {
         self.tiles_ahead = true;
         self.tiles_at = None;
         EngineKind::HostCells
@@ -2002,6 +2142,13 @@ impl Core {
     } else {
       self.duel(gens, host, tiles, tiles_done)
     };
+    #[cfg(feature = "gpu")]
+    if kind == EngineKind::GpuSharedTile {
+      let cu = self.gpu.as_ref().map_or(0.0, |g| g.active_cells()) * gens as f64;
+      self.sched.cycles.reset();
+      self.trace = None;
+      return vec![(kind, gens, cu, t.elapsed())];
+    }
     let cells = if self.tiles_ahead { self.tiles.as_ref().map_or_else(|| self.sparse.as_ref().map_or(0.0, |e| e.area() as f64), |t| t.len() as f64 * 4096.0) } else { self.bbox_cells() };
     self.sched.cycles.reset();
     self.trace = None;

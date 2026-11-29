@@ -35,6 +35,8 @@ fn main() {
   let gpu = |r: Regime| Config { engines: Engines::Gpu, regime: Some(r), ..Config::default() };
   let config = match config_arg.as_str() {
     "auto" => Config::default(),
+    // the default configuration with the GPU's engines: its active tiles join the host's duel
+    "gpu" => Config { engines: Engines::Gpu, ..Config::default() },
     "cpu" => Config::cpu(),
     // one of the host's two engines alone
     "host" => Config { regime: Some(Regime::HostRecursion), ..Config::cpu() },
