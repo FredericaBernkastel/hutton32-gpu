@@ -45,7 +45,7 @@ def supported(rule):
         return False  # a bounded grid
     if re.fullmatch(r"(?i)life|b[0-8]*/s[0-8]*[hv]?|[0-8]*/[0-8]*", r):
         return True
-    if r.lower() in ("hutton32", "nobili32", "hutton32b"):
+    if r.lower() in ("hutton32", "nobili32", "hutton32b", "jvn29"):
         return True
     for d in (os.path.join(GOLLY, "Rules"), os.path.join(ROOT, "research", "rules")):
         for ext in (".rule", ".table", ".tree"):

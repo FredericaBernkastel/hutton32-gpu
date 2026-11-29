@@ -21,12 +21,13 @@ type ProgRef = Option<Arc<super::win::Prog>>;
 #[cfg(not(target_arch = "x86_64"))]
 type ProgRef = ();
 
-/// The compiled circuits of the 32-state rules on the von Neumann neighbourhood.
+/// The compiled circuits of the canonical rules of five bit-planes on the von Neumann neighbourhood.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum C5 {
   Hutton32b,
   Hutton32,
   Nobili32,
+  JvN29,
 }
 
 impl C5 {
@@ -35,6 +36,7 @@ impl C5 {
       NetworkKind::Hutton32b => Some(C5::Hutton32b),
       NetworkKind::Hutton32 => Some(C5::Hutton32),
       NetworkKind::Nobili32 => Some(C5::Nobili32),
+      NetworkKind::JvN29 => Some(C5::JvN29),
       _ => None,
     }
   }
@@ -43,6 +45,7 @@ impl C5 {
       C5::Hutton32b => "Hutton32b circuit",
       C5::Hutton32 => "Hutton32 circuit",
       C5::Nobili32 => "Nobili32 circuit",
+      C5::JvN29 => "JvN29 circuit",
     }
   }
 }
@@ -54,6 +57,7 @@ pub(super) fn c5_step<W: Lanes>(k: C5, c: [W; 5], n: [W; 5], e: [W; 5], s: [W; 5
     C5::Hutton32b => circuits::hutton32b_step(c, n, e, s, w),
     C5::Hutton32 => circuits::hutton32_step(c, n, e, s, w),
     C5::Nobili32 => circuits::nobili32_step(c, n, e, s, w),
+    C5::JvN29 => circuits::jvn29_step(c, n, e, s, w),
   }
 }
 

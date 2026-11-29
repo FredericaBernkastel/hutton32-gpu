@@ -29,7 +29,7 @@ pub(crate) mod hutton;
 mod network;
 mod table;
 mod tree;
-pub use hutton::{HUTTON32B_NETLIST, HUTTON32B_RULE, HUTTON32_COLORS, HUTTON32_NETLIST, HUTTON32_TABLE, NOBILI32_NETLIST, NOBILI32_TABLE};
+pub use hutton::{HUTTON32B_NETLIST, HUTTON32B_RULE, HUTTON32_COLORS, HUTTON32_NETLIST, HUTTON32_TABLE, JVN29_NETLIST, JVN29_TABLE, NOBILI32_NETLIST, NOBILI32_TABLE};
 pub use network::Kind as NetworkKind;
 
 use std::{path::Path, sync::Arc};
@@ -121,7 +121,7 @@ impl Rule {
   // ---- construction ---------------------------------------------------------------------------
 
   /// A rule by name: `Life`, B/S notation (`B3/S23`, `b36s23`, `B2/S34H`, `B2/SV`, `23/3`), or one of
-  /// the canonical rules `Hutton32`, `Hutton32b` and `Nobili32`. Rule files are loaded with
+  /// the canonical rules `Hutton32`, `Hutton32b`, `Nobili32` and `JvN29`. Rule files are loaded with
   /// [`Rule::load`].
   pub fn named(name: &str) -> Result<Rule> {
     let t = name.trim();
@@ -129,6 +129,7 @@ impl Rule {
       "hutton32" => return Ok(hutton::rule(hutton::Variant::Hutton32)),
       "hutton32b" => return Ok(hutton::rule(hutton::Variant::Hutton32b)),
       "nobili32" => return Ok(hutton::nobili32()),
+      "jvn29" => return Ok(hutton::jvn29()),
       _ => {}
     }
     if let Some((b, s, nbhd)) = parse_bs(t) {
@@ -288,14 +289,20 @@ impl Rule {
 
   /// Parse the text of a rule file. `name` is used when there is no `@RULE` line; `ext` is the
   /// file's extension (`rule`, `table` or `tree`) and decides how a file without sections is read.
+  ///
+  /// As Golly reads a `.rule` file: a section starts at a line beginning with `@` and an upper-case
+  /// letter; of two sections with the same name the first is used, unknown ones are ignored; the
+  /// rule is the first `@TABLE` or `@TREE` section, whichever comes first; the name is the rest of
+  /// the `@RULE` line.
   pub fn from_rule_text(text: &str, name: &str, ext: &str) -> Result<Rule> {
     let sections = split_sections(text, ext);
-    let rule_name = sections.iter().find(|s| s.0 == "@RULE").map(|s| s.1.trim().lines().next().unwrap_or("").trim().to_string());
+    let rule_name = sections.iter().find(|s| s.0 == "@RULE").map(|s| s.1.lines().next().unwrap_or("").trim().to_string());
     let name = rule_name.filter(|n| !n.is_empty()).unwrap_or_else(|| name.to_string());
-    let palette = sections.iter().find(|s| s.0 == "@COLORS").map(|s| parse_colors(&s.1));
-    if let Some((_, body)) = sections.iter().find(|s| s.0 == "@TABLE") {
+    let colors = sections.iter().find(|s| s.0 == "@COLORS").map(|s| s.1.clone());
+    let first = sections.iter().find(|s| s.0 == "@TABLE" || s.0 == "@TREE");
+    if let Some((_, body)) = first.filter(|s| s.0 == "@TABLE") {
       let t = table::parse(body).map_err(|e| Error::Rule(format!("{name}: {e}")))?;
-      let palette = palette.map(|p| complete_palette(p, t.states));
+      let palette = colors.map(|c| apply_colors(&c, t.states));
       let mut r = table::build_rule(&name, &t, palette)?;
       // a copy of a canonical rule's file runs on that rule's circuit
       let net = r.0.table.as_deref().and_then(|tb| hutton::embedded_network(r.0.nbhd, r.0.states, tb));
@@ -304,10 +311,9 @@ impl Rule {
       }
       return Ok(r);
     }
-    if let Some((_, body)) = sections.iter().find(|s| s.0 == "@TREE") {
+    if let Some((_, body)) = first {
       let tree = RuleTree::parse(body).map_err(|e| Error::Rule(format!("{name}: {e}")))?;
-      let states = tree.states();
-      let palette = palette.map(|p| complete_palette(p, states));
+      let palette = colors.map(|c| apply_colors(&c, tree.states()));
       return Rule::from_tree(&name, tree, palette);
     }
     Err(Error::Rule(format!("{name}: no @TABLE or @TREE section")))
@@ -432,51 +438,68 @@ pub fn default_palette(states: u32) -> Vec<[u8; 3]> {
   p
 }
 
-fn complete_palette(mut p: Vec<[u8; 3]>, states: u32) -> Vec<[u8; 3]> {
-  let d = default_palette(states);
-  p.resize(states as usize, [0, 0, 0]);
-  // states that @COLORS leaves out keep the default
-  p
-    .iter()
-    .zip(d)
-    .map(|(c, d)| if *c == [0, 0, 0] { d } else { *c })
-    .enumerate()
-    .map(|(i, c)| if i == 0 { [0, 0, 0] } else { c })
-    .collect()
-}
-
-fn parse_colors(body: &str) -> Vec<[u8; 3]> {
-  let mut p: Vec<[u8; 3]> = Vec::new();
+/// A rule's colours: Golly's defaults ([`default_palette`]) changed by the lines of a `@COLORS`
+/// section, in order. A line whose first four numbers are `state r g b` sets one state (states the
+/// rule does not have are ignored); a line of six numbers `r1 g1 b1 r2 g2 b2` sets every live state
+/// to a gradient from the first colour to the second. Text after the numbers, blank lines and lines
+/// starting with `#` are ignored.
+fn apply_colors(body: &str, states: u32) -> Vec<[u8; 3]> {
+  let mut p = default_palette(states);
+  let n = states as usize;
   for line in body.lines() {
-    let line = line.split('#').next().unwrap().trim();
-    let v: Vec<u32> = line.split_whitespace().filter_map(|t| t.parse().ok()).collect();
-    if v.len() == 4 && v[0] < 256 {
-      let s = v[0] as usize;
-      if p.len() <= s {
-        p.resize(s + 1, [0, 0, 0]);
+    let line = line.trim();
+    if line.starts_with('#') {
+      continue;
+    }
+    // the numbers at the start of the line
+    let v: Vec<u32> = line.split_whitespace().map_while(|t| t.parse().ok()).collect();
+    let rgb = |r: u32, g: u32, b: u32| [r.min(255) as u8, g.min(255) as u8, b.min(255) as u8];
+    if v.len() >= 6 {
+      // Golly's gradient: the first live state the first colour, the last the second, the
+      // states between them evenly spaced and rounded
+      let (a, z) = (rgb(v[0], v[1], v[2]), rgb(v[3], v[4], v[5]));
+      let max = n.saturating_sub(1);
+      for st in 1..=max {
+        p[st] = if max <= 1 || st == 1 {
+          a
+        } else if st == max {
+          z
+        } else {
+          let k = (st - 1) as f64 / (max - 1) as f64;
+          let mix = |x: u8, y: u8| (x as f64 + (y as f64 - x as f64) * k + 0.5).floor() as u8;
+          [mix(a[0], z[0]), mix(a[1], z[1]), mix(a[2], z[2])]
+        };
       }
-      p[s] = [v[1].min(255) as u8, v[2].min(255) as u8, v[3].min(255) as u8];
+    } else if v.len() >= 4 {
+      if (v[0] as usize) < n {
+        p[v[0] as usize] = rgb(v[1], v[2], v[3]);
+      }
     }
   }
   p
 }
 
-/// `(section name, body)` pairs of a rule file. A file without sections is one `@TABLE` (`.table`)
-/// or `@TREE` (`.tree`) section.
+/// Whether a line of a `.rule` file starts a section: `@` and an upper-case letter at its start.
+fn is_section(line: &str) -> bool {
+  let b = line.as_bytes();
+  b.len() >= 2 && b[0] == b'@' && b[1].is_ascii_uppercase()
+}
+
+/// `(section name, body)` pairs of a rule file; a section's body starts with the rest of its `@`
+/// line. A file without sections is one `@TABLE` (`.table`) or `@TREE` (`.tree`) section.
 fn split_sections(text: &str, ext: &str) -> Vec<(String, String)> {
-  let has_sections = text.lines().any(|l| l.trim_start().starts_with('@'));
+  let has_sections = text.lines().any(is_section);
   if !has_sections {
     let name = if ext == "tree" || text.contains("num_neighbors") { "@TREE" } else { "@TABLE" };
     return vec![(name.to_string(), text.to_string())];
   }
   let mut out: Vec<(String, String)> = Vec::new();
   for line in text.lines() {
-    let t = line.trim_start();
-    if t.starts_with('@') {
-      let mut parts = t.splitn(2, char::is_whitespace);
+    if is_section(line) {
+      let mut parts = line.splitn(2, char::is_whitespace);
       let head = parts.next().unwrap().to_string();
       let rest = parts.next().unwrap_or("").to_string();
-      out.push((head, if rest.is_empty() { String::new() } else { format!("{rest}\n") }));
+      out.push((head, format!("{rest}\n")));
     } else if let Some(last) = out.last_mut() {
       last.1.push_str(line);
       last.1.push('\n');
@@ -498,14 +521,15 @@ mod tests {
     assert_eq!(net.verify(&r), 0);
   }
 
-  /// The canonical 32-state rules: the hash that recognises each table, the circuit of each on all
-  /// 2^25 neighbourhoods, and a copy of each file loaded as a rule file.
+  /// The canonical rules: the hash that recognises each table, the circuit of each on every
+  /// neighbourhood, and a copy of each file loaded as a rule file.
   #[test]
   fn canonical_circuits_and_hashes() {
     let rules = [
       (Rule::named("Hutton32").unwrap(), hutton::HUTTON32_HASH, NetworkKind::Hutton32, HUTTON32_TABLE, "table"),
       (Rule::named("Hutton32b").unwrap(), hutton::HUTTON32B_HASH, NetworkKind::Hutton32b, HUTTON32B_RULE, "rule"),
       (Rule::named("Nobili32").unwrap(), hutton::NOBILI32_HASH, NetworkKind::Nobili32, NOBILI32_TABLE, "table"),
+      (Rule::named("JvN29").unwrap(), hutton::JVN29_HASH, NetworkKind::JvN29, JVN29_TABLE, "table"),
     ];
     for (r, hash, kind, file, ext) in rules {
       let got = hutton::table_hash(r.table().unwrap());
@@ -517,6 +541,33 @@ mod tests {
       assert_eq!(loaded.table(), r.table(), "{}", r.name());
       assert_eq!(loaded.network().map(|n| n.kind()), Some(kind), "{}: a copy of the file gets the circuit", r.name());
     }
+  }
+
+  /// The `.rule` format as Golly reads it: the first of a `@TABLE` and a `@TREE` section, a section
+  /// only at a line's start, the name from the `@RULE` line, `@COLORS` lines and gradients.
+  #[test]
+  fn rule_file_sections_and_colors() {
+    let table = "n_states:3\nneighborhood:vonNeumann\nsymmetries:none\n0,1,0,0,0,2\n";
+    let tree = "num_states=3\nnum_neighbors=4\nnum_nodes=5\n1 0 1 2\n2 0 0 0\n3 1 1 1\n4 2 2 2\n5 3 3 3\n";
+    // the tree (which changes nothing) comes first, or the table
+    let r = Rule::from_rule_text(&format!("@RULE T\n@TREE\n{tree}@TABLE\n{table}"), "f", "rule").unwrap();
+    assert!(r.tree().is_some());
+    let r = Rule::from_rule_text(&format!("@RULE T\n@TABLE\n{table}@TREE\n{tree}"), "f", "rule").unwrap();
+    assert!(r.tree().is_none());
+    // an indented @ line and a lower-case one are text of the section they are in
+    let r = Rule::from_rule_text(&format!("@RULE Doc\nA rule.\n  @TABLE in the text\n@table too\n@TABLE\n{table}"), "f", "rule").unwrap();
+    assert_eq!(r.name(), "Doc");
+    // no name on the @RULE line: the file's
+    let r = Rule::from_rule_text(&format!("@RULE\nA description.\n@TABLE\n{table}"), "file", "rule").unwrap();
+    assert_eq!(r.name(), "file");
+    // colours: a state, text after the numbers, an explicit black, state 0, then a gradient that
+    // a later line overrides
+    let colors = "@COLORS\n# comment\n0 48 48 48 dark gray\n2 0 0 0 black 7\n";
+    let r = Rule::from_rule_text(&format!("@RULE C\n@TABLE\n{table}{colors}"), "f", "rule").unwrap();
+    assert_eq!(r.palette(), &[[48, 48, 48], default_palette(3)[1], [0, 0, 0]]);
+    let five = "n_states:5\nneighborhood:vonNeumann\nsymmetries:none\n0,1,0,0,0,2\n";
+    let r = Rule::from_rule_text(&format!("@RULE G\n@TABLE\n{five}@COLORS\n255 0 0  0 0 255 red to blue\n3 1 2 3\n"), "f", "rule").unwrap();
+    assert_eq!(r.palette(), &[[0, 0, 0], [255, 0, 0], [170, 0, 85], [1, 2, 3], [0, 0, 255]]);
   }
 
   #[test]

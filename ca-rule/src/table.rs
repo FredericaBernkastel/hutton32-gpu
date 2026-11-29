@@ -9,18 +9,21 @@
 //! 0,a,a,1,0,1                    the centre, the neighbours clockwise from north, the new state
 //! ```
 //!
-//! A table gives the number of states, the neighbourhood, a symmetry group, variables (named sets
+//! A table gives the number of states, the neighbourhood, a symmetry group, variables (named lists
 //! of states) and transitions `C,N,...,C'`. The first transition that matches a neighbourhood
 //! applies; a neighbourhood that matches none keeps its state. A variable that occurs more than
-//! once in a transition is bound: the cells it names hold the same state, and as the output it
-//! copies the cell it names. Semantics as in Golly's `ruletable_algo.cpp`.
+//! once in a transition (its output included) is bound: the transition stands for one transition
+//! per combination of values of its bound variables, in Golly's order (the variables sorted by
+//! name, the first varying fastest, each through its states as declared), and each of those for its
+//! images under the symmetries. The order decides which of two images of one transition applies
+//! where both match and copy different cells. Semantics as in Golly's `ruletable_algo.cpp`.
 
 use crate::nbhd::Neighbourhood;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// Transitions after the expansion of the symmetries, at most.
-pub const MAX_CASES: usize = 20_000;
+pub const MAX_CASES: usize = 1 << 16;
 
 /// A set of states (at most 256).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
@@ -77,6 +80,8 @@ pub struct Table {
   pub variables: usize,
   /// transitions as written: one field per input cell, then the output
   pub lines: Vec<Vec<Field>>,
+  /// per variable (by the index of [`Field::Var`]): its name and its states as declared, in order
+  pub var_values: Vec<(String, Vec<u8>)>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -94,17 +99,25 @@ impl Table {
   }
 
   pub fn parse(name: &str, text: &str) -> Result<Table, String> {
-    // a bare `.table` has no sections: all of it is the table
-    let mut in_table = !text.lines().any(|l| l.trim_start().starts_with('@'));
+    // a section starts at a line beginning with `@` and an upper-case letter (Golly's `.rule`
+    // format); a bare `.table` has none, and all of it is the table; of two `@TABLE` sections the
+    // first is read
+    let is_section = |l: &str| l.len() >= 2 && l.as_bytes()[0] == b'@' && l.as_bytes()[1].is_ascii_uppercase();
+    let mut in_table = !text.lines().any(is_section);
+    let mut tables_seen = 0;
     let (mut states, mut nbhd, mut symmetries) = (0usize, Neighbourhood::VonNeumann, "none".to_string());
     let mut vars: HashMap<String, (usize, StateSet)> = HashMap::new();
-    let mut raw: Vec<Vec<String>> = Vec::new();
-    for line in text.lines() {
-      let line = line.split('#').next().unwrap().trim();
-      if line.starts_with('@') {
-        in_table = line.split_whitespace().next() == Some("@TABLE");
+    let mut var_count = 0usize;
+    let mut var_values: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut lines: Vec<Vec<Field>> = Vec::new();
+    for full in text.lines() {
+      if is_section(full) {
+        let is_table = full.split_whitespace().next() == Some("@TABLE");
+        tables_seen += is_table as usize;
+        in_table = is_table && tables_seen == 1;
         continue;
       }
+      let line = full.split('#').next().unwrap().trim();
       if !in_table || line.is_empty() {
         continue;
       }
@@ -128,39 +141,48 @@ impl Table {
       }
       if let Some(rest) = line.strip_prefix("var ") {
         let (vname, set) = rest.split_once('=').ok_or_else(|| format!("{name}: bad variable: {line}"))?;
-        let set = set.trim().trim_start_matches('{').trim_end_matches('}');
         let mut s = StateSet::default();
-        for tok in set.split(',').map(str::trim).filter(|t| !t.is_empty()) {
+        let mut order: Vec<u8> = Vec::new();
+        for tok in set.split(|c: char| c == ',' || c == '{' || c == '}' || c == '=' || c.is_whitespace()).filter(|t| !t.is_empty()) {
           match tok.parse::<u8>() {
-            Ok(v) => s.insert(v),
+            Ok(v) => {
+              s.insert(v);
+              order.push(v);
+            }
             Err(_) => {
-              let (_, other) = vars.get(tok).ok_or_else(|| format!("{name}: unknown variable {tok} in: {line}"))?;
-              for v in other.iter() {
+              let &(other, _) = vars.get(tok).ok_or_else(|| format!("{name}: unknown variable {tok} in: {line}"))?;
+              for &v in &var_values[other].1.clone() {
                 s.insert(v);
+                order.push(v);
               }
             }
           }
         }
-        let idx = vars.len();
-        vars.insert(vname.trim().to_string(), (idx, s));
+        // a new index even where a name is declared again: a transition reads the declaration
+        // before it
+        vars.insert(vname.trim().to_string(), (var_count, s));
+        var_values.push((vname.trim().to_string(), order));
+        var_count += 1;
         continue;
       }
-      // a transition; tables with single-digit states and no variables may write it as 012345
-      let toks: Vec<String> = if line.contains(',') {
-        line.split(',').map(|t| t.trim().to_string()).collect()
+      // a transition: comma-free (one digit a field) with at most ten states, no variable declared
+      // yet and no comma; otherwise fields separated by commas, spaces or tabs, those after the
+      // last one needed ignored
+      let k = nbhd.cells();
+      let toks: Vec<String> = if states <= 10 && vars.is_empty() && !line.contains(',') {
+        let digits: Vec<char> = line.chars().take(k + 1).collect();
+        if digits.len() < k + 1 || digits.iter().any(|c| !c.is_ascii_digit()) {
+          return Err(format!("{name}: transition {line} is not {} digits", k + 1));
+        }
+        digits.iter().map(|c| c.to_string()).collect()
       } else {
-        line.chars().filter(|c| !c.is_whitespace()).map(|c| c.to_string()).collect()
+        line.split(|c: char| c == ',' || c == ' ' || c == '\t').filter(|t| !t.is_empty()).take(k + 1).map(str::to_string).collect()
       };
-      raw.push(toks);
-    }
-    if !(2..=256).contains(&states) {
-      return Err(format!("{name}: n_states missing or out of range"));
-    }
-    let k = nbhd.cells();
-    let mut lines = Vec::with_capacity(raw.len());
-    for toks in raw {
-      if toks.len() != k + 1 {
+      if toks.len() < k + 1 {
         return Err(format!("{name}: transition {} has {} fields, not {}", toks.join(","), toks.len(), k + 1));
+      }
+      if !(2..=256).contains(&states) {
+        return Err(format!("{name}: n_states missing or out of range before a transition"));
       }
       let mut fields = Vec::with_capacity(k + 1);
       for t in &toks {
@@ -177,7 +199,10 @@ impl Table {
       }
       lines.push(fields);
     }
-    Ok(Table { name: name.to_string(), states, nbhd, symmetries, variables: vars.len(), lines })
+    if !(2..=256).contains(&states) {
+      return Err(format!("{name}: n_states missing or out of range"));
+    }
+    Ok(Table { name: name.to_string(), states, nbhd, symmetries, variables: var_count, lines, var_values })
   }
 
   /// Bits of a state: states are coded in binary as the table numbers them.
@@ -230,49 +255,68 @@ impl Table {
     }))
   }
 
-  /// Every transition under every symmetry, in the table's order of priority, without repeats.
+  /// Every transition under every symmetry, in the table's order of priority, without repeats:
+  /// each written transition becomes one per combination of values of its bound variables (Golly's
+  /// order), and each of those its images. The cases have no bound groups and constant outputs.
   pub fn cases(&self) -> Result<Vec<Case>, String> {
     let k = self.cells();
     let perms = self.permutations()?;
     let mut out: Vec<Case> = Vec::new();
     let mut seen: HashSet<Case> = HashSet::new();
     for line in &self.lines {
-      let (ins, res) = line.split_at(k);
-      let sets: Vec<StateSet> = ins
-        .iter()
-        .map(|f| match f {
-          Field::State(v) => StateSet::single(*v),
-          Field::Var(_, s) => *s,
-        })
-        .collect();
-      // cells bound to the same variable
-      let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
-      for (i, f) in ins.iter().enumerate() {
+      // variables (by index) that occur more than once among the inputs and the output, sorted by name
+      let mut bound: Vec<usize> = Vec::new();
+      for f in line {
         if let Field::Var(v, _) = f {
-          match groups.iter_mut().find(|g| g.0 == *v) {
-            Some(g) => g.1.push(i),
-            None => groups.push((*v, vec![i])),
+          if !bound.contains(v) && line.iter().filter(|g| matches!(g, Field::Var(w, _) if w == v)).count() > 1 {
+            bound.push(*v);
           }
         }
       }
-      let o = match &res[0] {
-        Field::State(v) => Out::Const(*v),
-        Field::Var(v, _) => match groups.iter().find(|g| g.0 == *v) {
-          Some(g) => Out::Copy(g.1[0]),
-          None => return Err(format!("{}: the output variable of a transition is not among its inputs", self.name)),
-        },
-      };
-      let eq: Vec<Vec<usize>> = groups.into_iter().map(|g| g.1).filter(|g| g.len() > 1).collect();
-      let images: Vec<Case> = match &perms {
-        Some(ps) => ps.iter().map(|p| permuted(&sets, &eq, o, p)).collect(),
-        None => arrangements(&sets, &eq, o)?,
-      };
-      for c in images {
-        if seen.insert(c.clone()) {
-          out.push(c);
-          if out.len() > MAX_CASES {
-            return Err(format!("{}: more than {MAX_CASES} transitions after expanding symmetries {}", self.name, self.symmetries));
+      bound.sort_by(|a, b| self.var_values[*a].0.as_bytes().cmp(self.var_values[*b].0.as_bytes()));
+      let mut idx = vec![0usize; bound.len()];
+      loop {
+        let value = |v: usize| -> Option<u8> { bound.iter().position(|b| *b == v).map(|i| self.var_values[v].1[idx[i]]) };
+        let sets: Vec<StateSet> = line[..k]
+          .iter()
+          .map(|f| match f {
+            Field::State(v) => StateSet::single(*v),
+            Field::Var(v, s) => value(*v).map(StateSet::single).unwrap_or(*s),
+          })
+          .collect();
+        let o = match &line[k] {
+          Field::State(v) => Out::Const(*v),
+          Field::Var(v, set) => match value(*v) {
+            Some(x) => Out::Const(x),
+            // a variable of one state is that state (Golly 2.2 and later)
+            None if set.len() == 1 => Out::Const(set.iter().next().unwrap()),
+            None => return Err(format!("{}: the output of a transition is a variable of several states that is not among its inputs", self.name)),
+          },
+        };
+        let images: Vec<Case> = match &perms {
+          Some(ps) => ps.iter().map(|p| permuted(&sets, &[], o, p)).collect(),
+          None => arrangements(&sets, &[], o)?,
+        };
+        for c in images {
+          if seen.insert(c.clone()) {
+            out.push(c);
+            if out.len() > MAX_CASES {
+              return Err(format!("{}: more than {MAX_CASES} transitions after expanding bound variables and symmetries {}", self.name, self.symmetries));
+            }
           }
+        }
+        // the next combination: the first bound variable fastest
+        let mut i = 0;
+        while i < bound.len() {
+          idx[i] += 1;
+          if idx[i] < self.var_values[bound[i]].1.len() {
+            break;
+          }
+          idx[i] = 0;
+          i += 1;
+        }
+        if i == bound.len() {
+          break;
         }
       }
     }
@@ -447,7 +491,8 @@ mod tests {
   #[test]
   fn first_match_and_default() {
     let t = Table::parse("t", "n_states:3\nneighborhood:vonNeumann\nsymmetries:none\nvar a={0,1,2}\n0,1,a,a,a,2\n0,1,0,0,0,1\n").unwrap();
-    assert_eq!(t.cases().unwrap().len(), 2);
+    // the bound variable's three values, and the second line
+    assert_eq!(t.cases().unwrap().len(), 4);
     // the first line wins; three different variables would not be bound, one variable is
     assert_eq!(next(&t, &[0, 1, 0, 0, 0]), 2);
     assert_eq!(next(&t, &[0, 1, 2, 2, 2]), 2);
@@ -459,7 +504,8 @@ mod tests {
   fn rotations_and_copy() {
     // a cell copies a non-zero northern neighbour, in any of the four orientations
     let t = Table::parse("t", "n_states:4\nneighborhood:vonNeumann\nsymmetries:rotate4\nvar a={1,2,3}\n0,a,0,0,0,a\n").unwrap();
-    assert_eq!(t.cases().unwrap().len(), 4);
+    // three values of the bound variable, four rotations each
+    assert_eq!(t.cases().unwrap().len(), 12);
     assert_eq!(next(&t, &[0, 3, 0, 0, 0]), 3);
     assert_eq!(next(&t, &[0, 0, 2, 0, 0]), 2);
     assert_eq!(next(&t, &[0, 0, 0, 0, 1]), 1);
@@ -477,6 +523,32 @@ mod tests {
     assert_eq!(r.cases().unwrap().len(), 4);
     assert_eq!(next(&r, &[0, 1, 0, 0, 1]), 1);
     assert_eq!(next(&r, &[0, 1, 0, 1, 0]), 0);
+  }
+
+  /// Two images of one transition match and copy different cells: the one with the lower value of
+  /// the bound variable applies, as in Golly (rand0029 of `rule_oracle.py`).
+  #[test]
+  fn images_follow_golly_order() {
+    let t = Table::parse("t", "n_states:6\nneighborhood:vonNeumann\nsymmetries:rotate4reflect\nvar v1={0,1,2,4}\nvar v3={0,2,4,5}\n4,1,v3,0,v1,v3\n").unwrap();
+    // C=4, N=0, E=0, S=1, W=4: the half turn matches with v3=W=4, a reflection with v3=E=0
+    assert_eq!(next(&t, &[4, 0, 0, 1, 4]), 0);
+    // two bound variables, declared in the other order than their names sort
+    let t = Table::parse("t", "n_states:4\nneighborhood:vonNeumann\nsymmetries:none\nvar b={1,2}\nvar a={1,2}\n0,b,a,b,a,a\n").unwrap();
+    assert_eq!(next(&t, &[0, 2, 1, 2, 1]), 1);
+    // fields separated by spaces and tabs, extra fields ignored
+    let t = Table::parse("t", "n_states:12\nneighborhood:vonNeumann\nsymmetries:none\n10 11\t0 0 0 11 99\n").unwrap();
+    assert_eq!(next(&t, &[10, 11, 0, 0, 0]), 11);
+  }
+
+  #[test]
+  fn single_state_outputs_redeclared_variables_and_sections() {
+    // a one-state variable as the output; a name declared twice is a new variable
+    let t = Table::parse("t", "n_states:4\nneighborhood:vonNeumann\nsymmetries:none\nvar a={1,2}\nvar one={3}\nvar a={1,2}\nvar b={1,2}\n0,a,b,0,0,one\n").unwrap();
+    assert_eq!(next(&t, &[0, 1, 2, 0, 0]), 3);
+    assert_eq!(next(&t, &[0, 2, 2, 0, 0]), 3);
+    // the first @TABLE section only, and @ lines in other sections' text
+    let t = Table::parse("t", "@RULE t\n  @TABLE in the text\n@TABLE\nn_states:2\nneighborhood:vonNeumann\nsymmetries:none\n0,1,0,0,0,1\n@TABLE\n0,0,1,0,0,1\n").unwrap();
+    assert_eq!(t.lines.len(), 1);
   }
 
   #[test]

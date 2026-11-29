@@ -12,7 +12,7 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # (function, netlist file)
-CIRCUITS = [("hutton32b_step", "hutton32b.netlist"), ("hutton32_step", "hutton32.netlist"), ("nobili32_step", "nobili32.netlist")]
+CIRCUITS = [("hutton32b_step", "hutton32b.netlist"), ("hutton32_step", "hutton32.netlist"), ("nobili32_step", "nobili32.netlist"), ("jvn29_step", "jvn29.netlist")]
 POSITIONS = "cnesw"
 
 

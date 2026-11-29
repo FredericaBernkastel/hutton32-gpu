@@ -9,10 +9,14 @@
 //! 0,a,a,1,0,1                    the centre, the neighbours clockwise from north, the new state
 //! ```
 //!
-//! A variable that occurs more than once in a transition is bound: it takes the same value at every
-//! occurrence. With `n_states` up to 10 the commas may be left out. The first matching transition
-//! wins; a neighbourhood that no transition matches leaves the cell unchanged. Symmetries apply each
-//! transition to the permuted neighbourhoods as well.
+//! As Golly's `ruletable_algo.cpp` reads it. A variable that occurs more than once in a transition
+//! (its output included) is bound: it takes the same value at every occurrence. A transition with
+//! bound variables stands for one transition per combination of their values, in Golly's order: the
+//! variables sorted by name, the first varying fastest, each through its states as declared. Each
+//! of those then stands for its images under the symmetries. The first matching transition wins; a
+//! neighbourhood that no transition matches leaves the cell unchanged. Fields are separated by
+//! commas, spaces or tabs, and fields after the last one needed are ignored; with at most ten
+//! states, a line without commas before any variable is declared is read digit by digit.
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -134,9 +138,8 @@ pub fn parse(body: &str) -> std::result::Result<Table, String> {
     }
     if let Some(rest) = line.strip_prefix("var ") {
       let (name, set) = rest.split_once('=').ok_or_else(|| err("bad var line"))?;
-      let set = set.trim().trim_start_matches('{').trim_end_matches('}');
       let mut vals = Vec::new();
-      for tok in set.split(',').map(str::trim).filter(|t| !t.is_empty()) {
+      for tok in set.split(|c: char| c == ',' || c == '{' || c == '}' || c == '=' || c.is_whitespace()).filter(|t| !t.is_empty()) {
         match tok.parse::<u32>() {
           Ok(v) => vals.push(v),
           Err(_) => vals.extend(vars.get(tok).ok_or_else(|| err(&format!("unknown variable {tok}")))?.iter().copied()),
@@ -152,21 +155,28 @@ pub fn parse(body: &str) -> std::result::Result<Table, String> {
       group = Some(symmetry_group(nbhd, &symmetries)?);
     }
     let n = nbhd.cells();
-    let toks: Vec<String> = if line.contains(',') {
-      line.split(',').map(|t| t.trim().to_string()).collect()
+    let mut toks: Vec<String> = if states <= 10 && vars.is_empty() && !line.contains(',') {
+      // the comma-free form: the first n + 1 characters, one digit each
+      let digits: Vec<char> = line.chars().take(n + 1).collect();
+      if digits.len() < n + 1 || digits.iter().any(|c| !c.is_ascii_digit()) {
+        return Err(err(&format!("expected {} digits", n + 1)));
+      }
+      digits.iter().map(|c| c.to_string()).collect()
     } else {
-      line.chars().filter(|c| !c.is_whitespace()).map(|c| c.to_string()).collect()
+      line.split(|c: char| c == ',' || c == ' ' || c == '\t').filter(|t| !t.is_empty()).map(str::to_string).collect()
     };
-    if toks.len() != n + 1 {
-      return Err(err(&format!("expected {} entries", n + 1)));
+    if toks.len() < n + 1 {
+      return Err(err(&format!("too few entries: expected {}", n + 1)));
     }
-    // variables used more than once are bound
+    toks.truncate(n + 1);
+    // variables used more than once are bound; Golly takes them in the order of their names
     let mut bound: Vec<&str> = Vec::new();
     for t in &toks {
       if vars.contains_key(t.as_str()) && toks.iter().filter(|x| *x == t).count() > 1 && !bound.contains(&t.as_str()) {
         bound.push(t);
       }
     }
+    bound.sort_unstable();
     let mut idx = vec![0usize; bound.len()];
     loop {
       let value = |tok: &str| -> std::result::Result<Vec<u32>, String> {

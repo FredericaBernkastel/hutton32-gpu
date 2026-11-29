@@ -22,6 +22,8 @@ pub enum Kind {
   Hutton32,
   /// the embedded circuit of Nobili32 (`generated/nobili32.netlist`)
   Nobili32,
+  /// the embedded circuit of JvN29 (`generated/jvn29.netlist`)
+  JvN29,
   /// the adder tree of a Life-like rule
   LifeLike(u16, u16, Neighbourhood),
   Other,

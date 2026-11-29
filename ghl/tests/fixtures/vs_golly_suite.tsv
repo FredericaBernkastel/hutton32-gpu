@@ -50,3 +50,15 @@ Self-Rep/JvN/codon4-auto-retract.rle	4311744512
 # the large ROMs
 misc/extra/lotr1.PPMd-244K.rle	2112	
 misc/extra/lotr1.ANSI-1M.rle	2112	
+# John von Neumann's 29-state rule (Golly's built-in JvN29; GHL's embedded table and circuit)
+Self-Rep/JvN/counter-demo.rle	16777216	
+Self-Rep/JvN/small-JvN-self-replicator.rle	4096	
+Self-Rep/JvN/small-JvN-self-replicator.rle	65536	
+Self-Rep/JvN/small-JvN-self-replicator.rle	262144	
+Self-Rep/JvN/JvN-loop-replicator.rle	4096	
+Self-Rep/JvN/JvN-loop-replicator.rle	65536	
+Self-Rep/JvN/partial-constructor.mc	65536	
+Self-Rep/JvN/partial-constructor.mc	262144	
+Self-Rep/JvN/sphinx.mc	1048576	
+Self-Rep/JvN/sphinx.mc	16777216	
+Self-Rep/JvN/sphinx-spark.mc	16777216	

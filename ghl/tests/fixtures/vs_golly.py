@@ -80,6 +80,19 @@ def rule_of(path):
     return "Hutton32b"
 
 
+def start_generation(path):
+    """The generation a pattern file starts at (`#G n` in a macrocell file, `Gen=n` in an extended RLE
+    header): `bgolly -m` is the generation to stop at, not the generations to run."""
+    with open(path, "r", errors="replace") as f:
+        for i, line in enumerate(f):
+            m = re.match(r"#G\s+(\d+)", line) or re.search(r"#CXRLE.*Gen=(\d+)", line)
+            if m:
+                return int(m.group(1))
+            if i > 200 or (line.strip() and not line.startswith(("#", "[M2]"))):
+                break
+    return 0
+
+
 def life_like(rule):
     return re.fullmatch(r"(?i)life|b\d*/?s\d*[hv]?|s\d*/?b\d*[hv]?", rule.strip()) is not None
 
@@ -160,6 +173,8 @@ def golly_case(pat, rule, gens, timeout, force_rule):
     def base_of(algo):
         return [BGOLLY, "-q", "-q", "-a", algo, "-s", folder, "-M", "8000"] + (["-r", rule] if force_rule else [])
 
+    # the generation to stop at
+    stop = start_generation(pat) + gens
     for algo in golly_algos(rule):
         base = base_of(algo)
         load, out = run(base + ["-m", "0", pat], timeout)
@@ -169,7 +184,7 @@ def golly_case(pat, rule, gens, timeout, force_rule):
             limit = timeout if best[0] is None else min(timeout, load + 2 * best[0] + 1)
 
             def once():
-                t, _ = run(base + ["-m", str(gens), "-i", str(1 << k), pat], limit)
+                t, _ = run(base + ["-m", str(stop), "-i", str(1 << k), pat], limit)
                 return None if t is None else max(t - load, 1e-6)
 
             med, _ = median_runs(once)
@@ -183,7 +198,7 @@ def golly_case(pat, rule, gens, timeout, force_rule):
         loads, fulls = [], []
         for _ in range(30):
             a, _ = run(base + ["-m", "0", pat], timeout)
-            b, _ = run(base + ["-m", str(gens), "-i", str(1 << k), pat], timeout)
+            b, _ = run(base + ["-m", str(stop), "-i", str(1 << k), pat], timeout)
             if a is not None and b is not None:
                 loads.append(a)
                 fulls.append(b)
@@ -192,7 +207,7 @@ def golly_case(pat, rule, gens, timeout, force_rule):
     out_file = os.path.join(OUT, "golly-final." + ("rle" if algo == "QuickLife" else "mc"))
     if os.path.exists(out_file):
         os.remove(out_file)
-    run(base + ["-m", str(gens), "-i", str(1 << k), "-o", out_file, pat], timeout)
+    run(base + ["-m", str(stop), "-i", str(1 << k), "-o", out_file, pat], timeout)
     return best[0], best[1], fingerprint(out_file) if os.path.exists(out_file) else None
 
 

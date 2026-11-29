@@ -48,7 +48,7 @@ Features: `gpu` (default; wgpu 30), `png` (the archived application's palette PN
 
 | Module | What it holds | Roadmap |
 |---|---|---|
-| `rule` | B/S notation (H, V, B0 conversion as Golly does), `@TABLE` and `@TREE` on every neighbourhood and symmetry, the canonical Hutton32, Hutton32b and Nobili32 tables, gate networks (the Life-like adder tree; circuits of 318, 344 and 825 gates for the three canonical rules, made by `ruletable2netlist` and compiled from `rule/generated/*.netlist` by `emit.py`) | Stage 0, Stage 5 |
+| `rule` | B/S notation (H, V, B0 conversion as Golly does), `@TABLE` and `@TREE` on every neighbourhood and symmetry, the canonical Hutton32, Hutton32b, Nobili32 and JvN29 tables, gate networks (the Life-like adder tree; circuits of 318, 344, 825 and 129 gates for Hutton32b, Hutton32, Nobili32 and JvN29, made by `ruletable2netlist` and compiled from `rule/generated/*.netlist` by `emit.py`) | Stage 0, Stage 5 |
 | `io` | RLE (extended states), macrocell read and write (both flavours), palette PNG | Stage 0 |
 | `cpu` | the host recursion on bit-plane base tiles, depth-first or level-synchronous (`hl`), and on threads (`par`); a floor window in AVX2 registers (`win`) or cell by cell for rules without a network (`cellwin`); plain cells on sparse tiles (`tiles`) and by events (`sparse`); the dense grid kernel (`leaf`, `simd`); the positional sweep (`flat`); reclaiming (`reclaim`) | Stages 0, 2, 5 |
 | `gpu` | device and calibration, WGSL generated from the rule (`kernels`): plain and shared-tile kernels for networks, byte-LUT and rule trees (`brute`); memo tables with the claim protocol (`memo`); the sweep with active blocks (`sweep`); the miss path (`miss`); grids and tables beyond one binding (`shard`) | Stages 1–3, 5 |
