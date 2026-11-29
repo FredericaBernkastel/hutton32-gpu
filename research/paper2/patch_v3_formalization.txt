@@ -1,0 +1,131 @@
+@@@ REPLACE *[Author names, affiliations
+**Liserotte W.** <bernkastel.frederica@protonmail.com> (independent researcher) · **Claude Fable 5.2**
+@@@ REPLACE **Abstract**—
+**Abstract**—HashLife, the algorithm behind Golly, advances cellular automata by memoizing the futures of recurring squares; where nothing recurs, engines that step every cell are faster. Which wins depends on the content and the length of the run, and can change within it. We present GHL, a simulator for the radius-1 rules of Golly's HashLife family that does not predict the winner: it races a HashLife recursion against plain-cell engines started from one state and keeps the first to finish. Every engine is exact, every shortcut it takes an instance of one locality property of the rule, so the first answer is the answer. Rule tables are compiled into gate networks, checked on every neighbourhood and evaluated bit-sliced: 129 to 825 gates for four rules of 29 and 32 states. Plain cells run on sparse CPU tiles that step only where something changed, and on GPU active tiles that advance 16 generations per dispatch, skip exactly the tiles whose surroundings repeat, and are dispatched over light-cone regions computed in advance, so no dispatch waits for a read-back. On one desktop computer GHL beats Golly 5.1 at its best on all 56 cases of a benchmark suite, by a median factor of 2.3 on the CPU alone and 3.3 with the GPU, by at least ten on 18 cases and by over 1,000 on large dense universes whose content never repeats. On the CPU alone it is faster on 234 of the 247 patterns distributed with Golly that both programs finish. Every final state equals Golly's.
+@@@ BEFORE ## I. Introduction
+## Formalization
+
+*This section states the whole algorithm in symbols, for reference. Sections III to VII give it in words, with the reasons, the data structures and the measurements, and cite its equations by number; a reader who prefers the words first can begin with Section I.*
+
+**Notation.** Cells are the points of $\mathbb{Z}^{2}$, with the distance $\lVert x \rVert = \max(\lvert x_{1} \rvert, \lvert x_{2} \rvert)$. For a set of cells $D$ and $r \ge 0$, $D^{+r}$ is the set of cells within distance $r$ of $D$, and $D^{-r}$ the set of cells $x$ with $\lbrace x \rbrace^{+r} \subseteq D$. The restriction of a map $c$ to $D$ is written $c[D]$.
+
+### Rule, task and locality
+
+A rule is a triple $(Q, N, f)$: states $Q = \lbrace 0, \ldots, q - 1 \rbrace$ with $q \le 256$; a neighbourhood $N \subseteq \lbrace -1, 0, 1 \rbrace^{2}$ of 9, 5, 7 or 3 cells (Moore, von Neumann, hexagonal, one-dimensional); and $f : Q^{N} \to Q$ with $f(0, \ldots, 0) = 0$. A configuration $c : \mathbb{Z}^{2} \to Q$ has finite support $\mathrm{supp}(c) = \lbrace x : c(x) \ne 0 \rbrace$. The task is to compute $c_{T}$ from $c_{0}$ and $T$:
+
+$$F(c)(x) = f\left( c(x + n) : n \in N \right), \qquad c_{t+1} = F(c_{t}), \qquad c_{T} = F^{T}(c_{0}) \qquad (1)$$
+
+Because $N$ has radius 1, the state of a cell after $g$ generations depends only on the cells within distance $g$ of it: for all configurations $c$ and $c'$, all sets $D$ and all $g \ge 0$,
+
+$$c[D^{+g}] = c'[D^{+g}] \Rightarrow F^{g}(c)[D] = F^{g}(c')[D] \qquad (2)$$
+
+and, with $c' = 0$, which $F$ leaves fixed,
+
+$$\mathrm{supp}(F^{g}(c)) \subseteq \mathrm{supp}(c)^{+g} \qquad (3)$$
+
+GHL uses no other property of $F$. Every result that an engine holds instead of computing is the right-hand side of an instance of (2).
+
+A two-state rule with $f(0, \ldots, 0) = 1$, B0 in Golly's notation, is replaced as Golly replaces it. Write $\bar u = 1 - u$, cell by cell. If $f(1, \ldots, 1) = 1$, the engines run $f'(u) = \overline{f(\bar u)}$ on $\bar c_{t}$. Otherwise they run $f_{0}(u) = \overline{f(u)}$ at even $t$ and $f_{1}(u) = f(\bar u)$ at odd $t$, on $c_{t}$ at even $t$ and on $\bar c_{t}$ at odd $t$; steps are then taken an even number of generations at a time, with single generations only to restore the parity, and every comparison below is between states an even number of generations apart. Each replacement keeps 0 quiescent.
+
+### The rule as a circuit
+
+Let $b = \lceil \log_{2} q \rceil$, and let $\beta : Q \to \lbrace 0, 1 \rbrace^{b}$ be the binary code of a state, applied to a neighbourhood cell by cell. A network $G$ of AND, OR, XOR and NOT gates with $b \lvert N \rvert$ inputs and $b$ outputs is the rule's *gate network* if
+
+$$G(\beta(u)) = \beta(f(u)) \quad \text{for all } u \in Q^{N} \qquad (4)$$
+
+which the compiler establishes by enumerating all $q^{\lvert N \rvert}$ neighbourhoods where there are at most $2^{30}$ of them. With the bit-planes $P_{i}(c)(x) = \beta_{i}(c(x))$ and the shifts $(\sigma_{n} c)(x) = c(x + n)$, one generation is
+
+$$P_{i}(F(c)) = G_{i}\left( P_{j}(\sigma_{n} c) : j \lt b, n \in N \right), \qquad i \lt b \qquad (5)$$
+
+with every gate applied to a machine word of $W$ lanes, one cell per lane: $W = 256$ on the CPU and $W = 32$ on the GPU, that is, $\lvert G \rvert / W$ gate operations per cell and generation. A rule without a gate network evaluates $f$ by its table or tree, cell by cell.
+
+### State
+
+A base tile is a square of side $2^{a}$: $a = 3$ for the rules of 29 and 32 states, $a = 4$ for Life-like rules, $a = 1$ for rules without a gate network. A node of level $a$ is a tile, held as $b$ planes of $2^{a} \times 2^{a}$ bits; a node of level $l \gt a$ is a quadruple of IDs of nodes of level $l - 1$ and covers a square of side $2^{l}$. Nodes are hash-consed level by level, so that for two nodes $n$ and $n'$ of one level
+
+$$\mathrm{id}(n) = \mathrm{id}(n') \Leftrightarrow n \text{ and } n' \text{ hold the same cells} \qquad (6)$$
+
+The state of a universe is the ID of a root node with its level and position, and the generation $t$. An engine that holds cells in another form converts from and to this one without loss.
+
+### The memo engine
+
+Fix a step of $2^{h}$ generations. The *result* of a node $n$ of level $l \gt a$ on the square $D$ is the centred square of half its side, $g$ generations later:
+
+$$r(n) = F^{g}(c)[D^{-2^{l-2}}] \text{ for any } c \text{ with } c[D] = n, \qquad g = 2^{\min(l - 2, h)} \qquad (7)$$
+
+which does not depend on $c$, by (2), since $g \le 2^{l-2}$. Let $\mathrm{mid}(n) = n[D^{-2^{l-2}}]$, the same square at the same generation. Let $n_{ij}$, for $i, j \in \lbrace 0, 1, 2 \rbrace$, be the nine squares of level $l - 1$ at the offsets $2^{l-2}(i, j)$ in $D$, and let $\langle x_{ij} \rangle$ be the node whose four children are $x_{00}$, $x_{01}$, $x_{10}$ and $x_{11}$. Then, with $i', j' \in \lbrace 0, 1 \rbrace$,
+
+$$r(n) = \langle r(m_{ij}) \rangle, \qquad m_{ij} = \langle r(n_{i+i',j+j'}) \rangle \text{ if } l \le h + 2, \qquad m_{ij} = \langle \mathrm{mid}(n_{i+i',j+j'}) \rangle \text{ if } l \gt h + 2 \qquad (8)$$
+
+In the first case each half advances $2^{l-3}$ generations; in the second only the second half advances, by $2^{h}$. At the floor, $l = a + 1$, and at $l = a + 2$ when $h \lt a$, a node is not decomposed: (5) is applied $g$ times to its cells in registers. A node stores $\mathrm{id}(r(n))$ once it is computed. By (6) and (7), nodes with one ID have one result, so a memo hit is exact; a table lookup compares child IDs or tile words, never hashes alone.
+
+A run of $T$ generations takes steps of $2^{h}$ generations with $h = \min(\lfloor \log_{2} T' \rfloor, h_{\max})$, where $T'$ is what is left of $T$. For each step the root is padded with empty squares, by at least two levels and to a level of at least $\max(h, a) + 3$, so that by (3) its result holds every live cell, and is then replaced by its result. A step that has created more nodes than memory allows is abandoned: the nodes that the root does not reach are reclaimed, $h_{\max} \leftarrow \min(h, \max(h - 4, 10))$, and what the abandoned step memoized stays valid. A change of step from $h$ to $h'$ drops only the results of the levels above $\min(h, h') + 2$, whose $g$ changes.
+
+### Plain cells on CPU tiles
+
+A tile is a square of $64 \times 64$ cells held twice, as $c_{t}$ and as $c_{t-1}$; generation $t + 1$ is written over $c_{t-1}$. For a set of cells $D$ let
+
+$$\chi_{t}(D) = 1 \Leftrightarrow c_{t}[D] \ne c_{t-2}[D] \qquad (9)$$
+
+Then (2) with $g = 1$, applied to $c_{t}$ and $c_{t-2}$, gives
+
+$$\chi_{t}(D^{+1}) = 0 \Rightarrow c_{t+1}[D] = c_{t-1}[D] \qquad (10)$$
+
+and $c_{t-1}[D]$ is what the memory about to be written already holds. The engine applies (10) to strips $D$ of four rows of a tile, sixteen to a tile, and keeps $\chi_{t}$ per strip and per edge of a tile: a strip is computed, by (5), only if $\chi_{t} = 1$ for the strip, for a strip beside it or for the facing edge of a neighbouring tile. A tile is created where a live edge faces empty space.
+
+### Plain cells by events
+
+For a rule without a gate network, let $A_{t} = \lbrace x : c_{t}(x) \ne c_{t-1}(x) \rbrace$ and $A_{t} - N = \lbrace x - n : x \in A_{t}, n \in N \rbrace$. By (2) with $g = 1$ and $D = \lbrace x \rbrace$,
+
+$$x \notin A_{t} - N \Rightarrow c_{t+1}(x) = c_{t}(x) \qquad (11)$$
+
+so that a generation evaluates $f$ on at most $\lvert N \rvert \lvert A_{t} \rvert$ cells, taken from a list that the generation before left.
+
+### Plain cells on GPU active tiles
+
+A tile $\tau$ is a rectangle $D_{\tau}$ of $64 \times 48$ cells, and a dispatch advances $k$ generations, $k = 16$ or 12. Two buffers alternate: dispatch $j = 0, 1, \ldots$ of an epoch that begins at generation $t_{0}$ reads $c_{t_{j}}$, where $t_{j} = t_{0} + jk$, and writes $c_{t_{j+1}}$ over $c_{t_{j-1}}$. To step a tile, a workgroup loads $c_{t_{j}}[H_{\tau}]$ for a block $H_{\tau} \supseteq D_{\tau}^{+k}$ ($k$ rows above and below, 32 columns on either side) and applies (5) $k$ times in its own memory; by (2) the outcome is $c_{t_{j+1}}$ on $D_{\tau}$. With $S_{\tau}^{d}$ the strip of the cells of $D_{\tau}$ within $k$ cells of its edge in direction $d$, one of $\pm e_{1}$ and $\pm e_{2}$, the workgroup also writes the flags
+
+$$\chi_{j}(\tau) = 1 \Leftrightarrow c_{t_{j+1}}[D_{\tau}] \ne c_{t_{j}}[D_{\tau}], \qquad \chi_{j}^{d}(\tau) = 1 \Leftrightarrow c_{t_{j+1}}[S_{\tau}^{d}] \ne c_{t_{j}}[S_{\tau}^{d}] \qquad (12)$$
+
+and whether the tile holds a live cell. Dispatch $j$ steps a tile only if it *wakes*. Writing $\tau + d$ for the tile beside $\tau$ in direction $d$,
+
+$$w_{j}(\tau) = \chi_{j-1}(\tau) \lor \bigvee_{d} \chi_{j-1}^{-d}(\tau + d) \lor \bigvee_{d \perp d'} \left( \chi_{j-1}^{-d}(\tau + d + d') \land \chi_{j-1}^{-d'}(\tau + d + d') \right) \qquad (13)$$
+
+over the four sides and the four corners. The strips and corner squares that (13) reads cover $D_{\tau}^{+k}$ outside $D_{\tau}$, and a change in a corner square is a change in both strips that meet there, so
+
+$$w_{j}(\tau) = 0 \Rightarrow c_{t_{j}}[D_{\tau}^{+k}] = c_{t_{j-1}}[D_{\tau}^{+k}] \Rightarrow c_{t_{j+1}}[D_{\tau}] = c_{t_{j}}[D_{\tau}] = c_{t_{j-1}}[D_{\tau}] \qquad (14)$$
+
+the second implication by (2). A tile that does not wake is already in the buffer to be written, and its workgroup writes nothing. A dispatch whose flags are not those of the dispatch before it, as after an upload, steps every tile it covers.
+
+Let $B$ be a box of cells that holds $\mathrm{supp}(c_{t_{0}})$ and every tile flagged by the dispatch before the epoch. By (3), $c_{t_{j}}$ and $c_{t_{j-1}}$ are empty outside $B^{+jk}$, so the flags of dispatch $j - 1$ vanish there, and by (13)
+
+$$w_{j}(\tau) = 1 \Rightarrow \tau \in R_{j} = \lbrace \tau : D_{\tau} \cap B^{+(j+1)k} \ne \varnothing \rbrace \qquad (15)$$
+
+The host computes $R_{0}, \ldots, R_{m-1}$ from $B$ alone, without reading the GPU, and submits the $m$ dispatches of an epoch at once, dispatch $j$ over $R_{j}$. A tile outside $R_{j}$ has empty cells and zero flags in both buffers, an invariant that (3) preserves. Where $R_{j}$ has 256 tiles or more, a scan first lists $L_{j} = \lbrace \tau \in R_{j} : w_{j}(\tau) = 1 \rbrace$, and workgroups are launched for $L_{j}$ only. The GPU accumulates the box $B'$ of the tiles flagged by any dispatch of the epoch and counts of the changed and the live tiles; the host reads these 32 bytes when the epoch ends, and $B'$ is the next $B$. An epoch is 512 generations at first, 128 in a race.
+
+Three kernels are compiled: (12) to (14) with $k = 16$ and with $k = 12$, and a plain kernel that advances all of $R_{j}$ by one generation per dispatch. With $\pi(v)$ the time per generation of the last epoch that ran kernel $v$, and $v_{0}$ the kernel in use, a trial epoch of $v$ sets $v_{0} \leftarrow v$ if $\pi(v) \lt 0.9 \pi(v_{0})$. The epochs between two trials double, from 2 to at most 64, while $v_{0}$ stays, and the plain kernel is tried only where at least nine tenths of the tiles changed.
+
+### The race
+
+Three engines compute $(c_{t}, T) \mapsto F^{T}(c_{t})$: $\mathrm{memo}$, the recursion (7) and (8); $\mathrm{cpu}$, plain cells on the CPU by (10) or, without a gate network, by (11); and $\mathrm{gpu}$, plain cells on the GPU by (12) to (15). Let $p$ be the number of positions of the universe that hold a non-empty base tile, and $u \le p$ the number of distinct tiles among them. A run of $T \ge 2^{6}$ generations races the set $E$ of engines with
+
+$$\mathrm{memo} \in E, \qquad \mathrm{cpu} \in E \Leftrightarrow p \le 2^{18} \land (p \le 2^{8} \lor 4u \ge p), \qquad \mathrm{gpu} \in E \Leftrightarrow T \le 2^{21} \land \text{a GPU is present and its buffers of } 2^{28} \text{ bytes hold the grid} \qquad (16)$$
+
+(for events, the condition in parentheses is replaced by a bounding box of at most $2^{24}$ cells). A run of $T \lt 2^{6}$ is not raced: it goes to $\mathrm{cpu}$ if (16) admits it and to $\mathrm{memo}$ otherwise.
+
+Two shortcuts precede the race. If $\mathrm{cpu} \in E$ runs on tiles and $p \le 2^{12}$, the tiles first run $\min(T, 4)$ generations; if $\chi = 0$ on every strip after them, (10) leaves nothing to compute and the run ends on the tiles. If a GPU is present and $T \le 2^{21}$, and either $\mathrm{cpu} \notin E$ or $p \le 2^{8}$, then $\mathrm{memo}$ first runs alone for 1 ms, and the run ends if $\mathrm{memo}$ does.
+
+Engine $e$ starts at the time $\delta_{e}$ after the race does. $\delta_{\mathrm{memo}} = \delta_{\mathrm{gpu}} = 0$, and $\mathrm{cpu}$ decides from the content. Let $\nu$ be the share of the $16 \times 16$ blocks of $c_{t+2}$ that occur among those of $c_{t}$ and $c_{t+1}$, and let $\hat\vartheta(s)$ be the time that $\mathrm{cpu}$ estimates, at the time $s$, for the rest of the run, from its own measured time per generation. Then
+
+$$\delta_{\mathrm{cpu}} = 0 \text{ if } p \le 2^{8} \text{ or } \nu \lt 1/2, \qquad \delta_{\mathrm{cpu}} = \min \lbrace s : 8s \ge \hat\vartheta(s) \rbrace \text{ otherwise} \qquad (17)$$
+
+(events do not measure $\nu$ and take the second case unless $p \le 2^{8}$). With $\tilde\vartheta_{e}$ the time that engine $e$ needs while the others run beside it, the run returns
+
+$$F^{T}(c_{t}) \text{ as held by } e_{1} = \arg\min_{e \in E} \left( \delta_{e} + \tilde\vartheta_{e} \right), \qquad \text{after the time } \delta_{e_{1}} + \tilde\vartheta_{e_{1}} \qquad (18)$$
+
+The first engine to finish sets a flag that the others poll: $\mathrm{memo}$ between nodes, $\mathrm{cpu}$ between batches of tiles, $\mathrm{gpu}$ while it waits for an epoch. Against the best engine alone, whose time is $\vartheta_{e}$, a race costs the factor $\tilde\vartheta_{e} / \vartheta_{e}$ and the delay $\delta_{e}$ of its winner. (16) and (17) keep both small from $T$, $p$, $u$, $\nu$ and the pace of $\mathrm{cpu}$ itself; no rule compares the speeds of two engines.
+
+### Exactness
+
+For every set $E$ and every schedule of the threads, a run returns $F^{T}(c_{t})$. Each engine evaluates $F$ itself, through a network that satisfies (4) or through the rule's own table. Each result that an engine holds instead of computing is one that (2) or (3) proves equal to it: a memoized result by (6) and (7), a strip by (10), a cell by (11), a tile by (14), a region never dispatched by (15). And no hash stands in for an equality: an ID is issued only after the content was compared. So every engine that finishes holds the same state, and (18) may keep whichever is first.
+@@@ END

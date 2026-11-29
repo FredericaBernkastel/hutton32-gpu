@@ -1,0 +1,3 @@
+@@@ REPLACE *Repeatability.* The two configurations were measured in separate sessions
+*Repeatability.* The two configurations were timed separately, and on the 20 cases of more than $2^{21}$ generations, which the GPU does not join, they execute the same code. On these the speed-up over Golly measured for one configuration was 0.72 to 1.26 times the one measured for the other, 1.00 at the median. Four of the 56 wins with the CPU alone (1.10 to 1.26 times Golly) and one with the GPU (1.36) are narrower than that spread, and should be read as parity.
+@@@ END
