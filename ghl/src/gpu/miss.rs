@@ -114,7 +114,12 @@ fn sat_add(x: u32, y: u32) -> u32 {{ let s = x + y; if (s < x) {{ return 0xFFFFF
 fn pop4(k: vec4<u32>, level: u32) -> u32 {{
   return sat_add(sat_add(pop(k.x, level), pop(k.y, level)), sat_add(pop(k.z, level), pop(k.w, level)));
 }}
-fn overflow(level: u32) {{ atomicStore(&ar[{C_OVERFLOW}u], 1u + level); }}
+// the highest code wins, so that a full table (levels 30 and 31) is not hidden by a wave's overflow
+fn overflow(level: u32) {{ atomicMax(&ar[{C_OVERFLOW}u], 1u + level); }}
+// after an overflow every stage that consumes a list stops, so that nothing is computed from a list
+// cut short or from an ID the claim could not give: the entries the burst leaves behind are all
+// complete, and the burst is replayed from its snapshot (claims are still committed)
+fn stopped() -> bool {{ return atomicLoad(&ar[{C_OVERFLOW}u]) != 0u; }}
 
 // queue `id` (level u.level) for a result unless it has one or is queued under this tag
 fn enqueue(id: u32) {{
@@ -143,9 +148,11 @@ fn at(x: i32, y: i32) -> u32 {{
 }}
 // the keys of the windows the sweep missed
 @compute @workgroup_size(64) fn collect(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let i = idx(gid);
   let total = atomicLoad(&gcount[0]);
-  if (i == 0u && total > arrayLength(&gmiss)) {{ overflow(u.level); }}
+  // more misses than the wave holds: an overflow, so that the burst is replayed with room for all
+  if (i == 0u && total > min(arrayLength(&gmiss), u.cap)) {{ overflow(u.level); }}
   let n = min(total, arrayLength(&gmiss));
   if (i >= n) {{ return; }}
   if (i >= u.cap) {{ overflow(u.level); return; }}
@@ -163,12 +170,13 @@ fn bkey(j: u32) -> vec4<u32> {{ let o = u.batch + j * 5u; return vec4<u32>(ld(o)
 fn batch_n() -> u32 {{ return ld(u.n_cnt) * u.mul; }}
 // find-or-insert of the batch at u.level: the claim protocol
 @compute @workgroup_size(64) fn claim(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let j = idx(gid);
   if (j >= batch_n() || j >= u.cap) {{ return; }}
   let k = bkey(j);
   var slot = home(k, u.level, u.mask);
   atomicAdd(&ar[{C_DISTINCT}u + u.level], 1u);
-  for (var i = 0u; i <= u.mask; i++) {{
+  for (var i = 0u; i <= min(u.mask, 255u); i++) {{
     let b = slot * 8u;
     var c = atomicLoad(&nodes[b + 5u]);
     if (c == 0u) {{
@@ -210,6 +218,7 @@ fn batch_n() -> u32 {{ return ld(u.n_cnt) * u.mul; }}
 }}
 // queue the batch's nodes that have no result
 @compute @workgroup_size(64) fn enqueue_batch(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let j = idx(gid);
   if (j >= batch_n() || j >= u.cap) {{ return; }}
   let id = ld(u.ids + j);
@@ -221,6 +230,7 @@ fn witem(i: u32) -> u32 {{ return ld(u.work_in + i); }}
 fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
 // level u.level + 1 nodes: the five new overlapping nodes of level u.level (keys of level u.level - 1)
 @compute @workgroup_size(64) fn nine_keys(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let i = idx(gid);
   if (i >= wn()) {{ return; }}
   let m = witem(i);
@@ -241,6 +251,7 @@ fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
 }}
 // the nine IDs of every item; the nine queued one level down
 @compute @workgroup_size(64) fn nine_store(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let i = idx(gid);
   if (i >= wn()) {{ return; }}
   let m = witem(i);
@@ -252,6 +263,7 @@ fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
   }}
 }}
 @compute @workgroup_size(64) fn four_keys(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let i = idx(gid);
   if (i >= wn()) {{ return; }}
   var r = array<u32, 9>();
@@ -265,6 +277,7 @@ fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
   }}
 }}
 @compute @workgroup_size(64) fn four_store(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let i = idx(gid);
   if (i >= wn()) {{ return; }}
   for (var q = 0u; q < 4u; q++) {{
@@ -274,6 +287,7 @@ fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
   }}
 }}
 @compute @workgroup_size(64) fn finish_keys(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let i = idx(gid);
   if (i >= wn()) {{ return; }}
   let k = vec4<u32>(res(ld(u.s4 + i * 4u)), res(ld(u.s4 + i * 4u + 1u)), res(ld(u.s4 + i * 4u + 2u)), res(ld(u.s4 + i * 4u + 3u)));
@@ -284,6 +298,7 @@ fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
 }}
 // publish: the result of every item
 @compute @workgroup_size(64) fn finish_store(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let i = idx(gid);
   if (i >= wn()) {{ return; }}
   atomicStore(&nodes[witem(i) * 8u + 4u], ld(u.ids + i));
@@ -292,6 +307,7 @@ fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
 // ---- the floor: an atlas of windows of side 2^level ----
 // zero the atlas rows of the live windows (atlas words of the ping buffer, ring included)
 @compute @workgroup_size(64) fn atlas_clear(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let i = idx(gid);
   let side = 1u << u.level;
   let rows = ((wn() + COLS - 1u) / COLS) * side + 2u;
@@ -300,6 +316,7 @@ fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
 }}
 // one invocation per base tile of a live window: walk down from the window to the tile, or its bits into the atlas
 @compute @workgroup_size(64) fn atlas_gather(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let t = idx(gid);
   let per = 1u << (2u * (u.level - A));
   let i = t / per;
@@ -339,6 +356,7 @@ fn wn() -> u32 {{ return min(ld(u.n_cnt), u.cap); }}
 }}
 // the central tiles of every live window into the tile batch (W words each)
 @compute @workgroup_size(64) fn atlas_extract(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let t = idx(gid);
   let per = 1u << (2u * (u.level - 1u - A));
   let i = t / per;
@@ -402,11 +420,12 @@ fn tile_equal_store(slot: u32, j: u32) -> bool {{
 }}
 fn tbatch_n() -> u32 {{ return min(ld(u.n_cnt), u.cap) * u.mul; }}
 @compute @workgroup_size(64) fn tile_claim(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let j = idx(gid);
   if (j >= tbatch_n()) {{ return; }}
   let h = tile_hash(u.batch + j * W);
   var slot = h & u.tmask;
-  for (var i = 0u; i <= u.tmask; i++) {{
+  for (var i = 0u; i <= min(u.tmask, 255u); i++) {{
     let b = slot * 4u;
     var c = atomicLoad(&tslots[b]);
     if (c == 0u) {{
@@ -444,6 +463,7 @@ fn tbatch_n() -> u32 {{ return min(ld(u.n_cnt), u.cap) * u.mul; }}
 // one level up within the centres: keys of 2x2 IDs of the level below (u.extra: offset of the IDs
 // below, u.mul: nodes per centre at this level, side cs = sqrt(4 * mul))
 @compute @workgroup_size(64) fn up_keys(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let t = idx(gid);
   let per = u.mul;
   let i = t / per;
@@ -463,6 +483,7 @@ fn tbatch_n() -> u32 {{ return min(ld(u.n_cnt), u.cap) * u.mul; }}
 }}
 // copy batch IDs to a scratch area (u.extra), count = live items * u.mul
 @compute @workgroup_size(64) fn copy_ids(@builtin(global_invocation_id) gid: vec3<u32>) {{
+  if (stopped()) {{ return; }}
   let t = idx(gid);
   if (t >= wn() * u.mul) {{ return; }}
   st(u.extra + t, ld(u.ids + t));
@@ -515,8 +536,10 @@ pub struct MissPath {
 #[derive(Clone, Debug, Default)]
 pub struct MissBurst {
   pub overflow: Option<u32>,
+  /// a table filled up (the overflow of level 30, tiles, or 31, nodes): the tables must grow
+  pub table_full: bool,
   pub unresolved: u64,
-  /// per level: `(misses, inserts, distinct)`
+  /// per level: `(level, misses, inserts, distinct)`, also of a burst that overflowed
   pub levels: Vec<(u32, u64, u64, u64)>,
   pub dispatches: u32,
 }
@@ -566,6 +589,9 @@ impl MissPath {
     let arena = ctx.storage("miss arena", arena_words * 4);
     let b = geom.planes as u64;
     let atlas_bytes = atlas_ww as u64 * atlas_h as u64 * b * 4;
+    if atlas_bytes > ctx.max_binding() {
+      return Err(Error::Gpu("the miss path's atlas exceeds one binding".into()));
+    }
     let atlas = [ctx.storage("atlas A", atlas_bytes), ctx.storage("atlas B", atlas_bytes)];
     let st = |ty: wgpu::BufferBindingType| wgpu::BindingType::Buffer { ty, has_dynamic_offset: false, min_binding_size: None };
     let storage = st(wgpu::BufferBindingType::Storage { read_only: false });
@@ -640,8 +666,8 @@ impl MissPath {
   }
 
   /// Run a burst of `n` sweeps (even) with every miss resolved on the GPU, in one compute pass;
-  /// one read-back. On overflow the caller restores the snapshot and calls again: the capacities
-  /// have grown.
+  /// one read-back. On overflow the caller restores the snapshot and runs the burst again with
+  /// larger tables (`table_full`) or a miss path made for twice the capacity.
   #[allow(clippy::too_many_arguments)]
   pub fn burst(&mut self, ctx: &GpuContext, memo: &Memo, grid: &mut IdGrid, kernels: &DenseKernels, n: u32, step_log2: u32) -> Result<MissBurst> {
     let node_mask = (1u32 << memo.node_log2) - 1;
@@ -730,18 +756,17 @@ impl MissPath {
     ctx.queue.submit(Some(enc.finish()));
     let c = ctx.read_u32(&self.arena, 0, COUNTS as u64);
     let mut out = MissBurst { dispatches, unresolved: c[C_UNRESOLVED as usize] as u64, ..Default::default() };
+    // per level, also after an overflow: the entries a burst committed stay in the tables
+    for l in a..=self.top {
+      out.levels.push((l as u32, c[(C_MISSES as usize) + l] as u64, c[(C_INSERTS as usize) + l] as u64, c[(C_DISTINCT as usize) + l] as u64));
+    }
     if c[C_OVERFLOW as usize] != 0 {
       let l = c[C_OVERFLOW as usize] - 1;
       out.overflow = Some(l);
-      self.overflows += 1;
-      // grow every level's capacity: the counts of this burst are a lower bound
-      for x in self.cap.iter_mut() {
-        *x = x.saturating_mul(2);
-      }
+      // a full table (levels 30 and 31) needs larger tables, a wave larger capacities; both are
+      // the caller's, since the arena and the atlas are laid out for this capacity
+      out.table_full = l >= 30;
       return Ok(out);
-    }
-    for l in a..=self.top {
-      out.levels.push((l as u32, c[(C_MISSES as usize) + l] as u64, c[(C_INSERTS as usize) + l] as u64, c[(C_DISTINCT as usize) + l] as u64));
     }
     grid.sweeps += n as u64;
     Ok(out)

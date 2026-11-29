@@ -129,6 +129,39 @@ fn memo_engine_equals_the_host() {
   }
 }
 
+/// Overflows inside a burst: memo tables started small enough to fill while the grid is uploaded
+/// and while a burst learns, and miss-path waves small enough to overflow. Every run must end in
+/// the host's state with the GPU still running.
+#[test]
+fn memo_overflows_are_recovered() {
+  if !has_gpu() {
+    return;
+  }
+  for (file, gens) in [("misc/chaotic.rle", 1024u64), ("life/Unit-Life-Cell-512x512.rle", 512)] {
+    let (g, rule) = load(file);
+    let want = host_run(&rule, &g, (0, 0), gens);
+    for gpu_miss in [false, true] {
+      for (tables, wave) in [(Some((12u32, 9u32)), None), (None, Some(64u32)), (Some((12, 9)), Some(64))] {
+        if !gpu_miss && wave.is_some() && tables.is_none() {
+          continue;
+        }
+        let c = Config { gpu_miss_path: gpu_miss, gpu_table_log2: tables, gpu_wave_capacity: wave, ..gpu_config(Regime::Memo) };
+        let mut u = Universe::new(rule.clone(), c).unwrap();
+        u.load(&Pattern::Cells(g.clone()), (0, 0)).unwrap();
+        u.step(gens);
+        let what = format!("{file}: GPU miss path {gpu_miss}, tables {tables:?}, waves {wave:?}");
+        let s = u.stats();
+        assert_eq!(s.gpu_error, None, "{what}: the GPU stopped");
+        assert_eq!(u.fingerprint(), want, "{what}");
+        if gpu_miss {
+          let engines: Vec<ghl::EngineKind> = s.engines.iter().map(|e| e.0).collect();
+          assert!(!engines.contains(&ghl::EngineKind::GpuMemoHost), "{what}: the miss path fell back to the host: {engines:?}");
+        }
+      }
+    }
+  }
+}
+
 /// A sparse universe: copies far apart, so that most blocks of the ID grid are inactive.
 #[test]
 fn sparse_universe_runs_on_active_blocks() {

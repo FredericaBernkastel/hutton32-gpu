@@ -29,6 +29,12 @@ pub const TILE_SLOT: u64 = 4;
 /// Committed bit of a claim word.
 pub const COMMITTED: u32 = 0x8000_0000;
 
+/// The longest probe sequence of every kernel (`255u` in their loops): a key is inserted no further
+/// than this from its home slot, so a lookup stops there too, and a claim that reaches it finds the
+/// table full. Without it a claim into a full table probes every slot, which for a large table
+/// outlasts the operating system's GPU timeout.
+pub const MAX_PROBE: u32 = 256;
+
 /// Slot of a key: `hash4(key)` mixed with the level.
 #[inline]
 pub fn node_home(key: [u32; 4], level: u32, mask: u32) -> u32 {
@@ -191,7 +197,7 @@ pub fn find_wgsl(nodes: &str) -> String {
   format!(
     "fn find(k: vec4<u32>, level: u32, mask: u32) -> u32 {{
   var slot = home(k, level, mask);
-  for (var i = 0u; i <= mask; i++) {{
+  for (var i = 0u; i <= min(mask, 255u); i++) {{
     let b = slot * 8u;
     let c = {nodes}[b + 5u];
     if (c == 0u) {{ return 0xFFFFFFFFu; }}
@@ -217,7 +223,7 @@ fn key_of(j: u32) -> vec4<u32> { return vec4<u32>(keys[j * 4u], keys[j * 4u + 1u
   if (j >= bp.n) { return; }
   let k = key_of(j);
   var slot = home(k, bp.level, bp.mask);
-  for (var i = 0u; i <= bp.mask; i++) {
+  for (var i = 0u; i <= min(bp.mask, 255u); i++) {
     let b = slot * 8u;
     var c = atomicLoad(&nodes[b + 5u]);
     if (c == 0u) {
@@ -299,7 +305,7 @@ fn equal_store(slot: u32, j: u32) -> bool {{
   if (j >= bp.n) {{ return; }}
   let h = tile_hash(j * {w}u, {w}u);
   var slot = h & bp.mask;
-  for (var i = 0u; i <= bp.mask; i++) {{
+  for (var i = 0u; i <= min(bp.mask, 255u); i++) {{
     let b = slot * 4u;
     var c = atomicLoad(&slots[b]);
     if (c == 0u) {{
@@ -475,7 +481,7 @@ impl Memo {
     }
     let n = keys.len() as u64;
     if (self.node_count + n) * 10 > 9 << self.node_log2 {
-      return Err(Error::Gpu("the memo table is full".into()));
+      return Err(Error::table_full("nodes"));
     }
     let flat: Vec<u32> = keys.iter().flatten().copied().collect();
     let kb = ctx.storage_init("batch keys", &flat);
@@ -505,7 +511,7 @@ impl Memo {
     ctx.queue.submit(Some(enc.finish()));
     let ids = ctx.read_u32(&ib, 0, n);
     if ids.iter().any(|&i| i == 0xFFFF_FFFE) {
-      return Err(Error::Gpu("the memo table is full".into()));
+      return Err(Error::table_full("nodes"));
     }
     self.node_count += n;
     Ok(ids)
@@ -518,7 +524,7 @@ impl Memo {
       return Ok(Vec::new());
     }
     if (self.tile_count + n) * 10 > 9 << self.tile_log2 {
-      return Err(Error::Gpu("the tile store is full".into()));
+      return Err(Error::table_full("tiles"));
     }
     let wb = ctx.storage_init("batch tiles", words);
     let ib = ctx.storage("batch ids", n * 4);
@@ -542,7 +548,7 @@ impl Memo {
     ctx.queue.submit(Some(enc.finish()));
     let ids = ctx.read_u32(&ib, 0, n);
     if ids.iter().any(|&i| i == 0xFFFF_FFFE) {
-      return Err(Error::Gpu("the tile store is full".into()));
+      return Err(Error::table_full("tiles"));
     }
     self.tile_count += n;
     Ok(ids)

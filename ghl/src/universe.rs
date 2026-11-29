@@ -76,6 +76,12 @@ pub struct Config {
   pub gpu_table_shard_log2: Option<u32>,
   /// split dense GPU grids above this many words into shards; `None`: as large as one binding
   pub gpu_grid_shard_words: Option<u64>,
+  /// the GPU memo tables' first sizes, log2 of node and tile slots; `None`: 2^20 and 2^18. They
+  /// are rebuilt twice as large as they fill
+  pub gpu_table_log2: Option<(u32, u32)>,
+  /// windows per level and wave of the GPU's miss path at first; `None`: 4096. They double after
+  /// an overflow
+  pub gpu_wave_capacity: Option<u32>,
 }
 
 impl Default for Config {
@@ -99,6 +105,8 @@ impl Default for Config {
       gpu_miss_path: true,
       gpu_table_shard_log2: None,
       gpu_grid_shard_words: None,
+      gpu_table_log2: None,
+      gpu_wave_capacity: None,
     }
   }
 }
@@ -149,6 +157,8 @@ pub struct Core {
   epoch: u64,
   reclaims: u64,
   overflows: u64,
+  /// the error after which the GPU's engines stopped
+  gpu_error: Option<String>,
   last_engine: Option<EngineKind>,
   policy_switches: u64,
   /// the current call steps a fixed number of generations (no time budget)
@@ -287,6 +297,7 @@ impl Universe {
       epoch: 0,
       reclaims: 0,
       overflows: 0,
+      gpu_error: None,
       last_engine: None,
       policy_switches: 0,
       bulk: true,
@@ -700,6 +711,7 @@ impl Core {
         Err(e) => {
           // a GPU failure: fall back to the host for good
           eprintln!("ghl: GPU engine disabled after an error: {e}");
+          self.gpu_error = Some(e.to_string());
           self.sync_host();
           self.gpu = None;
           self.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion]);
@@ -1105,6 +1117,7 @@ impl Core {
       step: 1 << self.host.step_log2(),
       base_tile: 1 << self.host.a,
       cycle: self.sched.cycles.found,
+      gpu_error: self.gpu_error.clone(),
     };
     #[cfg(feature = "gpu")]
     if let Some(g) = self.gpu.as_ref() {

@@ -183,6 +183,8 @@ pub struct Stats {
   pub base_tile: u32,
   /// a period found by cycle detection: `(period, dx, dy)`
   pub cycle: Option<(u64, i64, i64)>,
+  /// the error after which the GPU's engines stopped and the host recursion took over
+  pub gpu_error: Option<String>,
 }
 
 impl Stats {

@@ -44,6 +44,9 @@ impl GpuContext {
     let limits = adapter.limits();
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("ghl"), required_features: wgpu::Features::empty(), required_limits: limits.clone(), ..Default::default() }))
       .map_err(|e| Error::Gpu(format!("request_device failed: {e}")))?;
+    // a lost device (a driver reset, or a submission past the operating system's timeout) is said
+    // once; the next read-back then fails
+    device.set_device_lost_callback(|reason, msg| eprintln!("ghl: the GPU device was lost ({reason:?}): {msg}"));
     Ok(GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()) })
   }
 
@@ -113,6 +116,8 @@ impl GpuContext {
     if words == 0 {
       return Vec::new();
     }
+    // an ID past a table reaches here: say so, rather than as a validation error of the copy
+    assert!((offset_words + words) * 4 <= buf.size(), "read of words {offset_words}..{} past a buffer of {} words", offset_words + words, buf.size() / 4);
     let size = words * 4;
     let staging = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("staging"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     let mut enc = self.device.create_command_encoder(&Default::default());

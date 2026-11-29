@@ -67,6 +67,15 @@ pub struct GpuCore {
   grid_shard_words: Option<u64>,
   /// ID grids seen at epoch boundaries, by hash, for cycle detection (small grids only)
   cycle_grids: FxHashMap<u64, (u64, Vec<u32>)>,
+  /// the memo tables' sizes, log2 of node and tile slots, for the next tables made
+  table_log2: (u32, u32),
+  /// entries the last burst inserted (nodes, tiles): tables grow before a burst like it fills them
+  last_inserts: (u64, u64),
+  /// times the tables were rebuilt larger
+  table_growths: u64,
+  /// windows per level and wave of the miss path: doubled after a wave overflows, kept across
+  /// rebuilds of the miss path
+  wave_cap: u32,
 }
 
 /// The buffers a UI on the same device draws from, with their layouts.
@@ -116,6 +125,10 @@ impl GpuCore {
       cycle_grids: FxHashMap::default(),
       last_trace: None,
       grid_shard_words: config.gpu_grid_shard_words,
+      table_log2: config.gpu_table_log2.unwrap_or((20, 18)),
+      last_inserts: (0, 0),
+      table_growths: 0,
+      wave_cap: config.gpu_wave_capacity.unwrap_or(4096).max(1),
     };
     core.self_test()?;
     Ok(core)
@@ -630,8 +643,51 @@ impl Core {
   }
 
   /// One burst of the memo engine: sweeps at the sweep tile, misses resolved on the GPU (or by the
-  /// host). `None` when fewer generations are left than one burst covers.
+  /// host). `None` when fewer generations are left than one burst covers. A burst that fills a
+  /// table is not lost: the grid as it was before the burst goes to the host, the tables are made
+  /// twice as large, and the burst runs again.
   fn memo_epoch(&mut self, left: u64, hub: &Hub) -> Result<Option<(u64, EngineKind, f64, Duration)>> {
+    loop {
+      match self.memo_burst(left, hub) {
+        Err(e) if e.is_table_full() => {
+          let (nodes, tiles) = e.full_tables();
+          self.grow_tables(nodes, tiles)?;
+        }
+        out => return out,
+      }
+    }
+  }
+
+  /// The largest tables, log2 of node and tile slots: up to eight shards of one binding each for
+  /// the nodes, one binding for the tile store.
+  fn max_table_log2(&self) -> (u32, u32) {
+    let g = self.gpu.as_ref().unwrap();
+    let geom = TileGeom::new(self.host.a as u32, self.rule.planes());
+    let n = 63 - (8 * (g.ctx.max_binding() / (memo::ENTRY * 4))).min(1 << 29).leading_zeros();
+    let t = 63 - (g.ctx.max_binding() / ((geom.words() as u64 + memo::TILE_SLOT) * 4)).min(1 << 24).leading_zeros();
+    (n, t)
+  }
+
+  /// Rebuild the memo tables larger: the state goes to the host (an ID grid through the old tables),
+  /// the tables are dropped, and the next burst makes them with twice the slots of each table asked
+  /// for. The memo is a cache: what the grid reaches is uploaded again, the rest learned again.
+  fn grow_tables(&mut self, nodes: bool, tiles: bool) -> Result<()> {
+    let (max_n, max_t) = self.max_table_log2();
+    let (nl, tl) = self.gpu.as_ref().unwrap().table_log2;
+    let (grow_n, grow_t) = (nodes && nl < max_n, tiles && tl < max_t);
+    if !grow_n && !grow_t {
+      return Err(Error::Gpu(format!("the memo tables are full at their largest size (2^{nl} nodes, 2^{tl} tiles)")));
+    }
+    self.sync_host();
+    let g = self.gpu.as_mut().unwrap();
+    g.memo = None;
+    g.miss = None;
+    g.table_log2 = (nl + grow_n as u32, tl + grow_t as u32);
+    g.table_growths += 1;
+    Ok(())
+  }
+
+  fn memo_burst(&mut self, left: u64, hub: &Hub) -> Result<Option<(u64, EngineKind, f64, Duration)>> {
     let a = self.host.a;
     let lt = (self.sched.sweep.lt as usize).max(a);
     let per_sweep = 1u64 << (lt - 1);
@@ -642,37 +698,35 @@ impl Core {
     if (n as u64) * per_sweep > left {
       return Ok(None);
     }
-    // the tables: created small, rebuilt twice as large past 45 % load (the memo is a cache: the
-    // rebuild keeps what the current grid reaches and relearns the rest)
-    let geom = TileGeom::new(a as u32, self.rule.planes());
-    let (max_node_log2, max_tile_log2) = {
+    // the tables: made small and rebuilt twice as large past 45 % load, or before a burst like the
+    // last one would take them past 90 % (a table that fills within a burst: `memo_epoch`). A
+    // rebuild loses what the GPU learned, so it is not made earlier
+    let (max_node_log2, max_tile_log2) = self.max_table_log2();
+    let grow = {
       let g = self.gpu.as_ref().unwrap();
-      // up to eight shards of one binding each
-      let n = 63 - (8 * (g.ctx.max_binding() / (memo::ENTRY * 4))).min(1 << 29).leading_zeros();
-      let t = 63 - (g.ctx.max_binding() / ((geom.words() as u64 + memo::TILE_SLOT) * 4)).min(1 << 24).leading_zeros();
-      (n, t)
+      let (dn, dt) = g.last_inserts;
+      g.memo.as_ref().map(|m| {
+        let past = |count: u64, last: u64, log2: u32| count as f64 > 0.45 * (1u64 << log2) as f64 || (count + last) as f64 > 0.9 * (1u64 << log2) as f64;
+        let nodes = past(m.node_count, dn, m.node_log2) && m.node_log2 < max_node_log2;
+        let tiles = past(m.tile_count, dt, m.tile_log2) && m.tile_log2 < max_tile_log2;
+        (nodes, tiles)
+      })
     };
-    let full = self.gpu.as_ref().unwrap().memo.as_ref().map(|m| (m.node_count as f64 > 0.45 * (1u64 << m.node_log2) as f64 && m.node_log2 < max_node_log2) || (m.tile_count as f64 > 0.45 * (1u64 << m.tile_log2) as f64 && m.tile_log2 < max_tile_log2));
-    if let Some(true) = full {
-      // rebuild: the state goes to the host, the tables are replaced, the grid is uploaded again
-      self.sync_host();
-      let g = self.gpu.as_mut().unwrap();
-      let old = g.memo.take().unwrap();
-      let nl = (old.node_log2 + 1).min(max_node_log2);
-      let m = match self.config.gpu_table_shard_log2 {
-        Some(s) => Memo::with_shards(&g.ctx, a, self.rule.planes(), nl, (old.tile_log2 + 1).min(max_tile_log2), s)?,
-        None => Memo::new(&g.ctx, a, self.rule.planes(), nl, (old.tile_log2 + 1).min(max_tile_log2))?,
-      };
-      g.memo = Some(m);
-      g.miss = None;
+    if let Some((nodes, tiles)) = grow {
+      if nodes || tiles {
+        self.grow_tables(nodes, tiles)?;
+      }
     }
     if self.gpu.as_ref().unwrap().memo.is_none() {
       let g = self.gpu.as_ref().unwrap();
+      let (nl, tl) = (g.table_log2.0.min(max_node_log2), g.table_log2.1.min(max_tile_log2));
       let m = match self.config.gpu_table_shard_log2 {
-        Some(s) => Memo::with_shards(&g.ctx, a, self.rule.planes(), 20u32.min(max_node_log2), 18u32.min(max_tile_log2), s)?,
-        None => Memo::new(&g.ctx, a, self.rule.planes(), 20u32.min(max_node_log2), 18u32.min(max_tile_log2))?,
+        Some(s) => Memo::with_shards(&g.ctx, a, self.rule.planes(), nl, tl, s)?,
+        None => Memo::new(&g.ctx, a, self.rule.planes(), nl, tl)?,
       };
-      self.gpu.as_mut().unwrap().memo = Some(m);
+      let g = self.gpu.as_mut().unwrap();
+      g.table_log2 = (nl, tl);
+      g.memo = Some(m);
     }
     // the ID grid
     let need_grid = !matches!(&self.gpu.as_ref().unwrap().state, State::Ids(gr) if gr.lt as usize == lt);
@@ -714,7 +768,7 @@ impl Core {
       let g = self.gpu.as_mut().unwrap();
       if g.gpu_miss && g.miss.as_ref().map(|m| m.top != lt + 1 || m.floor != floor.max(a + 1)).unwrap_or(true) {
         let geom = TileGeom::new(a as u32, self.rule.planes());
-        g.miss = miss::MissPath::new(&g.ctx, g.memo.as_ref().unwrap(), &g.kernels, geom, lt, floor, 4096).ok();
+        g.miss = miss::MissPath::new(&g.ctx, g.memo.as_ref().unwrap(), &g.kernels, geom, lt, floor, g.wave_cap).ok();
       }
     }
     let t = Instant::now();
@@ -722,22 +776,42 @@ impl Core {
     let g = self.gpu.as_mut().unwrap();
     let State::Ids(grid) = &mut g.state else { unreachable!() };
     let memo = g.memo.as_mut().unwrap();
+    let before = (memo.node_count, memo.tile_count);
     let mut levels: Vec<LevelCounters> = Vec::new();
     let mut engine = EngineKind::GpuMemo;
     let mut resolved = false;
-    if let Some(mp) = g.miss.as_mut() {
-      for _ in 0..4 {
+    if g.miss.is_some() {
+      // replays: after a wave overflowed, with a miss path made for twice the capacity (while its
+      // arena and atlas fit one binding); with windows left unresolved, three times at most
+      let mut stuck = 0u32;
+      loop {
+        let mp = g.miss.as_mut().unwrap();
+        let tb = Instant::now();
         let b = mp.burst(&g.ctx, memo, grid, &g.kernels, n, (lt - 1) as u32)?;
+        // one burst is one submission: keep it well inside the operating system's GPU timeout (two
+        // seconds on Windows) by halving the sweeps of later bursts when one runs long
+        if tb.elapsed().as_secs_f64() > 0.4 && g.burst > 2 {
+          g.burst /= 2;
+        }
+        // what it committed stays in the tables, whatever the burst's outcome
+        for &(l, _, inserts, _) in &b.levels {
+          if l as usize == a {
+            memo.tile_count += inserts;
+          } else {
+            memo.node_count += inserts;
+          }
+        }
+        if b.table_full {
+          // the grid as it was before the burst, which reaches only complete entries
+          grid.restore(&g.ctx);
+          g.overflows += 1;
+          return Err(Error::table_full(if b.overflow == Some(30) { "tiles" } else { "nodes" }));
+        }
         if b.overflow.is_none() && b.unresolved == 0 {
           // the burst as a trace: the GPU's own counters per level
           let waves = b.levels.iter().filter(|x| x.3 > 0 || x.1 > 0).map(|&(l, misses, inserts, distinct)| crate::inspect::Wave { level: l, side: 1 << l, generations: 1 << (l.saturating_sub(2)).min(lt as u32 - 1), requests: distinct, distinct, misses, inserts, dispatches: b.dispatches, capacity: mp.cap.get(l as usize).copied().unwrap_or(0) as u64, micros: 0.0, parent: None }).collect();
           g.last_trace = Some(crate::inspect::StepTrace { generation: self.generation, step: n as u64 * per_sweep, engine: Some(EngineKind::GpuMemo), waves, atlases: Vec::new() });
           for (l, misses, inserts, distinct) in b.levels {
-            if l as usize == a {
-              memo.tile_count += inserts;
-            } else {
-              memo.node_count += inserts;
-            }
             if distinct > 0 || misses > 0 {
               levels.push(LevelCounters { level: l, side: 1 << l, windows: distinct, distinct, misses, inserts, entries: 0, waves: 0 });
             }
@@ -747,6 +821,22 @@ impl Core {
         }
         grid.restore(&g.ctx);
         g.overflows += 1;
+        if b.overflow.is_some() {
+          let (geom, floor) = (mp.geom, mp.floor);
+          let cap = g.wave_cap.saturating_mul(2);
+          match miss::MissPath::new(&g.ctx, memo, &g.kernels, geom, lt, floor, cap) {
+            Ok(m) => {
+              g.miss = Some(m);
+              g.wave_cap = cap;
+            }
+            Err(_) => break,
+          }
+        } else {
+          stuck += 1;
+          if stuck >= 3 {
+            break;
+          }
+        }
       }
     }
     if !resolved {
@@ -763,6 +853,7 @@ impl Core {
       }
     }
     let wall = t.elapsed();
+    g.last_inserts = (memo.node_count.saturating_sub(before.0), memo.tile_count.saturating_sub(before.1));
     let windows = levels.iter().find(|l| l.level == lt as u32 + 1).map(|l| (l.windows, l.misses)).unwrap_or((0, 0));
     let area = g.last_active;
     // the outer rings must stay empty: grow through the host when they are not
