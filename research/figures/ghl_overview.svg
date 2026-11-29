@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="4131" viewBox="0 0 1200 4131" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="4144" viewBox="0 0 1200 4144" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
 <title>GHL at a glance: three exact engines race from one state; squares.rle through every engine</title>
 <defs>
 <marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#1a1a1a"/></marker>
 <marker id="ah-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#555555"/></marker>
 <marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#0072B2"/></marker>
+<marker id="ah-D55E00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#D55E00"/></marker>
 </defs>
-<rect width="1200" height="4131" fill="#ffffff"/>
+<rect width="1200" height="4144" fill="#ffffff"/>
 <text x="20.0" y="34.0" font-size="26" fill="#1a1a1a" font-weight="bold">GHL</text>
 <text x="90.9" y="34.0" font-size="14" fill="#1a1a1a">HashLife and plain cells race, the rule as a circuit of logic gates</text>
 <text x="1180.0" y="34.0" font-size="11" fill="#555555" text-anchor="end">Every picture and number is drawn from GHL and its logs.</text>
@@ -3666,677 +3667,717 @@
 <text x="488.0" y="2926.3" font-size="10" fill="#555555">grey: not). After 16 generations the tile (white) is exact with 16 cells to spare each side. (4) Flag written: changed, live and in its top, bottom, left and right</text>
 <text x="488.0" y="2939.0" font-size="10" fill="#555555">strips. Checked while drawing: run this way, the kernel's tile equals the host's.</text>
 <text x="20.0" y="3070.2" font-size="12.5" fill="#1a1a1a" font-weight="bold">Where the cells travel: the GeForce RTX 5060 Ti 16 GB and its host, with the bandwidth measured on every link</text>
-<text x="20.0" y="3086.2" font-size="10.5" fill="#555555">The chip is drawn to its structure: 3 clusters (GPC) of 6 pairs of streaming multiprocessors (SM), 36 SMs of 128 cores, 4,608 in all. A pipe's width grows with the logarithm of its measured rate; nominal rates in grey.</text>
-<defs><linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3fb"/><stop offset="0.5" stop-color="#56B4E9"/><stop offset="1" stop-color="#2f8fc9"/></linearGradient><linearGradient id="pipev" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fd3fb"/><stop offset="0.5" stop-color="#56B4E9"/><stop offset="1" stop-color="#2f8fc9"/></linearGradient><radialGradient id="die" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#1c2530"/><stop offset="1" stop-color="#07090c"/></radialGradient></defs>
-<rect x="20.00" y="3143.50" width="150.00" height="272.00" fill="#f4f4f4" stroke="#8c8c8c" stroke-width="1" rx="4"/>
-<text x="30.0" y="3161.5" font-size="11.5" fill="#1a1a1a" font-weight="bold">Host</text>
-<text x="30.0" y="3177.5" font-size="10" fill="#555555">Intel Core i5-6600K</text>
-<rect x="32.00" y="3187.50" width="26.00" height="26.00" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" rx="2"/>
-<text x="45.0" y="3204.5" font-size="9" fill="#555555" text-anchor="middle">core</text>
-<rect x="64.00" y="3187.50" width="26.00" height="26.00" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" rx="2"/>
-<text x="77.0" y="3204.5" font-size="9" fill="#555555" text-anchor="middle">core</text>
-<rect x="96.00" y="3187.50" width="26.00" height="26.00" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" rx="2"/>
-<text x="109.0" y="3204.5" font-size="9" fill="#555555" text-anchor="middle">core</text>
-<rect x="128.00" y="3187.50" width="26.00" height="26.00" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" rx="2"/>
-<text x="141.0" y="3204.5" font-size="9" fill="#555555" text-anchor="middle">core</text>
-<rect x="32.00" y="3259.50" width="126.00" height="34.00" fill="#dbeefa" stroke="#56B4E9" stroke-width="1" rx="2"/>
-<line x1="39.88" y1="3263.50" x2="39.88" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="47.75" y1="3263.50" x2="47.75" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="55.62" y1="3263.50" x2="55.62" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="63.50" y1="3263.50" x2="63.50" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="71.38" y1="3263.50" x2="71.38" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="79.25" y1="3263.50" x2="79.25" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="87.12" y1="3263.50" x2="87.12" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="95.00" y1="3263.50" x2="95.00" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="102.88" y1="3263.50" x2="102.88" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="110.75" y1="3263.50" x2="110.75" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="118.62" y1="3263.50" x2="118.62" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="126.50" y1="3263.50" x2="126.50" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="134.38" y1="3263.50" x2="134.38" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="142.25" y1="3263.50" x2="142.25" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<line x1="150.12" y1="3263.50" x2="150.12" y2="3289.50" stroke="#56B4E9" stroke-width="0.6"/>
-<rect x="90.5" y="3213.5" width="9.1" height="46.0" fill="url(#pipev)"/>
-<text x="32.0" y="3307.5" font-size="9.5" fill="#555555">DDR4-2133, one module</text>
-<text x="32.0" y="3325.5" font-size="10.5" fill="#1a1a1a" font-weight="bold">14.6 GB/s read, 4 cores</text>
-<text x="32.0" y="3339.5" font-size="10" fill="#1a1a1a">copy 5.1 GB/s on one</text>
-<text x="32.0" y="3353.5" font-size="10" fill="#555555">17.1 GB/s nominal</text>
-<rect x="170.0" y="3170.1" width="132.0" height="6.9" fill="url(#pipe)"/>
-<text x="176.0" y="3151.5" font-size="10.5" fill="#1a1a1a" font-weight="bold">5.5 GB/s up</text>
-<text x="176.0" y="3164.5" font-size="10.5" fill="#1a1a1a" font-weight="bold">2.5 GB/s down</text>
-<text x="176.0" y="3191.5" font-size="9.5" fill="#1a1a1a">16 MiB, through wgpu;</text>
-<text x="176.0" y="3203.5" font-size="9.5" fill="#1a1a1a">64 KiB: 84 µs up,</text>
-<text x="176.0" y="3215.5" font-size="9.5" fill="#1a1a1a">101 µs down</text>
-<text x="176.0" y="3227.5" font-size="9.5" fill="#555555">PCIe ×8: generation</text>
-<text x="176.0" y="3239.5" font-size="9.5" fill="#555555">3 here, 7.9 GB/s</text>
-<text x="176.0" y="3251.5" font-size="9.5" fill="#555555">(5 on the card)</text>
-<rect x="282.00" y="3109.50" width="626.00" height="340.00" fill="#fafafa" stroke="#8c8c8c" stroke-width="1.2" rx="6"/>
-<text x="294.0" y="3125.5" font-size="11.5" fill="#1a1a1a" font-weight="bold">GeForce RTX 5060 Ti 16 GB</text>
-<rect x="296" y="3135.5" width="436" height="300" rx="3" fill="url(#die)" stroke="#3a4654" stroke-width="1.2"/>
-<rect x="296.00" y="3135.50" width="436.00" height="300.00" fill="none" data-ddfig="picture"/>
-<text x="304.0" y="3149.5" font-size="10.5" fill="#ffffff" font-weight="bold" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GB206 die</text>
-<rect x="304.00" y="3157.50" width="90.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
-<text x="349.0" y="3169.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">PCIe 5.0 ×8</text>
-<rect x="400.00" y="3157.50" width="104.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
-<text x="452.0" y="3169.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GigaThread engine</text>
-<rect x="510.00" y="3157.50" width="86.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
-<text x="553.0" y="3169.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">AI management</text>
-<rect x="602.00" y="3157.50" width="104.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
-<text x="654.0" y="3169.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">optical flow · video</text>
-<rect x="280.0" y="3170.1" width="26.0" height="6.9" fill="url(#pipe)"/>
-<rect x="304.00" y="3183.50" width="138.00" height="166.00" fill="#10161d" stroke="#3a4654" stroke-width="0.8" rx="2"/>
-<text x="309.0" y="3194.0" font-size="9" fill="#cfd8e2" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GPC 1</text>
-<text x="437.0" y="3194.0" font-size="9" fill="#8e9bab" text-anchor="end" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12 SMs</text>
-<rect x="307.00" y="3196.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="309.00" y="3197.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M312.0,3200.7h54.4M312.0,3204.1h54.4M312.0,3207.5h54.4M312.0,3210.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="312.00" y="3213.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="377.00" y="3197.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M380.0,3200.7h54.4M380.0,3204.1h54.4M380.0,3207.5h54.4M380.0,3210.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="380.00" y="3213.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="307.00" y="3221.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="309.00" y="3222.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M312.0,3225.7h54.4M312.0,3229.1h54.4M312.0,3232.5h54.4M312.0,3235.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="312.00" y="3238.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="377.00" y="3222.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M380.0,3225.7h54.4M380.0,3229.1h54.4M380.0,3232.5h54.4M380.0,3235.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="380.00" y="3238.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="307.00" y="3246.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="309.00" y="3247.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M312.0,3250.7h54.4M312.0,3254.1h54.4M312.0,3257.5h54.4M312.0,3260.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="312.00" y="3263.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="377.00" y="3247.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M380.0,3250.7h54.4M380.0,3254.1h54.4M380.0,3257.5h54.4M380.0,3260.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="380.00" y="3263.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="307.00" y="3271.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="309.00" y="3272.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M312.0,3275.7h54.4M312.0,3279.1h54.4M312.0,3282.5h54.4M312.0,3285.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="312.00" y="3288.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="377.00" y="3272.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M380.0,3275.7h54.4M380.0,3279.1h54.4M380.0,3282.5h54.4M380.0,3285.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="380.00" y="3288.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="307.00" y="3296.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="309.00" y="3297.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M312.0,3300.7h54.4M312.0,3304.1h54.4M312.0,3307.5h54.4M312.0,3310.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="312.00" y="3313.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="377.00" y="3297.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M380.0,3300.7h54.4M380.0,3304.1h54.4M380.0,3307.5h54.4M380.0,3310.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="380.00" y="3313.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="307.00" y="3321.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="309.00" y="3322.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M312.0,3325.7h54.4M312.0,3329.1h54.4M312.0,3332.5h54.4M312.0,3335.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="312.00" y="3338.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="377.00" y="3322.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M380.0,3325.7h54.4M380.0,3329.1h54.4M380.0,3332.5h54.4M380.0,3335.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="380.00" y="3338.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="445.00" y="3183.50" width="138.00" height="166.00" fill="#10161d" stroke="#3a4654" stroke-width="0.8" rx="2"/>
-<text x="450.0" y="3194.0" font-size="9" fill="#cfd8e2" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GPC 2</text>
-<text x="578.0" y="3194.0" font-size="9" fill="#8e9bab" text-anchor="end" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12 SMs</text>
-<rect x="448.00" y="3196.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="450.00" y="3197.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M453.0,3200.7h54.4M453.0,3204.1h54.4M453.0,3207.5h54.4M453.0,3210.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="453.00" y="3213.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="518.00" y="3197.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M521.0,3200.7h54.4M521.0,3204.1h54.4M521.0,3207.5h54.4M521.0,3210.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="521.00" y="3213.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="448.00" y="3221.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="450.00" y="3222.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M453.0,3225.7h54.4M453.0,3229.1h54.4M453.0,3232.5h54.4M453.0,3235.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="453.00" y="3238.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="518.00" y="3222.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M521.0,3225.7h54.4M521.0,3229.1h54.4M521.0,3232.5h54.4M521.0,3235.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="521.00" y="3238.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="448.00" y="3246.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="450.00" y="3247.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M453.0,3250.7h54.4M453.0,3254.1h54.4M453.0,3257.5h54.4M453.0,3260.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="453.00" y="3263.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="518.00" y="3247.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M521.0,3250.7h54.4M521.0,3254.1h54.4M521.0,3257.5h54.4M521.0,3260.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="521.00" y="3263.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="448.00" y="3271.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="450.00" y="3272.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M453.0,3275.7h54.4M453.0,3279.1h54.4M453.0,3282.5h54.4M453.0,3285.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="453.00" y="3288.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="518.00" y="3272.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M521.0,3275.7h54.4M521.0,3279.1h54.4M521.0,3282.5h54.4M521.0,3285.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="521.00" y="3288.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="448.00" y="3296.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="450.00" y="3297.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M453.0,3300.7h54.4M453.0,3304.1h54.4M453.0,3307.5h54.4M453.0,3310.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="453.00" y="3313.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="518.00" y="3297.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M521.0,3300.7h54.4M521.0,3304.1h54.4M521.0,3307.5h54.4M521.0,3310.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="521.00" y="3313.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="448.00" y="3321.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="450.00" y="3322.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M453.0,3325.7h54.4M453.0,3329.1h54.4M453.0,3332.5h54.4M453.0,3335.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="453.00" y="3338.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="518.00" y="3322.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M521.0,3325.7h54.4M521.0,3329.1h54.4M521.0,3332.5h54.4M521.0,3335.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="521.00" y="3338.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="586.00" y="3183.50" width="138.00" height="166.00" fill="#10161d" stroke="#3a4654" stroke-width="0.8" rx="2"/>
-<text x="591.0" y="3194.0" font-size="9" fill="#cfd8e2" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GPC 3</text>
-<text x="719.0" y="3194.0" font-size="9" fill="#8e9bab" text-anchor="end" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12 SMs</text>
-<rect x="589.00" y="3196.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="591.00" y="3197.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M594.0,3200.7h54.4M594.0,3204.1h54.4M594.0,3207.5h54.4M594.0,3210.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="594.00" y="3213.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="659.00" y="3197.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M662.0,3200.7h54.4M662.0,3204.1h54.4M662.0,3207.5h54.4M662.0,3210.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="662.00" y="3213.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="589.00" y="3221.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="591.00" y="3222.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M594.0,3225.7h54.4M594.0,3229.1h54.4M594.0,3232.5h54.4M594.0,3235.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="594.00" y="3238.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="659.00" y="3222.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M662.0,3225.7h54.4M662.0,3229.1h54.4M662.0,3232.5h54.4M662.0,3235.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="662.00" y="3238.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="589.00" y="3246.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="591.00" y="3247.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M594.0,3250.7h54.4M594.0,3254.1h54.4M594.0,3257.5h54.4M594.0,3260.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="594.00" y="3263.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="659.00" y="3247.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M662.0,3250.7h54.4M662.0,3254.1h54.4M662.0,3257.5h54.4M662.0,3260.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="662.00" y="3263.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="589.00" y="3271.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="591.00" y="3272.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M594.0,3275.7h54.4M594.0,3279.1h54.4M594.0,3282.5h54.4M594.0,3285.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="594.00" y="3288.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="659.00" y="3272.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M662.0,3275.7h54.4M662.0,3279.1h54.4M662.0,3282.5h54.4M662.0,3285.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="662.00" y="3288.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="589.00" y="3296.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="591.00" y="3297.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M594.0,3300.7h54.4M594.0,3304.1h54.4M594.0,3307.5h54.4M594.0,3310.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="594.00" y="3313.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="659.00" y="3297.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M662.0,3300.7h54.4M662.0,3304.1h54.4M662.0,3307.5h54.4M662.0,3310.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="662.00" y="3313.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="589.00" y="3321.00" width="132.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
-<rect x="591.00" y="3322.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M594.0,3325.7h54.4M594.0,3329.1h54.4M594.0,3332.5h54.4M594.0,3335.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="594.00" y="3338.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="659.00" y="3322.50" width="60.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
-<path d="M662.0,3325.7h54.4M662.0,3329.1h54.4M662.0,3332.5h54.4M662.0,3335.9h54.4" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>
-<rect x="662.00" y="3338.90" width="54.00" height="2.60" fill="#56B4E9"/>
-<rect x="362.8" y="3349.5" width="20.5" height="22.0" fill="url(#pipev)"/>
-<rect x="503.8" y="3349.5" width="20.5" height="22.0" fill="url(#pipev)"/>
-<rect x="644.8" y="3349.5" width="20.5" height="22.0" fill="url(#pipev)"/>
-<rect x="304.00" y="3371.50" width="420.00" height="20.00" fill="#123049" stroke="#56B4E9" stroke-width="1" rx="2"/>
-<path d="M317.1,3374.5v14M330.2,3374.5v14M343.4,3374.5v14M356.5,3374.5v14M369.6,3374.5v14M382.8,3374.5v14M395.9,3374.5v14M409.0,3374.5v14M422.1,3374.5v14M435.2,3374.5v14M448.4,3374.5v14M461.5,3374.5v14M474.6,3374.5v14M487.8,3374.5v14M500.9,3374.5v14M514.0,3374.5v14M527.1,3374.5v14M540.2,3374.5v14M553.4,3374.5v14M566.5,3374.5v14M579.6,3374.5v14M592.8,3374.5v14M605.9,3374.5v14M619.0,3374.5v14M632.1,3374.5v14M645.2,3374.5v14M658.4,3374.5v14M671.5,3374.5v14M684.6,3374.5v14M697.8,3374.5v14M710.9,3374.5v14" fill="none" stroke="#56B4E9" stroke-width="0.5" opacity="0.6"/>
-<text x="310.0" y="3385.5" font-size="10" fill="#ffffff" font-weight="bold" stroke="#123049" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L2 cache: 32 MB</text>
-<text x="718.0" y="3385.5" font-size="10" fill="#ffffff" text-anchor="end" stroke="#123049" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3 TB/s read · 2.1 TB/s copy</text>
-<rect x="655.7" y="3391.5" width="16.7" height="14.0" fill="url(#pipev)"/>
-<rect x="304.00" y="3405.50" width="420.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
-<text x="310.0" y="3417.0" font-size="9.5" fill="#cfd8e2" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">memory interface: 128 bits of GDDR7</text>
-<rect x="794.00" y="3149.50" width="100.00" height="210.00" fill="#dbeefa" stroke="#56B4E9" stroke-width="1.2" rx="3"/>
-<path d="M800,3189.5h88M800,3196.0h88M800,3202.5h88M800,3209.0h88M800,3215.5h88M800,3222.0h88M800,3228.5h88M800,3235.0h88M800,3241.5h88M800,3248.0h88M800,3254.5h88M800,3261.0h88M800,3267.5h88M800,3274.0h88M800,3280.5h88M800,3287.0h88M800,3293.5h88M800,3300.0h88M800,3306.5h88M800,3313.0h88M800,3319.5h88M800,3326.0h88M800,3332.5h88M800,3339.0h88M800,3345.5h88" fill="none" stroke="#56B4E9" stroke-width="2.6" opacity="0.5" stroke-dasharray="5 1.5"/>
-<text x="802.0" y="3164.5" font-size="11" fill="#1a1a1a" font-weight="bold" stroke="#dbeefa" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GDDR7: 16 GB</text>
-<rect x="724.0" y="3405.2" width="72.0" height="16.7" fill="url(#pipe)"/>
-<rect x="835.7" y="3405.2" width="16.7" height="-45.2" fill="none"/>
-<path d="M794.0,3405.2h58.3V3359.5h-16.7V3421.8H794.0z" fill="url(#pipe)"/>
-<text x="738.0" y="3375.5" font-size="10.5" fill="#1a1a1a" font-weight="bold">427 GB/s read</text>
-<text x="738.0" y="3388.5" font-size="10.5" fill="#1a1a1a" font-weight="bold">384 GB/s copy</text>
-<text x="738.0" y="3401.5" font-size="9.5" fill="#555555">448 nominal</text>
-<text x="802.0" y="3178.5" font-size="9.5" fill="#555555" stroke="#dbeefa" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">128 pins × 28 Gbps</text>
-<path d="M719.0,3222.5L934.0,3131.5M719.0,3243.5L934.0,3449.5" fill="none" stroke="#9a9a9a" stroke-width="0.8" stroke-dasharray="3 2"/>
-<rect x="658.00" y="3221.50" width="62.00" height="23.00" fill="none" stroke="#ffffff" stroke-width="1.2"/>
-<text x="934.0" y="3121.5" font-size="11.5" fill="#1a1a1a" font-weight="bold">One SM of 36</text>
-<rect x="934" y="3131.5" width="246.0" height="318" rx="3" fill="url(#die)" stroke="#3a4654" stroke-width="1.2"/>
-<rect x="934.00" y="3131.50" width="246.00" height="318.00" fill="none" data-ddfig="picture"/>
-<rect x="941.00" y="3139.50" width="54.00" height="150.00" fill="#10161d" stroke="#3a4654" stroke-width="0.7" rx="2"/>
-<rect x="944.00" y="3143.50" width="48.00" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="968.0" y="3153.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">warp sched.</text>
-<rect x="944.00" y="3159.50" width="48.00" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="968.0" y="3169.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">registers</text>
-<rect x="945.00" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="956.50" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="968.00" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="979.50" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="945.00" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="956.50" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="968.00" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="979.50" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="945.00" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="956.50" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="968.00" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="979.50" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="945.00" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="956.50" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="968.00" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="979.50" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="945.00" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="956.50" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="968.00" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="979.50" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="945.00" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="956.50" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="968.00" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="979.50" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="945.00" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="956.50" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="968.00" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="979.50" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="945.00" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="956.50" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="968.00" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="979.50" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<text x="968.0" y="3257.6" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">32 cores</text>
-<rect x="944.00" y="3263.58" width="48.00" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="968.0" y="3272.6" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">load/store</text>
-<rect x="944.00" y="3278.58" width="48.00" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="968.0" y="3287.6" font-size="9" fill="#7d8896" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tensor</text>
-<rect x="960.1" y="3289.5" width="15.8" height="20.0" fill="url(#pipev)"/>
-<rect x="999.00" y="3139.50" width="54.00" height="150.00" fill="#10161d" stroke="#3a4654" stroke-width="0.7" rx="2"/>
-<rect x="1002.00" y="3143.50" width="48.00" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1026.0" y="3153.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">warp sched.</text>
-<rect x="1002.00" y="3159.50" width="48.00" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1026.0" y="3169.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">registers</text>
-<rect x="1003.00" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1014.50" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1026.00" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1037.50" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1003.00" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1014.50" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1026.00" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1037.50" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1003.00" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1014.50" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1026.00" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1037.50" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1003.00" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1014.50" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1026.00" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1037.50" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1003.00" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1014.50" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1026.00" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1037.50" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1003.00" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1014.50" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1026.00" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1037.50" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1003.00" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1014.50" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1026.00" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1037.50" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1003.00" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1014.50" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1026.00" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1037.50" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<text x="1026.0" y="3257.6" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">32 cores</text>
-<rect x="1002.00" y="3263.58" width="48.00" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1026.0" y="3272.6" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">load/store</text>
-<rect x="1002.00" y="3278.58" width="48.00" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1026.0" y="3287.6" font-size="9" fill="#7d8896" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tensor</text>
-<rect x="1018.1" y="3289.5" width="15.8" height="20.0" fill="url(#pipev)"/>
-<rect x="1057.00" y="3139.50" width="54.00" height="150.00" fill="#10161d" stroke="#3a4654" stroke-width="0.7" rx="2"/>
-<rect x="1060.00" y="3143.50" width="48.00" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1084.0" y="3153.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">warp sched.</text>
-<rect x="1060.00" y="3159.50" width="48.00" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1084.0" y="3169.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">registers</text>
-<rect x="1061.00" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1072.50" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1084.00" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1095.50" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1061.00" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1072.50" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1084.00" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1095.50" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1061.00" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1072.50" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1084.00" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1095.50" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1061.00" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1072.50" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1084.00" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1095.50" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1061.00" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1072.50" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1084.00" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1095.50" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1061.00" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1072.50" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1084.00" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1095.50" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1061.00" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1072.50" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1084.00" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1095.50" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1061.00" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1072.50" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1084.00" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1095.50" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<text x="1084.0" y="3257.6" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">32 cores</text>
-<rect x="1060.00" y="3263.58" width="48.00" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1084.0" y="3272.6" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">load/store</text>
-<rect x="1060.00" y="3278.58" width="48.00" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1084.0" y="3287.6" font-size="9" fill="#7d8896" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tensor</text>
-<rect x="1076.1" y="3289.5" width="15.8" height="20.0" fill="url(#pipev)"/>
-<rect x="1115.00" y="3139.50" width="54.00" height="150.00" fill="#10161d" stroke="#3a4654" stroke-width="0.7" rx="2"/>
-<rect x="1118.00" y="3143.50" width="48.00" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1142.0" y="3153.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">warp sched.</text>
-<rect x="1118.00" y="3159.50" width="48.00" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1142.0" y="3169.0" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">registers</text>
-<rect x="1119.00" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1130.50" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1142.00" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1153.50" y="3177.50" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1119.00" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1130.50" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1142.00" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1153.50" y="3186.01" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1119.00" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1130.50" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1142.00" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1153.50" y="3194.52" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1119.00" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1130.50" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1142.00" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1153.50" y="3203.03" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1119.00" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1130.50" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1142.00" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1153.50" y="3211.54" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1119.00" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1130.50" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1142.00" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1153.50" y="3220.05" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1119.00" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1130.50" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1142.00" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1153.50" y="3228.56" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1119.00" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1130.50" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1142.00" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<rect x="1153.50" y="3237.07" width="10.30" height="7.31" fill="#9db4cc"/>
-<text x="1142.0" y="3257.6" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">32 cores</text>
-<rect x="1118.00" y="3263.58" width="48.00" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1142.0" y="3272.6" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">load/store</text>
-<rect x="1118.00" y="3278.58" width="48.00" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
-<text x="1142.0" y="3287.6" font-size="9" fill="#7d8896" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tensor</text>
-<rect x="1134.1" y="3289.5" width="15.8" height="20.0" fill="url(#pipev)"/>
-<rect x="941.00" y="3309.50" width="232.00" height="24.00" fill="#123049" stroke="#56B4E9" stroke-width="1" rx="2"/>
-<rect x="941.00" y="3309.50" width="22.66" height="24.00" fill="none" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="3 2"/>
-<rect x="941.00" y="3309.50" width="4.53" height="24.00" fill="#D55E00"/>
-<text x="1168.0" y="3325.0" font-size="9.5" fill="#ffffff" text-anchor="end" stroke="#123049" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L1 and shared memory: 128 KB</text>
-<text x="941.0" y="3347.5" font-size="10.5" fill="#ffffff" font-weight="bold" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">288 GB/s from workgroup memory</text>
-<text x="941.0" y="3360.5" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">(10.4 TB/s on 36 SMs); global, in L1: 7.4 TB/s</text>
-<rect x="941.00" y="3369.50" width="9.00" height="9.00" fill="#D55E00"/>
-<text x="954.0" y="3377.5" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">a workgroup's two arrays: 2.5 KB for Life,</text>
-<text x="954.0" y="3389.5" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12.5 KB (dashed) for 32 states; its</text>
-<text x="954.0" y="3401.5" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">320 lanes run as 10 warps of 32</text>
-<text x="20.0" y="3471.5" font-size="11" fill="#1a1a1a" font-weight="bold">Read and copy rate by how much memory a sweep covers: the caches show where the chip has them</text>
-<rect x="72.00" y="3483.50" width="430.00" height="120.00" fill="#f6f6f6"/>
-<path d="M72.0,3603.5H502.0M72.0,3592.0H502.0M72.0,3583.9H502.0M72.0,3577.6H502.0M72.0,3572.5H502.0M72.0,3568.1H502.0M72.0,3564.3H502.0M72.0,3561.0H502.0M72.0,3538.5H502.0M72.0,3527.0H502.0M72.0,3518.9H502.0M72.0,3512.6H502.0M72.0,3507.4H502.0M72.0,3503.1H502.0M72.0,3499.3H502.0M72.0,3496.0H502.0" fill="none" stroke="#c9c9c9" stroke-width="0.6" stroke-dasharray="2 2"/>
-<path d="M72.0,3558.0H502.0M72.0,3493.0H502.0" fill="none" stroke="#ffffff" stroke-width="1.0"/>
-<text x="66.0" y="3561.5" font-size="9.5" fill="#555555" text-anchor="end">1,000</text>
-<text x="66.0" y="3496.5" font-size="9.5" fill="#555555" text-anchor="end">10,000</text>
-<text x="66.0" y="3595.5" font-size="9.5" fill="#555555" text-anchor="end">300</text>
-<text x="24.0" y="3487.5" font-size="9.5" fill="#555555">GB/s</text>
-<line x1="82.52" y1="3603.50" x2="82.52" y2="3607.50" stroke="#8c8c8c" stroke-width="0.8"/>
-<text x="82.5" y="3618.5" font-size="9.5" fill="#555555" text-anchor="middle">16 KiB</text>
-<line x1="234.59" y1="3603.50" x2="234.59" y2="3607.50" stroke="#8c8c8c" stroke-width="0.8"/>
-<text x="234.6" y="3618.5" font-size="9.5" fill="#555555" text-anchor="middle">1 MiB</text>
-<line x1="386.66" y1="3603.50" x2="386.66" y2="3607.50" stroke="#8c8c8c" stroke-width="0.8"/>
-<text x="386.7" y="3618.5" font-size="9.5" fill="#555555" text-anchor="middle">64 MiB</text>
-<line x1="488.04" y1="3603.50" x2="488.04" y2="3607.50" stroke="#8c8c8c" stroke-width="0.8"/>
-<text x="488.0" y="3618.5" font-size="9.5" fill="#555555" text-anchor="middle">1 GiB</text>
-<line x1="158.55" y1="3483.50" x2="158.55" y2="3603.50" stroke="#1a1a1a" stroke-width="0.9" stroke-dasharray="4 3"/>
-<text x="162.6" y="3494.5" font-size="9.5" fill="#1a1a1a" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L1: 128 KB</text>
-<line x1="361.32" y1="3483.50" x2="361.32" y2="3603.50" stroke="#1a1a1a" stroke-width="0.9" stroke-dasharray="4 3"/>
-<text x="365.3" y="3494.5" font-size="9.5" fill="#1a1a1a" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L2: 32 MB</text>
-<line x1="72.00" y1="3580.72" x2="502.00" y2="3580.72" stroke="#555555" stroke-width="0.9" stroke-dasharray="2 2"/>
-<text x="76.0" y="3576.7" font-size="9.5" fill="#555555" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">the bus, nominal: 448 GB/s</text>
-<path d="M107.9,3525.4 L133.2,3528.3 L158.6,3527.1 L183.9,3498.5 L209.2,3497.8 L234.6,3513.2 L259.9,3532.8 L285.3,3537.1 L310.6,3538.4 L336.0,3536.6 L361.3,3536.9 L386.7,3571.0 L412.0,3585.1 L437.4,3585.1 L462.7,3585.1 L488.0,3585.1" fill="none" stroke="#2f8fc9" stroke-width="1.6" stroke-dasharray="4 2"/>
-<circle cx="107.86" cy="3525.41" r="2.2" fill="#2f8fc9"/>
-<circle cx="133.21" cy="3528.35" r="2.2" fill="#2f8fc9"/>
-<circle cx="158.55" cy="3527.06" r="2.2" fill="#2f8fc9"/>
-<circle cx="183.90" cy="3498.53" r="2.2" fill="#2f8fc9"/>
-<circle cx="209.24" cy="3497.84" r="2.2" fill="#2f8fc9"/>
-<circle cx="234.59" cy="3513.25" r="2.2" fill="#2f8fc9"/>
-<circle cx="259.94" cy="3532.81" r="2.2" fill="#2f8fc9"/>
-<circle cx="285.28" cy="3537.06" r="2.2" fill="#2f8fc9"/>
-<circle cx="310.63" cy="3538.41" r="2.2" fill="#2f8fc9"/>
-<circle cx="335.97" cy="3536.55" r="2.2" fill="#2f8fc9"/>
-<circle cx="361.32" cy="3536.86" r="2.2" fill="#2f8fc9"/>
-<circle cx="386.66" cy="3571.02" r="2.2" fill="#2f8fc9"/>
-<circle cx="412.01" cy="3585.11" r="2.2" fill="#2f8fc9"/>
-<circle cx="437.35" cy="3585.07" r="2.2" fill="#2f8fc9"/>
-<circle cx="462.70" cy="3585.10" r="2.2" fill="#2f8fc9"/>
-<circle cx="488.04" cy="3585.11" r="2.2" fill="#2f8fc9"/>
-<path d="M82.5,3501.6 L107.9,3501.6 L133.2,3501.6 L158.6,3502.7 L183.9,3509.0 L209.2,3511.2 L234.6,3521.7 L259.9,3529.9 L285.3,3533.0 L310.6,3534.6 L336.0,3535.1 L361.3,3535.4 L386.7,3582.0 L412.0,3582.1 L437.4,3582.1 L462.7,3582.1 L488.0,3582.1" fill="none" stroke="#56B4E9" stroke-width="1.6"/>
-<circle cx="82.52" cy="3501.56" r="2.2" fill="#56B4E9"/>
-<circle cx="107.86" cy="3501.62" r="2.2" fill="#56B4E9"/>
-<circle cx="133.21" cy="3501.65" r="2.2" fill="#56B4E9"/>
-<circle cx="158.55" cy="3502.67" r="2.2" fill="#56B4E9"/>
-<circle cx="183.90" cy="3508.96" r="2.2" fill="#56B4E9"/>
-<circle cx="209.24" cy="3511.16" r="2.2" fill="#56B4E9"/>
-<circle cx="234.59" cy="3521.68" r="2.2" fill="#56B4E9"/>
-<circle cx="259.94" cy="3529.90" r="2.2" fill="#56B4E9"/>
-<circle cx="285.28" cy="3533.00" r="2.2" fill="#56B4E9"/>
-<circle cx="310.63" cy="3534.58" r="2.2" fill="#56B4E9"/>
-<circle cx="335.97" cy="3535.10" r="2.2" fill="#56B4E9"/>
-<circle cx="361.32" cy="3535.36" r="2.2" fill="#56B4E9"/>
-<circle cx="386.66" cy="3582.04" r="2.2" fill="#56B4E9"/>
-<circle cx="412.01" cy="3582.13" r="2.2" fill="#56B4E9"/>
-<circle cx="437.35" cy="3582.08" r="2.2" fill="#56B4E9"/>
-<circle cx="462.70" cy="3582.09" r="2.2" fill="#56B4E9"/>
-<circle cx="488.04" cy="3582.08" r="2.2" fill="#56B4E9"/>
-<text x="122.7" y="3494.6" font-size="10" fill="#56B4E9" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">read</text>
-<text x="116.0" y="3543.0" font-size="10" fill="#2f8fc9" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">copy (both buffers)</text>
-<circle cx="496.26" cy="3585.83" r="4.5" fill="#D55E00"/>
-<text x="488.3" y="3599.8" font-size="10" fill="#D55E00" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">the plain kernel: 374 GB/s</text>
-<text x="532.0" y="3485.5" font-size="10.5" fill="#1a1a1a">The memory-bound case. The plain kernel for <tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan> reads and writes five bits per cell-update, 1.25 bytes. On 32,768² cells</text>
-<text x="532.0" y="3498.8" font-size="10.5" fill="#1a1a1a">(1,282 MiB in its two buffers, far beyond the L2) it runs at 2.99·10<tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> cell-updates a second: 374 GB/s, 97 % of what the bus copies and</tspan></text>
-<text x="532.0" y="3512.1" font-size="10.5" fill="#1a1a1a">83 % of its nominal rate. With all 367 gates taken out it runs at 3.00·10<tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8">: no smaller circuit can make it faster.</tspan></text>
-<text x="532.0" y="3531.4" font-size="10.5" fill="#1a1a1a">The way out is to move less. The tile kernel loads a tile once and steps it 16 generations in the SM's shared memory: 0.17 bytes per</text>
-<text x="532.0" y="3544.7" font-size="10.5" fill="#1a1a1a">cell-update, 129 GB/s at 7.60·10<tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> cell-updates a second on </tspan><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan> at 8,192², 2.6 times the plain kernel there. Rates: <tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">gpu-mem</tspan> on this</text>
-<text x="532.0" y="3558.0" font-size="10.5" fill="#1a1a1a">machine, a sweep that reads a byte again only after every other byte of its footprint; the chip's structure and cache sizes from its published</text>
-<text x="532.0" y="3571.3" font-size="10.5" fill="#1a1a1a">description.</text>
-<line x1="20.00" y1="3635.50" x2="1180.00" y2="3635.50" stroke="#d6d6d6" stroke-width="1"/>
-<circle cx="31.00" cy="3655.00" r="11.0" fill="#1a1a1a"/>
-<text x="31.0" y="3659.7" font-size="13.5" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
-<text x="50.0" y="3660.5" font-size="17" fill="#1a1a1a" font-weight="bold">Why a floor, and what it buys</text>
-<circle cx="937.01" cy="3656.76" r="4" fill="#1a1a1a"/>
-<text x="945.4" y="3660.5" font-size="11" fill="#555555">rates and ratios measured</text>
-<circle cx="1095.79" cy="3656.76" r="3.7" fill="#ffffff" stroke="#555555" stroke-width="1.2" stroke-dasharray="2 1.6"/>
-<text x="1104.2" y="3660.5" font-size="11" fill="#555555">the floor: model</text>
-<text x="20.0" y="3687.5" font-size="12.5" fill="#1a1a1a" font-weight="bold">Measured rates put the floor</text>
-<text x="20.0" y="3703.5" font-size="11" fill="#555555">A probe costs as much as ρ = R<tspan dy="2.4" font-size="7.9">B</tspan><tspan dy="-2.4"> / R</tspan><tspan dy="2.4" font-size="7.9">P</tspan><tspan dy="-2.4"> cell-updates of brute force: R</tspan><tspan dy="2.4" font-size="7.9">B</tspan><tspan dy="-2.4"> is the rate of brute</tspan></text>
-<text x="20.0" y="3717.5" font-size="11" fill="#555555">force, R<tspan dy="2.4" font-size="7.9">P</tspan><tspan dy="-2.4"> that of probes. R</tspan><tspan dy="2.4" font-size="7.9">P</tspan><tspan dy="-2.4"> is the same for every rule; R</tspan><tspan dy="2.4" font-size="7.9">B</tspan><tspan dy="-2.4"> is not. Per second:</tspan></text>
-<path d="M33.0,3739.5V3797.5M40.8,3739.5V3797.5M47.5,3739.5V3797.5M53.4,3739.5V3797.5M93.6,3739.5V3797.5M114.0,3739.5V3797.5M128.4,3739.5V3797.5M139.7,3739.5V3797.5M148.8,3739.5V3797.5M156.6,3739.5V3797.5M163.3,3739.5V3797.5M169.2,3739.5V3797.5M209.4,3739.5V3797.5M229.8,3739.5V3797.5M244.2,3739.5V3797.5M255.5,3739.5V3797.5M264.6,3739.5V3797.5M272.4,3739.5V3797.5M279.1,3739.5V3797.5M285.0,3739.5V3797.5M325.2,3739.5V3797.5M345.6,3739.5V3797.5M360.0,3739.5V3797.5M371.2,3739.5V3797.5M380.4,3739.5V3797.5M388.2,3739.5V3797.5M394.9,3739.5V3797.5M400.8,3739.5V3797.5M441.0,3739.5V3797.5M461.4,3739.5V3797.5" fill="none" stroke="#d0d0d0" stroke-width="0.6" stroke-dasharray="2 2"/>
-<path d="M58.7,3739.5V3797.5M174.5,3739.5V3797.5M290.3,3739.5V3797.5M406.1,3739.5V3797.5" fill="none" stroke="#dcdcdc" stroke-width="1.0"/>
-<line x1="24.00" y1="3797.50" x2="464.00" y2="3797.50" stroke="#1a1a1a" stroke-width="1"/>
-<line x1="33.05" y1="3797.50" x2="33.05" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="40.80" y1="3797.50" x2="40.80" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="47.52" y1="3797.50" x2="47.52" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="53.44" y1="3797.50" x2="53.44" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="58.74" y1="3797.50" x2="58.74" y2="3802.50" stroke="#1a1a1a" stroke-width="1"/>
-<line x1="93.59" y1="3797.50" x2="93.59" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="113.98" y1="3797.50" x2="113.98" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="128.45" y1="3797.50" x2="128.45" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="139.67" y1="3797.50" x2="139.67" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="148.84" y1="3797.50" x2="148.84" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="156.59" y1="3797.50" x2="156.59" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="163.31" y1="3797.50" x2="163.31" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="169.23" y1="3797.50" x2="169.23" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="174.53" y1="3797.50" x2="174.53" y2="3802.50" stroke="#1a1a1a" stroke-width="1"/>
-<line x1="209.38" y1="3797.50" x2="209.38" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="229.77" y1="3797.50" x2="229.77" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="244.24" y1="3797.50" x2="244.24" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="255.46" y1="3797.50" x2="255.46" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="264.63" y1="3797.50" x2="264.63" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="272.38" y1="3797.50" x2="272.38" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="279.09" y1="3797.50" x2="279.09" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="285.02" y1="3797.50" x2="285.02" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="290.32" y1="3797.50" x2="290.32" y2="3802.50" stroke="#1a1a1a" stroke-width="1"/>
-<line x1="325.17" y1="3797.50" x2="325.17" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="345.56" y1="3797.50" x2="345.56" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="360.03" y1="3797.50" x2="360.03" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="371.25" y1="3797.50" x2="371.25" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="380.42" y1="3797.50" x2="380.42" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="388.17" y1="3797.50" x2="388.17" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="394.88" y1="3797.50" x2="394.88" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="400.81" y1="3797.50" x2="400.81" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="406.11" y1="3797.50" x2="406.11" y2="3802.50" stroke="#1a1a1a" stroke-width="1"/>
-<line x1="440.96" y1="3797.50" x2="440.96" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<line x1="461.35" y1="3797.50" x2="461.35" y2="3800.00" stroke="#1a1a1a" stroke-width="0.7"/>
-<text x="58.7" y="3814.5" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">9</tspan></text>
-<text x="174.5" y="3814.5" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">10</tspan></text>
-<text x="290.3" y="3814.5" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">11</tspan></text>
-<text x="406.1" y="3814.5" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">12</tspan></text>
-<rect x="60.85" y="3792.50" width="12.45" height="10.00" fill="#CC79A7"/>
-<text x="75.3" y="3772.5" font-size="10.5" fill="#CC79A7" text-anchor="end" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">insert R<tspan dy="2.3" font-size="7.6">I</tspan></text>
-<text x="75.3" y="3785.5" font-size="10.5" fill="#CC79A7" text-anchor="end" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.0–1.3·10<tspan dy="-3.8" font-size="7.6">9</tspan></text>
-<circle cx="124.53" cy="3797.50" r="5" fill="#D55E00"/>
-<text x="124.5" y="3830.5" font-size="10.5" fill="#D55E00" text-anchor="middle">probe R<tspan dy="2.3" font-size="7.6">P</tspan><tspan dy="-2.3"> = 3.7·10</tspan><tspan dy="-3.8" font-size="7.6">9</tspan></text>
-<circle cx="321.20" cy="3797.50" r="5" fill="#56B4E9"/>
-<path d="M124.5,3789.5V3783.5H321.2V3789.5" fill="none" stroke="#56B4E9" stroke-width="1.3"/>
-<text x="222.9" y="3779.0" font-size="11" fill="#56B4E9" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">ρ = 50   <tspan font-weight="bold" font-style="italic">Hutton32</tspan>, table lookup</text>
-<circle cx="344.63" cy="3797.50" r="5" fill="#0072B2"/>
-<path d="M124.5,3789.5V3764.5H344.6V3789.5" fill="none" stroke="#0072B2" stroke-width="1.3"/>
-<text x="234.6" y="3760.0" font-size="11" fill="#0072B2" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">ρ = 80   <tspan font-weight="bold" font-style="italic">Hutton32b</tspan>, the circuit</text>
-<circle cx="423.17" cy="3797.50" r="5" fill="#009E73"/>
-<path d="M124.5,3789.5V3745.5H423.2V3789.5" fill="none" stroke="#009E73" stroke-width="1.3"/>
-<text x="273.8" y="3741.0" font-size="11" fill="#009E73" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">ρ = 380   <tspan font-weight="bold" font-style="italic">Life</tspan>, the adder tree</text>
-<text x="344.6" y="3830.5" font-size="10.5" fill="#555555" text-anchor="middle">brute force R<tspan dy="2.3" font-size="7.6">B</tspan><tspan dy="-2.3"> = 1.85·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8">, 2.9·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8">, 1.40·10</tspan><tspan dy="-3.8" font-size="7.6">12</tspan></text>
-<text x="20.0" y="3865.5" font-size="11" fill="#555555">What a hit saves, V / ρ. A w×w window gives its centre w/4 generations later: V = w<tspan dy="-4.0" font-size="7.9">3</tspan><tspan dy="4.0">/16 cell-updates</tspan></text>
-<path d="M64.0,3982.7H320.0M64.0,3980.9H320.0M64.0,3979.3H320.0M64.0,3977.8H320.0M64.0,3968.2H320.0M64.0,3963.3H320.0M64.0,3959.9H320.0M64.0,3957.2H320.0M64.0,3955.0H320.0M64.0,3953.1H320.0M64.0,3951.5H320.0M64.0,3950.1H320.0M64.0,3940.5H320.0M64.0,3935.6H320.0M64.0,3932.1H320.0M64.0,3929.4H320.0M64.0,3927.3H320.0M64.0,3925.4H320.0M64.0,3923.8H320.0M64.0,3922.4H320.0M64.0,3912.8H320.0M64.0,3907.9H320.0M64.0,3904.4H320.0M64.0,3901.7H320.0M64.0,3899.5H320.0M64.0,3897.7H320.0M64.0,3896.1H320.0M64.0,3894.6H320.0M64.0,3885.0H320.0M64.0,3880.1H320.0" fill="none" stroke="#d0d0d0" stroke-width="0.6" stroke-dasharray="2 2"/>
-<path d="M64.0,3976.6H320.0M64.0,3948.8H320.0M64.0,3921.1H320.0M64.0,3893.4H320.0" fill="none" stroke="#dcdcdc" stroke-width="1.0"/>
-<text x="58.0" y="3980.1" font-size="10" fill="#555555" text-anchor="end">0.1×</text>
-<text x="58.0" y="3952.3" font-size="10" fill="#555555" text-anchor="end">1×</text>
-<text x="58.0" y="3924.6" font-size="10" fill="#555555" text-anchor="end">10×</text>
-<text x="58.0" y="3896.9" font-size="10" fill="#555555" text-anchor="end">100×</text>
-<text x="102.9" y="3997.5" font-size="10" fill="#555555" text-anchor="middle">8×8</text>
-<text x="167.7" y="3997.5" font-size="10" fill="#555555" text-anchor="middle">16×16</text>
-<text x="232.5" y="3997.5" font-size="10" fill="#555555" text-anchor="middle">32×32</text>
-<text x="297.3" y="3997.5" font-size="10" fill="#555555" text-anchor="middle">64×64</text>
-<text x="58.0" y="3997.5" font-size="10" fill="#555555" text-anchor="end">window</text>
-<line x1="64.00" y1="3948.83" x2="320.00" y2="3948.83" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="5 3"/>
-<text x="326.0" y="3952.3" font-size="10.5" fill="#1a1a1a">1×: a hit saves what a probe costs</text>
-<path d="M102.9,3959.9 L167.7,3934.8 L232.5,3909.8 L297.3,3884.7" fill="none" stroke="#0072B2" stroke-width="1.6"/>
-<circle cx="102.89" cy="3959.87" r="3" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
-<circle cx="167.70" cy="3934.82" r="5.2" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
-<circle cx="232.51" cy="3909.78" r="3" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
-<circle cx="297.32" cy="3884.73" r="3" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
-<text x="158.7" y="3926.8" font-size="11" fill="#0072B2" font-weight="bold" text-anchor="end" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.2×</text>
-<text x="94.9" y="3963.4" font-size="10" fill="#0072B2" text-anchor="end" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">0.40×</text>
-<text x="307.3" y="3888.7" font-size="10.5" fill="#0072B2"><tspan font-weight="bold" font-style="italic">Hutton32b</tspan>, the circuit</text>
-<path d="M102.9,3978.6 L167.7,3953.6 L232.5,3928.5 L297.3,3903.5" fill="none" stroke="#009E73" stroke-width="1.6"/>
-<circle cx="102.89" cy="3978.64" r="3" fill="#009E73" stroke="#009E73" stroke-width="0"/>
-<circle cx="167.70" cy="3953.59" r="3" fill="#009E73" stroke="#009E73" stroke-width="0"/>
-<circle cx="232.51" cy="3928.55" r="5.2" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
-<circle cx="297.32" cy="3903.50" r="3" fill="#009E73" stroke="#009E73" stroke-width="0"/>
-<text x="241.5" y="3942.5" font-size="11" fill="#009E73" font-weight="bold" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.4×</text>
-<text x="175.7" y="3965.6" font-size="10" fill="#009E73" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">0.67×</text>
-<text x="307.3" y="3907.5" font-size="10.5" fill="#009E73"><tspan font-weight="bold" font-style="italic">Life</tspan>, the adder tree</text>
-<text x="20.0" y="4019.5" font-size="11" fill="#555555">A window is worth a memo entry only if a hit saves more than the probe costs: from 16×16</text>
-<text x="20.0" y="4033.5" font-size="11" fill="#555555">windows on for <tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan> (3.2×; 8×8 windows: 0.40×) and from 32×32 for <tspan font-weight="bold" font-style="italic" fill="#009E73">Life</tspan> (5.4×;</text>
-<text x="20.0" y="4047.5" font-size="11" fill="#555555">16×16: 0.67×). That is each rule's floor: a larger ρ puts it one level coarser. Golly's HashLife</text>
-<text x="20.0" y="4061.5" font-size="11" fill="#555555">memoizes down to 4×4 blocks, worth V = 4.</text>
-<text x="506.0" y="3687.5" font-size="12.5" fill="#1a1a1a" font-weight="bold">Against Golly 5.1 at its best: GHL's speed over Golly's</text>
-<rect x="724.00" y="3717.50" width="127.89" height="330.00" fill="#f3f3f3"/>
-<rect x="851.89" y="3717.50" width="324.11" height="330.00" fill="#e9f2f9"/>
-<path d="M732.7,3717.5V4047.5M742.5,3717.5V4047.5M750.0,3717.5V4047.5M756.2,3717.5V4047.5M761.5,3717.5V4047.5M766.0,3717.5V4047.5M770.0,3717.5V4047.5M797.2,3717.5V4047.5M811.0,3717.5V4047.5M820.7,3717.5V4047.5M828.3,3717.5V4047.5M834.5,3717.5V4047.5M839.8,3717.5V4047.5M844.3,3717.5V4047.5M848.3,3717.5V4047.5M875.5,3717.5V4047.5M889.2,3717.5V4047.5M899.0,3717.5V4047.5M906.6,3717.5V4047.5M912.8,3717.5V4047.5M918.0,3717.5V4047.5M922.6,3717.5V4047.5M926.6,3717.5V4047.5M953.7,3717.5V4047.5M967.5,3717.5V4047.5M977.3,3717.5V4047.5M984.9,3717.5V4047.5M991.1,3717.5V4047.5M996.3,3717.5V4047.5M1000.9,3717.5V4047.5M1004.9,3717.5V4047.5M1032.0,3717.5V4047.5M1045.8,3717.5V4047.5M1055.6,3717.5V4047.5M1063.2,3717.5V4047.5M1069.4,3717.5V4047.5M1074.6,3717.5V4047.5M1079.2,3717.5V4047.5M1083.2,3717.5V4047.5M1110.3,3717.5V4047.5M1124.1,3717.5V4047.5M1133.9,3717.5V4047.5M1141.5,3717.5V4047.5M1147.7,3717.5V4047.5M1152.9,3717.5V4047.5M1157.4,3717.5V4047.5M1161.4,3717.5V4047.5" fill="none" stroke="#c4ccd2" stroke-width="0.6" stroke-dasharray="2 2"/>
-<path d="M773.6,3717.5V4047.5M851.9,3717.5V4047.5M930.2,3717.5V4047.5M1008.5,3717.5V4047.5M1086.7,3717.5V4047.5M1165.0,3717.5V4047.5" fill="none" stroke="#ffffff" stroke-width="1.0"/>
-<text x="773.6" y="4060.5" font-size="10" fill="#555555" text-anchor="middle">0.1×</text>
-<text x="851.9" y="4060.5" font-size="10" fill="#555555" text-anchor="middle">1×</text>
-<text x="930.2" y="4060.5" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">1</tspan><tspan dy="3.6">×</tspan></text>
-<text x="1008.5" y="4060.5" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">2</tspan><tspan dy="3.6">×</tspan></text>
-<text x="1086.7" y="4060.5" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">3</tspan><tspan dy="3.6">×</tspan></text>
-<text x="1165.0" y="4060.5" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">4</tspan><tspan dy="3.6">×</tspan></text>
-<line x1="851.89" y1="3717.50" x2="851.89" y2="4047.50" stroke="#1a1a1a" stroke-width="1.2"/>
-<text x="844.9" y="3711.5" font-size="10.5" fill="#555555" text-anchor="end">Golly faster</text>
-<text x="858.9" y="3711.5" font-size="10.5" fill="#0072B2">GHL faster</text>
-<rect x="506.00" y="3723.00" width="670.00" height="14.00" fill="#ffffff" opacity="0.82"/>
-<text x="506.0" y="3734.0" font-size="11" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan> and <tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan>, 32 states</text>
-<text x="715.0" y="3750.0" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">lotr1.ANSI-1M.rle</tspan>, first period</text>
-<text x="715.0" y="3760.5" font-size="9.5" fill="#555555" text-anchor="end">9.5 M cells, dense, all new; 1,056 generations</text>
-<line x1="1006.52" y1="3750.50" x2="1121.20" y2="3750.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M1001.0,3750.5L1006.5,3745.0L1012.0,3750.5L1006.5,3756.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="1121.20" cy="3750.50" r="5" fill="#0072B2"/>
-<text x="996.5" y="3754.3" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">94×</text>
-<text x="1131.2" y="3754.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.8·10<tspan dy="-3.8" font-size="7.6">3</tspan><tspan dy="3.8">×</tspan></text>
-<text x="715.0" y="3774.0" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">lotr1.ANSI-1M.rle</tspan>, once learned</text>
-<text x="715.0" y="3784.5" font-size="9.5" fill="#555555" text-anchor="end">the second period; Golly's memo holds the first</text>
-<line x1="782.71" y1="3774.50" x2="904.70" y2="3774.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M777.2,3774.5L782.7,3769.0L788.2,3774.5L782.7,3780.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="904.70" cy="3774.50" r="5" fill="#0072B2"/>
-<text x="772.7" y="3778.3" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#f3f3f3" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">0.13×</text>
-<text x="914.7" y="3778.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">4.7×</text>
-<text x="715.0" y="3798.0" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">squares.rle</tspan></text>
-<text x="715.0" y="3808.5" font-size="9.5" fill="#555555" text-anchor="end">65,536 generations</text>
-<line x1="878.97" y1="3798.50" x2="940.44" y2="3798.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M873.5,3798.5L879.0,3793.0L884.5,3798.5L879.0,3804.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="940.44" cy="3798.50" r="5" fill="#0072B2"/>
-<text x="889.0" y="3802.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
-<text x="950.4" y="3802.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">14×</text>
-<text x="715.0" y="3822.0" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">chaotic.rle</tspan></text>
-<text x="715.0" y="3832.5" font-size="9.5" fill="#555555" text-anchor="end">16,384 and 2<tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
-<line x1="882.61" y1="3822.50" x2="943.48" y2="3822.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M877.1,3822.5L882.6,3817.0L888.1,3822.5L882.6,3828.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="943.48" cy="3822.50" r="5" fill="#0072B2"/>
-<text x="892.6" y="3826.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.5×</text>
-<text x="953.5" y="3826.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">15×</text>
-<text x="715.0" y="3846.0" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">advanced counter v2.rle</tspan></text>
-<text x="715.0" y="3856.5" font-size="9.5" fill="#555555" text-anchor="end">2<tspan dy="-3.4" font-size="6.8">20</tspan><tspan dy="3.4"> and 2</tspan><tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
-<line x1="907.66" y1="3846.50" x2="910.09" y2="3846.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M904.6,3846.5L910.1,3841.0L915.6,3846.5L910.1,3852.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="907.66" cy="3846.50" r="5" fill="#0072B2"/>
-<text x="897.7" y="3850.3" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.2×</text>
-<text x="920.1" y="3850.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.5×</text>
-<text x="715.0" y="3870.0" font-size="11" fill="#1a1a1a" text-anchor="end">2,304 × <tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">advanced counter v2.rle</tspan></text>
-<text x="715.0" y="3880.5" font-size="9.5" fill="#555555" text-anchor="end">sparse, 10<tspan dy="-3.4" font-size="6.8">10</tspan><tspan dy="3.4"> cells; 16,384 generations</tspan></text>
-<line x1="893.46" y1="3870.50" x2="893.74" y2="3870.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M888.0,3870.5L893.5,3865.0L899.0,3870.5L893.5,3876.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="893.74" cy="3870.50" r="5" fill="#0072B2"/>
-<text x="883.5" y="3874.3" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.4×</text>
-<text x="903.7" y="3874.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.4×</text>
-<text x="715.0" y="3894.0" font-size="11" fill="#1a1a1a" text-anchor="end">seven idle circuits</text>
-<text x="715.0" y="3904.5" font-size="9.5" fill="#555555" text-anchor="end">2<tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
-<line x1="865.64" y1="3894.50" x2="912.61" y2="3894.50" stroke="#1a1a1a" stroke-width="1.4"/>
-<path d="M860.1,3894.5L865.6,3889.0L871.1,3894.5L865.6,3900.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<path d="M907.1,3894.5L912.6,3889.0L918.1,3894.5L912.6,3900.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<text x="922.6" y="3898.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.50–5.97×</text>
-<line x1="506.00" y1="3906.50" x2="1176.00" y2="3906.50" stroke="#8c8c8c" stroke-width="0.8"/>
-<rect x="506.00" y="3908.00" width="670.00" height="14.00" fill="#ffffff" opacity="0.82"/>
-<text x="506.0" y="3919.0" font-size="11" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#009E73">Life</tspan>, 2 states</text>
-<text x="715.0" y="3935.0" font-size="11" fill="#1a1a1a" text-anchor="end">random soup, against QuickLife</text>
-<text x="715.0" y="3945.5" font-size="9.5" fill="#555555" text-anchor="end">2,048 × 2,048 cells, dense, chaotic</text>
-<line x1="878.92" y1="3935.50" x2="978.78" y2="3935.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M873.4,3935.5L878.9,3930.0L884.4,3935.5L878.9,3941.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="978.78" cy="3935.50" r="5" fill="#0072B2"/>
-<text x="888.9" y="3939.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
-<text x="988.8" y="3939.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">42×</text>
-<text x="715.0" y="3959.0" font-size="11" fill="#1a1a1a" text-anchor="end">random soup, against HashLife</text>
-<text x="715.0" y="3969.5" font-size="9.5" fill="#555555" text-anchor="end">the same run</text>
-<line x1="978.63" y1="3959.50" x2="1078.49" y2="3959.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M973.1,3959.5L978.6,3954.0L984.1,3959.5L978.6,3965.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="1078.49" cy="3959.50" r="5" fill="#0072B2"/>
-<text x="968.6" y="3963.3" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">42×</text>
-<text x="1088.5" y="3963.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">784×</text>
-<text x="715.0" y="3983.0" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">Unit-Life-Cell-512x512.rle</tspan></text>
-<text x="715.0" y="3993.5" font-size="9.5" fill="#555555" text-anchor="end">4,096 and 2<tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
-<line x1="880.58" y1="3983.50" x2="907.67" y2="3983.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M875.1,3983.5L880.6,3978.0L886.1,3983.5L880.6,3989.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="907.67" cy="3983.50" r="5" fill="#0072B2"/>
-<text x="917.7" y="3987.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×, 5.2×</text>
-<text x="715.0" y="4007.0" font-size="11" fill="#1a1a1a" text-anchor="end">2,304 × <tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">Unit-Life-Cell-512x512.rle</tspan></text>
-<text x="715.0" y="4017.5" font-size="9.5" fill="#555555" text-anchor="end">sparse, 6·10<tspan dy="-3.4" font-size="6.8">10</tspan><tspan dy="3.4"> cells; 16,384 generations</tspan></text>
-<line x1="880.69" y1="4007.50" x2="882.68" y2="4007.50" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M875.2,4007.5L880.7,4002.0L886.2,4007.5L880.7,4013.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<circle cx="882.68" cy="4007.50" r="5" fill="#0072B2"/>
-<text x="892.7" y="4011.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×, 2.5×</text>
-<text x="715.0" y="4031.0" font-size="11" fill="#1a1a1a" text-anchor="end">nine eventful patterns</text>
-<text x="715.0" y="4041.5" font-size="9.5" fill="#555555" text-anchor="end">2<tspan dy="-3.4" font-size="6.8">20</tspan><tspan dy="3.4"> or 2</tspan><tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
-<line x1="864.19" y1="4031.50" x2="896.51" y2="4031.50" stroke="#1a1a1a" stroke-width="1.4"/>
-<path d="M858.7,4031.5L864.2,4026.0L869.7,4031.5L864.2,4037.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<path d="M891.0,4031.5L896.5,4026.0L902.0,4031.5L896.5,4037.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<text x="906.5" y="4035.3" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.44–3.72×</text>
-<circle cx="512.00" cy="4077.50" r="5" fill="#0072B2"/>
-<text x="522.0" y="4081.5" font-size="10.5" fill="#555555">GHL with the GPU in the race</text>
-<path d="M678.8,4077.5L684.3,4072.0L689.8,4077.5L684.3,4083.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
-<text x="694.3" y="4081.5" font-size="10.5" fill="#555555">GHL on the CPU alone</text>
-<text x="506.0" y="4098.5" font-size="10.5" fill="#555555">Each case run by both programs to the same generation; every final state equals Golly's. Golly runs in its fastest configuration of algorithm and</text>
-<text x="506.0" y="4111.8" font-size="10.5" fill="#555555">step size; on the soup's second row, HashLife.</text>
+<text x="20.0" y="3086.2" font-size="10.5" fill="#555555">The chip is drawn to its structure: 3 clusters (GPC) of 6 pairs of streaming multiprocessors (SM), 36 SMs of 128 cores, 4,608 in all. A pipe's width grows with the logarithm of its measured rate; measured rates are in bold, nominal ones in grey.</text>
+<text x="20.0" y="3099.5" font-size="10.5" fill="#555555">Orange: the way of one tile through the tile kernel, in and out.</text>
+<defs><linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bd9fc"/><stop offset="0.45" stop-color="#56B4E9"/><stop offset="1" stop-color="#2a86bf"/></linearGradient><linearGradient id="pipev" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9bd9fc"/><stop offset="0.45" stop-color="#56B4E9"/><stop offset="1" stop-color="#2a86bf"/></linearGradient><radialGradient id="die" cx="0.5" cy="0.42" r="0.8"><stop offset="0" stop-color="#1d2733"/><stop offset="1" stop-color="#06080b"/></radialGradient><pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.55" fill="#ffffff" opacity="0.06"/></pattern><filter id="soft" x="-5%" y="-5%" width="110%" height="114%"><feDropShadow dx="0" dy="1.6" stdDeviation="2.2" flood-color="#000000" flood-opacity="0.16"/></filter></defs>
+<rect x="20.0" y="3132.8" width="160.0" height="320.0" rx="5" fill="#f6f6f6" stroke="#8c8c8c" stroke-width="1.1" filter="url(#soft)"/>
+<text x="32.0" y="3149.8" font-size="11.5" fill="#1a1a1a" font-weight="bold">Host</text>
+<rect x="32.00" y="3158.80" width="136.00" height="80.00" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.1" rx="3"/>
+<text x="39.0" y="3172.8" font-size="9.5" fill="#1a1a1a">Intel Core i5-6600K</text>
+<rect x="39.00" y="3179.80" width="26.00" height="26.00" fill="#eef2f6" stroke="#1a1a1a" stroke-width="0.9" rx="2"/>
+<text x="52.0" y="3196.3" font-size="9" fill="#555555" text-anchor="middle">core</text>
+<rect x="71.00" y="3179.80" width="26.00" height="26.00" fill="#eef2f6" stroke="#1a1a1a" stroke-width="0.9" rx="2"/>
+<text x="84.0" y="3196.3" font-size="9" fill="#555555" text-anchor="middle">core</text>
+<rect x="103.00" y="3179.80" width="26.00" height="26.00" fill="#eef2f6" stroke="#1a1a1a" stroke-width="0.9" rx="2"/>
+<text x="116.0" y="3196.3" font-size="9" fill="#555555" text-anchor="middle">core</text>
+<rect x="135.00" y="3179.80" width="26.00" height="26.00" fill="#eef2f6" stroke="#1a1a1a" stroke-width="0.9" rx="2"/>
+<text x="148.0" y="3196.3" font-size="9" fill="#555555" text-anchor="middle">core</text>
+<rect x="39.00" y="3211.80" width="122.00" height="18.00" fill="#eef2f6" stroke="#1a1a1a" stroke-width="0.9" rx="2"/>
+<text x="100.0" y="3224.3" font-size="9" fill="#555555" text-anchor="middle">L3 cache: 6 MB</text>
+<rect x="95.5" y="3238.8" width="9.1" height="40.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="32.00" y="3278.80" width="136.00" height="30.00" fill="#2f6a4f" stroke="#1f4a37" stroke-width="1" rx="2"/>
+<rect x="40.50" y="3283.80" width="12.25" height="14.00" fill="#15191d" rx="1"/>
+<rect x="55.75" y="3283.80" width="12.25" height="14.00" fill="#15191d" rx="1"/>
+<rect x="71.00" y="3283.80" width="12.25" height="14.00" fill="#15191d" rx="1"/>
+<rect x="86.25" y="3283.80" width="12.25" height="14.00" fill="#15191d" rx="1"/>
+<rect x="101.50" y="3283.80" width="12.25" height="14.00" fill="#15191d" rx="1"/>
+<rect x="116.75" y="3283.80" width="12.25" height="14.00" fill="#15191d" rx="1"/>
+<rect x="132.00" y="3283.80" width="12.25" height="14.00" fill="#15191d" rx="1"/>
+<rect x="147.25" y="3283.80" width="12.25" height="14.00" fill="#15191d" rx="1"/>
+<rect x="34.00" y="3302.80" width="132.00" height="5.00" fill="#d9b45a"/>
+<rect x="108.16" y="3301.80" width="3.00" height="7.00" fill="#f6f6f6"/>
+<text x="32.0" y="3322.8" font-size="9" fill="#555555">DDR4-2133, one module: 16 GB</text>
+<text x="32.0" y="3340.8" font-size="10.5" fill="#1a1a1a" font-weight="bold">14.6 GB/s read</text>
+<text x="32.0" y="3353.8" font-size="9.5" fill="#1a1a1a">on 4 cores</text>
+<text x="32.0" y="3368.8" font-size="10.5" fill="#1a1a1a" font-weight="bold">5.1 GB/s copy</text>
+<text x="32.0" y="3381.8" font-size="9.5" fill="#1a1a1a">on one core</text>
+<text x="32.0" y="3396.8" font-size="9.5" fill="#555555">17.1 GB/s nominal</text>
+<rect x="290.0" y="3122.8" width="620.0" height="340.0" rx="6" fill="#fbfbfb" stroke="#8c8c8c" stroke-width="1.1" filter="url(#soft)"/>
+<text x="304.0" y="3139.8" font-size="11.5" fill="#1a1a1a" font-weight="bold">GeForce RTX 5060 Ti 16 GB</text>
+<rect x="304.0" y="3148.8" width="412.0" height="300.0" rx="3" fill="url(#die)" stroke="#3a4654" stroke-width="1.2"/>
+<rect x="304.0" y="3148.8" width="412.0" height="300.0" rx="3" fill="url(#grain)"/>
+<rect x="304.00" y="3148.80" width="412.00" height="300.00" fill="none" data-ddfig="picture"/>
+<text x="312.0" y="3162.8" font-size="10.5" fill="#ffffff" font-weight="bold" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GB206 die</text>
+<text x="708.0" y="3162.8" font-size="9.5" fill="#8e9bab" text-anchor="end" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">4,608 cores in 36 SMs</text>
+<rect x="168.0" y="3175.4" width="146.0" height="6.9" fill="url(#pipe)" stroke="#2a86bf" stroke-width="0.5"/>
+<text x="187.0" y="3155.8" font-size="10.5" fill="#1a1a1a" font-weight="bold">5.5 GB/s up</text>
+<text x="187.0" y="3168.8" font-size="10.5" fill="#1a1a1a" font-weight="bold">2.5 GB/s down</text>
+<text x="187.0" y="3197.8" font-size="9.5" fill="#1a1a1a">through wgpu, 16 MiB</text>
+<text x="187.0" y="3209.8" font-size="9.5" fill="#1a1a1a">64 KiB: 84 µs up,</text>
+<text x="187.0" y="3221.8" font-size="9.5" fill="#1a1a1a">101 µs down</text>
+<text x="187.0" y="3233.8" font-size="9.5" fill="#555555">PCIe ×8, generation 3</text>
+<text x="187.0" y="3245.8" font-size="9.5" fill="#555555">here: 7.9 GB/s nominal</text>
+<text x="187.0" y="3257.8" font-size="9.5" fill="#555555">(the card: generation 5)</text>
+<rect x="312.00" y="3170.80" width="80.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
+<text x="352.0" y="3182.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">PCIe 5.0 ×8</text>
+<rect x="398.00" y="3170.80" width="100.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
+<text x="448.0" y="3182.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GigaThread engine</text>
+<rect x="504.00" y="3170.80" width="84.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
+<text x="546.0" y="3182.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">AI management</text>
+<rect x="594.00" y="3170.80" width="100.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
+<text x="644.0" y="3182.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">optical flow · video</text>
+<rect x="312.00" y="3196.80" width="130.00" height="166.00" fill="#10161d" stroke="#3a4654" stroke-width="0.8" rx="2"/>
+<text x="317.0" y="3207.3" font-size="9" fill="#cfd8e2" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GPC 1</text>
+<text x="437.0" y="3207.3" font-size="9" fill="#8e9bab" text-anchor="end" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12 SMs</text>
+<rect x="315.00" y="3209.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="317.00" y="3210.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M319.4,3214.0h51.2M319.4,3217.4h51.2M319.4,3220.8h51.2M319.4,3224.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="319.40" y="3227.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="381.00" y="3210.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M383.4,3214.0h51.2M383.4,3217.4h51.2M383.4,3220.8h51.2M383.4,3224.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="383.40" y="3227.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="315.00" y="3234.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="317.00" y="3235.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M319.4,3239.0h51.2M319.4,3242.4h51.2M319.4,3245.8h51.2M319.4,3249.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="319.40" y="3252.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="381.00" y="3235.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M383.4,3239.0h51.2M383.4,3242.4h51.2M383.4,3245.8h51.2M383.4,3249.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="383.40" y="3252.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="315.00" y="3259.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="317.00" y="3260.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M319.4,3264.0h51.2M319.4,3267.4h51.2M319.4,3270.8h51.2M319.4,3274.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="319.40" y="3277.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="381.00" y="3260.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M383.4,3264.0h51.2M383.4,3267.4h51.2M383.4,3270.8h51.2M383.4,3274.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="383.40" y="3277.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="315.00" y="3284.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="317.00" y="3285.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M319.4,3289.0h51.2M319.4,3292.4h51.2M319.4,3295.8h51.2M319.4,3299.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="319.40" y="3302.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="381.00" y="3285.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M383.4,3289.0h51.2M383.4,3292.4h51.2M383.4,3295.8h51.2M383.4,3299.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="383.40" y="3302.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="315.00" y="3309.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="317.00" y="3310.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M319.4,3314.0h51.2M319.4,3317.4h51.2M319.4,3320.8h51.2M319.4,3324.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="319.40" y="3327.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="381.00" y="3310.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M383.4,3314.0h51.2M383.4,3317.4h51.2M383.4,3320.8h51.2M383.4,3324.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="383.40" y="3327.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="315.00" y="3334.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="317.00" y="3335.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M319.4,3339.0h51.2M319.4,3342.4h51.2M319.4,3345.8h51.2M319.4,3349.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="319.40" y="3352.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="381.00" y="3335.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M383.4,3339.0h51.2M383.4,3342.4h51.2M383.4,3345.8h51.2M383.4,3349.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="383.40" y="3352.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="445.00" y="3196.80" width="130.00" height="166.00" fill="#10161d" stroke="#3a4654" stroke-width="0.8" rx="2"/>
+<text x="450.0" y="3207.3" font-size="9" fill="#cfd8e2" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GPC 2</text>
+<text x="570.0" y="3207.3" font-size="9" fill="#8e9bab" text-anchor="end" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12 SMs</text>
+<rect x="448.00" y="3209.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="450.00" y="3210.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M452.4,3214.0h51.2M452.4,3217.4h51.2M452.4,3220.8h51.2M452.4,3224.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="452.40" y="3227.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="514.00" y="3210.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M516.4,3214.0h51.2M516.4,3217.4h51.2M516.4,3220.8h51.2M516.4,3224.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="516.40" y="3227.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="448.00" y="3234.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="450.00" y="3235.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M452.4,3239.0h51.2M452.4,3242.4h51.2M452.4,3245.8h51.2M452.4,3249.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="452.40" y="3252.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="514.00" y="3235.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M516.4,3239.0h51.2M516.4,3242.4h51.2M516.4,3245.8h51.2M516.4,3249.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="516.40" y="3252.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="448.00" y="3259.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="450.00" y="3260.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M452.4,3264.0h51.2M452.4,3267.4h51.2M452.4,3270.8h51.2M452.4,3274.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="452.40" y="3277.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="514.00" y="3260.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M516.4,3264.0h51.2M516.4,3267.4h51.2M516.4,3270.8h51.2M516.4,3274.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="516.40" y="3277.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="448.00" y="3284.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="450.00" y="3285.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M452.4,3289.0h51.2M452.4,3292.4h51.2M452.4,3295.8h51.2M452.4,3299.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="452.40" y="3302.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="514.00" y="3285.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M516.4,3289.0h51.2M516.4,3292.4h51.2M516.4,3295.8h51.2M516.4,3299.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="516.40" y="3302.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="448.00" y="3309.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="450.00" y="3310.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M452.4,3314.0h51.2M452.4,3317.4h51.2M452.4,3320.8h51.2M452.4,3324.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="452.40" y="3327.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="514.00" y="3310.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M516.4,3314.0h51.2M516.4,3317.4h51.2M516.4,3320.8h51.2M516.4,3324.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="516.40" y="3327.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="448.00" y="3334.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="450.00" y="3335.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M452.4,3339.0h51.2M452.4,3342.4h51.2M452.4,3345.8h51.2M452.4,3349.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="452.40" y="3352.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="514.00" y="3335.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M516.4,3339.0h51.2M516.4,3342.4h51.2M516.4,3345.8h51.2M516.4,3349.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="516.40" y="3352.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="578.00" y="3196.80" width="130.00" height="166.00" fill="#10161d" stroke="#3a4654" stroke-width="0.8" rx="2"/>
+<text x="583.0" y="3207.3" font-size="9" fill="#cfd8e2" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GPC 3</text>
+<text x="703.0" y="3207.3" font-size="9" fill="#8e9bab" text-anchor="end" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12 SMs</text>
+<rect x="581.00" y="3209.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="583.00" y="3210.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M585.4,3214.0h51.2M585.4,3217.4h51.2M585.4,3220.8h51.2M585.4,3224.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="585.40" y="3227.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="647.00" y="3210.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M649.4,3214.0h51.2M649.4,3217.4h51.2M649.4,3220.8h51.2M649.4,3224.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="649.40" y="3227.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="581.00" y="3234.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="583.00" y="3235.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M585.4,3239.0h51.2M585.4,3242.4h51.2M585.4,3245.8h51.2M585.4,3249.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="585.40" y="3252.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="647.00" y="3235.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M649.4,3239.0h51.2M649.4,3242.4h51.2M649.4,3245.8h51.2M649.4,3249.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="649.40" y="3252.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="581.00" y="3259.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="583.00" y="3260.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M585.4,3264.0h51.2M585.4,3267.4h51.2M585.4,3270.8h51.2M585.4,3274.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="585.40" y="3277.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="647.00" y="3260.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M649.4,3264.0h51.2M649.4,3267.4h51.2M649.4,3270.8h51.2M649.4,3274.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="649.40" y="3277.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="581.00" y="3284.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="583.00" y="3285.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M585.4,3289.0h51.2M585.4,3292.4h51.2M585.4,3295.8h51.2M585.4,3299.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="585.40" y="3302.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="647.00" y="3285.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M649.4,3289.0h51.2M649.4,3292.4h51.2M649.4,3295.8h51.2M649.4,3299.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="649.40" y="3302.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="581.00" y="3309.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="583.00" y="3310.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M585.4,3314.0h51.2M585.4,3317.4h51.2M585.4,3320.8h51.2M585.4,3324.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="585.40" y="3327.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="647.00" y="3310.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M649.4,3314.0h51.2M649.4,3317.4h51.2M649.4,3320.8h51.2M649.4,3324.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="649.40" y="3327.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="581.00" y="3334.30" width="124.00" height="24.00" fill="#141c25" stroke="#2c3948" stroke-width="0.5" rx="2"/>
+<rect x="583.00" y="3335.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M585.4,3339.0h51.2M585.4,3342.4h51.2M585.4,3345.8h51.2M585.4,3349.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="585.40" y="3352.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="647.00" y="3335.80" width="56.00" height="21.00" fill="#0b1016" stroke="#4d5f74" stroke-width="0.6" rx="1.5"/>
+<path d="M649.4,3339.0h51.2M649.4,3342.4h51.2M649.4,3345.8h51.2M649.4,3349.2h51.2" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>
+<rect x="649.40" y="3352.20" width="51.20" height="2.60" fill="#56B4E9"/>
+<rect x="366.8" y="3362.8" width="20.5" height="22.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="499.8" y="3362.8" width="20.5" height="22.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="632.8" y="3362.8" width="20.5" height="22.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="312.00" y="3384.80" width="396.00" height="20.00" fill="#123049" stroke="#56B4E9" stroke-width="1" rx="2"/>
+<path d="M324.4,3387.8v14M336.8,3387.8v14M349.1,3387.8v14M361.5,3387.8v14M373.9,3387.8v14M386.2,3387.8v14M398.6,3387.8v14M411.0,3387.8v14M423.4,3387.8v14M435.8,3387.8v14M448.1,3387.8v14M460.5,3387.8v14M472.9,3387.8v14M485.2,3387.8v14M497.6,3387.8v14M510.0,3387.8v14M522.4,3387.8v14M534.8,3387.8v14M547.1,3387.8v14M559.5,3387.8v14M571.9,3387.8v14M584.2,3387.8v14M596.6,3387.8v14M609.0,3387.8v14M621.4,3387.8v14M633.8,3387.8v14M646.1,3387.8v14M658.5,3387.8v14M670.9,3387.8v14M683.2,3387.8v14M695.6,3387.8v14" fill="none" stroke="#56B4E9" stroke-width="0.5" opacity="0.55"/>
+<text x="318.0" y="3398.8" font-size="10" fill="#ffffff" font-weight="bold" stroke="#123049" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L2 cache: 32 MB</text>
+<text x="410.4" y="3398.8" font-size="10" fill="#ffffff" stroke="#123049" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3 TB/s read · 2.1 TB/s copy</text>
+<rect x="655.7" y="3404.8" width="16.7" height="14.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="312.00" y="3418.80" width="396.00" height="16.00" fill="#18212b" stroke="#46566a" stroke-width="0.7" rx="2"/>
+<text x="318.0" y="3430.3" font-size="9.5" fill="#cfd8e2" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">memory interface: 128 bits of GDDR7</text>
+<rect x="708.0" y="3418.5" width="94.0" height="16.7" fill="url(#pipe)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="800.00" y="3206.80" width="96.00" height="242.00" fill="#e3f1fb" stroke="#56B4E9" stroke-width="1.2" rx="3"/>
+<text x="808.0" y="3222.8" font-size="11" fill="#1a1a1a" font-weight="bold" stroke="#e3f1fb" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">GDDR7</text>
+<text x="888.0" y="3222.8" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e3f1fb" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">16 GB</text>
+<rect x="808.00" y="3232.80" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M811.0,3236.3h32.0M811.0,3239.5h32.0M811.0,3242.7h32.0M811.0,3245.9h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="850.00" y="3232.80" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M853.0,3236.3h32.0M853.0,3239.5h32.0M853.0,3242.7h32.0M853.0,3245.9h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="808.00" y="3255.01" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M811.0,3258.5h32.0M811.0,3261.7h32.0M811.0,3264.9h32.0M811.0,3268.1h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="850.00" y="3255.01" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M853.0,3258.5h32.0M853.0,3261.7h32.0M853.0,3264.9h32.0M853.0,3268.1h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="808.00" y="3277.22" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M811.0,3280.7h32.0M811.0,3283.9h32.0M811.0,3287.1h32.0M811.0,3290.3h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="850.00" y="3277.22" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M853.0,3280.7h32.0M853.0,3283.9h32.0M853.0,3287.1h32.0M853.0,3290.3h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="808.00" y="3299.42" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M811.0,3302.9h32.0M811.0,3306.1h32.0M811.0,3309.3h32.0M811.0,3312.5h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="850.00" y="3299.42" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M853.0,3302.9h32.0M853.0,3306.1h32.0M853.0,3309.3h32.0M853.0,3312.5h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="808.00" y="3321.63" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M811.0,3325.1h32.0M811.0,3328.3h32.0M811.0,3331.5h32.0M811.0,3334.7h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="850.00" y="3321.63" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M853.0,3325.1h32.0M853.0,3328.3h32.0M853.0,3331.5h32.0M853.0,3334.7h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="808.00" y="3343.84" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M811.0,3347.3h32.0M811.0,3350.5h32.0M811.0,3353.7h32.0M811.0,3356.9h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="850.00" y="3343.84" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M853.0,3347.3h32.0M853.0,3350.5h32.0M853.0,3353.7h32.0M853.0,3356.9h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="808.00" y="3366.05" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M811.0,3369.5h32.0M811.0,3372.7h32.0M811.0,3375.9h32.0M811.0,3379.1h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="850.00" y="3366.05" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M853.0,3369.5h32.0M853.0,3372.7h32.0M853.0,3375.9h32.0M853.0,3379.1h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="808.00" y="3388.25" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M811.0,3391.8h32.0M811.0,3395.0h32.0M811.0,3398.2h32.0M811.0,3401.4h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<rect x="850.00" y="3388.25" width="38.00" height="19.21" fill="#bcdcf3" stroke="#56B4E9" stroke-width="0.7" rx="1.5"/>
+<path d="M853.0,3391.8h32.0M853.0,3395.0h32.0M853.0,3398.2h32.0M853.0,3401.4h32.0" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+<text x="848.0" y="3442.8" font-size="9" fill="#555555" text-anchor="middle" stroke="#e3f1fb" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">a square: 1 GB</text>
+<text x="800.0" y="3186.8" font-size="9.5" fill="#555555">128 pins × 28 Gbps</text>
+<text x="800.0" y="3198.8" font-size="9.5" fill="#555555">= 448 GB/s nominal</text>
+<text x="794.0" y="3400.5" font-size="10" fill="#1a1a1a" font-weight="bold" text-anchor="end">427 GB/s read</text>
+<text x="794.0" y="3412.5" font-size="10" fill="#1a1a1a" font-weight="bold" text-anchor="end">384 GB/s copy</text>
+<path d="M704.0,3221.3H726.0V3131.8H924.0V3162.8H936.0" fill="none" stroke="#8a8a8a" stroke-width="0.9"/>
+<rect x="646.00" y="3209.80" width="58.00" height="23.00" fill="none" stroke="#ffffff" stroke-width="1.2"/>
+<text x="936.0" y="3134.8" font-size="11.5" fill="#1a1a1a" font-weight="bold">One SM of 36</text>
+<rect x="936.0" y="3144.8" width="244.0" height="318.0" rx="3" fill="url(#die)" stroke="#3a4654" stroke-width="1.2" filter="url(#soft)"/>
+<rect x="936.0" y="3144.8" width="244.0" height="318.0" rx="3" fill="url(#grain)"/>
+<rect x="936.00" y="3144.80" width="244.00" height="318.00" fill="none" data-ddfig="picture"/>
+<rect x="943.00" y="3152.80" width="53.50" height="150.00" fill="#10161d" stroke="#3a4654" stroke-width="0.7" rx="2"/>
+<rect x="946.00" y="3156.80" width="47.50" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="969.8" y="3166.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">warp sched.</text>
+<rect x="946.00" y="3172.80" width="47.50" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="969.8" y="3182.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">registers</text>
+<rect x="947.00" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="958.38" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="969.75" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="981.12" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="947.00" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="958.38" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="969.75" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="981.12" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="947.00" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="958.38" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="969.75" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="981.12" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="947.00" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="958.38" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="969.75" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="981.12" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="947.00" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="958.38" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="969.75" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="981.12" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="947.00" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="958.38" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="969.75" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="981.12" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="947.00" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="958.38" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="969.75" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="981.12" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="947.00" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="958.38" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="969.75" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="981.12" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<text x="969.8" y="3270.1" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">32 cores</text>
+<rect x="946.00" y="3276.14" width="47.50" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="969.8" y="3285.1" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">load/store</text>
+<rect x="946.00" y="3291.14" width="47.50" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="969.8" y="3300.1" font-size="9" fill="#7d8896" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tensor</text>
+<rect x="961.9" y="3302.8" width="15.8" height="20.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="1000.50" y="3152.80" width="53.50" height="150.00" fill="#10161d" stroke="#3a4654" stroke-width="0.7" rx="2"/>
+<rect x="1003.50" y="3156.80" width="47.50" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1027.2" y="3166.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">warp sched.</text>
+<rect x="1003.50" y="3172.80" width="47.50" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1027.2" y="3182.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">registers</text>
+<rect x="1004.50" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1015.88" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1027.25" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1038.62" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1004.50" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1015.88" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1027.25" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1038.62" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1004.50" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1015.88" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1027.25" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1038.62" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1004.50" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1015.88" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1027.25" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1038.62" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1004.50" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1015.88" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1027.25" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1038.62" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1004.50" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1015.88" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1027.25" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1038.62" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1004.50" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1015.88" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1027.25" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1038.62" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1004.50" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1015.88" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1027.25" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1038.62" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<text x="1027.2" y="3270.1" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">32 cores</text>
+<rect x="1003.50" y="3276.14" width="47.50" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1027.2" y="3285.1" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">load/store</text>
+<rect x="1003.50" y="3291.14" width="47.50" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1027.2" y="3300.1" font-size="9" fill="#7d8896" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tensor</text>
+<rect x="1019.4" y="3302.8" width="15.8" height="20.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="1058.00" y="3152.80" width="53.50" height="150.00" fill="#10161d" stroke="#3a4654" stroke-width="0.7" rx="2"/>
+<rect x="1061.00" y="3156.80" width="47.50" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1084.8" y="3166.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">warp sched.</text>
+<rect x="1061.00" y="3172.80" width="47.50" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1084.8" y="3182.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">registers</text>
+<rect x="1062.00" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1073.38" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1084.75" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1096.12" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1062.00" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1073.38" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1084.75" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1096.12" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1062.00" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1073.38" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1084.75" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1096.12" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1062.00" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1073.38" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1084.75" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1096.12" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1062.00" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1073.38" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1084.75" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1096.12" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1062.00" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1073.38" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1084.75" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1096.12" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1062.00" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1073.38" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1084.75" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1096.12" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1062.00" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1073.38" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1084.75" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1096.12" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<text x="1084.8" y="3270.1" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">32 cores</text>
+<rect x="1061.00" y="3276.14" width="47.50" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1084.8" y="3285.1" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">load/store</text>
+<rect x="1061.00" y="3291.14" width="47.50" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1084.8" y="3300.1" font-size="9" fill="#7d8896" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tensor</text>
+<rect x="1076.9" y="3302.8" width="15.8" height="20.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="1115.50" y="3152.80" width="53.50" height="150.00" fill="#10161d" stroke="#3a4654" stroke-width="0.7" rx="2"/>
+<rect x="1118.50" y="3156.80" width="47.50" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1142.2" y="3166.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">warp sched.</text>
+<rect x="1118.50" y="3172.80" width="47.50" height="13.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1142.2" y="3182.3" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">registers</text>
+<rect x="1119.50" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1130.88" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1142.25" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1153.62" y="3190.80" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1119.50" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1130.88" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1142.25" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1153.62" y="3199.22" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1119.50" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1130.88" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1142.25" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1153.62" y="3207.64" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1119.50" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1130.88" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1142.25" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1153.62" y="3216.05" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1119.50" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1130.88" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1142.25" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1153.62" y="3224.47" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1119.50" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1130.88" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1142.25" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1153.62" y="3232.89" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1119.50" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1130.88" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1142.25" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1153.62" y="3241.31" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1119.50" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1130.88" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1142.25" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<rect x="1153.62" y="3249.72" width="10.18" height="7.22" fill="#9db4cc" rx="0.8"/>
+<text x="1142.2" y="3270.1" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#10161d" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">32 cores</text>
+<rect x="1118.50" y="3276.14" width="47.50" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1142.2" y="3285.1" font-size="9" fill="#cfd8e2" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">load/store</text>
+<rect x="1118.50" y="3291.14" width="47.50" height="12.00" fill="#18212b" stroke="#46566a" stroke-width="0.6" rx="1.5"/>
+<text x="1142.2" y="3300.1" font-size="9" fill="#7d8896" text-anchor="middle" stroke="#18212b" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tensor</text>
+<rect x="1134.4" y="3302.8" width="15.8" height="20.0" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>
+<rect x="943.00" y="3322.80" width="230.00" height="24.00" fill="#123049" stroke="#56B4E9" stroke-width="1" rx="2"/>
+<rect x="943.00" y="3322.80" width="22.46" height="24.00" fill="none" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="3 2"/>
+<rect x="943.00" y="3322.80" width="4.49" height="24.00" fill="#D55E00"/>
+<text x="1168.0" y="3338.3" font-size="9.5" fill="#ffffff" text-anchor="end" stroke="#123049" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L1 and shared memory: 128 KB</text>
+<text x="943.0" y="3361.8" font-size="10.5" fill="#ffffff" font-weight="bold" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">288 GB/s from workgroup memory</text>
+<text x="943.0" y="3374.8" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">(10.4 TB/s on 36 SMs); global, in L1: 7.4 TB/s</text>
+<rect x="943.00" y="3384.80" width="9.00" height="9.00" fill="#D55E00"/>
+<text x="956.0" y="3392.8" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">a workgroup's two arrays, to scale: 2.5 KB</text>
+<text x="956.0" y="3404.8" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">for Life, 12.5 KB (dashed) for 32 states</text>
+<text x="956.0" y="3416.8" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">its 320 lanes run as 10 warps of 32</text>
+<path d="M806.6,3424.4 L661.6,3424.4 L661.6,3392.4 L640.6,3392.4 L640.6,3218.9 L649.6,3218.9" fill="none" stroke="#D55E00" stroke-width="1.5" marker-end="url(#ah-D55E00)"/>
+<path d="M654.4,3223.7 L645.4,3223.7 L645.4,3397.2 L666.4,3397.2 L666.4,3429.2 L811.4,3429.2" fill="none" stroke="#D55E00" stroke-width="1.5" marker-end="url(#ah-D55E00)"/>
+<path d="M953.10,3427.43A6.2,6.2 0 1 1 946.90,3427.43" fill="none" stroke="#D55E00" stroke-width="1.6"/>
+<path d="M950.88,3425.13 L948.35,3429.94 L945.45,3424.92Z" fill="#D55E00"/>
+<text x="966.0" y="3436.3" font-size="9.5" fill="#cfd8e2" stroke="#0b0f14" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">16 generations here; then the tile goes back</text>
+<text x="20.0" y="3484.8" font-size="11" fill="#1a1a1a" font-weight="bold">Read and copy rate by how much memory a sweep covers: the caches show where the chip has them</text>
+<rect x="86.00" y="3496.80" width="430.00" height="120.00" fill="#f6f6f6"/>
+<path d="M86.0,3614.9H516.0M86.0,3611.6H516.0M86.0,3608.7H516.0M86.0,3606.1H516.0M86.0,3588.8H516.0M86.0,3580.1H516.0M86.0,3573.8H516.0M86.0,3569.0H516.0M86.0,3565.0H516.0M86.0,3561.7H516.0M86.0,3558.8H516.0M86.0,3556.3H516.0M86.0,3539.0H516.0M86.0,3530.2H516.0M86.0,3523.9H516.0M86.0,3519.1H516.0M86.0,3515.2H516.0M86.0,3511.8H516.0M86.0,3508.9H516.0M86.0,3506.4H516.0" fill="none" stroke="#c9c9c9" stroke-width="0.6" stroke-dasharray="2 2"/>
+<path d="M86.0,3603.8H516.0M86.0,3554.0H516.0M86.0,3504.1H516.0" fill="none" stroke="#ffffff" stroke-width="1.0"/>
+<text x="80.0" y="3607.3" font-size="9.5" fill="#555555" text-anchor="end">100</text>
+<text x="80.0" y="3557.5" font-size="9.5" fill="#555555" text-anchor="end">1,000</text>
+<text x="80.0" y="3507.6" font-size="9.5" fill="#555555" text-anchor="end">10,000 GB/s</text>
+<line x1="96.52" y1="3616.80" x2="96.52" y2="3620.80" stroke="#8c8c8c" stroke-width="0.8"/>
+<text x="96.5" y="3631.8" font-size="9.5" fill="#555555" text-anchor="middle">16 KiB</text>
+<line x1="248.59" y1="3616.80" x2="248.59" y2="3620.80" stroke="#8c8c8c" stroke-width="0.8"/>
+<text x="248.6" y="3631.8" font-size="9.5" fill="#555555" text-anchor="middle">1 MiB</text>
+<line x1="400.66" y1="3616.80" x2="400.66" y2="3620.80" stroke="#8c8c8c" stroke-width="0.8"/>
+<text x="400.7" y="3631.8" font-size="9.5" fill="#555555" text-anchor="middle">64 MiB</text>
+<line x1="502.04" y1="3616.80" x2="502.04" y2="3620.80" stroke="#8c8c8c" stroke-width="0.8"/>
+<text x="502.0" y="3631.8" font-size="9.5" fill="#555555" text-anchor="middle">1 GiB</text>
+<line x1="172.55" y1="3496.80" x2="172.55" y2="3616.80" stroke="#1a1a1a" stroke-width="0.9" stroke-dasharray="4 3"/>
+<text x="176.6" y="3507.8" font-size="9.5" fill="#1a1a1a" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L1: 128 KB</text>
+<line x1="375.32" y1="3496.80" x2="375.32" y2="3616.80" stroke="#1a1a1a" stroke-width="0.9" stroke-dasharray="4 3"/>
+<text x="379.3" y="3507.8" font-size="9.5" fill="#1a1a1a" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L2: 32 MB</text>
+<line x1="86.00" y1="3571.36" x2="516.00" y2="3571.36" stroke="#555555" stroke-width="0.9" stroke-dasharray="2 2"/>
+<text x="90.0" y="3567.4" font-size="9.5" fill="#555555" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">the bus, nominal: 448 GB/s</text>
+<path d="M121.9,3528.9 L147.2,3531.2 L172.6,3530.2 L197.9,3508.3 L223.2,3507.8 L248.6,3519.6 L273.9,3534.6 L299.3,3537.9 L324.6,3538.9 L350.0,3537.5 L375.3,3537.7 L400.7,3563.9 L426.0,3574.7 L451.4,3574.7 L476.7,3574.7 L502.0,3574.7" fill="none" stroke="#2f8fc9" stroke-width="1.6" stroke-dasharray="4 2"/>
+<circle cx="121.86" cy="3528.95" r="2.2" fill="#2f8fc9"/>
+<circle cx="147.21" cy="3531.19" r="2.2" fill="#2f8fc9"/>
+<circle cx="172.55" cy="3530.21" r="2.2" fill="#2f8fc9"/>
+<circle cx="197.90" cy="3508.32" r="2.2" fill="#2f8fc9"/>
+<circle cx="223.24" cy="3507.80" r="2.2" fill="#2f8fc9"/>
+<circle cx="248.59" cy="3519.61" r="2.2" fill="#2f8fc9"/>
+<circle cx="273.94" cy="3534.62" r="2.2" fill="#2f8fc9"/>
+<circle cx="299.28" cy="3537.88" r="2.2" fill="#2f8fc9"/>
+<circle cx="324.63" cy="3538.92" r="2.2" fill="#2f8fc9"/>
+<circle cx="349.97" cy="3537.49" r="2.2" fill="#2f8fc9"/>
+<circle cx="375.32" cy="3537.73" r="2.2" fill="#2f8fc9"/>
+<circle cx="400.66" cy="3563.92" r="2.2" fill="#2f8fc9"/>
+<circle cx="426.01" cy="3574.73" r="2.2" fill="#2f8fc9"/>
+<circle cx="451.35" cy="3574.70" r="2.2" fill="#2f8fc9"/>
+<circle cx="476.70" cy="3574.72" r="2.2" fill="#2f8fc9"/>
+<circle cx="502.04" cy="3574.73" r="2.2" fill="#2f8fc9"/>
+<path d="M96.5,3510.6 L121.9,3510.7 L147.2,3510.7 L172.6,3511.5 L197.9,3516.3 L223.2,3518.0 L248.6,3526.1 L273.9,3532.4 L299.3,3534.8 L324.6,3536.0 L350.0,3536.4 L375.3,3536.6 L400.7,3572.4 L426.0,3572.4 L451.4,3572.4 L476.7,3572.4 L502.0,3572.4" fill="none" stroke="#56B4E9" stroke-width="1.6"/>
+<circle cx="96.52" cy="3510.65" r="2.2" fill="#56B4E9"/>
+<circle cx="121.86" cy="3510.70" r="2.2" fill="#56B4E9"/>
+<circle cx="147.21" cy="3510.72" r="2.2" fill="#56B4E9"/>
+<circle cx="172.55" cy="3511.50" r="2.2" fill="#56B4E9"/>
+<circle cx="197.90" cy="3516.32" r="2.2" fill="#56B4E9"/>
+<circle cx="223.24" cy="3518.01" r="2.2" fill="#56B4E9"/>
+<circle cx="248.59" cy="3526.08" r="2.2" fill="#56B4E9"/>
+<circle cx="273.94" cy="3532.39" r="2.2" fill="#56B4E9"/>
+<circle cx="299.28" cy="3534.77" r="2.2" fill="#56B4E9"/>
+<circle cx="324.63" cy="3535.98" r="2.2" fill="#56B4E9"/>
+<circle cx="349.97" cy="3536.37" r="2.2" fill="#56B4E9"/>
+<circle cx="375.32" cy="3536.57" r="2.2" fill="#56B4E9"/>
+<circle cx="400.66" cy="3572.37" r="2.2" fill="#56B4E9"/>
+<circle cx="426.01" cy="3572.44" r="2.2" fill="#56B4E9"/>
+<circle cx="451.35" cy="3572.40" r="2.2" fill="#56B4E9"/>
+<circle cx="476.70" cy="3572.41" r="2.2" fill="#56B4E9"/>
+<circle cx="502.04" cy="3572.41" r="2.2" fill="#56B4E9"/>
+<text x="136.7" y="3503.7" font-size="10" fill="#56B4E9" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">read</text>
+<text x="130.0" y="3545.5" font-size="10" fill="#2f8fc9" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">copy (both buffers)</text>
+<circle cx="510.26" cy="3575.28" r="4.5" fill="#D55E00"/>
+<text x="502.3" y="3589.3" font-size="10" fill="#D55E00" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">the plain kernel: 374 GB/s</text>
+<circle cx="408.82" cy="3598.39" r="4.5" fill="#f6f6f6" stroke="#D55E00" stroke-width="1.8"/>
+<text x="417.8" y="3601.9" font-size="10" fill="#D55E00" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">the tile kernel: 129 GB/s</text>
+<text x="546.0" y="3498.8" font-size="10.5" fill="#1a1a1a">The memory-bound case. The plain kernel for <tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan> reads and writes five bits per cell-update, 1.25 bytes. On 32,768² cells</text>
+<text x="546.0" y="3512.1" font-size="10.5" fill="#1a1a1a">(1,282 MiB in its two buffers, far beyond the L2) it runs at 2.99·10<tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> cell-updates a second: 374 GB/s, 97 % of what the bus copies and</tspan></text>
+<text x="546.0" y="3525.4" font-size="10.5" fill="#1a1a1a">83 % of its nominal rate. With all 367 gates taken out it runs at 3.00·10<tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8">: no smaller circuit can make it faster.</tspan></text>
+<text x="546.0" y="3544.7" font-size="10.5" fill="#1a1a1a">The way out is to move less. The tile kernel loads a tile once and steps it 16 generations in the SM's shared memory: 0.17 bytes per</text>
+<text x="546.0" y="3558.0" font-size="10.5" fill="#1a1a1a">cell-update, 129 GB/s at 7.60·10<tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> cell-updates a second on </tspan><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan> at 8,192², 2.6 times the plain kernel there and far below the bus.</text>
+<text x="546.0" y="3571.3" font-size="10.5" fill="#1a1a1a">Rates: <tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">gpu-mem</tspan> on this machine, a sweep that reads a byte again only after every other byte of its footprint; the chip's structure and</text>
+<text x="546.0" y="3584.6" font-size="10.5" fill="#1a1a1a">cache sizes from its published description.</text>
+<line x1="20.00" y1="3648.80" x2="1180.00" y2="3648.80" stroke="#d6d6d6" stroke-width="1"/>
+<circle cx="31.00" cy="3668.30" r="11.0" fill="#1a1a1a"/>
+<text x="31.0" y="3673.0" font-size="13.5" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
+<text x="50.0" y="3673.8" font-size="17" fill="#1a1a1a" font-weight="bold">Why a floor, and what it buys</text>
+<circle cx="937.01" cy="3670.06" r="4" fill="#1a1a1a"/>
+<text x="945.4" y="3673.8" font-size="11" fill="#555555">rates and ratios measured</text>
+<circle cx="1095.79" cy="3670.06" r="3.7" fill="#ffffff" stroke="#555555" stroke-width="1.2" stroke-dasharray="2 1.6"/>
+<text x="1104.2" y="3673.8" font-size="11" fill="#555555">the floor: model</text>
+<text x="20.0" y="3700.8" font-size="12.5" fill="#1a1a1a" font-weight="bold">Measured rates put the floor</text>
+<text x="20.0" y="3716.8" font-size="11" fill="#555555">A probe costs as much as ρ = R<tspan dy="2.4" font-size="7.9">B</tspan><tspan dy="-2.4"> / R</tspan><tspan dy="2.4" font-size="7.9">P</tspan><tspan dy="-2.4"> cell-updates of brute force: R</tspan><tspan dy="2.4" font-size="7.9">B</tspan><tspan dy="-2.4"> is the rate of brute</tspan></text>
+<text x="20.0" y="3730.8" font-size="11" fill="#555555">force, R<tspan dy="2.4" font-size="7.9">P</tspan><tspan dy="-2.4"> that of probes. R</tspan><tspan dy="2.4" font-size="7.9">P</tspan><tspan dy="-2.4"> is the same for every rule; R</tspan><tspan dy="2.4" font-size="7.9">B</tspan><tspan dy="-2.4"> is not. Per second:</tspan></text>
+<path d="M33.0,3752.8V3810.8M40.8,3752.8V3810.8M47.5,3752.8V3810.8M53.4,3752.8V3810.8M93.6,3752.8V3810.8M114.0,3752.8V3810.8M128.4,3752.8V3810.8M139.7,3752.8V3810.8M148.8,3752.8V3810.8M156.6,3752.8V3810.8M163.3,3752.8V3810.8M169.2,3752.8V3810.8M209.4,3752.8V3810.8M229.8,3752.8V3810.8M244.2,3752.8V3810.8M255.5,3752.8V3810.8M264.6,3752.8V3810.8M272.4,3752.8V3810.8M279.1,3752.8V3810.8M285.0,3752.8V3810.8M325.2,3752.8V3810.8M345.6,3752.8V3810.8M360.0,3752.8V3810.8M371.2,3752.8V3810.8M380.4,3752.8V3810.8M388.2,3752.8V3810.8M394.9,3752.8V3810.8M400.8,3752.8V3810.8M441.0,3752.8V3810.8M461.4,3752.8V3810.8" fill="none" stroke="#d0d0d0" stroke-width="0.6" stroke-dasharray="2 2"/>
+<path d="M58.7,3752.8V3810.8M174.5,3752.8V3810.8M290.3,3752.8V3810.8M406.1,3752.8V3810.8" fill="none" stroke="#dcdcdc" stroke-width="1.0"/>
+<line x1="24.00" y1="3810.80" x2="464.00" y2="3810.80" stroke="#1a1a1a" stroke-width="1"/>
+<line x1="33.05" y1="3810.80" x2="33.05" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="40.80" y1="3810.80" x2="40.80" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="47.52" y1="3810.80" x2="47.52" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="53.44" y1="3810.80" x2="53.44" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="58.74" y1="3810.80" x2="58.74" y2="3815.80" stroke="#1a1a1a" stroke-width="1"/>
+<line x1="93.59" y1="3810.80" x2="93.59" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="113.98" y1="3810.80" x2="113.98" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="128.45" y1="3810.80" x2="128.45" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="139.67" y1="3810.80" x2="139.67" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="148.84" y1="3810.80" x2="148.84" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="156.59" y1="3810.80" x2="156.59" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="163.31" y1="3810.80" x2="163.31" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="169.23" y1="3810.80" x2="169.23" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="174.53" y1="3810.80" x2="174.53" y2="3815.80" stroke="#1a1a1a" stroke-width="1"/>
+<line x1="209.38" y1="3810.80" x2="209.38" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="229.77" y1="3810.80" x2="229.77" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="244.24" y1="3810.80" x2="244.24" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="255.46" y1="3810.80" x2="255.46" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="264.63" y1="3810.80" x2="264.63" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="272.38" y1="3810.80" x2="272.38" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="279.09" y1="3810.80" x2="279.09" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="285.02" y1="3810.80" x2="285.02" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="290.32" y1="3810.80" x2="290.32" y2="3815.80" stroke="#1a1a1a" stroke-width="1"/>
+<line x1="325.17" y1="3810.80" x2="325.17" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="345.56" y1="3810.80" x2="345.56" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="360.03" y1="3810.80" x2="360.03" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="371.25" y1="3810.80" x2="371.25" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="380.42" y1="3810.80" x2="380.42" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="388.17" y1="3810.80" x2="388.17" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="394.88" y1="3810.80" x2="394.88" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="400.81" y1="3810.80" x2="400.81" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="406.11" y1="3810.80" x2="406.11" y2="3815.80" stroke="#1a1a1a" stroke-width="1"/>
+<line x1="440.96" y1="3810.80" x2="440.96" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="461.35" y1="3810.80" x2="461.35" y2="3813.30" stroke="#1a1a1a" stroke-width="0.7"/>
+<text x="58.7" y="3827.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">9</tspan></text>
+<text x="174.5" y="3827.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">10</tspan></text>
+<text x="290.3" y="3827.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">11</tspan></text>
+<text x="406.1" y="3827.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">12</tspan></text>
+<rect x="60.85" y="3805.80" width="12.45" height="10.00" fill="#CC79A7"/>
+<text x="75.3" y="3785.8" font-size="10.5" fill="#CC79A7" text-anchor="end" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">insert R<tspan dy="2.3" font-size="7.6">I</tspan></text>
+<text x="75.3" y="3798.8" font-size="10.5" fill="#CC79A7" text-anchor="end" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.0–1.3·10<tspan dy="-3.8" font-size="7.6">9</tspan></text>
+<circle cx="124.53" cy="3810.80" r="5" fill="#D55E00"/>
+<text x="124.5" y="3843.8" font-size="10.5" fill="#D55E00" text-anchor="middle">probe R<tspan dy="2.3" font-size="7.6">P</tspan><tspan dy="-2.3"> = 3.7·10</tspan><tspan dy="-3.8" font-size="7.6">9</tspan></text>
+<circle cx="321.20" cy="3810.80" r="5" fill="#56B4E9"/>
+<path d="M124.5,3802.8V3796.8H321.2V3802.8" fill="none" stroke="#56B4E9" stroke-width="1.3"/>
+<text x="222.9" y="3792.3" font-size="11" fill="#56B4E9" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">ρ = 50   <tspan font-weight="bold" font-style="italic">Hutton32</tspan>, table lookup</text>
+<circle cx="344.63" cy="3810.80" r="5" fill="#0072B2"/>
+<path d="M124.5,3802.8V3777.8H344.6V3802.8" fill="none" stroke="#0072B2" stroke-width="1.3"/>
+<text x="234.6" y="3773.3" font-size="11" fill="#0072B2" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">ρ = 80   <tspan font-weight="bold" font-style="italic">Hutton32b</tspan>, the circuit</text>
+<circle cx="423.17" cy="3810.80" r="5" fill="#009E73"/>
+<path d="M124.5,3802.8V3758.8H423.2V3802.8" fill="none" stroke="#009E73" stroke-width="1.3"/>
+<text x="273.8" y="3754.3" font-size="11" fill="#009E73" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">ρ = 380   <tspan font-weight="bold" font-style="italic">Life</tspan>, the adder tree</text>
+<text x="344.6" y="3843.8" font-size="10.5" fill="#555555" text-anchor="middle">brute force R<tspan dy="2.3" font-size="7.6">B</tspan><tspan dy="-2.3"> = 1.85·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8">, 2.9·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8">, 1.40·10</tspan><tspan dy="-3.8" font-size="7.6">12</tspan></text>
+<text x="20.0" y="3878.8" font-size="11" fill="#555555">What a hit saves, V / ρ. A w×w window gives its centre w/4 generations later: V = w<tspan dy="-4.0" font-size="7.9">3</tspan><tspan dy="4.0">/16 cell-updates</tspan></text>
+<path d="M64.0,3996.0H320.0M64.0,3994.2H320.0M64.0,3992.6H320.0M64.0,3991.1H320.0M64.0,3981.5H320.0M64.0,3976.6H320.0M64.0,3973.2H320.0M64.0,3970.5H320.0M64.0,3968.3H320.0M64.0,3966.4H320.0M64.0,3964.8H320.0M64.0,3963.4H320.0M64.0,3953.8H320.0M64.0,3948.9H320.0M64.0,3945.4H320.0M64.0,3942.7H320.0M64.0,3940.6H320.0M64.0,3938.7H320.0M64.0,3937.1H320.0M64.0,3935.7H320.0M64.0,3926.1H320.0M64.0,3921.2H320.0M64.0,3917.7H320.0M64.0,3915.0H320.0M64.0,3912.8H320.0M64.0,3911.0H320.0M64.0,3909.4H320.0M64.0,3907.9H320.0M64.0,3898.3H320.0M64.0,3893.4H320.0" fill="none" stroke="#d0d0d0" stroke-width="0.6" stroke-dasharray="2 2"/>
+<path d="M64.0,3989.9H320.0M64.0,3962.1H320.0M64.0,3934.4H320.0M64.0,3906.7H320.0" fill="none" stroke="#dcdcdc" stroke-width="1.0"/>
+<text x="58.0" y="3993.4" font-size="10" fill="#555555" text-anchor="end">0.1×</text>
+<text x="58.0" y="3965.6" font-size="10" fill="#555555" text-anchor="end">1×</text>
+<text x="58.0" y="3937.9" font-size="10" fill="#555555" text-anchor="end">10×</text>
+<text x="58.0" y="3910.2" font-size="10" fill="#555555" text-anchor="end">100×</text>
+<text x="102.9" y="4010.8" font-size="10" fill="#555555" text-anchor="middle">8×8</text>
+<text x="167.7" y="4010.8" font-size="10" fill="#555555" text-anchor="middle">16×16</text>
+<text x="232.5" y="4010.8" font-size="10" fill="#555555" text-anchor="middle">32×32</text>
+<text x="297.3" y="4010.8" font-size="10" fill="#555555" text-anchor="middle">64×64</text>
+<text x="58.0" y="4010.8" font-size="10" fill="#555555" text-anchor="end">window</text>
+<line x1="64.00" y1="3962.13" x2="320.00" y2="3962.13" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="326.0" y="3965.6" font-size="10.5" fill="#1a1a1a">1×: a hit saves what a probe costs</text>
+<path d="M102.9,3973.2 L167.7,3948.1 L232.5,3923.1 L297.3,3898.0" fill="none" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="102.89" cy="3973.17" r="3" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
+<circle cx="167.70" cy="3948.12" r="5.2" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+<circle cx="232.51" cy="3923.08" r="3" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
+<circle cx="297.32" cy="3898.03" r="3" fill="#0072B2" stroke="#0072B2" stroke-width="0"/>
+<text x="158.7" y="3940.1" font-size="11" fill="#0072B2" font-weight="bold" text-anchor="end" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.2×</text>
+<text x="94.9" y="3976.7" font-size="10" fill="#0072B2" text-anchor="end" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">0.40×</text>
+<text x="307.3" y="3902.0" font-size="10.5" fill="#0072B2"><tspan font-weight="bold" font-style="italic">Hutton32b</tspan>, the circuit</text>
+<path d="M102.9,3991.9 L167.7,3966.9 L232.5,3941.8 L297.3,3916.8" fill="none" stroke="#009E73" stroke-width="1.6"/>
+<circle cx="102.89" cy="3991.94" r="3" fill="#009E73" stroke="#009E73" stroke-width="0"/>
+<circle cx="167.70" cy="3966.89" r="3" fill="#009E73" stroke="#009E73" stroke-width="0"/>
+<circle cx="232.51" cy="3941.85" r="5.2" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+<circle cx="297.32" cy="3916.80" r="3" fill="#009E73" stroke="#009E73" stroke-width="0"/>
+<text x="241.5" y="3955.8" font-size="11" fill="#009E73" font-weight="bold" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.4×</text>
+<text x="175.7" y="3978.9" font-size="10" fill="#009E73" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">0.67×</text>
+<text x="307.3" y="3920.8" font-size="10.5" fill="#009E73"><tspan font-weight="bold" font-style="italic">Life</tspan>, the adder tree</text>
+<text x="20.0" y="4032.8" font-size="11" fill="#555555">A window is worth a memo entry only if a hit saves more than the probe costs: from 16×16</text>
+<text x="20.0" y="4046.8" font-size="11" fill="#555555">windows on for <tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan> (3.2×; 8×8 windows: 0.40×) and from 32×32 for <tspan font-weight="bold" font-style="italic" fill="#009E73">Life</tspan> (5.4×;</text>
+<text x="20.0" y="4060.8" font-size="11" fill="#555555">16×16: 0.67×). That is each rule's floor: a larger ρ puts it one level coarser. Golly's HashLife</text>
+<text x="20.0" y="4074.8" font-size="11" fill="#555555">memoizes down to 4×4 blocks, worth V = 4.</text>
+<text x="506.0" y="3700.8" font-size="12.5" fill="#1a1a1a" font-weight="bold">Against Golly 5.1 at its best: GHL's speed over Golly's</text>
+<rect x="724.00" y="3730.80" width="127.89" height="330.00" fill="#f3f3f3"/>
+<rect x="851.89" y="3730.80" width="324.11" height="330.00" fill="#e9f2f9"/>
+<path d="M732.7,3730.8V4060.8M742.5,3730.8V4060.8M750.0,3730.8V4060.8M756.2,3730.8V4060.8M761.5,3730.8V4060.8M766.0,3730.8V4060.8M770.0,3730.8V4060.8M797.2,3730.8V4060.8M811.0,3730.8V4060.8M820.7,3730.8V4060.8M828.3,3730.8V4060.8M834.5,3730.8V4060.8M839.8,3730.8V4060.8M844.3,3730.8V4060.8M848.3,3730.8V4060.8M875.5,3730.8V4060.8M889.2,3730.8V4060.8M899.0,3730.8V4060.8M906.6,3730.8V4060.8M912.8,3730.8V4060.8M918.0,3730.8V4060.8M922.6,3730.8V4060.8M926.6,3730.8V4060.8M953.7,3730.8V4060.8M967.5,3730.8V4060.8M977.3,3730.8V4060.8M984.9,3730.8V4060.8M991.1,3730.8V4060.8M996.3,3730.8V4060.8M1000.9,3730.8V4060.8M1004.9,3730.8V4060.8M1032.0,3730.8V4060.8M1045.8,3730.8V4060.8M1055.6,3730.8V4060.8M1063.2,3730.8V4060.8M1069.4,3730.8V4060.8M1074.6,3730.8V4060.8M1079.2,3730.8V4060.8M1083.2,3730.8V4060.8M1110.3,3730.8V4060.8M1124.1,3730.8V4060.8M1133.9,3730.8V4060.8M1141.5,3730.8V4060.8M1147.7,3730.8V4060.8M1152.9,3730.8V4060.8M1157.4,3730.8V4060.8M1161.4,3730.8V4060.8" fill="none" stroke="#c4ccd2" stroke-width="0.6" stroke-dasharray="2 2"/>
+<path d="M773.6,3730.8V4060.8M851.9,3730.8V4060.8M930.2,3730.8V4060.8M1008.5,3730.8V4060.8M1086.7,3730.8V4060.8M1165.0,3730.8V4060.8" fill="none" stroke="#ffffff" stroke-width="1.0"/>
+<text x="773.6" y="4073.8" font-size="10" fill="#555555" text-anchor="middle">0.1×</text>
+<text x="851.9" y="4073.8" font-size="10" fill="#555555" text-anchor="middle">1×</text>
+<text x="930.2" y="4073.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">1</tspan><tspan dy="3.6">×</tspan></text>
+<text x="1008.5" y="4073.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">2</tspan><tspan dy="3.6">×</tspan></text>
+<text x="1086.7" y="4073.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">3</tspan><tspan dy="3.6">×</tspan></text>
+<text x="1165.0" y="4073.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">4</tspan><tspan dy="3.6">×</tspan></text>
+<line x1="851.89" y1="3730.80" x2="851.89" y2="4060.80" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="844.9" y="3724.8" font-size="10.5" fill="#555555" text-anchor="end">Golly faster</text>
+<text x="858.9" y="3724.8" font-size="10.5" fill="#0072B2">GHL faster</text>
+<rect x="506.00" y="3736.30" width="670.00" height="14.00" fill="#ffffff" opacity="0.82"/>
+<text x="506.0" y="3747.3" font-size="11" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan> and <tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan>, 32 states</text>
+<text x="715.0" y="3763.3" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">lotr1.ANSI-1M.rle</tspan>, first period</text>
+<text x="715.0" y="3773.8" font-size="9.5" fill="#555555" text-anchor="end">9.5 M cells, dense, all new; 1,056 generations</text>
+<line x1="1006.52" y1="3763.80" x2="1121.20" y2="3763.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M1001.0,3763.8L1006.5,3758.3L1012.0,3763.8L1006.5,3769.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="1121.20" cy="3763.80" r="5" fill="#0072B2"/>
+<text x="996.5" y="3767.6" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">94×</text>
+<text x="1131.2" y="3767.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.8·10<tspan dy="-3.8" font-size="7.6">3</tspan><tspan dy="3.8">×</tspan></text>
+<text x="715.0" y="3787.3" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">lotr1.ANSI-1M.rle</tspan>, once learned</text>
+<text x="715.0" y="3797.8" font-size="9.5" fill="#555555" text-anchor="end">the second period; Golly's memo holds the first</text>
+<line x1="782.71" y1="3787.80" x2="904.70" y2="3787.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M777.2,3787.8L782.7,3782.3L788.2,3787.8L782.7,3793.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="904.70" cy="3787.80" r="5" fill="#0072B2"/>
+<text x="772.7" y="3791.6" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#f3f3f3" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">0.13×</text>
+<text x="914.7" y="3791.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">4.7×</text>
+<text x="715.0" y="3811.3" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">squares.rle</tspan></text>
+<text x="715.0" y="3821.8" font-size="9.5" fill="#555555" text-anchor="end">65,536 generations</text>
+<line x1="878.97" y1="3811.80" x2="940.44" y2="3811.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M873.5,3811.8L879.0,3806.3L884.5,3811.8L879.0,3817.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="940.44" cy="3811.80" r="5" fill="#0072B2"/>
+<text x="889.0" y="3815.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
+<text x="950.4" y="3815.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">14×</text>
+<text x="715.0" y="3835.3" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">chaotic.rle</tspan></text>
+<text x="715.0" y="3845.8" font-size="9.5" fill="#555555" text-anchor="end">16,384 and 2<tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
+<line x1="882.61" y1="3835.80" x2="943.48" y2="3835.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M877.1,3835.8L882.6,3830.3L888.1,3835.8L882.6,3841.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="943.48" cy="3835.80" r="5" fill="#0072B2"/>
+<text x="892.6" y="3839.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.5×</text>
+<text x="953.5" y="3839.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">15×</text>
+<text x="715.0" y="3859.3" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">advanced counter v2.rle</tspan></text>
+<text x="715.0" y="3869.8" font-size="9.5" fill="#555555" text-anchor="end">2<tspan dy="-3.4" font-size="6.8">20</tspan><tspan dy="3.4"> and 2</tspan><tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
+<line x1="907.66" y1="3859.80" x2="910.09" y2="3859.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M904.6,3859.8L910.1,3854.3L915.6,3859.8L910.1,3865.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="907.66" cy="3859.80" r="5" fill="#0072B2"/>
+<text x="897.7" y="3863.6" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.2×</text>
+<text x="920.1" y="3863.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.5×</text>
+<text x="715.0" y="3883.3" font-size="11" fill="#1a1a1a" text-anchor="end">2,304 × <tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">advanced counter v2.rle</tspan></text>
+<text x="715.0" y="3893.8" font-size="9.5" fill="#555555" text-anchor="end">sparse, 10<tspan dy="-3.4" font-size="6.8">10</tspan><tspan dy="3.4"> cells; 16,384 generations</tspan></text>
+<line x1="893.46" y1="3883.80" x2="893.74" y2="3883.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M888.0,3883.8L893.5,3878.3L899.0,3883.8L893.5,3889.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="893.74" cy="3883.80" r="5" fill="#0072B2"/>
+<text x="883.5" y="3887.6" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.4×</text>
+<text x="903.7" y="3887.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.4×</text>
+<text x="715.0" y="3907.3" font-size="11" fill="#1a1a1a" text-anchor="end">seven idle circuits</text>
+<text x="715.0" y="3917.8" font-size="9.5" fill="#555555" text-anchor="end">2<tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
+<line x1="865.64" y1="3907.80" x2="912.61" y2="3907.80" stroke="#1a1a1a" stroke-width="1.4"/>
+<path d="M860.1,3907.8L865.6,3902.3L871.1,3907.8L865.6,3913.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<path d="M907.1,3907.8L912.6,3902.3L918.1,3907.8L912.6,3913.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<text x="922.6" y="3911.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.50–5.97×</text>
+<line x1="506.00" y1="3919.80" x2="1176.00" y2="3919.80" stroke="#8c8c8c" stroke-width="0.8"/>
+<rect x="506.00" y="3921.30" width="670.00" height="14.00" fill="#ffffff" opacity="0.82"/>
+<text x="506.0" y="3932.3" font-size="11" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#009E73">Life</tspan>, 2 states</text>
+<text x="715.0" y="3948.3" font-size="11" fill="#1a1a1a" text-anchor="end">random soup, against QuickLife</text>
+<text x="715.0" y="3958.8" font-size="9.5" fill="#555555" text-anchor="end">2,048 × 2,048 cells, dense, chaotic</text>
+<line x1="878.92" y1="3948.80" x2="978.78" y2="3948.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M873.4,3948.8L878.9,3943.3L884.4,3948.8L878.9,3954.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="978.78" cy="3948.80" r="5" fill="#0072B2"/>
+<text x="888.9" y="3952.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
+<text x="988.8" y="3952.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">42×</text>
+<text x="715.0" y="3972.3" font-size="11" fill="#1a1a1a" text-anchor="end">random soup, against HashLife</text>
+<text x="715.0" y="3982.8" font-size="9.5" fill="#555555" text-anchor="end">the same run</text>
+<line x1="978.63" y1="3972.80" x2="1078.49" y2="3972.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M973.1,3972.8L978.6,3967.3L984.1,3972.8L978.6,3978.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="1078.49" cy="3972.80" r="5" fill="#0072B2"/>
+<text x="968.6" y="3976.6" font-size="10.5" fill="#1a1a1a" text-anchor="end" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">42×</text>
+<text x="1088.5" y="3976.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">784×</text>
+<text x="715.0" y="3996.3" font-size="11" fill="#1a1a1a" text-anchor="end"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">Unit-Life-Cell-512x512.rle</tspan></text>
+<text x="715.0" y="4006.8" font-size="9.5" fill="#555555" text-anchor="end">4,096 and 2<tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
+<line x1="880.58" y1="3996.80" x2="907.67" y2="3996.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M875.1,3996.8L880.6,3991.3L886.1,3996.8L880.6,4002.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="907.67" cy="3996.80" r="5" fill="#0072B2"/>
+<text x="917.7" y="4000.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×, 5.2×</text>
+<text x="715.0" y="4020.3" font-size="11" fill="#1a1a1a" text-anchor="end">2,304 × <tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.2">Unit-Life-Cell-512x512.rle</tspan></text>
+<text x="715.0" y="4030.8" font-size="9.5" fill="#555555" text-anchor="end">sparse, 6·10<tspan dy="-3.4" font-size="6.8">10</tspan><tspan dy="3.4"> cells; 16,384 generations</tspan></text>
+<line x1="880.69" y1="4020.80" x2="882.68" y2="4020.80" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M875.2,4020.8L880.7,4015.3L886.2,4020.8L880.7,4026.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<circle cx="882.68" cy="4020.80" r="5" fill="#0072B2"/>
+<text x="892.7" y="4024.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×, 2.5×</text>
+<text x="715.0" y="4044.3" font-size="11" fill="#1a1a1a" text-anchor="end">nine eventful patterns</text>
+<text x="715.0" y="4054.8" font-size="9.5" fill="#555555" text-anchor="end">2<tspan dy="-3.4" font-size="6.8">20</tspan><tspan dy="3.4"> or 2</tspan><tspan dy="-3.4" font-size="6.8">24</tspan><tspan dy="3.4"> generations</tspan></text>
+<line x1="864.19" y1="4044.80" x2="896.51" y2="4044.80" stroke="#1a1a1a" stroke-width="1.4"/>
+<path d="M858.7,4044.8L864.2,4039.3L869.7,4044.8L864.2,4050.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<path d="M891.0,4044.8L896.5,4039.3L902.0,4044.8L896.5,4050.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<text x="906.5" y="4048.6" font-size="10.5" fill="#1a1a1a" stroke="#e9f2f9" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.44–3.72×</text>
+<circle cx="512.00" cy="4090.80" r="5" fill="#0072B2"/>
+<text x="522.0" y="4094.8" font-size="10.5" fill="#555555">GHL with the GPU in the race</text>
+<path d="M678.8,4090.8L684.3,4085.3L689.8,4090.8L684.3,4096.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<text x="694.3" y="4094.8" font-size="10.5" fill="#555555">GHL on the CPU alone</text>
+<text x="506.0" y="4111.8" font-size="10.5" fill="#555555">Each case run by both programs to the same generation; every final state equals Golly's. Golly runs in its fastest configuration of algorithm and</text>
+<text x="506.0" y="4125.1" font-size="10.5" fill="#555555">step size; on the soup's second row, HashLife.</text>
 </svg>

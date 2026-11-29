@@ -196,7 +196,7 @@ def numbers():
 # the GPU, from the sources; the host and the link, from this machine (nvidia-smi, the system's own report)
 GPU = dict(name="GeForce RTX 5060 Ti 16 GB", die="GB206", gpc=3, tpc=6, sm_per_tpc=2, cores=128, slices=4, l1_kb=128, l2_mb=32,
            bus_bits=128, gbps=28, vram_gb=16, pcie="PCIe 5.0 ×8")
-HOST = dict(cpu="Intel Core i5-6600K", cores=4, ram="DDR4-2133, one module", ram_nominal=2133 * 8 / 1000, link_gen=3, link_width=8)
+HOST = dict(cpu="Intel Core i5-6600K", cores=4, l3_mb=6, ram="DDR4-2133, one module", ram_gb=16, ram_nominal=2133 * 8 / 1000, link_gen=3, link_width=8)
 PCIE3_LANE = 8 * 128 / 130 / 8          # GB/s per lane of generation 3: 8 GT/s, 128b/130b
 
 
@@ -383,189 +383,235 @@ def pipe_w(v):
 
 
 def architecture(svg, x, y, w):
+    """The GPU of the evaluation machine and its host as a block diagram: the chip to its structure, every
+    link as a pipe as wide as the logarithm of its measured rate, and under it the read rate by footprint
+    with the memory-bound case."""
     d = measured()
     n_sm = GPU["gpc"] * GPU["tpc"] * GPU["sm_per_tpc"]
     svg.text(x, y + 12, f"Where the cells travel: the {GPU['name']} and its host, with the bandwidth measured on every link", size=12.5, weight="bold")
     yy = svg.para(x, y + 28, f"The chip is drawn to its structure: {GPU['gpc']} clusters (GPC) of {GPU['tpc']} pairs of streaming multiprocessors (SM), "
-                  f"{n_sm} SMs of {GPU['cores']} cores, {n_sm * GPU['cores']:,} in all. A pipe's width grows with the logarithm of its measured rate; nominal rates in grey.",
-                  w, size=10.5)
+                  f"{n_sm} SMs of {GPU['cores']} cores, {n_sm * GPU['cores']:,} in all. A pipe's width grows with the logarithm of its measured rate; measured rates are "
+                  f"in bold, nominal ones in grey. Orange: the way of one tile through the tile kernel, in and out.", w, size=10.5)
     top = yy + 10
-    svg.o.append('<defs><linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3fb"/><stop offset="0.5" stop-color="#56B4E9"/>'
-                 '<stop offset="1" stop-color="#2f8fc9"/></linearGradient><linearGradient id="pipev" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fd3fb"/>'
-                 '<stop offset="0.5" stop-color="#56B4E9"/><stop offset="1" stop-color="#2f8fc9"/></linearGradient>'
-                 '<radialGradient id="die" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#1c2530"/><stop offset="1" stop-color="#07090c"/></radialGradient></defs>')
+    H = 340
+    raw = svg.o.append
+    raw('<defs><linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bd9fc"/><stop offset="0.45" stop-color="#56B4E9"/>'
+        '<stop offset="1" stop-color="#2a86bf"/></linearGradient><linearGradient id="pipev" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9bd9fc"/>'
+        '<stop offset="0.45" stop-color="#56B4E9"/><stop offset="1" stop-color="#2a86bf"/></linearGradient>'
+        '<radialGradient id="die" cx="0.5" cy="0.42" r="0.8"><stop offset="0" stop-color="#1d2733"/><stop offset="1" stop-color="#06080b"/></radialGradient>'
+        '<pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.55" fill="#ffffff" opacity="0.06"/></pattern>'
+        '<filter id="soft" x="-5%" y="-5%" width="110%" height="114%"><feDropShadow dx="0" dy="1.6" stdDeviation="2.2" flood-color="#000000" flood-opacity="0.16"/></filter></defs>')
 
     def hpipe(x1, x2, cy, v):
         t = pipe_w(v)
-        svg.o.append(f'<rect x="{x1:.1f}" y="{cy - t / 2:.1f}" width="{x2 - x1:.1f}" height="{t:.1f}" fill="url(#pipe)"/>')
+        raw(f'<rect x="{x1:.1f}" y="{cy - t / 2:.1f}" width="{x2 - x1:.1f}" height="{t:.1f}" fill="url(#pipe)" stroke="#2a86bf" stroke-width="0.5"/>')
         return t
 
     def vpipe(cx, y1, y2, v):
         t = pipe_w(v)
-        svg.o.append(f'<rect x="{cx - t / 2:.1f}" y="{y1:.1f}" width="{t:.1f}" height="{y2 - y1:.1f}" fill="url(#pipev)"/>')
+        raw(f'<rect x="{cx - t / 2:.1f}" y="{y1:.1f}" width="{t:.1f}" height="{y2 - y1:.1f}" fill="url(#pipev)" stroke="#2a86bf" stroke-width="0.5"/>')
         return t
 
-    H = 340
+    def plate(px, py, pw, ph, fill, stroke, rx=5):
+        raw(f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="1.1" filter="url(#soft)"/>')
+
+    def chip(px, py, pw, ph):
+        raw(f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" rx="3" fill="url(#die)" stroke="#3a4654" stroke-width="1.2"/>')
+        raw(f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" rx="3" fill="url(#grain)"/>')
+        svg.rect(px, py, pw, ph, fill="none", picture=True)
+
+    lab = "#cfd8e2"
+    dim = "#8e9bab"
+    # ---- the frame of everything: the host, the card with the die and the memory, one SM enlarged ----
+    hx0, hw_ = x, 160
+    cx0, card_w = hx0 + hw_ + 110, 620
+    dx, dy, dw, dh = cx0 + 14, top + 26, 412, H - 40
+    cy_link = dy + 30
     # ---- the host ----
-    hx0, hw_ = x, 150
-    svg.rect(hx0, top + 34, hw_, H - 68, fill="#f4f4f4", stroke=MID, sw=1, rx=4)
-    svg.text(hx0 + 10, top + 52, "Host", size=11.5, weight="bold")
-    svg.text(hx0 + 10, top + 68, HOST["cpu"], size=10, fill=GREY)
+    plate(hx0, top + 10, hw_, H - 20, "#f6f6f6", MID)
+    svg.text(hx0 + 12, top + 27, "Host", size=11.5, weight="bold")
+    px, py, pw_, ph_ = hx0 + 12, top + 36, hw_ - 24, 80
+    svg.rect(px, py, pw_, ph_, fill="#ffffff", stroke=INK, sw=1.1, rx=3)
+    svg.text(px + 7, py + 14, HOST["cpu"], size=9.5)
+    cw_ = 26.0
+    gap = (pw_ - 14 - HOST["cores"] * cw_) / (HOST["cores"] - 1)
     for i in range(HOST["cores"]):
-        svg.rect(hx0 + 12 + i * 32, top + 78, 26, 26, fill="#ffffff", stroke=INK, sw=1, rx=2)
-        svg.text(hx0 + 25 + i * 32, top + 95, "core", size=9, anchor="middle", fill=GREY)
-    ry = top + 150
-    svg.rect(hx0 + 12, ry, hw_ - 24, 34, fill="#dbeefa", stroke=SKY, sw=1, rx=2)
-    for i in range(1, 16):
-        svg.line(hx0 + 12 + i * (hw_ - 24) / 16, ry + 4, hx0 + 12 + i * (hw_ - 24) / 16, ry + 30, stroke=SKY, sw=0.6, check=False)
-    vpipe(hx0 + hw_ / 2, top + 104, ry, d["host_read"])
-    svg.text(hx0 + 12, ry + 48, HOST["ram"], size=9.5, fill=GREY)
-    svg.text(hx0 + 12, ry + 66, f"{d['host_read']:.1f} GB/s read, {d['threads']} cores", size=10.5, weight="bold")
-    svg.text(hx0 + 12, ry + 80, f"copy {d['host_copy']:.1f} GB/s on one", size=10, fill=INK)
-    svg.text(hx0 + 12, ry + 94, f"{HOST['ram_nominal']:.1f} GB/s nominal", size=10, fill=GREY)
-    # ---- the link ----
+        svg.rect(px + 7 + i * (cw_ + gap), py + 21, cw_, cw_, fill="#eef2f6", stroke=INK, sw=0.9, rx=2)
+        svg.text(px + 7 + i * (cw_ + gap) + cw_ / 2, py + 37.5, "core", size=9, anchor="middle", fill=GREY)
+    svg.rect(px + 7, py + 53, pw_ - 14, 18, fill="#eef2f6", stroke=INK, sw=0.9, rx=2)
+    svg.text(px + pw_ / 2, py + 65.5, f"L3 cache: {HOST['l3_mb']} MB", size=9, anchor="middle", fill=GREY)
+    # the memory module: a board, its chips, its contacts
+    my0 = py + ph_ + 40
+    vpipe(px + pw_ / 2, py + ph_, my0, d["host_read"])
+    svg.rect(px, my0, pw_, 30, fill="#2f6a4f", stroke="#1f4a37", sw=1, rx=2)
+    for i in range(8):
+        svg.rect(px + 7 + i * (pw_ - 14) / 8 + 1.5, my0 + 5, (pw_ - 14) / 8 - 3, 14, fill="#15191d", rx=1)
+    svg.rect(px + 2, my0 + 24, pw_ - 4, 5, fill="#d9b45a")
+    svg.rect(px + pw_ * 0.56, my0 + 23, 3, 7, fill="#f6f6f6")
+    svg.text(px, my0 + 44, f"{HOST['ram']}: {HOST['ram_gb']} GB", size=9, fill=GREY)
+    svg.text(px, my0 + 62, f"{d['host_read']:.1f} GB/s read", size=10.5, weight="bold")
+    svg.text(px, my0 + 75, f"on {d['threads']} cores", size=9.5, fill=INK)
+    svg.text(px, my0 + 90, f"{d['host_copy']:.1f} GB/s copy", size=10.5, weight="bold")
+    svg.text(px, my0 + 103, "on one core", size=9.5, fill=INK)
+    svg.text(px, my0 + 118, f"{HOST['ram_nominal']:.1f} GB/s nominal", size=9.5, fill=GREY)
+    # ---- the card ----
+    plate(cx0, top, card_w, H, "#fbfbfb", MID, rx=6)
+    svg.text(cx0 + 14, top + 17, GPU["name"], size=11.5, weight="bold")
+    chip(dx, dy, dw, dh)
+    svg.text(dx + 8, dy + 14, f"{GPU['die']} die", size=10.5, weight="bold", fill="#ffffff", halo="#0b0f14")
+    svg.text(dx + dw - 8, dy + 14, f"{n_sm * GPU['cores']:,} cores in {n_sm} SMs", size=9.5, anchor="end", fill=dim, halo="#0b0f14")
+    # the link, from the processor to the chip's interface
     up, down = max(d["up"], key=lambda r: r[2]), max(d["down"], key=lambda r: r[2])
     s_up, s_down = min(d["up"]), min(d["down"])
-    cx0 = hx0 + hw_ + 112
-    cy_link = top + 64
-    hpipe(hx0 + hw_, cx0 + 20, cy_link, up[2])
-    lx = hx0 + hw_ + 6
+    hpipe(px + pw_, dx + 10, cy_link, up[2])
+    lx = hx0 + hw_ + 7
     nominal_link = PCIE3_LANE * HOST["link_width"]
-    svg.text(lx, cy_link - 22, f"{up[2]:.1f} GB/s up", size=10.5, weight="bold")
-    svg.text(lx, cy_link - 9, f"{down[2]:.1f} GB/s down", size=10.5, weight="bold")
-    for i, t_ in enumerate((f"{up[0] >> 20} MiB, through wgpu;", f"{s_up[0] >> 10} KiB: {s_up[1]:.0f} µs up,", f"{s_down[1]:.0f} µs down", f"PCIe ×{HOST['link_width']}: generation",
-                            f"{HOST['link_gen']} here, {nominal_link:.1f} GB/s", "(5 on the card)")):
-        svg.text(lx, cy_link + 18 + i * 12, t_, size=9.5, fill=GREY if i >= 3 else INK)
-    # ---- the card ----
-    card_w = 626
-    svg.rect(cx0, top, card_w, H, fill="#fafafa", stroke=MID, sw=1.2, rx=6)
-    svg.text(cx0 + 12, top + 16, GPU["name"], size=11.5, weight="bold")
-    # the die
-    dx, dy, dw, dh = cx0 + 14, top + 26, 436, H - 40
-    svg.o.append(f'<rect x="{dx}" y="{dy}" width="{dw}" height="{dh}" rx="3" fill="url(#die)" stroke="#3a4654" stroke-width="1.2"/>')
-    svg.rect(dx, dy, dw, dh, fill="none", picture=True)
-    lab = "#cfd8e2"
-    svg.text(dx + 8, dy + 14, f"{GPU['die']} die", size=10.5, weight="bold", fill="#ffffff", halo="#0b0f14")
-    # the strip of global blocks
+    svg.text(lx, cy_link - 23, f"{up[2]:.1f} GB/s up", size=10.5, weight="bold")
+    svg.text(lx, cy_link - 10, f"{down[2]:.1f} GB/s down", size=10.5, weight="bold")
+    for i, (t_, col) in enumerate(((f"through wgpu, {up[0] >> 20} MiB", INK), (f"{s_up[0] >> 10} KiB: {s_up[1]:.0f} µs up,", INK), (f"{s_down[1]:.0f} µs down", INK),
+                                   (f"PCIe ×{HOST['link_width']}, generation {HOST['link_gen']}", GREY), (f"here: {nominal_link:.1f} GB/s nominal", GREY), ("(the card: generation 5)", GREY))):
+        svg.text(lx, cy_link + 19 + i * 12, t_, size=9.5, fill=col)
+    # the blocks beside the clusters
     gy = dy + 22
-    blocks = [(f"{GPU['pcie']}", 96), ("GigaThread engine", 110), ("AI management", 92), ("optical flow · video", 110)]
     bx = dx + 8
-    for name, bw_ in blocks:
+    for name, bw_ in ((GPU["pcie"], 86), ("GigaThread engine", 106), ("AI management", 90), ("optical flow · video", 106)):
         svg.rect(bx, gy, bw_ - 6, 16, fill="#18212b", stroke="#46566a", sw=0.7, rx=2)
         svg.text(bx + (bw_ - 6) / 2, gy + 11.5, name, size=9, anchor="middle", fill=lab, halo="#18212b")
         bx += bw_
-    hpipe(cx0 - 2, dx + 10, cy_link, up[2])
-    # the clusters
-    gw_, gt = 138, gy + 26
-    sm_w, sm_h, gap = 60.0, 21.0, 4.0
+    # the clusters: 128 cores an SM, four slices of 32, a dash each; under them its L1
+    gw_, gt = 130.0, gy + 26
+    sm_w, sm_h, rgap = 56.0, 21.0, 4.0
     sm_at = {}
     for c in range(GPU["gpc"]):
         gx = dx + 8 + c * (gw_ + 3)
-        gh_ = 14 + GPU["tpc"] * (sm_h + gap) + 2
-        svg.rect(gx, gt, gw_, gh_, fill="#10161d", stroke="#3a4654", sw=0.8, rx=2)
+        svg.rect(gx, gt, gw_, 14 + GPU["tpc"] * (sm_h + rgap) + 2, fill="#10161d", stroke="#3a4654", sw=0.8, rx=2)
         svg.text(gx + 5, gt + 10.5, f"GPC {c + 1}", size=9, fill=lab, halo="#10161d")
-        svg.text(gx + gw_ - 5, gt + 10.5, f"{GPU['tpc'] * GPU['sm_per_tpc']} SMs", size=9, anchor="end", fill="#8e9bab", halo="#10161d")
+        svg.text(gx + gw_ - 5, gt + 10.5, f"{GPU['tpc'] * GPU['sm_per_tpc']} SMs", size=9, anchor="end", fill=dim, halo="#10161d")
         for t in range(GPU["tpc"]):
-            svg.rect(gx + 3, gt + 12.5 + t * (sm_h + gap), gw_ - 6, sm_h + 3, fill="#141c25", stroke="#2c3948", sw=0.5, rx=2)
+            ry = gt + 14 + t * (sm_h + rgap)
+            svg.rect(gx + 3, ry - 1.5, gw_ - 6, sm_h + 3, fill="#141c25", stroke="#2c3948", sw=0.5, rx=2)
             for s_ in range(GPU["sm_per_tpc"]):
-                sx_, sy_ = gx + 5 + s_ * (sm_w + gap + 4), gt + 14 + t * (sm_h + gap)
-                sm_at[(c, t, s_)] = (sx_, sy_)
-                svg.rect(sx_, sy_, sm_w, sm_h, fill="#0b1016", stroke="#4d5f74", sw=0.6, rx=1.5)
-                # 128 cores: four slices of 32, a dash each
-                rows = "".join(f"M{sx_ + 3:.1f},{sy_ + 3.2 + k_ * 3.4:.1f}h{32 * 1.7:.1f}" for k_ in range(GPU["slices"]))
-                svg.o.append(f'<path d="{rows}" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.2 0.5" fill="none"/>')
-                svg.rect(sx_ + 3, sy_ + sm_h - 4.6, sm_w - 6, 2.6, fill=SKY)
-    clusters_bottom = gt + 14 + GPU["tpc"] * (sm_h + gap) + 2
+                sx_ = gx + 5 + s_ * (sm_w + 8)
+                sm_at[(c, t, s_)] = (sx_, ry)
+                svg.rect(sx_, ry, sm_w, sm_h, fill="#0b1016", stroke="#4d5f74", sw=0.6, rx=1.5)
+                rows = "".join(f"M{sx_ + 2.4:.1f},{ry + 3.2 + k_ * 3.4:.1f}h{32 * 1.6:.1f}" for k_ in range(GPU["slices"]))
+                raw(f'<path d="{rows}" stroke="#9db4cc" stroke-width="2.2" stroke-dasharray="1.1 0.5" fill="none"/>')
+                svg.rect(sx_ + 2.4, ry + sm_h - 4.6, 32 * 1.6, 2.6, fill=SKY)
+    clusters_bottom = gt + 14 + GPU["tpc"] * (sm_h + rgap) + 2
     # the L2 and the memory interface
-    l2y = clusters_bottom + 22
-    l2w = 3 * gw_ + 6
-    for c in range(GPU["gpc"]):
-        vpipe(dx + 8 + c * (gw_ + 3) + gw_ / 2, clusters_bottom, l2y, d["l2_read"])
+    l2y, l2w = clusters_bottom + 22, 3 * gw_ + 6
+    gpc_x = [dx + 8 + c * (gw_ + 3) + gw_ / 2 for c in range(GPU["gpc"])]
+    for gx in gpc_x:
+        vpipe(gx, clusters_bottom, l2y, d["l2_read"])
     svg.rect(dx + 8, l2y, l2w, 20, fill="#123049", stroke=SKY, sw=1, rx=2)
-    seg = "".join(f"M{dx + 8 + i * l2w / GPU['l2_mb']:.1f},{l2y + 3}v14" for i in range(1, GPU["l2_mb"]))
-    svg.path(seg, stroke=SKY, sw=0.5, opacity=0.6)
-    svg.text(dx + 14, l2y + 14, f"L2 cache: {GPU['l2_mb']} MB", size=10, weight="bold", fill="#ffffff", halo="#123049")
-    svg.text(dx + 8 + l2w - 6, l2y + 14, f"{tb(d['l2_read'])} read · {tb(d['l2_copy'])} copy", size=10, anchor="end", fill="#ffffff", halo="#123049")
+    svg.path("".join(f"M{dx + 8 + i * l2w / GPU['l2_mb']:.1f},{l2y + 3}v14" for i in range(1, GPU["l2_mb"])), stroke=SKY, sw=0.5, opacity=0.55)
+    name = f"L2 cache: {GPU['l2_mb']} MB"
+    svg.text(dx + 14, l2y + 14, name, size=10, weight="bold", fill="#ffffff", halo="#123049")
+    svg.text(dx + 14 + dd.text_width(name, 10, True) + 14, l2y + 14, f"{tb(d['l2_read'])} read · {tb(d['l2_copy'])} copy", size=10, fill="#ffffff", halo="#123049")
     my_ = l2y + 34
-    vpipe(dx + 8 + l2w - 60, l2y + 20, my_, d["vram_read"])
+    xi = dx + 8 + l2w - 44
+    vpipe(xi, l2y + 20, my_, d["vram_read"])
     svg.rect(dx + 8, my_, l2w, 16, fill="#18212b", stroke="#46566a", sw=0.7, rx=2)
     svg.text(dx + 14, my_ + 11.5, f"memory interface: {GPU['bus_bits']} bits of GDDR7", size=9.5, fill=lab, halo="#18212b")
-    # the VRAM
-    vx, vw_ = dx + dw + 62, card_w - (dw + 14) - 62 - 14
-    vy, vh = top + 40, 210
     bus_y = my_ + 8
-    svg.rect(vx, vy, vw_, vh, fill="#dbeefa", stroke=SKY, sw=1.2, rx=3)
-    grid = "".join(f"M{vx + 6},{vy + 40 + i * 6.5:.1f}h{vw_ - 12}" for i in range(int((vh - 46) / 6.5)))
-    svg.path(grid, stroke=SKY, sw=2.6, opacity=0.5, dash="5 1.5")
-    svg.text(vx + 8, vy + 15, f"GDDR7: {GPU['vram_gb']} GB", size=11, weight="bold", halo="#dbeefa")
+    # the memory: a square a gigabyte, the bus straight into it
+    vx = dx + dw + 84
+    vw_ = cx0 + card_w - 14 - vx
+    vy = top + 84
+    vh = dy + dh - vy
     t_bus = hpipe(dx + 8 + l2w, vx + 2, bus_y, d["vram_read"])
-    svg.o.append(f'<rect x="{vx + vw_ / 2 - t_bus / 2:.1f}" y="{bus_y - t_bus / 2:.1f}" width="{t_bus:.1f}" height="{vy + vh - bus_y + t_bus / 2 + 0.5:.1f}" fill="none"/>')
-    svg.o.append(f'<path d="M{vx:.1f},{bus_y - t_bus / 2:.1f}h{vw_ / 2 + t_bus / 2:.1f}V{vy + vh:.1f}h{-t_bus:.1f}V{bus_y + t_bus / 2:.1f}H{vx:.1f}z" fill="url(#pipe)"/>')
-    bxm = dx + dw + 6
-    svg.text(bxm, vy + vh + 16, f"{d['vram_read']:.0f} GB/s read", size=10.5, weight="bold")
-    svg.text(bxm, vy + vh + 29, f"{d['vram_copy']:.0f} GB/s copy", size=10.5, weight="bold")
-    svg.text(bxm, vy + vh + 42, f"{d['nominal']:.0f} nominal", size=9.5, fill=GREY)
-    svg.text(vx + 8, vy + 29, f"{GPU['bus_bits']} pins × {GPU['gbps']} Gbps", size=9.5, fill=GREY, halo="#dbeefa")
+    svg.rect(vx, vy, vw_, vh, fill="#e3f1fb", stroke=SKY, sw=1.2, rx=3)
+    svg.text(vx + 8, vy + 16, "GDDR7", size=11, weight="bold", halo="#e3f1fb")
+    svg.text(vx + vw_ - 8, vy + 16, f"{GPU['vram_gb']} GB", size=10.5, anchor="end", halo="#e3f1fb")
+    cols_, rows_ = 2, GPU["vram_gb"] // 2
+    gcw = (vw_ - 16 - 4) / cols_
+    gch = (bus_y - t_bus / 2 - 8 - (vy + 26)) / rows_
+    for i in range(GPU["vram_gb"]):
+        gx_, gy_ = vx + 8 + (i % cols_) * (gcw + 4), vy + 26 + (i // cols_) * gch
+        svg.rect(gx_, gy_, gcw, gch - 3, fill="#bcdcf3", stroke=SKY, sw=0.7, rx=1.5)
+        svg.path("".join(f"M{gx_ + 3:.1f},{gy_ + 3.5 + k_ * 3.2:.1f}h{gcw - 6:.1f}" for k_ in range(int((gch - 8) / 3.2))), stroke="#ffffff", sw=1.1, opacity=0.75)
+    svg.text(vx + vw_ / 2, vy + vh - 6, "a square: 1 GB", size=9, anchor="middle", fill=GREY, halo="#e3f1fb")
+    svg.text(vx, vy - 20, f"{GPU['bus_bits']} pins × {GPU['gbps']} Gbps", size=9.5, fill=GREY)
+    svg.text(vx, vy - 8, f"= {d['nominal']:.0f} GB/s nominal", size=9.5, fill=GREY)
+    svg.text(vx - 6, bus_y - t_bus / 2 - 18, f"{d['vram_read']:.0f} GB/s read", size=10, weight="bold", anchor="end")
+    svg.text(vx - 6, bus_y - t_bus / 2 - 6, f"{d['vram_copy']:.0f} GB/s copy", size=10, weight="bold", anchor="end")
     # ---- one SM, enlarged ----
     zx = cx0 + card_w + 26
     zw_ = x + w - zx
     zy, zh = top, H
-    src = sm_at[(GPU["gpc"] - 1, 1, 1)]
-    svg.path(f"M{src[0] + sm_w:.1f},{src[1]:.1f}L{zx:.1f},{zy + 22:.1f}M{src[0] + sm_w:.1f},{src[1] + sm_h:.1f}L{zx:.1f},{zy + zh:.1f}", stroke="#9a9a9a", sw=0.8, dash="3 2")
+    src = sm_at[(GPU["gpc"] - 1, 0, 1)]
+    turn = dx + dw + 10
+    svg.path(f"M{src[0] + sm_w + 1:.1f},{src[1] + sm_h / 2:.1f}H{turn:.1f}V{top + 9:.1f}H{zx - 12:.1f}V{zy + 40:.1f}H{zx:.1f}", stroke="#8a8a8a", sw=0.9)
     svg.rect(src[0] - 1, src[1] - 1, sm_w + 2, sm_h + 2, stroke="#ffffff", sw=1.2)
     svg.text(zx, zy + 12, f"One SM of {n_sm}", size=11.5, weight="bold")
-    svg.o.append(f'<rect x="{zx}" y="{zy + 22}" width="{zw_:.1f}" height="{zh - 22}" rx="3" fill="url(#die)" stroke="#3a4654" stroke-width="1.2"/>')
+    raw(f'<rect x="{zx:.1f}" y="{zy + 22:.1f}" width="{zw_:.1f}" height="{zh - 22:.1f}" rx="3" fill="url(#die)" stroke="#3a4654" stroke-width="1.2" filter="url(#soft)"/>')
+    raw(f'<rect x="{zx:.1f}" y="{zy + 22:.1f}" width="{zw_:.1f}" height="{zh - 22:.1f}" rx="3" fill="url(#grain)"/>')
     svg.rect(zx, zy + 22, zw_, zh - 22, fill="none", picture=True)
     slw = (zw_ - 14) / GPU["slices"]
     for k_ in range(GPU["slices"]):
-        sx_ = zx + 7 + k_ * slw
-        sy_ = zy + 30
+        sx_, sy_ = zx + 7 + k_ * slw, zy + 30
         svg.rect(sx_, sy_, slw - 4, 150, fill="#10161d", stroke="#3a4654", sw=0.7, rx=2)
         for i, name in enumerate(("warp sched.", "registers")):
             svg.rect(sx_ + 3, sy_ + 4 + i * 16, slw - 10, 13, fill="#18212b", stroke="#46566a", sw=0.6, rx=1.5)
             svg.text(sx_ + (slw - 4) / 2, sy_ + 13.5 + i * 16, name, size=9, anchor="middle", fill=lab, halo="#18212b")
         cs = (slw - 12) / 4
         for i in range(32):
-            svg.rect(sx_ + 4 + (i % 4) * cs, sy_ + 38 + (i // 4) * (cs * 0.74), cs - 1.2, cs * 0.74 - 1.2, fill="#9db4cc")
+            svg.rect(sx_ + 4 + (i % 4) * cs, sy_ + 38 + (i // 4) * (cs * 0.74), cs - 1.2, cs * 0.74 - 1.2, fill="#9db4cc", rx=0.8)
         ly_ = sy_ + 38 + 8 * cs * 0.74 + 3
         svg.text(sx_ + (slw - 4) / 2, ly_ + 9, "32 cores", size=9, anchor="middle", fill=lab, halo="#10161d")
         for i, name in enumerate(("load/store", "tensor")):
             svg.rect(sx_ + 3, ly_ + 15 + i * 15, slw - 10, 12, fill="#18212b", stroke="#46566a", sw=0.6, rx=1.5)
             svg.text(sx_ + (slw - 4) / 2, ly_ + 24 + i * 15, name, size=9, anchor="middle", fill=lab if i == 0 else "#7d8896", halo="#18212b")
         vpipe(sx_ + (slw - 4) / 2, sy_ + 150, zy + 200, d["shared"] / n_sm)
-    l1y = zy + 200
-    l1w = zw_ - 14
+    l1y, l1w = zy + 200, zw_ - 14
     svg.rect(zx + 7, l1y, l1w, 24, fill="#123049", stroke=SKY, sw=1, rx=2)
     life_b, h32_b = 2 * 4 * 80 * 4, 2 * 4 * 80 * 4 * 5
     svg.rect(zx + 7, l1y, l1w * h32_b / (GPU["l1_kb"] * 1024), 24, stroke=VERM, sw=1.2, dash="3 2")
     svg.rect(zx + 7, l1y, l1w * life_b / (GPU["l1_kb"] * 1024), 24, fill=VERM)
     svg.text(zx + 7 + l1w - 5, l1y + 15.5, f"L1 and shared memory: {GPU['l1_kb']} KB", size=9.5, anchor="end", fill="#ffffff", halo="#123049")
-    svg.text(zx + 7, l1y + 38, f"{d['shared'] / n_sm:.0f} GB/s from workgroup memory", size=10.5, weight="bold", fill="#ffffff", halo="#0b0f14")
-    svg.text(zx + 7, l1y + 51, f"({tb(d['shared'])} on {n_sm} SMs); global, in L1: {tb(d['l1_read'])}", size=9.5, fill=lab, halo="#0b0f14")
-    svg.rect(zx + 7, l1y + 60, 9, 9, fill=VERM)
-    svg.text(zx + 20, l1y + 68, f"a workgroup's two arrays: {life_b / 1024:.1f} KB for Life,", size=9.5, fill=lab, halo="#0b0f14")
-    svg.text(zx + 20, l1y + 80, f"{h32_b / 1024:.1f} KB (dashed) for 32 states; its", size=9.5, fill=lab, halo="#0b0f14")
-    svg.text(zx + 20, l1y + 92, f"{4 * 80} lanes run as {4 * 80 // 32} warps of 32", size=9.5, fill=lab, halo="#0b0f14")
+    svg.text(zx + 7, l1y + 39, f"{d['shared'] / n_sm:.0f} GB/s from workgroup memory", size=10.5, weight="bold", fill="#ffffff", halo="#0b0f14")
+    svg.text(zx + 7, l1y + 52, f"({tb(d['shared'])} on {n_sm} SMs); global, in L1: {tb(d['l1_read'])}", size=9.5, fill=lab, halo="#0b0f14")
+    svg.rect(zx + 7, l1y + 62, 9, 9, fill=VERM)
+    svg.text(zx + 20, l1y + 70, f"a workgroup's two arrays, to scale: {life_b / 1024:.1f} KB", size=9.5, fill=lab, halo="#0b0f14")
+    svg.text(zx + 20, l1y + 82, f"for Life, {h32_b / 1024:.1f} KB (dashed) for 32 states", size=9.5, fill=lab, halo="#0b0f14")
+    svg.text(zx + 20, l1y + 94, f"its {4 * 80} lanes run as {4 * 80 // 32} warps of 32", size=9.5, fill=lab, halo="#0b0f14")
+    # a tile's way: from the memory over the bus and the L2 into an SM, sixteen generations there, and back
+    gx = gpc_x[-1]
+    ysm = src[1] + sm_h / 2
+    way = [(vx + 9, bus_y), (xi, bus_y), (xi, l2y + 10), (gx, l2y + 10), (gx, ysm), (src[0] + 5, ysm)]
+    for pts, off in ((way, -2.4), (way[::-1], 2.4)):
+        svg.path("M" + " L".join(f"{a + off:.1f},{b + off:.1f}" for a, b in pts), stroke=VERM, sw=1.5, arrow=True)
+    # the sixteen generations: a turn of five sixths of a circle, clockwise, with its head drawn by hand (a
+    # marker's head is as large as the whole turn)
+    lcx, lcy, lr = zx + 14.0, l1y + 110.0, 6.2
+    a0, a1 = math.radians(-60), math.radians(240)
+    p0 = (lcx + lr * math.cos(a0), lcy + lr * math.sin(a0))
+    p1 = (lcx + lr * math.cos(a1), lcy + lr * math.sin(a1))
+    tan = (-math.sin(a1), math.cos(a1))
+    nor = (-tan[1], tan[0])
+    svg.path(f"M{p0[0]:.2f},{p0[1]:.2f}A{lr},{lr} 0 1 1 {p1[0]:.2f},{p1[1]:.2f}", stroke=VERM, sw=1.6)
+    head = [(p1[0] + 4.6 * tan[0], p1[1] + 4.6 * tan[1]), (p1[0] + 2.9 * nor[0], p1[1] + 2.9 * nor[1]), (p1[0] - 2.9 * nor[0], p1[1] - 2.9 * nor[1])]
+    svg.path("M" + " L".join(f"{a:.2f},{b:.2f}" for a, b in head) + "Z", stroke=None, fill=VERM)
+    svg.text(zx + 30, l1y + 113.5, f"{K} generations here; then the tile goes back", size=9.5, fill=lab, halo="#0b0f14")
     bottom = top + H
     # ---- under it: the read rate by footprint, and the memory-bound case ----
     ch_y = bottom + 34
-    cw_, chh = 430.0, 120.0
+    cw2, chh = 430.0, 120.0
     svg.text(x, ch_y - 12, "Read and copy rate by how much memory a sweep covers: the caches show where the chip has them", size=11, weight="bold")
-    X = dd.Log(12 << 10, 1500 << 20, x + 52, x + 52 + cw_)
-    Y = dd.Log(200, 14000, ch_y + chh, ch_y)
-    svg.rect(x + 52, ch_y, cw_, chh, fill="#f6f6f6")
-    dd.log_grid(svg, Y, x + 52, x + 52 + cw_, vertical=False)
-    for v in (1000, 10000):
-        svg.text(x + 46, Y(v) + 3.5, f"{v:,}", size=9.5, anchor="end", fill=GREY)
-    svg.text(x + 46, Y(300) + 3.5, "300", size=9.5, anchor="end", fill=GREY)
-    svg.text(x + 4, ch_y + 4, "GB/s", size=9.5, fill=GREY)
+    x = x + 14                           # room for the unit on the top tick
+    X = dd.Log(12 << 10, 1500 << 20, x + 52, x + 52 + cw2)
+    Y = dd.Log(55, 14000, ch_y + chh, ch_y)
+    svg.rect(x + 52, ch_y, cw2, chh, fill="#f6f6f6")
+    dd.log_grid(svg, Y, x + 52, x + 52 + cw2, vertical=False)
+    for v in (100, 1000, 10000):
+        svg.text(x + 46, Y(v) + 3.5, f"{v:,}" + (" GB/s" if v == 10000 else ""), size=9.5, anchor="end", fill=GREY)
     for f_, name in ((16 << 10, "16 KiB"), (1 << 20, "1 MiB"), (64 << 20, "64 MiB"), (1 << 30, "1 GiB")):
         svg.line(X(f_), ch_y + chh, X(f_), ch_y + chh + 4, stroke=MID, sw=0.8, check=False)
         svg.text(X(f_), ch_y + chh + 15, name, size=9.5, anchor="middle", fill=GREY)
     for f_, name in ((GPU["l1_kb"] << 10, f"L1: {GPU['l1_kb']} KB"), (GPU["l2_mb"] << 20, f"L2: {GPU['l2_mb']} MB")):
         svg.line(X(f_), ch_y, X(f_), ch_y + chh, stroke=INK, sw=0.9, dash="4 3", check=False)
         svg.text(X(f_) + 4, ch_y + 11, name, size=9.5, fill=INK, halo="#f6f6f6")
-    svg.line(x + 52, Y(d["nominal"]), x + 52 + cw_, Y(d["nominal"]), stroke=GREY, sw=0.9, dash="2 2", check=False)
+    svg.line(x + 52, Y(d["nominal"]), x + 52 + cw2, Y(d["nominal"]), stroke=GREY, sw=0.9, dash="2 2", check=False)
     svg.text(x + 56, Y(d["nominal"]) - 4, f"the bus, nominal: {d['nominal']:.0f} GB/s", size=9.5, fill=GREY, halo="#f6f6f6")
     for pts, col, name in ((d["copies"], "#2f8fc9", "copy"), (d["reads"], SKY, "read")):
         pts = [(f_ * (2 if name == "copy" else 1), v) for f_, v in pts]
@@ -576,20 +622,24 @@ def architecture(svg, x, y, w):
     svg.text(X(40 << 10), Y(2700) + 13, "copy (both buffers)", size=10, fill="#2f8fc9", halo="#f6f6f6")
     need = d["plain_rate"] * d["plain_bytes"] / 1e9
     tile_need = d["h_tile"] * d["tile_bytes"] / 1e9
-    px_ = X(2 * d["plain_mib"] << 20)
-    svg.circle(px_, Y(need), 4.5, fill=VERM)
-    svg.text(px_ - 8, Y(need) + 14, f"the plain kernel: {need:.0f} GB/s", size=10, anchor="end", fill=VERM, halo="#f6f6f6")
+    tile_mib = 2 * 8192 * 8192 * 5 / 8 / 2 ** 20
+    px2 = X(2 * d["plain_mib"] << 20)
+    svg.circle(px2, Y(need), 4.5, fill=VERM)
+    svg.text(px2 - 8, Y(need) + 14, f"the plain kernel: {need:.0f} GB/s", size=10, anchor="end", fill=VERM, halo="#f6f6f6")
+    tx2 = X(tile_mib * 2 ** 20)
+    svg.circle(tx2, Y(tile_need), 4.5, fill="#f6f6f6", stroke=VERM, sw=1.8)
+    svg.text(tx2 + 9, Y(tile_need) + 3.5, f"the tile kernel: {tile_need:.0f} GB/s", size=10, fill=VERM, halo="#f6f6f6")
     # the case in words
-    tx_ = x + 52 + cw_ + 30
-    tw_ = x + w - tx_
+    tx_ = x + 52 + cw2 + 30
+    tw_ = x - 14 + w - tx_
     b = svg.para(tx_, ch_y + 2, f"The memory-bound case. The plain kernel for [[Hutton32b]] reads and writes five bits per cell-update, {d['plain_bytes']:.2f} bytes. On "
                  f"32,768² cells ({2 * d['plain_mib']:,} MiB in its two buffers, far beyond the L2) it runs at {sci(d['plain_rate'])} cell-updates a second: {need:.0f} GB/s, "
                  f"{100 * need / d['vram_copy']:.0f} % of what the bus copies and {100 * need / d['nominal']:.0f} % of its nominal rate. With all {d['gates']} gates taken out it "
                  f"runs at {sci(d['identity_rate'])}: no smaller circuit can make it faster.", tw_, size=10.5, fill=INK)
     b = svg.para(tx_, b + 6, f"The way out is to move less. The tile kernel loads a tile once and steps it {K} generations in the SM's shared memory: "
                  f"{d['tile_bytes']:.2f} bytes per cell-update, {tile_need:.0f} GB/s at {sci(d['h_tile'])} cell-updates a second on [[Hutton32]] at 8,192², "
-                 f"{d['h_tile'] / d['h_plain']:.1f} times the plain kernel there. Rates: `gpu-mem` on this machine, a sweep that reads a byte again only after "
-                 f"every other byte of its footprint; the chip's structure and cache sizes from its published description.", tw_, size=10.5, fill=INK)
+                 f"{d['h_tile'] / d['h_plain']:.1f} times the plain kernel there and far below the bus. Rates: `gpu-mem` on this machine, a sweep that reads a byte again "
+                 f"only after every other byte of its footprint; the chip's structure and cache sizes from its published description.", tw_, size=10.5, fill=INK)
     return max(b, ch_y + chh + 22)
 
 
