@@ -1,0 +1,12 @@
+# ghl benches/stages.rs, stage4: rates in cell-updates/s over the bounding box, gens/s in parentheses; each run checked cell-exact against the host recursion afterwards
+# 2026-11-29 09:13 +0600; RTX 5060 Ti (WGPU default backend), i5-6600K; background: qbittorrent
+# cargo bench -p ghl --bench stages -- stage4
+
+== Stage 4: Algorithm 1 choosing the engine, the controllers
+counter, Algorithm 1 (racing)                       2.792e9 (       74212 gens/s) target fastest of the three         [exact]
+counter, host recursion, Uniform                    4.312e9 (      114596 gens/s) target model: Tables XXIX, XXX      [exact]
+counter, host recursion, Algorithm3                 2.564e8 (        6814 gens/s) target model: Tables XXIX, XXX      [exact]
+counter, host recursion, Priced                     2.084e9 (       55373 gens/s) target model: Tables XXIX, XXX      [exact]
+counter, host recursion, PlainCells                 2.119e8 (        5631 gens/s) target model: Tables XXIX, XXX      [exact]
+exit 0
+# finished 09:13

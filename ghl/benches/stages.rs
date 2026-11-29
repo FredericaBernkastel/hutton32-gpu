@@ -3,7 +3,7 @@
 //! box, generations/s in parentheses. Every run is checked cell-exact against the host recursion
 //! after it is timed.
 //!
-//!     cargo bench -p ghl --bench stages [-- stage0 stage1 stage2 stage3 stage4]
+//!     cargo bench -p ghl --bench stages [-- stage0 stage1 stage2 stage3 stage4 edge codon]
 //!
 //! Run on an otherwise idle machine: GPU rates repeat within a few percent, CPU rates of one day
 //! are comparable only with each other (paper Appendix A).
@@ -129,6 +129,96 @@ fn stage4() {
   }
 }
 
+/// One run of `gens` generations on `config`: seconds of `step` (after one untimed epoch) and the
+/// final fingerprint.
+fn run_once(rule: &Rule, pattern: &Pattern, config: Config, gens: u64) -> Option<(f64, ghl::Fingerprint, Vec<ghl::EngineKind>, Option<String>)> {
+  let mut u = Universe::new(rule.clone(), config).ok()?;
+  u.load(pattern, (0, 0)).unwrap();
+  u.step(1);
+  let t = Instant::now();
+  u.step(gens - 1);
+  let s = t.elapsed().as_secs_f64();
+  let st = u.stats();
+  Some((s, u.fingerprint(), st.engines.iter().map(|e| e.0).collect(), st.gpu_error))
+}
+
+/// Edge cases: B0 rules, run as Golly runs them (with Smax as the complementary rule stored
+/// inverted, without it as two rules alternated), on soups that every engine must step. The RLE
+/// files go to `research/out/edge/` for Golly's times (`tests/fixtures/golly_edge.py`).
+fn edge() {
+  println!("== Edge cases: B0 rules on soups (Golly's emulation); fingerprints for the comparison with Golly");
+  let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../research/out/edge");
+  std::fs::create_dir_all(&dir).unwrap();
+  for (rule, side, gens) in [("B0/S8", 256usize, 1024u64), ("B03/S23", 512, 4096), ("B0123478/S01234678", 512, 4096), ("B0/S", 512, 4096), ("B0125/S0135", 512, 1024)] {
+    let r = Rule::named(rule).unwrap();
+    let g = soup(side, 1);
+    let name = format!("b0-{}", rule.replace('/', "-"));
+    std::fs::write(dir.join(format!("{name}.rle")), ghl::io::write_rle(&g, rule, true)).unwrap();
+    let p = Pattern::Cells(g);
+    println!("{rule}: {side}x{side} soup, {gens} generations ({name}.rle; inversion {:?})", r.inversion());
+    let host = run_once(&r, &p, Config::cpu_step(10), gens);
+    let Some((hs, hfp, _, _)) = host else { continue };
+    println!("  {:<34} {:>9.4} s  {:>12.0} gens/s  population {} bbox {}x{} hash {:016x}", "host recursion, step 1024", hs, gens as f64 / hs, hfp.population, hfp.w, hfp.h, hfp.hash);
+    for (label, c) in [("GPU plain kernel", gpu(Regime::PlainCells)), ("GPU shared tile", gpu(Regime::SharedTile)), ("GPU memo, host learning", Config { gpu_miss_path: false, ..gpu(Regime::Memo) }), ("GPU memo, GPU miss path", gpu(Regime::Memo)), ("Algorithm 1", Config { engines: Engines::Gpu, ..Config::default() })] {
+      match run_once(&r, &p, c, gens) {
+        Some((s, fp, engines, err)) => println!(
+          "  {label:<34} {s:>9.4} s  {:>12.0} gens/s  [{}] {engines:?}{}",
+          gens as f64 / s,
+          if fp == hfp { "exact" } else { "DIFFERS" },
+          err.map(|e| format!(" GPU stopped: {e}")).unwrap_or_default()
+        ),
+        None => println!("  {label:<34} skipped"),
+      }
+    }
+  }
+}
+
+/// Edge case: `codon4-auto-retract` (Nobili32, `research/rules/Nobili32.table`), a self-replicator
+/// whose tape is one cell tall and 37,780 cells long, so that every base tile and floor window on it
+/// is mostly empty. `GHL_CODON=16:10,20:10` sets the runs as `log2 generations:log2 step` (a number
+/// above 63 is a count of generations; default 2^16, 2^20 and 2^24 at step 1024); the dense
+/// kernels and the memo engines run only up to 2^20.
+fn codon() {
+  let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+  let rule = Rule::load(root.join("research/rules/Nobili32.table")).unwrap();
+  let loaded = Pattern::load(patterns().join("Self-Rep/JvN/codon4-auto-retract.rle")).unwrap();
+  // `g:k`: 2^g generations (or g generations when g > 63) at steps of 2^k
+  let runs: Vec<(u64, u32)> = std::env::var("GHL_CODON")
+    .unwrap_or_else(|_| "16:10,20:10,24:10".into())
+    .split(',')
+    .map(|r| {
+      let (g, k) = r.split_once(':').unwrap();
+      let g: u64 = g.parse().unwrap();
+      (if g > 63 { g } else { 1 << g }, k.parse().unwrap())
+    })
+    .collect();
+  println!("== Edge case: codon4-auto-retract (Nobili32 table), a tape one cell tall");
+  for (gens, k) in runs {
+    let Some((hs, hfp, _, _)) = run_once(&rule, &loaded.pattern, Config::cpu_step(k), gens) else { continue };
+    println!("{gens} generations, step 2^{k}");
+    println!("  {:<34} {:>9.3} s  {:>12.0} gens/s  population {} bbox {}x{} hash {:016x}", "host recursion", hs, gens as f64 / hs, hfp.population, hfp.w, hfp.h, hfp.hash);
+    if gens > 1 << 20 {
+      continue;
+    }
+    let mut configs = vec![("GPU memo, host learning", Config { gpu_miss_path: false, ..gpu(Regime::Memo) }), ("GPU memo, GPU miss path", gpu(Regime::Memo))];
+    if gens <= 1 << 16 {
+      configs.push(("GPU plain kernel", gpu(Regime::PlainCells)));
+      configs.push(("GPU shared tile", gpu(Regime::SharedTile)));
+    }
+    for (label, c) in configs {
+      match run_once(&rule, &loaded.pattern, c, gens) {
+        Some((s, fp, engines, err)) => println!(
+          "  {label:<34} {s:>9.3} s  {:>12.0} gens/s  [{}] {engines:?}{}",
+          gens as f64 / s,
+          if fp == hfp { "exact" } else { "DIFFERS" },
+          err.map(|e| format!(" GPU stopped: {e}")).unwrap_or_default()
+        ),
+        None => println!("  {label:<34} skipped"),
+      }
+    }
+  }
+}
+
 fn main() {
   let args: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with('-')).collect();
   let want = |s: &str| args.is_empty() || args.iter().any(|a| a == s);
@@ -143,5 +233,12 @@ fn main() {
   }
   if want("stage4") {
     stage4();
+  }
+  // edge cases only when asked for by name
+  if args.iter().any(|a| a == "edge") {
+    edge();
+  }
+  if args.iter().any(|a| a == "codon") {
+    codon();
   }
 }

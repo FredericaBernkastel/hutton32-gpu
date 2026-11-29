@@ -1,0 +1,22 @@
+# ghl benches/stages.rs, stage2: rates in cell-updates/s over the bounding box, gens/s in parentheses; each run checked cell-exact against the host recursion afterwards
+# 2026-11-29 09:12 +0600; RTX 5060 Ti (WGPU default backend), i5-6600K; background: qbittorrent
+# cargo bench -p ghl --bench stages -- stage2
+
+== Stages 2 and 3: the memo engine (hit path; misses by the host, then by the GPU)
+ghl: GPU engine disabled after an error: gpu: the tile store is full
+ROM (PPMd), host learning                           1.717e9 (         759 gens/s) target 1.6e13 at 32x32 tiles        [exact]
+Unit Life Cell, host learning                      5.725e12 (       80867 gens/s) target 3.6e14 at 32x32 tiles        [exact]
+chaotic (non-repeating logic), host learning       4.413e11 (       20319 gens/s) target 1.8e12 (miss path)           [exact]
+
+thread 'main' (26332) panicked at C:\Users\bernkastel\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\wgpu-30.0.2\src\backend\wgpu_core.rs:2678:18:
+wgpu error: Validation Error
+
+Caused by:
+  In a CommandEncoder
+    Copy at offset 36443040 bytes would end up overrunning the bounds of the Source buffer of size 10485760
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: bench failed, to rerun pass `-p ghl --bench stages`
+exit 101
+# finished 09:13

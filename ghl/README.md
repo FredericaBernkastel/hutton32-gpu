@@ -59,6 +59,8 @@ cargo test -p ghl --release --test controller -- --ignored --nocapture   # the c
 cargo run  -p ghl --release --example overview     # the overview figure's data through the public API
 python ghl/tests/fixtures/compare_overview.py      # ... key by key against the harness's overview.json
 cargo bench -p ghl --bench stages                  # the stages' throughput targets (idle machine)
+cargo bench -p ghl --bench stages -- edge codon     # edge cases: B0 rules, a one-cell tape (Nobili32)
+python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly on the same files
 ```
 
 * `tests/stage0.rs`: the canonical networks on all 2^25 neighbourhoods, every Life-like network on all

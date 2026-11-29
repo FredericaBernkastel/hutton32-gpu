@@ -1,0 +1,13 @@
+# ghl benches/stages.rs, stage2 after the overflow fixes: a full table rebuilds the tables larger and reruns the burst; the miss path is laid out again for twice the capacity after a wave overflows; stages stop after an overflow; probes are bounded at 256 slots; long bursts are halved
+# 2026-11-29 09:46 +0600; RTX 5060 Ti (WGPU default backend), i5-6600K; background: qbittorrent
+# cargo bench -p ghl --bench stages -- stage2
+
+== Stages 2 and 3: the memo engine (hit path; misses by the host, then by the GPU)
+ROM (PPMd), host learning                           9.959e9 (         641 gens/s) target 1.6e13 at 32x32 tiles        [exact]
+Unit Life Cell, host learning                      5.706e12 (       80601 gens/s) target 3.6e14 at 32x32 tiles        [exact]
+chaotic (non-repeating logic), host learning       4.378e11 (       20159 gens/s) target 1.8e12 (miss path)           [exact]
+ROM (PPMd), GPU miss path                           2.361e9 (         325 gens/s) target 1.6e13 at 32x32 tiles        [exact]
+Unit Life Cell, GPU miss path                      1.054e11 (        2542 gens/s) target 3.6e14 at 32x32 tiles        [exact]
+chaotic (non-repeating logic), GPU miss path        8.786e9 (        4927 gens/s) target 1.8e12 (miss path)           [exact]
+exit 0
+# finished 09:48

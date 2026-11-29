@@ -1,0 +1,51 @@
+# Edge case: codon4-auto-retract.rle (Nobili32; 37,888 x 59, the tape one cell tall). ghl: Nobili32 from research/rules/Nobili32.table, cargo bench -p ghl --bench stages -- codon. Golly: built-in Nobili32 (-a JvN) and the same table (-a RuleLoader), ghl/tests/fixtures/golly_edge.py (Table XXII's method)
+# 2026-11-29 10:08 +0600; RTX 5060 Ti, i5-6600K; background: qbittorrent
+
+## Golly 5.1, built-in Nobili32 (JvN)
+pattern                                             gens   load s   golly s runs  final state
+codon4-auto-retract.rle                            65536    0.013    0.0518    5  population 20700 bbox 37888x60 hash cc651cab0ba20782
+codon4-auto-retract.rle                          1048576    0.011    0.2090    5  population 22670 bbox 37888x60 hash 3d3b4b23e093fc52
+codon4-auto-retract.rle                         16777216    0.011    1.2864    1  population 39724 bbox 37888x60 hash 62a6a0012a586cd1
+
+## Golly 5.1, Nobili32.table (RuleLoader)
+pattern                                             gens   load s   golly s runs  final state
+codon4-auto-retract.rle                            65536    0.009    0.0000    5  no fingerprint: thread 'main' (28880) panicked at src\mc.rs:22:58:
+failed to read C:\git\rust\hutton32-gpu\research\out\edge\golly-final
+codon4-auto-retract.rle                          1048576    0.010    0.0000    5  no fingerprint: thread 'main' (17984) panicked at src\mc.rs:22:58:
+failed to read C:\git\rust\hutton32-gpu\research\out\edge\golly-final
+
+## ghl
+== Edge case: codon4-auto-retract (Nobili32 table), a tape one cell tall
+2^16 generations, step 2^10
+  host recursion                         1.448 s         45258 gens/s  population 20700 bbox 37888x60 hash cc651cab0ba20782
+  GPU memo, host learning                2.376 s         27580 gens/s  [exact] [Host, GpuMemoHost]
+  GPU memo, GPU miss path               46.855 s          1399 gens/s  [exact] [Host, GpuMemo]
+  GPU plain kernel                      19.542 s          3354 gens/s  [exact] [GpuPlain]
+  GPU shared tile                       73.915 s           887 gens/s  [exact] [GpuSharedTile]
+2^20 generations, step 2^10
+  host recursion                         3.211 s        326560 gens/s  population 22670 bbox 37888x60 hash 3d3b4b23e093fc52
+  GPU memo, host learning                7.517 s        139498 gens/s  [exact] [Host, GpuMemoHost]
+  GPU memo, GPU miss path              779.848 s          1345 gens/s  [exact] [Host, GpuMemo]
+2^24 generations, step 2^10
+  host recursion                        14.535 s       1154227 gens/s  population 39724 bbox 37888x60 hash 62a6a0012a586cd1
+# finished 10:24
+
+## Golly 5.1, Nobili32.table wrapped as Nobili32.rule (RuleLoader), the table against Golly's built-in Nobili32
+pattern                                             gens   load s   golly s runs  final state
+codon4-auto-retract.rle                            65536    0.016    0.0476    5  population 20700 bbox 37888x60 hash cc651cab0ba20782
+codon4-auto-retract.rle                          1048576    0.015    0.2115    5  population 22670 bbox 37888x60 hash 3d3b4b23e093fc52
+
+## Long runs, step 2^20: Golly 5.1 (built-in Nobili32)
+pattern                                             gens   load s   golly s runs  final state
+codon4-auto-retract.rle                        268435456    0.014    6.0446    1  population 101479 bbox 37888x60 hash c32988b72a22626c
+codon4-auto-retract.rle                       4311744512    0.012   48.0742    1  population 165244 bbox 37979x114 hash 645c7876931c29ce
+
+## Long runs, step 2^20: ghl host recursion
+268435456 generations, step 2^20
+  host recursion                        47.079 s       5701749 gens/s  population 101479 bbox 37888x60 hash c32988b72a22626c
+# finished 10:33
+
+## Full replication, step 2^20: ghl host recursion
+4311744512 generations, step 2^20
+  host recursion                       302.662 s      14246087 gens/s  population 165244 bbox 37979x114 hash 645c7876931c29ce
+# finished 10:38

@@ -1,0 +1,73 @@
+# Edge cases: B0 rules on soups. ghl: cargo bench -p ghl --bench stages -- edge (one run each, step() after one untimed epoch). Golly: ghl/tests/fixtures/golly_edge.py (Table XXII's method), on the same RLE files
+# 2026-11-29 09:52 +0600; RTX 5060 Ti, i5-6600K; background: qbittorrent
+
+## ghl
+== Edge cases: B0 rules on soups (Golly's emulation); fingerprints for the comparison with Golly
+B0/S8: 256x256 soup, 1024 generations (b0-B0-S8.rle; inversion Always)
+  host recursion, step 1024             2.2716 s           451 gens/s  population 3297061 bbox 2304x2304 hash 2133fde35ce7fa42
+  GPU plain kernel                      0.0083 s        123570 gens/s  [exact] [GpuPlain]
+  GPU shared tile                       0.0147 s         69819 gens/s  [exact] [GpuSharedTile]
+  GPU memo, host learning               5.6168 s           182 gens/s  [exact] [Host, GpuMemoHost]
+  GPU memo, GPU miss path              58.4715 s            18 gens/s  [exact] [Host, GpuMemo, GpuMemoHost]
+  Algorithm 1                          12.1721 s            84 gens/s  [exact] [Host, GpuSharedTile, GpuMemo]
+B03/S23: 512x512 soup, 4096 generations (b0-B03-S23.rle; inversion OddGenerations)
+  host recursion, step 1024            13.6746 s           300 gens/s  population 1874343 bbox 2396x2407 hash e69bc35763d427e9
+  GPU plain kernel                      0.1342 s         30522 gens/s  [exact] [HostCells, GpuPlain]
+  GPU shared tile                       0.1025 s         39943 gens/s  [exact] [HostCells, GpuSharedTile]
+  GPU memo, host learning              38.8996 s           105 gens/s  [exact] [HostCells, GpuMemoHost, Host]
+  GPU memo, GPU miss path             195.9262 s            21 gens/s  [exact] [HostCells, GpuMemoHost, GpuMemo, Host]
+ghl: GPU engine disabled after an error: gpu: the memo tables are full at their largest size (2^25 nodes, 2^24 tiles)
+  Algorithm 1                         219.7588 s            19 gens/s  [exact] [HostCells, Host, GpuSharedTile, GpuMemo, GpuMemoHost] GPU stopped: gpu: the memo tables are full at their largest size (2^25 nodes, 2^24 tiles)
+B0123478/S01234678: 512x512 soup, 4096 generations (b0-B0123478-S01234678.rle; inversion Always)
+  host recursion, step 1024             0.6789 s          6033 gens/s  population 11615 bbox 2551x2537 hash 58f2a6ddd110e089
+  GPU plain kernel                      0.1053 s         38880 gens/s  [exact] [GpuPlain]
+  GPU shared tile                       0.1369 s         29912 gens/s  [exact] [GpuSharedTile]
+  GPU memo, host learning               1.1628 s          3523 gens/s  [exact] [Host, GpuMemoHost]
+  GPU memo, GPU miss path               4.8948 s           837 gens/s  [exact] [Host, GpuMemo, GpuMemoHost]
+  Algorithm 1                           1.8855 s          2172 gens/s  [exact] [Host, GpuSharedTile, GpuPlain, GpuMemo, GpuMemoHost]
+B0/S: 512x512 soup, 4096 generations (b0-B0-S.rle; inversion OddGenerations)
+  host recursion, step 1024             0.0263 s        155928 gens/s  population 257823 bbox 512x512 hash 79829a26036c126d
+  GPU plain kernel                      0.1408 s         29081 gens/s  [exact] [HostCells, GpuPlain]
+  GPU shared tile                       0.0799 s         51265 gens/s  [exact] [HostCells, GpuSharedTile]
+  GPU memo, host learning               0.0650 s         63047 gens/s  [exact] [HostCells, GpuMemoHost, Host]
+  GPU memo, GPU miss path               0.4968 s          8245 gens/s  [exact] [HostCells, GpuMemo, Host]
+  Algorithm 1                           0.3126 s         13102 gens/s  [exact] [HostCells, Host, GpuSharedTile, GpuPlain]
+B0125/S0135: 512x512 soup, 1024 generations (b0-B0125-S0135.rle; inversion OddGenerations)
+  host recursion, step 1024             0.3738 s          2739 gens/s  population 102530 bbox 990x771 hash 7d7802c1803b25d7
+  GPU plain kernel                      0.0351 s         29191 gens/s  [exact] [HostCells, GpuPlain]
+  GPU shared tile                       0.0419 s         24437 gens/s  [exact] [HostCells, GpuSharedTile]
+  GPU memo, host learning               0.7701 s          1330 gens/s  [exact] [HostCells, GpuMemoHost, Host]
+  GPU memo, GPU miss path               1.5872 s           645 gens/s  [exact] [HostCells, GpuMemo, GpuMemoHost, Host]
+  Algorithm 1                           0.5483 s          1868 gens/s  [exact] [HostCells, Host, GpuSharedTile, GpuPlain]
+
+## Golly 5.1
+pattern                                             gens   load s   golly s runs  final state
+b0-B0-S8.rle                                        1024    0.013    6.9105    1  population 3297061 bbox 2304x2304 hash 2133fde35ce7fa42
+b0-B03-S23.rle                                      4096    0.008    0.0000    5  no fingerprint: thread 'main' (24096) panicked at src\mc.rs:22:58:
+failed to read C:\git\rust\hutton32-gpu\research\out\edge\golly-final
+b0-B0123478-S01234678.rle                           4096    0.020    1.0355    1  population 11615 bbox 2551x2537 hash 58f2a6ddd110e089
+b0-B0-S.rle                                         4096    0.008    0.0000    5  no fingerprint: thread 'main' (20076) panicked at src\mc.rs:22:58:
+failed to read C:\git\rust\hutton32-gpu\research\out\edge\golly-final
+b0-B0125-S0135.rle                                  1024    0.008    0.0000    5  no fingerprint: thread 'main' (30884) panicked at src\mc.rs:22:58:
+failed to read C:\git\rust\hutton32-gpu\research\out\edge\golly-final
+# finished 10:02
+
+## Golly 5.1, QuickLife (its HashLife refuses B0 rules without S8: "B0-not-Smax rules are not allowed in HashLife")
+pattern                                             gens   load s   golly s runs  final state
+b0-B03-S23.rle                                      4096    0.017    2.6397    1  no fingerprint: thread 'main' (9232) panicked at src\mc.rs:151:5:
+empty macrocell
+note: run with `RUST_BACKTRACE=1` environment variable
+b0-B0-S.rle                                         4096    0.013    0.0004    5  no fingerprint: thread 'main' (20144) panicked at src\mc.rs:151:5:
+empty macrocell
+note: run with `RUST_BACKTRACE=1` environment variabl
+b0-B0125-S0135.rle                                  1024    0.013    0.0507    5  no fingerprint: thread 'main' (31084) panicked at src\mc.rs:151:5:
+empty macrocell
+note: run with `RUST_BACKTRACE=1` environment variabl
+# finished 10:08
+
+## Golly 5.1, QuickLife, rerun with RLE output (QuickLife writes no macrocells)
+pattern                                             gens   load s   golly s runs  final state
+b0-B03-S23.rle                                      4096    0.015    2.4596    1  population 1874343 bbox 2396x2407 hash e69bc35763d427e9
+b0-B0-S.rle                                         4096    0.013    0.0007    5  population 257823 bbox 512x512 hash 79829a26036c126d
+b0-B0125-S0135.rle                                  1024    0.013    0.0531    5  population 102530 bbox 990x771 hash 7d7802c1803b25d7
+# finished 10:29
