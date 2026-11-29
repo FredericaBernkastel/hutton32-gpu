@@ -17,16 +17,18 @@ NUM = r"([0-9][0-9.]*(?:e[+-]?[0-9]+)?)"
 
 class Logs:
     """The log of each target, taken from the newest dated folder under research/logs that holds
-    it (paper.md, Appendix A), or from one given folder only."""
+    it (paper.md, Appendix A), or from one given folder only. `until`: a date (YYYY-MM-DD); folders
+    after it are not looked at, so that a figure of an earlier day keeps that day's numbers."""
 
-    def __init__(self, directory=None):
+    def __init__(self, directory=None, until=None):
         self.dir = directory
+        self.until = until
         self._cache = {}
 
     def path(self, name):
         if self.dir is not None:
             return os.path.join(self.dir, name)
-        dated = sorted((d for d in os.listdir(LOGS) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)), reverse=True)
+        dated = sorted((d for d in os.listdir(LOGS) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) and (self.until is None or d <= self.until)), reverse=True)
         for d in dated:
             p = os.path.join(LOGS, d, name)
             if os.path.exists(p):

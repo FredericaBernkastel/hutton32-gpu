@@ -13,7 +13,7 @@ on every cell of the frame, the Life adder tree against a neighbour count, and t
 panel 3 against the stepped window.
 
 Usage (from research/):  cargo run --release -- overview && python tools/ghl_diagram.py
-Writes research/figures/ghl_overview.svg.
+Writes research/figures/ghl_overview_first_design.svg (the first design's overview, implementation.md Section 10).
 """
 import base64
 import json
@@ -31,9 +31,11 @@ import ghl_netlist  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
-OUT = os.path.join(ROOT, "figures", "ghl_overview.svg")
+OUT = os.path.join(ROOT, "figures", "ghl_overview_first_design.svg")
 DATA = os.path.join(ROOT, "out", "overview.json")
 OPT_LOG = os.path.join(ROOT, "bitslice", "optimize.log")
+# the last day of logs the first design's figure was drawn from
+FIRST_DESIGN_LOGS = "2026-11-28"
 
 W, M = 1200, 20
 CW = W - 2 * M
@@ -877,7 +879,187 @@ def panel_life(svg, y, D, logs):
 
 # ---- 3. above the floor: tiles, IDs, memo; the hit path ---------------------------------------------------------------
 
-def panel_tiles(svg, y, D, net, cells32):
+QT_STYLE = {4: (0.45, 0.24), 5: (0.55, 0.32), 6: (0.7, 0.42), 7: (0.9, 0.55), 8: (1.1, 0.7), 9: (1.4, 0.86), 10: (1.7, 1.0)}
+
+
+def draw_quadtree(svg, x0, y0, pw, ph, qt, rows):
+    """The quadtree over a picture of pw x ph cells whose first cell is the universe's (0, 0): every node
+    with a live cell is split in four (a cross), down to the base tiles; an empty square stays whole. The
+    higher the level, the heavier the line. Checked against the picture's own cells: the base tiles are
+    exactly its 8 x 8 blocks that hold a live cell."""
+    base = qt["base_level"]
+    side0 = 1 << base
+    tiles = {(n[1], n[2]) for n in qt["nodes"] if n[0] == base}
+    want = set()
+    for by in range(0, ph, side0):
+        for bx in range(0, pw, side0):
+            if any(v for r in rows[by:by + side0] for v in r[bx:bx + side0]):
+                want.add((bx, by))
+    assert tiles == want, "the engine's base tiles are the picture's blocks that hold a live cell"
+    by_level = {}
+    for level, nx_, ny_, _ in qt["nodes"]:
+        if level > base:
+            h = 1 << (level - 1)
+            cx, cy = nx_ + h, ny_ + h
+            segs = by_level.setdefault(level, [])
+            # the cross that splits the node, cut to the picture
+            xa, xb = max(nx_, 0), min(nx_ + 2 * h, pw)
+            ya, yb = max(ny_, 0), min(ny_ + 2 * h, ph)
+            if 0 <= cy <= ph and xb > xa:
+                segs.append(f"M{x0 + xa},{y0 + cy}h{xb - xa}")
+            if 0 <= cx <= pw and yb > ya:
+                segs.append(f"M{x0 + cx},{y0 + ya}v{yb - ya}")
+    for level in sorted(by_level):
+        sw_, op = QT_STYLE.get(level, (1.6, 1.0))
+        svg.path("".join(by_level[level]), stroke="#000000", sw=sw_ + 1.2, opacity=round(0.55 * op, 2))
+        svg.path("".join(by_level[level]), stroke="#ffffff", sw=sw_, opacity=op)
+    # what the step shown did not find in the memo: the floor windows it brute-forced, by the tile each gave
+    half = 1 << (base - 1)
+    for cx, cy in qt["brute"]:
+        xa, ya, xb, yb = max(cx - half, 0), max(cy - half, 0), min(cx + half, pw), min(cy + half, ph)
+        if xb > xa and yb > ya:
+            svg.rect(x0 + xa, y0 + ya, xb - xa, yb - ya, fill=VERMIL, opacity=0.10)
+            svg.rect(x0 + xa + 0.5, y0 + ya + 0.5, xb - xa - 1, yb - ya - 1, stroke="#ff9d5c", sw=1.0)
+
+
+def quadtree_caption(svg, x0, cap, pw, qt, sqfile, generation):
+    base = qt["base_level"]
+    lv = {l["level"]: l for l in qt["levels"]}
+    placed = sum(l["placed"] for l in qt["levels"])
+    distinct = sum(l["distinct"] for l in qt["levels"])
+    asked = sum(h + d + b for _, h, d, b in qt["requests"])
+    hits = sum(h for _, h, _, _ in qt["requests"])
+    new = len(qt["brute"])
+    assert new == sum(b for l, _, _, b in qt["requests"] if l == base + 1)
+    # a key: the line weights on the picture's ground, and the mark of a new tile
+    kx = x0
+    svg.rect(kx, cap - 10, 124, 13, fill="#000000")
+    for i, level in enumerate((4, 6, 8, 10)):
+        sw_, op = QT_STYLE[level]
+        xx = kx + 8 + i * 29
+        svg.path(f"M{xx},{cap - 8}v9", stroke="#ffffff", sw=sw_, opacity=op)
+        svg.text(xx + 4, cap, str(1 << level), size=9, fill="#c8c8c8", halo="#000000")
+    lab = "a node of that side, split in four"
+    svg.text(kx + 130, cap, lab, size=10, fill=GREY)
+    kx += 130 + text_width(lab, 10) + 16
+    svg.rect(kx, cap - 9, 10, 10, fill=VERMIL, opacity=0.10)
+    svg.rect(kx + 0.5, cap - 8.5, 9, 9, stroke="#ff9d5c", sw=1)
+    svg.text(kx + 15, cap, "a tile the step shown had to compute", size=10, fill=GREY)
+    return svg.para(x0, cap + 17, f"`{sqfile}` at generation {thousands(generation)} as the host's recursion holds it: a quadtree. A square that holds a live cell is "
+                    f"split in four, down to base tiles of {1 << base}×{1 << base} cells; an empty square is one node whatever its size. Equal squares are one node: "
+                    f"{thousands(placed)} places need {thousands(distinct)} nodes ({thousands(lv[base]['placed'])} base tiles, {thousands(lv[base]['distinct'])} different). "
+                    f"The next step, {qt['step']} generations, asked the memo {thousands(asked)} times and found {thousands(hits)} ({pct(hits / asked)}); {thousands(new)} "
+                    f"windows of {2 << base}×{2 << base} cells at the floor were new and went through the circuit (marked: the tiles they gave). The white frame is taken "
+                    f"apart on the right.", pw, size=11.5, fill=INK)
+
+
+def host_tables(svg, rx, ty_, qt, sqfile):
+    """The host recursion's tables after the step shown: the first slots of the fullest level's table as
+    they lie in memory, and what the levels hold together."""
+    lv = {t["level"]: t for t in qt["tables"]}
+    t = lv[qt["table_level"]]
+    side = 1 << t["level"]
+    svg.text(rx, ty_ - 10, "The memo's tables, slot by slot", size=12.5, weight="bold")
+    cols, rws, px = 128, 30, 2
+    tpal = [(238, 238, 238), (0, 114, 178), (86, 180, 233), (230, 159, 0), (213, 94, 0)]
+    m_ = qt["table_map"]
+    assert len(m_) == cols * rws
+    trows = [bytes(0 if ch == "." else int(ch) + 1 for ch in m_[r_ * cols:(r_ + 1) * cols]) for r_ in range(rws)]
+    svg.image(rx, ty_, cols * px, rws * px, png_indexed(trows, tpal, 4))
+    lx = rx + cols * px + 14
+    labels = [("empty", tpal[0], 1 - t["nodes"] / t["slots"]), ("in its home slot", tpal[1], t["home"] / t["slots"]), ("1 slot further", tpal[2], t["d1"] / t["slots"]),
+              ("2 further", tpal[3], t["d2"] / t["slots"]), ("3 or more", tpal[4], t["d3"] / t["slots"])]
+    for k, (lab, col, share) in enumerate(labels):
+        svg.rect(lx, ty_ + k * 12.6, 8, 8, fill="#%02x%02x%02x" % col)
+        svg.text(lx + 12, ty_ + k * 12.6 + 8, f"{lab}: {pct(share, 0)}", size=10.5, fill=GREY)
+    nodes = sum(v["nodes"] for v in qt["tables"])
+    with_result = sum(v["results"] for v in qt["tables"])
+    mib = sum(v["bytes"] for v in qt["tables"]) / 2 ** 20
+    probes = 1 + t["displacement"] / t["nodes"]
+    return svg.para(rx, ty_ + rws * px + 15,
+                    f"The first {thousands(cols * rws)} of {thousands(t['slots'])} slots of the table of {side}×{side} nodes after {thousands(qt['generation'] + qt['step'])} "
+                    f"generations of `{sqfile}` in steps of {qt['step']}. One table per level, open addressing with linear probing, at most half full. A slot is 8 bytes, a "
+                    f"node's ID and 32 bits of its hash: a probe reads one line of the table and opens a node only where the hash agrees, {probes:.2f} slots per node "
+                    f"found. The {len(qt['tables'])} levels hold {thousands(nodes)} nodes of {qt['node_bytes']} bytes, {mib:.0f} MiB with their tables; "
+                    f"{pct(with_result / nodes, 0)} of them carry a result.", W - M - rx)
+
+
+def floor_windows(svg, x, y, qt, pal):
+    """The floor of the host's recursion: windows of the step shown that were not in the memo, as cells with
+    the tile each gave, and one of them as the registers hold it, a bit-plane each. Returns (bottom, width)."""
+    fl = qt["floor"]
+    wins = fl["windows"]
+    side, half, g = 16, 8, fl["gens"]
+    assert all(len(w["cells"]) == side * side and len(w["result"]) == half * half for w in wins)
+    svg.text(x, y + 10, "At the floor: missed windows, stepped in registers", size=12.5, weight="bold")
+    svg.text(x, y + 26, f"{len(wins)} of the {thousands(fl['count'])} windows of {side}×{side} cells that the step shown did not find.", fill=GREY)
+    per, sc = 7, 2.25
+    white = len(pal)
+    pal2 = [tuple(c) for c in pal] + [(255, 255, 255)]
+
+    def sheet(key, n):
+        """The windows side by side, a white line between them."""
+        rows_ = []
+        for r0 in range(0, len(wins), per):
+            for yy in range(n):
+                row = bytearray()
+                for w in wins[r0:r0 + per]:
+                    row += bytes(w[key][yy * n:(yy + 1) * n]) + bytes([white])
+                rows_.append(bytes(row[:-1]))
+            rows_.append(bytes([white] * (per * (n + 1) - 1)))
+        return rows_[:-1]
+
+    top = y + 36
+    a_rows = sheet("cells", side)
+    aw, ah = len(a_rows[0]) * sc, len(a_rows) * sc
+    svg.rect(x, top, aw, ah, fill="#000000")
+    svg.image(x, top, aw, ah, png_indexed(a_rows, pal2, 3))
+    d = ""
+    for i in range(len(wins)):
+        cx, cy = x + (i % per) * (side + 1) * sc, top + (i // per) * (side + 1) * sc
+        d += f"M{cx + 4 * sc:.1f},{cy + 4 * sc:.1f}h{half * sc:.1f}v{half * sc:.1f}h{-half * sc:.1f}z"
+    svg.path(d, stroke="#ffffff", sw=0.8)
+    ax = x + aw + 8
+    svg.arrow(ax, top + ah / 2, ax + 34, top + ah / 2)
+    svg.text(ax + 17, top + ah / 2 - 7, str(g), size=10.5, anchor="middle", fill=GREY)
+    svg.text(ax + 17, top + ah / 2 + 15, "gens", size=10.5, anchor="middle", fill=GREY)
+    b_rows = sheet("result", half)
+    bx = ax + 42
+    bw, bh = len(b_rows[0]) * sc, len(b_rows) * sc
+    svg.rect(bx, top + (ah - bh) / 2, bw, bh, fill="#000000")
+    svg.image(bx, top + (ah - bh) / 2, bw, bh, png_indexed(b_rows, pal2, 3))
+    # one window as the registers hold it
+    w0 = wins[0]
+    planes = max(1, max(max(w["cells"]) for w in wins).bit_length())
+    ry = top + ah + 26
+    ps = 2.6
+    svg.text(x, ry - 8, "One window in registers: a bit-plane each, a row to a lane", size=11, weight="bold")
+    svg.rect(x, ry, side * ps, side * ps, fill="#000000")
+    svg.image(x, ry, side * ps, side * ps, png_indexed([bytes(w0["cells"][r_ * side:(r_ + 1) * side]) for r_ in range(side)], pal2, 3))
+    svg.text(x + side * ps / 2, ry + side * ps + 12, "cells", size=9.5, anchor="middle", fill=GREY)
+    px_ = x + side * ps + 22
+    svg.text(px_ - 11, ry + side * ps / 2 + 4, "=", size=13, anchor="middle", fill=GREY)
+    for k in range(planes):
+        rows_ = [bytes((v >> k) & 1 for v in w0["cells"][r_ * side:(r_ + 1) * side]) for r_ in range(side)]
+        svg.rect(px_, ry, side * ps, side * ps, fill="#000000")
+        svg.image(px_, ry, side * ps, side * ps, png_indexed(rows_, [(0, 0, 0), (86, 180, 233)], 3))
+        svg.rect(px_ - 0.4, ry - 0.4, side * ps + 0.8, side * ps + 0.8, stroke=MID, sw=0.6)
+        svg.text(px_ + side * ps / 2, ry + side * ps + 12, f"bit {k}", size=9.5, anchor="middle", fill=GREY)
+        px_ += side * ps + 10
+    width = max(bx + bw, px_ - 10) - x
+    kern = "AVX2" if "AVX2" in fl["kernel"] else "the CPU's"
+    bottom = svg.para(x, ry + side * ps + 30,
+                      f"A window that missed is {side * side} cells in {planes} {kern} registers of {side * side} bits: a bit-plane to a register, a row of {side} cells to a "
+                      f"lane. The circuit of panel 2 steps the whole window at once, {g} generations, its neighbours by shifts; the centre (outlined) becomes a base tile "
+                      f"with an ID, and four tiles a node. Cells beyond the window count as empty: what that gets wrong moves in a cell per generation and stops short of "
+                      f"the centre. Checked when exported: the rule's table, applied {g} times to each window, gives the same tile.", max(width, 440))
+    return bottom, width
+
+
+def panel_tiles(svg, y, D, net, cells32, out=None, quadtree=None):
+    """`out`: a dict that receives where the picture's caption (left) and the right column end.
+    `quadtree`: the nodes of the host recursion's quadtree for these cells (`figdata.rs`), drawn in
+    place of the first design's flat lattice of tiles and its sweep's misses."""
     sw, pal = D["sweep"], D["palette"]
     T = D["table"]
     mg, s = sw["margin"], sw["tile"]
@@ -888,12 +1070,15 @@ def panel_tiles(svg, y, D, net, cells32):
     x0 = M
     svg.rect(x0, y, pw, ph, fill="#000000")
     svg.image(x0, y, pw, ph, png_indexed([r[mg:mg + pw] for r in rows[mg:mg + ph]], pal, 2))
-    # the lattice of phase A
-    d = "".join(f"M{x0 + k * s},{y}v{ph}" for k in range(1, pw // s + 1)) + "".join(f"M{x0},{y + k * s}h{pw}" for k in range(1, ph // s + 1))
-    svg.path(d, stroke="#ffffff", sw=0.5, opacity=0.16)
+    if quadtree is None:
+        # the lattice of phase A
+        d = "".join(f"M{x0 + k * s},{y}v{ph}" for k in range(1, pw // s + 1)) + "".join(f"M{x0},{y + k * s}h{pw}" for k in range(1, ph // s + 1))
+        svg.path(d, stroke="#ffffff", sw=0.5, opacity=0.16)
+    else:
+        draw_quadtree(svg, x0, y, pw, ph, quadtree, [r[mg:mg + pw] for r in rows[mg:mg + ph]])
     # results that were not in the table: tiles of phase B, half a tile off the lattice
     missed = [((i - 1) * s + s // 2 - mg, (j - 1) * s + s // 2 - mg) for j in range(ny + 1) for i in range(nx + 1) if sw["miss"][j * (nx + 1) + i]]
-    for mx, my in missed:
+    for mx, my in missed if quadtree is None else []:
         xa, ya, xb, yb = max(mx, 0), max(my, 0), min(mx + s, pw), min(my + s, ph)
         if xb > xa and yb > ya:
             svg.rect(x0 + xa + 0.6, y + ya + 0.6, xb - xa - 1.2, yb - ya - 1.2, fill=VERMIL, opacity=0.32)
@@ -919,24 +1104,33 @@ def panel_tiles(svg, y, D, net, cells32):
             if best is None or score > best:
                 best, zoom = score, (tx, ty)
     tx, ty = zoom
+    fpx, fpy = tx * s, ty * s             # the frame's first cell in the picture
+    if quadtree is not None:
+        zq = quadtree["zoom"]
+        fpx, fpy = zq["x"], zq["y"]
+        tx, ty = fpx // s, fpy // s
     rx = x0 + pw + 26
     zs, bs = 2.25, 36.0
     zy = y + 18
     zw = 4 * s * zs
-    sqx, sqy, sqw = x0 + tx * s, y + ty * s, 4 * s
+    sqx, sqy, sqw = x0 + fpx, y + fpy, 4 * s
     svg.cone((sqx + sqw, sqy), (sqx + sqw, sqy + sqw), (rx, zy), (rx, zy + zw), x0 + pw, 0)
     svg.rect(sqx, sqy, sqw, sqw, stroke="#ffffff", sw=1.8)
     n_miss = sum(sw["miss"])
     cap = y + ph + 17
-    svg.rect(x0, cap - 9, 10, 10, fill=VERMIL, opacity=0.55)
-    svg.rect(x0 + 0.5, cap - 8.5, 9, 9, stroke=VERMIL, sw=1)
-    cap = svg.para(x0 + 16, cap, f"`{sqfile}` at generation {thousands(sw['generation'])}, cut into {s}×{s}-cell tiles. One pass over the grid, a sweep, advances it {s // 2} generations "
-                   f"with one probe per tile: {thousands(sw['windows'])} probes for {thousands(sw['unique'])} distinct windows, {n_miss} misses ({pct(n_miss / sw['windows'])}, marked). "
-                   "The misses sit where the circuit is computing; everything else is a hit. The white frame is taken apart on the right.", pw - 16, size=11.5, fill=INK)
+    if quadtree is not None:
+        cap = quadtree_caption(svg, x0, cap, pw, quadtree, sqfile, sw["generation"])
+    else:
+        svg.rect(x0, cap - 9, 10, 10, fill=VERMIL, opacity=0.55)
+        svg.rect(x0 + 0.5, cap - 8.5, 9, 9, stroke=VERMIL, sw=1)
+        cap = svg.para(x0 + 16, cap, f"`{sqfile}` at generation {thousands(sw['generation'])}, cut into {s}×{s}-cell tiles. One pass over the grid, a sweep, advances it {s // 2} generations "
+                       f"with one probe per tile: {thousands(sw['windows'])} probes for {thousands(sw['unique'])} distinct windows, {n_miss} misses ({pct(n_miss / sw['windows'])}, marked). "
+                       "The misses sit where the circuit is computing; everything else is a hit. The white frame is taken apart on the right.", pw - 16, size=11.5, fill=INK)
+
 
     # ---- cells become tile IDs ----
-    svg.text(rx, y + 10, "Cells become tile IDs", size=12.5, weight="bold")
-    zr = [r[mg + tx * s:mg + (tx + 4) * s] for r in rows[mg + ty * s:mg + (ty + 4) * s]]
+    svg.text(rx, y + 10, "Cells become tile IDs" if quadtree is None else "Cells become node IDs", size=12.5, weight="bold")
+    zr = [r[mg + fpx:mg + fpx + 4 * s] for r in rows[mg + fpy:mg + fpy + 4 * s]]
     svg.rect(rx, zy, zw, zw, fill="#000000")
     svg.image(rx, zy, zw, zw, png_indexed(zr, pal, 5))
     svg.path("".join(f"M{rx + k * s * zs},{zy}v{zw}M{rx},{zy + k * s * zs}h{zw}" for k in range(1, 4)), stroke="#ffffff", sw=0.7, opacity=0.5)
@@ -945,6 +1139,9 @@ def panel_tiles(svg, y, D, net, cells32):
     svg.arrow(rx + zw + 6, zy + zw / 2, rx + zw + 28, zy + zw / 2)
     ix = rx + zw + 34
     ids = [[a[(ty + 2 + j) * nx + tx + 2 + i] for i in range(4)] for j in range(4)]
+    if quadtree is not None:
+        ids = [zq["ids"][4 * j:4 * j + 4] for j in range(4)]
+        empty = zq["empty"]
     flat = [q for r_ in ids for q in r_]
     seen = {}
     tints = ["#dbe9f6", "#fdebc8", "#d5efe6", "#f9dccb", "#efd9e8", "#e4e4e4"]
@@ -955,8 +1152,13 @@ def panel_tiles(svg, y, D, net, cells32):
             svg.rect(ix + i * bs, zy + j * bs, bs, bs, fill=fill, stroke=MID, sw=0.8)
             svg.text(ix + i * bs + bs / 2, zy + j * bs + bs / 2 + 3.4, "empty" if v == empty else str(v), size=9.5, anchor="middle", fill=GREY if v == empty else INK)
     nx_ = ix + 4 * bs + 14
-    yy = svg.para(nx_, zy + 10, "A tile's ID is its place in the store of tiles, so equal tiles have equal IDs and a universe is a grid of IDs: 4 bytes per tile.", W - M - nx_)
-    svg.para(nx_, yy + 7, "A window is then four IDs: the memo is looked up by IDs, never by cells, whatever the rule.", W - M - nx_)
+    if quadtree is None:
+        yy = svg.para(nx_, zy + 10, "A tile's ID is its place in the store of tiles, so equal tiles have equal IDs and a universe is a grid of IDs: 4 bytes per tile.", W - M - nx_)
+        svg.para(nx_, yy + 7, "A window is then four IDs: the memo is looked up by IDs, never by cells, whatever the rule.", W - M - nx_)
+    else:
+        yy = svg.para(nx_, zy + 10, f"A node's ID is its place in the store of its level, so equal squares have equal IDs. These are nodes of {s}×{s} cells: each is four "
+                      f"IDs of base tiles, and four of them make a node of {2 * s}×{2 * s}.", W - M - nx_)
+        svg.para(nx_, yy + 7, "The recursion also asks for squares half a node off the tree's own: nodes too. The memo is looked up by IDs, never by cells.", W - M - nx_)
 
     # ---- one memo entry: the centre 2 x 2 tiles of the window and what they become ----
     my = zy + zw + 44
@@ -970,6 +1172,12 @@ def panel_tiles(svg, y, D, net, cells32):
         for r_ in range(s):
             win[(q >> 1) * s + r_][(q & 1) * s:(q & 1) * s + s] = t[r_]
     res = tile_rows(sw["tiles"][str(value)], s)
+    if quadtree is not None:
+        # the node the step shown missed, its four IDs in the middle of the frame, and its result
+        key = [ids[1][1], ids[1][2], ids[2][1], ids[2][2]]
+        value, was_miss = zq["result"], True
+        win = [bytearray(r_[mg + fpx + s:mg + fpx + 3 * s]) for r_ in rows[mg + fpy + s:mg + fpy + 3 * s]]
+        res = [bytes(zq["result_cells"][q * s:(q + 1) * s]) for q in range(s)]
     # the entry against the circuit: the window stepped s/2 generations has the value in its centre
     w_ = [bytes(r_) for r_ in win]
     for _ in range(s // 2):
@@ -1010,30 +1218,40 @@ def panel_tiles(svg, y, D, net, cells32):
     svg.rect(vx, my + s * ms - bh_ / 2, bw_, bh_, fill="#dbe9f6", stroke=BLUE, sw=1)
     svg.text(vx + bw_ / 2, my + s * ms - bh_ / 2 + 13.2, str(value), size=10, anchor="middle")
     svg.text(vx + bw_ / 2, my + s * ms + bh_ / 2 + 13, "value", size=10.5, anchor="middle", fill=GREY)
-    svg.text(ex + bw_, my + wside + 13, "as IDs: 32 bytes", size=10.5, anchor="middle", fill=GREY)
-    ey = svg.para(rx, my + wside + 31, f"A {2 * s}×{2 * s} window and the {s}×{s} tile in its centre {s // 2} generations later. In this sweep the entry was "
-                  + ("not there yet: a miss" if was_miss else "there: a hit") + f". Checked while drawing: the circuit of panel 2, applied {s // 2} times, gives the same tile.", W - M - rx)
+    svg.text(ex + bw_, my + wside + 13, "as IDs: 32 bytes" if quadtree is None else f"as IDs: a node of {quadtree['node_bytes']} bytes", size=10.5, anchor="middle", fill=GREY)
+    if quadtree is not None:
+        ey = svg.para(rx, my + wside + 31, f"A node of {2 * s}×{2 * s} cells and the node of {s}×{s} in its centre {s // 2} generations later: its result, "
+                      f"kept with its four IDs. In the step shown the result was not there yet: a miss, and the recursion went down to the floor for it. "
+                      f"Checked while drawing: the circuit of panel 2, applied {s // 2} times, gives the same cells.", W - M - rx)
+    else:
+        ey = svg.para(rx, my + wside + 31, f"A {2 * s}×{2 * s} window and the {s}×{s} tile in its centre {s // 2} generations later. In this sweep the entry was "
+                      + ("not there yet: a miss" if was_miss else "there: a hit") + f". Checked while drawing: the circuit of panel 2, applied {s // 2} times, gives the same tile.", W - M - rx)
 
     # ---- the table in memory ----
-    ty_ = ey + 22
-    svg.text(rx, ty_ - 10, "The memo table, slot by slot", size=12.5, weight="bold")
-    cols, rws, px = 128, 30, 2
-    tpal = [(238, 238, 238), (0, 114, 178), (86, 180, 233), (230, 159, 0), (213, 94, 0)]
-    m_ = T["map"]
-    trows = [bytes(0 if ch == "." else min(B32[ord(ch)], 3) + 1 for ch in m_[r_ * cols:(r_ + 1) * cols]) for r_ in range(rws)]
-    svg.image(rx, ty_, cols * px, rws * px, png_indexed(trows, tpal, 4))
-    hist, ent = T["displacement"], T["entries"]
-    lx = rx + cols * px + 14
-    labels = [("empty", tpal[0], 1 - ent / T["slots"]), ("in its home slot", tpal[1], hist[0] / T["slots"]), ("1 slot further", tpal[2], hist[1] / T["slots"]),
-              ("2 further", tpal[3], hist[2] / T["slots"]), ("3 or more", tpal[4], sum(hist[3:]) / T["slots"])]
-    for k, (lab, col, share) in enumerate(labels):
-        svg.rect(lx, ty_ + k * 12.6, 8, 8, fill="#%02x%02x%02x" % col)
-        svg.text(lx + 12, ty_ + k * 12.6 + 8, f"{lab}: {pct(share, 0)}", size=10.5, fill=GREY)
-    mib = T["slots"] * T["entry_bytes"] / 2 ** 20
-    by = svg.para(rx, ty_ + rws * px + 15,
-                  f"The first {thousands(cols * rws)} of {thousands(T['slots'])} slots ({mib:.0f} MiB) after {thousands(T['generations'])} generations of `{sqfile}`: a hash table "
-                  f"with linear probing, {T['avg_probes']:.2f} probes per insert. {sci(T['windows'], 3)} probes met {thousands(ent)} distinct windows. The brute force under them "
-                  f"amounts to {pct(T['brute_cell_evals'] / T['delivered'])} of the cell-updates delivered; the rest came out of the table.", W - M - rx)
+    if quadtree is not None:
+        by = host_tables(svg, rx, ey + 22, quadtree, sqfile)
+    else:
+        ty_ = ey + 22
+        svg.text(rx, ty_ - 10, "The memo table, slot by slot", size=12.5, weight="bold")
+        cols, rws, px = 128, 30, 2
+        tpal = [(238, 238, 238), (0, 114, 178), (86, 180, 233), (230, 159, 0), (213, 94, 0)]
+        m_ = T["map"]
+        trows = [bytes(0 if ch == "." else min(B32[ord(ch)], 3) + 1 for ch in m_[r_ * cols:(r_ + 1) * cols]) for r_ in range(rws)]
+        svg.image(rx, ty_, cols * px, rws * px, png_indexed(trows, tpal, 4))
+        hist, ent = T["displacement"], T["entries"]
+        lx = rx + cols * px + 14
+        labels = [("empty", tpal[0], 1 - ent / T["slots"]), ("in its home slot", tpal[1], hist[0] / T["slots"]), ("1 slot further", tpal[2], hist[1] / T["slots"]),
+                  ("2 further", tpal[3], hist[2] / T["slots"]), ("3 or more", tpal[4], sum(hist[3:]) / T["slots"])]
+        for k, (lab, col, share) in enumerate(labels):
+            svg.rect(lx, ty_ + k * 12.6, 8, 8, fill="#%02x%02x%02x" % col)
+            svg.text(lx + 12, ty_ + k * 12.6 + 8, f"{lab}: {pct(share, 0)}", size=10.5, fill=GREY)
+        mib = T["slots"] * T["entry_bytes"] / 2 ** 20
+        by = svg.para(rx, ty_ + rws * px + 15,
+                      f"The first {thousands(cols * rws)} of {thousands(T['slots'])} slots ({mib:.0f} MiB) after {thousands(T['generations'])} generations of `{sqfile}`: a hash table "
+                      f"with linear probing, {T['avg_probes']:.2f} probes per insert. {sci(T['windows'], 3)} probes met {thousands(ent)} distinct windows. The brute force under them "
+                      f"amounts to {pct(T['brute_cell_evals'] / T['delivered'])} of the cell-updates delivered; the rest came out of the table.", W - M - rx)
+    if out is not None:
+        out.update(left=cap, right=by, right_x=rx)
     return max(cap, by) + 2
 
 
@@ -1100,31 +1318,11 @@ def icicle(svg, x, y, w, run, step, row_h=15.0, label_w=66):
     return h + 20, sum(wv[2] for wv in waves if wv[0] == floor), len(waves)
 
 
-def panel_miss(svg, y, D, logs):
+def atlas_panel(svg, ax, y, D, step):
+    """At the floor: an atlas of missed windows (panel 4, and the headline figure's panel 3). Returns
+    the baseline below its text and its width."""
     pal = D["palette"]
-    Wv = D["waves"]
-    # ---- the waves ----
-    x0, iw, lw = M, 366, 66
-    col_w = lw + iw + 26
-    svg.text(x0, y + 10, "One wave per level, each one batch for the GPU", size=12.5, weight="bold")
-    yy = svg.para(x0, y + 26, "A missed window is built from nine windows half its size and then four more: two waves, one level down. Each box is a wave; its number is the windows that "
-                  "missed in it, its dark part their share of the windows it asked for.", col_w)
-    sq = Wv["squares"]
-    step = sq["steps_logged"][-1]
-    yy += 6
-    svg.text(x0, yy, f"`{fname(sq['file'])}`, the {sq['step_gens']} generations from {thousands(step['generation'])}: mostly known", size=11.5)
-    h1, f1, n1 = icicle(svg, x0, yy + 6, iw, sq, step, label_w=lw)
-    yy += h1 + 28
-    rom = Wv["rom"]
-    rstep = rom["steps_logged"][0]
-    svg.text(x0, yy, f"`{fname(rom['file'])}`, a ROM, its first {rom['step_gens']} generations: all new", size=11.5)
-    h2, f2, n2 = icicle(svg, x0, yy + 6, iw, rom, rstep, label_w=lw)
-    yy += h2 + 20
-    bottom1 = svg.para(x0, yy, f"{n1} and {n2} waves end in brute force on {thousands(f1)} and {thousands(f2)} floor windows. A wave is 16 GPU calls (dispatches) of fixed size: "
-                       f"{logs['wave_us']:.0f} µs measured for an empty one.", col_w)
-
-    # ---- the atlas ----
-    ax = x0 + col_w + 22
+    sq = D["waves"]["squares"]
     at = step["atlas"]
     side, gens = at["side"], at["generations"]
     half = side // 2
@@ -1151,6 +1349,35 @@ def panel_miss(svg, y, D, logs):
     bottom2 = svg.para(ax, ay + mh + 17, f"Each missed {side}×{side} window is copied from its four {half}×{half} tiles into one grid, the atlas. The circuit of panel 2 steps the whole grid "
                        f"{gens} generations, and the centre of every window (outlined) becomes a tile with an ID. Every stage of a wave is one GPU call over the whole batch. "
                        "Above the floor a miss costs probes and inserts only.", atlas_w)
+    return bottom2, atlas_w
+
+
+def panel_miss(svg, y, D, logs):
+    pal = D["palette"]
+    Wv = D["waves"]
+    # ---- the waves ----
+    x0, iw, lw = M, 366, 66
+    col_w = lw + iw + 26
+    svg.text(x0, y + 10, "One wave per level, each one batch for the GPU", size=12.5, weight="bold")
+    yy = svg.para(x0, y + 26, "A missed window is built from nine windows half its size and then four more: two waves, one level down. Each box is a wave; its number is the windows that "
+                  "missed in it, its dark part their share of the windows it asked for.", col_w)
+    sq = Wv["squares"]
+    step = sq["steps_logged"][-1]
+    yy += 6
+    svg.text(x0, yy, f"`{fname(sq['file'])}`, the {sq['step_gens']} generations from {thousands(step['generation'])}: mostly known", size=11.5)
+    h1, f1, n1 = icicle(svg, x0, yy + 6, iw, sq, step, label_w=lw)
+    yy += h1 + 28
+    rom = Wv["rom"]
+    rstep = rom["steps_logged"][0]
+    svg.text(x0, yy, f"`{fname(rom['file'])}`, a ROM, its first {rom['step_gens']} generations: all new", size=11.5)
+    h2, f2, n2 = icicle(svg, x0, yy + 6, iw, rom, rstep, label_w=lw)
+    yy += h2 + 20
+    bottom1 = svg.para(x0, yy, f"{n1} and {n2} waves end in brute force on {thousands(f1)} and {thousands(f2)} floor windows. A wave is 16 GPU calls (dispatches) of fixed size: "
+                       f"{logs['wave_us']:.0f} µs measured for an empty one.", col_w)
+
+    # ---- the atlas ----
+    ax = x0 + col_w + 22
+    bottom2, atlas_w = atlas_panel(svg, ax, y, D, step)
 
     # depth per universe: the GPU calls of a generation are paid once, whatever the universe's size
     dy = bottom2 + 13
@@ -1247,7 +1474,9 @@ def panel_miss(svg, y, D, logs):
 
 # ---- 5. why the floor is where it is; against Golly -----------------------------------------------------------------------
 
-def panel_why(svg, y, D, logs):
+def panel_why(svg, y, D, logs, against=None):
+    """`against`: the comparison with Golly to draw on the right instead of the first design's
+    components (a dict of rows, same, title, kinds, note, lo, hi), for a figure of later results."""
     rp = logs["rp"]
     rb = [("[[Hutton32]], table lookup", logs["rb_lut"], SKY, 3), ("[[Hutton32b]], the circuit", logs["rb_planes"], BLUE, 2), ("[[Life]], the adder tree", logs["rb_life"], GREEN, 3)]
     x0, w0 = M, 452
@@ -1336,20 +1565,27 @@ def panel_why(svg, y, D, logs):
                        "That is each rule's floor: a larger ρ puts it one level coarser. Golly's HashLife memoizes down to 4×4 blocks, worth V = 4.", w0)
 
     # ---- against Golly ----
-    rows, same = ghl_logs.outcomes(logs)
+    if against is None:
+        rows, same = ghl_logs.outcomes(logs)
+        title = "Against Golly 5.1, HashLife at its best step size: rate of the GHL part that ran, over Golly's"
+        kinds = (("gpu", "on the GPU, measured and verified"), ("learn", "the same, with the time to fill the memo on the CPU"), ("cpu", "the recursion on one CPU thread"))
+        note = ("Golly leads where content recurs sparsely and runs are long; there GHL falls back to the recursion on the CPU. Every GPU result was checked "
+                "against the CPU, and the CPU engine's final states equal Golly's.")
+        lo, hi = -2.6, 6.75
+    else:
+        rows, same, title, kinds, note, lo, hi = (against[k] for k in ("rows", "same", "title", "kinds", "note", "lo", "hi"))
     assert same
     ox = x0 + w0 + 34
     ow = W - M - ox
-    svg.text(ox, y + 10, "Against Golly 5.1, HashLife at its best step size: rate of the GHL part that ran, over Golly's", size=12.5, weight="bold")
+    svg.text(ox, y + 10, title, size=12.5, weight="bold")
     lab_w = 218
     px0, pw = ox + lab_w, ow - lab_w - 4
-    lo, hi = -2.6, 6.75
 
     def PX(v):
         return px0 + pw * (math.log10(v) - lo) / (hi - lo)
 
     ty = y + 44
-    rh, gh2 = 24.0, 17.0                    # a row; the heading of a group of rows
+    rh, gh2 = (against or {}).get("rh", 24.0), 17.0   # a row; the heading of a group of rows
     groups = []
     for r_ in rows:
         if r_["group"] not in groups:
@@ -1359,12 +1595,12 @@ def panel_why(svg, y, D, logs):
     svg.rect(px0, ty - 4, one - px0, total + 8, fill="#f3f3f3")
     svg.rect(one, ty - 4, px0 + pw - one, total + 8, fill="#e9f2f9")
     log_grid(svg, PX, lo, hi, ty - 4, ty + total + 4, minor="#c4ccd2")
-    for e in range(-2, 7):
+    for e in range(math.ceil(lo), math.floor(hi) + 1):
         xx = PX(10 ** e)
         svg.text(xx, ty + total + 17, "1×" if e == 0 else f"10^{{{e}}}×" if e > 0 else ("0.1×" if e == -1 else "0.01×"), size=10, anchor="middle", fill=GREY)
     svg.line(one, ty - 4, one, ty + total + 4, stroke=INK, sw=1.2)
     svg.text(one - 7, ty - 10, "Golly faster", size=10.5, anchor="end", fill=GREY)
-    svg.text(one + 7, ty - 10, "GHL part faster", size=10.5, fill=BLUE)
+    svg.text(one + 7, ty - 10, (against or {}).get("faster", "GHL part faster"), size=10.5, fill=BLUE)
 
     def shade_at(xx):
         return "#f3f3f3" if xx < one else "#e9f2f9"
@@ -1403,6 +1639,7 @@ def panel_why(svg, y, D, logs):
                 svg.line(min(xs), cy, max(xs), cy, stroke=MID, sw=1)
             for (kind, v), xx in zip(pts, xs):
                 mark(kind.rstrip(">"), xx, cy)
+            labels = []
             for pos, k in enumerate(sorted(range(len(pts)), key=lambda k: xs[k])):
                 left = len(pts) > 1 and pos == 0
                 kind, v = pts[k]
@@ -1413,17 +1650,21 @@ def panel_why(svg, y, D, logs):
                     txt = times(v)
                 if left and xs[k] - 12 - text_width(txt, 10.5) < one < xs[k] - 8:
                     left = False
-                svg.text(xs[k] - 10 if left else xs[k] + 10, cy + 3.8, txt, size=10.5, anchor="end" if left else "start",
-                         halo=shade_at(xs[k] - 30 if left else xs[k] + 30))
+                labels.append((xs[k], txt, left))
+            # the left mark's label moved right of it but running into the right mark: one label, in the marks' order
+            if len(labels) == 2 and not labels[0][2] and labels[0][0] + 10 + text_width(labels[0][1], 10.5) + 8 > labels[1][0]:
+                labels = [(labels[1][0], labels[0][1] + ", " + labels[1][1], False)]
+            for xx, txt, left in labels:
+                svg.text(xx - 10 if left else xx + 10, cy + 3.8, txt, size=10.5, anchor="end" if left else "start",
+                         halo=shade_at(xx - 30 if left else xx + 30))
         yy += rh
     ly = ty + total + 38
     lx = ox
-    for kind, lab in (("gpu", "on the GPU, measured and verified"), ("learn", "the same, with the time to fill the memo on the CPU"), ("cpu", "the recursion on one CPU thread")):
+    for kind, lab in kinds:
         mark(kind, lx + 6, ly - 4)
         svg.text(lx + 16, ly, lab, size=10.5, fill=GREY)
         lx += 16 + text_width(lab, 10.5) + 18
-    bottom2 = svg.para(ox, ly + 17, "Golly leads where content recurs sparsely and runs are long; there GHL falls back to the recursion on the CPU. Every GPU result was checked "
-                       "against the CPU, and the CPU engine's final states equal Golly's.", ow, size=10.5)
+    bottom2 = svg.para(ox, ly + 17, note, ow, size=10.5)
     return max(bottom1, bottom2)
 
 
@@ -1431,7 +1672,8 @@ def panel_why(svg, y, D, logs):
 
 def build():
     D = json.load(open(DATA, encoding="utf-8"))
-    logs = ghl_logs.collect()
+    # the first design's figure keeps the numbers of its day (later logs measure the same targets again)
+    logs = ghl_logs.collect(ghl_logs.Logs(until=FIRST_DESIGN_LOGS))
     svg = Svg()
     svg.text(M, 34, "GPU HashLife (GHL)", size=26, weight="bold")
     tx = M + text_width("GPU HashLife (GHL)", 26, True) + 16
