@@ -1,16 +1,22 @@
-//! The two canonical 32-state rules of the Hutton32 family on the von Neumann neighbourhood:
+//! The canonical 32-state rules of the von Neumann family on the von Neumann neighbourhood:
 //!
 //! * **Hutton32**: Tim Hutton's `Hutton32.table` (Golly's rule table repository), which Golly's
 //!   built-in Hutton32 computes as well;
 //! * **Hutton32b**: `Hutton32b.rule` of the Hutton32-Computer repository: a 3×3 XNOR gate and two
-//!   added rule sets.
+//!   added rule sets;
+//! * **Nobili32**: Renato Nobili's rule, `Nobili32.table` of Golly's rule table repository, which
+//!   Golly's built-in Nobili32 computes as well.
 //!
-//! Both files are embedded (`generated/`). The tables are built from the transition function below,
-//! a transliteration of the harness's `rule.rs`, which equals both files on all 2^25
-//! neighbourhoods; a test parses the embedded files with the `@TABLE` loader and compares. Both
-//! rules carry a gate network: Hutton32b its 367-gate hand-optimised circuit
-//! (`generated/hutton32b.netlist`), Hutton32 the 597-gate circuit that `ruletable2netlist` compiled
-//! from its table (`generated/hutton32.netlist`); a test checks each on all 2^25 neighbourhoods.
+//! The files are embedded (`generated/`). The tables of the first two are built from the transition
+//! function below, a transliteration of the harness's `rule.rs`, which equals both files on all
+//! 2^25 neighbourhoods; a test parses the embedded files with the `@TABLE` loader and compares.
+//! Nobili32's table is built from its file. Every rule carries a gate network that
+//! `ruletable2netlist` made and checked on all 2^25 neighbourhoods: 318 gates for Hutton32b (its
+//! hand-made 367-gate circuit, optimised), 344 for Hutton32 and 825 for Nobili32 (compiled from the
+//! tables); a test checks each again. `generated/emit.py` turns the netlists into the Rust of
+//! `generated/circuits_generic.rs`, which the host's kernels compile.
+//!
+//! A rule file whose table is one of the three gets the circuit as well ([`embedded_network`]).
 
 use std::sync::{Arc, OnceLock};
 
@@ -27,6 +33,8 @@ pub const HUTTON32_TABLE: &str = include_str!("generated/Hutton32.table");
 pub const HUTTON32B_RULE: &str = include_str!("generated/Hutton32b.rule");
 pub const HUTTON32B_NETLIST: &str = include_str!("generated/hutton32b.netlist");
 pub const HUTTON32_NETLIST: &str = include_str!("generated/hutton32.netlist");
+pub const NOBILI32_TABLE: &str = include_str!("generated/Nobili32.table");
+pub const NOBILI32_NETLIST: &str = include_str!("generated/nobili32.netlist");
 
 /// The colours of the archived application (and of Hutton32b.rule's `@COLORS`).
 pub const HUTTON32_COLORS: [[u8; 3]; 32] = [
@@ -49,7 +57,7 @@ pub fn rule(v: Variant) -> Rule {
     .get_or_init(|| {
       let network = match v {
         Variant::Hutton32 => Some(Arc::new(Network::parse(HUTTON32_NETLIST).expect("embedded netlist").with_kind(NetworkKind::Hutton32))),
-        Variant::Hutton32b => Some(Arc::new(Network::parse(HUTTON32B_NETLIST).expect("embedded netlist"))),
+        Variant::Hutton32b => Some(Arc::new(Network::parse(HUTTON32B_NETLIST).expect("embedded netlist").with_kind(NetworkKind::Hutton32b))),
       };
       Rule(Arc::new(Inner {
         name: match v {
@@ -70,6 +78,59 @@ pub fn rule(v: Variant) -> Rule {
       }))
     })
     .clone()
+}
+
+/// Nobili32, built once per process from the embedded table, with its circuit.
+pub fn nobili32() -> Rule {
+  static R: OnceLock<Rule> = OnceLock::new();
+  R.get_or_init(|| {
+    let sections = super::split_sections(NOBILI32_TABLE, "table");
+    let body = &sections.iter().find(|s| s.0 == "@TABLE").expect("a table").1;
+    let t = super::table::parse(body).expect("embedded table");
+    let mut r = super::table::build_rule("Nobili32", &t, None).expect("embedded table");
+    let net = Network::parse(NOBILI32_NETLIST).expect("embedded netlist").with_kind(NetworkKind::Nobili32);
+    let inner = Arc::get_mut(&mut r.0).expect("a new rule");
+    inner.network = Some(Arc::new(net));
+    inner.source = Source::Canonical;
+    r
+  })
+  .clone()
+}
+
+/// A hash of a rule's table, to recognise the canonical ones.
+pub(crate) fn table_hash(t: &[u8]) -> u64 {
+  let mut h = 0x9E37_79B9_7F4A_7C15u64 ^ t.len() as u64;
+  let mut chunks = t.chunks_exact(8);
+  for c in &mut chunks {
+    h = (h ^ u64::from_le_bytes(c.try_into().unwrap())).wrapping_mul(0x0000_0100_0000_01B3).rotate_left(29);
+  }
+  for &b in chunks.remainder() {
+    h = (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01B3);
+  }
+  h ^ (h >> 32)
+}
+
+/// [`table_hash`] of the canonical tables (a test builds the tables and compares).
+pub(crate) const HUTTON32_HASH: u64 = 0x15c4_4916_5324_fd2c;
+pub(crate) const HUTTON32B_HASH: u64 = 0x52cc_fc5e_b7e4_d639;
+pub(crate) const NOBILI32_HASH: u64 = 0x68da_f915_2dce_c29a;
+
+/// The embedded circuit of the canonical rule that `table` (32 states, von Neumann) is, if any: a
+/// rule loaded from a copy of one of the canonical files runs on the compiled circuit, not cell by
+/// cell through its table.
+pub(crate) fn embedded_network(nbhd: Neighbourhood, states: u32, table: &[u8]) -> Option<Arc<Network>> {
+  if nbhd != Neighbourhood::VonNeumann || states != 32 {
+    return None;
+  }
+  let canonical = match table_hash(table) {
+    HUTTON32_HASH => rule(Variant::Hutton32),
+    HUTTON32B_HASH => rule(Variant::Hutton32b),
+    NOBILI32_HASH => nobili32(),
+    _ => return None,
+  };
+  // the hash decides; where assertions are on the tables are compared as well
+  debug_assert!(canonical.0.table.as_deref() == Some(table));
+  canonical.0.network.clone()
 }
 
 #[inline] fn is_ots(c: u32) -> bool { (9..=16).contains(&c) }

@@ -11,6 +11,8 @@ default = ["gpu"]
 gpu = ["dep:wgpu", "dep:pollster"]
 # the archived application's palette PNG format
 png = ["dep:image"]
+# mark the phases of the host recursion for the sampler of `examples/prof.rs`
+prof = []
 # compile table rules into gate networks at run time (`Rule::compile_network`)
 compile = ["dep:ruletable2netlist"]
 

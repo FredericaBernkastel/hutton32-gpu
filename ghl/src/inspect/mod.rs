@@ -426,6 +426,8 @@ pub(crate) struct Hub {
   pub calibration: RwLock<Arc<Calibration>>,
   pub floor_table: RwLock<Vec<FloorRow>>,
   pub requests: Mutex<Vec<Request>>,
+  /// observers handed out: they read the host's quadtree between steps, so it is kept current
+  pub(crate) observers: std::sync::atomic::AtomicUsize,
   pub level_cache: Mutex<rustc_hash::FxHashMap<u32, LevelInfo>>,
   pub memo_cache: Mutex<rustc_hash::FxHashMap<u32, MemoStats>>,
 }
@@ -438,6 +440,7 @@ impl Hub {
       calibration: RwLock::new(Arc::new(calibration)),
       floor_table: RwLock::new(floor_table),
       requests: Mutex::new(Vec::new()),
+      observers: std::sync::atomic::AtomicUsize::new(0),
       level_cache: Mutex::new(Default::default()),
       memo_cache: Mutex::new(Default::default()),
     }

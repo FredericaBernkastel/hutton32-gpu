@@ -492,3 +492,95 @@ On soups that stay new the dense kernels are what pays, 18 to 830 times Golly's 
 | 4,311,744,512 (the copy made), 2^20 | 48.1 s | 302.7 s (6.3×) | | |
 
 The tape is where ghl's base tile and floor cost most: a table rule of 32 states gets 8×8 base tiles and brute-forces 16×16 windows, each holding one row of tape, cell by cell through the table, where Golly's JvN algorithm works on far smaller leaves; the dense kernels step the whole 37,888-cell width with margins every generation.
+
+**Against Golly at its best, measured on 2026-11-29 after the host's engines were rebuilt** (`tests/fixtures/vs_golly.py` with `examples/run.rs`; the suite is `tests/fixtures/vs_golly_suite.tsv`). The tables above describe the build as it was that morning; this is what replaced the host side of it, and why.
+
+The comparison is per case (pattern, rule, generations). Golly 5.1's `bgolly` runs every algorithm that accepts the rule (HashLife and QuickLife for Life-like rules, its built-in JvN algorithm for Hutton32 and Nobili32, RuleLoader for rule files) at two steps, $2^{10}$ and the largest power of two that divides the run, timed by Table XXII's method (no output, the load-only time subtracted, the median of runs adding up to a second; a time under 30 ms is the difference of two process times of about 15 ms and is measured again as the median of 30 runs minus the median of 30 loads, taken in turns). Its fastest configuration is the baseline. GHL runs with `Config::default()`, timed around `Universe::step` alone, from a universe made for the run. Final states are compared by fingerprint. Golly runs on one core; GHL's recursion does too, its tiles use the machine's four, and a duel (below) uses two engines at once.
+
+The default configuration is faster than Golly's best on all 45 cases, by a median factor of 2.3 and at least 1.10, and every final state equals Golly's:
+
+| Pattern | Rule | Generations | Golly | Golly's best: algorithm, step | GHL | Engine that finished | Golly / GHL |
+|---|---|---|---|---|---|---|---|
+| `misc/Segmented ROM (256k).mc` | Hutton32b | 16,777,216 | 1.80 s | RuleLoader, 2^24 | 522.0 ms | recursion | 3.44 |
+| `16x16 movie/16x16 movie.mc` | Hutton32 | 16,777,216 | 1.96 s | JvN, 2^24 | 1.14 s | recursion | 1.72 |
+| `misc/serial display (32x32).mc` | Hutton32b | 16,777,216 | 231.2 ms | RuleLoader, 2^24 | 103.3 ms | recursion | 2.24 |
+| `misc/BIN2BCD.rle` | Hutton32b | 16,777,216 | 67.2 ms | RuleLoader, 2^24 | 11.3 ms | recursion | 5.97 |
+| `misc/parallel display (16x16).mc` | Hutton32 | 16,777,216 | 3.35 ms | JvN, 2^24 | 2.23 ms | recursion | 1.50 |
+| `misc/efficient_demultiplexer.mc` | Hutton32 | 16,777,216 | 15.7 ms | JvN, 2^24 | 6.89 ms | recursion | 2.28 |
+| `misc/weird designs/cpu.mc` | Hutton32 | 16,777,216 | 7.20 ms | JvN, 2^24 | 3.78 ms | recursion | 1.90 |
+| `32x32 movie/32x32 movie.mc` | Hutton32b | 65,536 | 5.91 s | RuleLoader, 2^16 | 1.91 s | recursion | 3.09 |
+| `misc/squares.rle` | Hutton32 | 65,536 | 2.29 s | JvN, 2^16 | 1.03 s | recursion | 2.22 |
+| `replicators/Hutton-replicator.rle` | Hutton32 | 65,536 | 3.11 s | JvN, 2^10 | 2.84 s | recursion | 1.10 |
+| `advanced counter v2.rle` | Hutton32b | 16,384 | 72.9 ms | RuleLoader, 2^10 | 26.5 ms | recursion | 2.75 |
+| `advanced counter v2.rle` | Hutton32b | 1,048,576 | 2.30 s | RuleLoader, 2^10 | 559.9 ms | recursion | 4.11 |
+| `advanced counter v2.rle` | Hutton32b | 16,777,216 | 2.41 s | RuleLoader, 2^24 | 434.6 ms | recursion | 5.54 |
+| `misc/chaotic.rle` | Hutton32b | 16,384 | 443.2 ms | RuleLoader, 2^14 | 122.6 ms | recursion | 3.62 |
+| `misc/chaotic.rle` | Hutton32b | 1,048,576 | 3.73 s | RuleLoader, 2^10 | 1.39 s | recursion | 2.69 |
+| `misc/chaotic.rle` | Hutton32b | 16,777,216 | 6.22 s | RuleLoader, 2^10 | 2.52 s | recursion | 2.47 |
+| `life/metapixel-galaxy.mc` | B3/S23 | 16,777,216 | 705.2 ms | HashLife, 2^24 | 199.6 ms | recursion | 3.53 |
+| `life/Unit-Life-Cell-512x512.rle` | B3/S23 | 16,777,216 | 48.7 ms | HashLife, 2^24 | 20.9 ms | recursion | 2.33 |
+| `life/ruler.mc` | B3/S23 | 16,777,216 | 58.3 ms | HashLife, 2^24 | 35.1 ms | recursion | 1.66 |
+| `life/wedge-grow.mc` | B3/S23 | 16,777,216 | 565.3 ms | HashLife, 2^24 | 160.5 ms | recursion | 3.52 |
+| `life/gotts-dots.mc` | B3/S23 | 16,777,216 | 1.02 s | HashLife, 2^24 | 292.2 ms | recursion | 3.49 |
+| `life/metacatacryst.mc` | B3/S23 | 16,777,216 | 574.7 ms | HashLife, 2^24 | 155.7 ms | recursion | 3.69 |
+| `life/catacryst.mc` | B3/S23 | 1,048,576 | 428.3 ms | HashLife, 2^20 | 115.3 ms | recursion | 3.72 |
+| `life/mosquito5.mc` | B3/S23 | 1,048,576 | 1.31 s | HashLife, 2^20 | 385.3 ms | recursion | 3.39 |
+| `life/jagged.mc` | B3/S23 | 1,048,576 | 623.0 ms | HashLife, 2^20 | 401.0 ms | recursion | 1.55 |
+| `life/totalperiodic.mc` | B3/S23 | 1,048,576 | 1.64 s | HashLife, 2^20 | 1.14 s | recursion | 1.44 |
+| `life/Unit-Life-Cell-512x512.rle` | B3/S23 | 4,096 | 41.9 ms | HashLife, 2^12 | 17.4 ms | recursion | 2.41 |
+| `misc/squares.rle` | Hutton32 | 4,096 | 46.0 ms | JvN, 2^10 | 24.7 ms | recursion | 1.87 |
+| `misc/chaotic.rle` | Hutton32b | 4,096 | 51.8 ms | RuleLoader, 2^12 | 23.8 ms | recursion | 2.17 |
+| soup 512×512 (seed 1) | B3/S23 | 1,024 | 41.8 ms | QuickLife, 2^10 | 24.7 ms | tiles | 1.69 |
+| soup 2048×2048 (seed 1) | B3/S23 | 4,096 | 1.12 s | QuickLife, 2^10 | 506.9 ms | tiles | 2.21 |
+| soup 256×256 (seed 1) | B3/S23 | 65,536 | 163.7 ms | QuickLife, 2^10 | 58.3 ms | recursion | 2.81 |
+| soup 256×256 (seed 2) | B0/S8 | 1,024 | 524.6 ms | QuickLife, 2^10 | 137.8 ms | tiles | 3.81 |
+| soup 512×512 (seed 2) | B03/S23 | 4,096 | 2.52 s | QuickLife, 2^10 | 508.3 ms | tiles | 4.95 |
+| soup 512×512 (seed 2) | B0123478/S01234678 | 4,096 | 76.6 ms | QuickLife, 2^10 | 64.8 ms | tiles | 1.18 |
+| soup 512×512 (seed 2) | B0/S | 4,096 | 0.43 ms | QuickLife, 2^10 | 0.26 ms | tiles | 1.62 |
+| soup 512×512 (seed 2) | B0125/S0135 | 1,024 | 48.6 ms | QuickLife, 2^10 | 24.4 ms | tiles | 1.99 |
+| soup 512×512 (seed 3) | B36/S23 | 4,096 | 41.6 ms | QuickLife, 2^10 | 35.4 ms | tiles | 1.18 |
+| soup 512×512 (seed 3) | B3678/S34678 | 4,096 | 110.1 ms | QuickLife, 2^10 | 79.4 ms | tiles | 1.39 |
+| soup 256×256 (seed 3) | B1357/S1357 | 1,024 | 476.9 ms | QuickLife, 2^10 | 100.4 ms | tiles | 4.75 |
+| `Self-Rep/JvN/codon4-auto-retract.rle` | Nobili32 | 65,536 | 53.1 ms | JvN, 2^16 | 33.6 ms | recursion | 1.58 |
+| `Self-Rep/JvN/codon4-auto-retract.rle` | Nobili32 | 16,777,216 | 1.13 s | JvN, 2^24 | 763.5 ms | recursion | 1.48 |
+| `Self-Rep/JvN/codon4-auto-retract.rle` | Nobili32 | 4,311,744,512 | 48.73 s | JvN, 2^24 | 33.23 s | recursion | 1.47 |
+| `misc/extra/lotr1.PPMd-244K.rle` | Hutton32b | 2,112 | 44.19 s | RuleLoader, 2^6 | 683.0 ms | tiles | 64.69 |
+| `misc/extra/lotr1.ANSI-1M.rle` | Hutton32b | 2,112 | 265.85 s | RuleLoader, 2^6 | 4.09 s | tiles | 64.99 |
+
+What changed in the build:
+
+* **The floor's brute force runs on whole AVX2 registers.** The four-lane word type the first build left to the compiler never became vector instructions: its "AVX2" path ran at the scalar path's speed ($7 \cdot 10^{8}$ cell-updates per second for Hutton32b). `cpu::simd::Y` names the instructions, and `cpu::win` steps one missed floor window in registers, one row per lane: a 16×16 window of a 32-state rule is five registers, a 32×32 window of a Life-like rule four, with shifts for the neighbours and no atlas to clear, blit into and extract from. The dense grid kernel (`cpu::leaf`) uses the same registers 256 cells at a time, split among threads on large grids: $3.9 \cdot 10^{9}$ cell-updates per second for Hutton32b on one thread, $1.7 \cdot 10^{10}$ for Life. Any gate network runs on registers through a small interpreter (`win::Prog`), not only the compiled circuits.
+* **Smaller circuits, and Nobili32.** The embedded circuits are those `ruletable2netlist` had already found: 318 gates for Hutton32b (from the hand-made 367) and 344 for Hutton32 (from 597), each checked on all $2^{25}$ neighbourhoods. Nobili32 is a canonical rule now, with its table embedded and an 825-gate circuit compiled from it; a rule file whose table equals a canonical rule's gets that rule's circuit (`rule::hutton::embedded_network`), so a copy of `Nobili32.table` no longer runs cell by cell. That was the whole of the one-cell tape's gap: 91 % of `codon4`'s time was the per-cell table kernel.
+* **The recursion is depth-first unless a trace is asked for.** `Engine::result_fast` is the classic recursion, one node at a time; the level-synchronous `solve` remains the oracle of the GPU's miss path and what `Config::trace` runs (the default is now `false`). A level's table is open addressing over node IDs with 32 bits of hash beside each ID, at most half full, so a probe reads one line of the table and a node's line only where the hash agrees; a node is 32 bytes with its result beside its children; populations are counted on first use. The five and four independent lookups of a miss are hashed once and their table lines prefetched together, which alone cut the counter's run by a third: the recursion is bound by memory latency, not by instructions.
+* **A bulk run takes the largest power of two that fits as one HashLife step**, as Golly's better configuration does on most patterns. The recursion cannot reclaim midway, so a step is abandoned once it has created as many nodes as the memory limit holds and is taken in shorter steps after a reclaim.
+* **Plain cells on sparse tiles** (`cpu::tiles`) replace the dense rectangle for content the memo cannot carry. The universe is tiles of 64×64 cells holding the even and the odd generation; a generation is written over the state of two generations before and compared with it on the way, and a tile is stepped again only if it or a neighbour's facing edge differs from two generations ago, so what is still or has period two costs nothing (QuickLife's scheme, on bit-planes, for any rule with a network, alternating B0 rules included). Tiles are created where a live edge reaches empty space. Many active tiles are stepped on every thread but one. A Life-like rule on the Moore neighbourhood sums each row's three cells once for the rows above and below.
+* **A bulk run is a duel.** Where the universe is for the tiles (at most $2^{18}$ places hold a base tile, and those tiles are few or mostly distinct), the recursion and the tiles run at once on threads of their own and the state of the first to finish is kept; the other is cancelled. Nothing has to be guessed about the content, and the run costs what the better engine costs. The tiles take cache from the recursion, so they run in earnest only where they can win: the 16×16 blocks of two generations are remembered and those of the third looked up among them; where few were seen before (a soup) the tiles run at once, and where most were they wait until the time passed is an eighth of what they would need for the rest. A universe that goes quiet within four generations is finished on the tiles before a second thread is started. The state the tiles are ahead with comes back to the quadtree when something reads it.
+* **Rules without a network** (a rule file as loaded) run on base tiles of 2×2 cells, as Golly's HashLife for rule tables does: a missed 4×4 window is four lookups in the table or walks of the rule tree (`cpu::cellwin`), and every larger square is memoized. Their second engine in the duel is plain cells by events (`cpu::sparse`): one state per cell in a rectangle that grows along what moves, and each generation only the cells are evaluated whose neighbourhood changed in the one before. A turmite changes a cell or two per generation: on `Turmites/Highway2074575.rle` of Golly's collection, 65,536 generations take the events 8.4 ms, the recursion 115 ms and Golly 92 ms; Langton's ant, 14.4 ms against Golly's 14.9.
+* **The recursion on threads, on request** (`cpu::par`, `Config::threads`). The threads share the engine's tables for the length of a step: room is reserved beforehand so that nothing moves, a node or tile is inserted by claiming its table slot with a compare-and-swap and publishing the ID once it is written, and a node's result slot is claimed the same way, so that a result is computed once and the others wait for it. From sixteen base tiles' sides up (256 for a one-plane rule) the requests of a half-step go on a queue as a group; idle threads take from the oldest group, and a thread that waits for another's result takes requests from below the level it waits at, which keeps waits pointing down the levels and so free of cycles. The results are those of one thread, cell for cell (`threads_equal_one_thread`, and the suite's fingerprints). On four cores the replicator's 65,536 generations go from 2.84 s → 2.72 s, `squares` from 1.03 s → 816.1 ms and `32x32 movie` from 1.91 s → 1.54 s; a universe that is narrow or serial in time loses instead (`codon4`, a tape being read: 763.5 ms → 1.69 s), because its requests wait for one another and the shared tables cost more per operation. Three ways of deciding per run were built and measured (the node rate against one thread's, the number of threads computing at once, a trial of a tenth of a second each way); none was right often enough to leave on, and a wrong trial costs more than it saves, so the default is one thread and the choice is the caller's.
+* **`Engines::Auto` opens no GPU.** The host's engines are what beats Golly on this suite; the GPU's engines run with `Engines::Gpu` or `Universe::with_gpu`, as measured above.
+
+**The patterns that come with Golly** (`tests/fixtures/golly_survey.py` writes the suite: every RLE and macrocell file of the folders HashLife, Life, Life-Like, Loops, Other-Rules, Patersons-Worms, Self-Rep, Turmites, WireWorld whose rule GHL reads, for 65,536 generations each; same method, measured the same day). Of 256 patterns, 247 ran to the end in both programs within the limits (30 s per Golly configuration, 60 s for GHL): GHL's default configuration was faster on 234 of them, by a median factor of 2.1 over all 247, and every final state equals Golly's. Per folder: HashLife 18, Life 143, Life-Like 20, Loops 8, Other-Rules 12, Patersons-Worms 5, Self-Rep 29, Turmites 11, WireWorld 1.
+
+The 13 it lost:
+
+| Pattern | Rule | Golly | GHL | Golly / GHL |
+|---|---|---|---|---|
+| `Self-Rep/Codd/sheathing-demo.rle` | Codd | 0.22 ms (RuleLoader) | 0.56 ms (recursion) | 0.39 |
+| `Life-Like/gems-c5648-spaceship.rle` | B3457/S4568 | 11.3 ms (QuickLife) | 24.3 ms (plain cells) | 0.47 |
+| `Life/Still-Lifes/eaters-misc.rle` | B3/S23 | 0.10 ms (HashLife) | 0.22 ms (plain cells) | 0.47 |
+| `Self-Rep/Codd/clocking-on-demo.rle` | Codd | 0.25 ms (RuleLoader) | 0.43 ms (recursion) | 0.58 |
+| `Self-Rep/Banks/Banks-I-demo.rle` | Banks-I | 0.57 ms (RuleLoader) | 0.87 ms (recursion) | 0.66 |
+| `Life-Like/spiral-growth.rle` | B34568/S15678 | 13.4 ms (QuickLife) | 19.7 ms (plain cells) | 0.68 |
+| `Self-Rep/Codd/sensing-demo.rle` | Codd | 0.17 ms (RuleLoader) | 0.25 ms (plain cells) | 0.71 |
+| `Other-Rules/replicator-neumann.rle` | B13/S13V | 0.16 ms (HashLife) | 0.19 ms (recursion) | 0.84 |
+| `Self-Rep/Codd/construction-arm-demo.rle` | Codd | 0.70 ms (RuleLoader) | 0.77 ms (recursion) | 0.91 |
+| `Other-Rules/Langtons-Ant.rle` | Langtons-Ant | 14.9 ms (RuleLoader) | 15.9 ms (plain cells) | 0.93 |
+| `Life/Methuselahs/die-1120271.rle` | B3/S23 | 1.18 ms (HashLife) | 1.23 ms (recursion) | 0.95 |
+| `Life-Like/white-whale.rle` | B345/S5 | 12.7 ms (QuickLife) | 13.2 ms (plain cells) | 0.96 |
+| `Self-Rep/JvN/Hutton-replicator.rle` | Hutton32 | 2.84 s (JvN) | 2.94 s (recursion) | 0.96 |
+
+Three kinds. Runs of under two milliseconds, where what is compared is the fixed cost of a run (the census, loading the tiles or the events' grid, starting the second thread) against a Golly time that is itself the difference of two process times of 15 ms. Small things that move or turn with a long period under Life-like rules (`gems-c5648-spaceship`, `spiral-growth`, `white-whale`): the tiles step whole 64×64 tiles, and QuickLife's 4×8 slices follow a small object more closely; in runs long enough to hold many periods the recursion takes over. And two at parity: Langton's ant, where the events alone take 14.4 ms and the duel's start costs the rest, and the Hutton replicator, 2.84 to 3.11 s in Golly over the day's measurements against 2.66 to 2.99 s (with the recursion alone on four threads, `Config::threads`: 1.55 s).
+
+Not compared: 7 patterns that neither program finished within its limit (`Life-Like/b3578s23-failed-2d-replicator.rle`, `Loops/Evoloop.rle`, `Loops/SDSR-Loop.rle`, `Other-Rules/Ed-rep.rle`, `Other-Rules/HPP-demo.rle`, `Other-Rules/life-on-the-edge.rle`, `Other-Rules/life-on-the-slope.rle`), patterns that grow without bound, six of them under rules without a gate network, where both programs run a HashLife on 2×2 leaves; and 2 that only GHL finished (`Life-Like/coral.rle` in 54.43 s, `Life-Like/waffle-rake.rle` in 157.1 ms).
+
+Rules GHL does not read are outside both comparisons: JvN29, Generations, Larger-than-Life, non-totalistic and Margolus rules, and patterns in MCell format.

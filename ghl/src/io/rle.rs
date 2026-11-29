@@ -67,6 +67,17 @@ pub fn write_rle(g: &Grid, rule: &str, two_state: bool) -> String {
 
 /// Read Golly extended RLE: the grid and the rule named in the header (empty if none).
 pub fn read_rle(text: &str) -> Result<(Grid, String)> {
+  let (cells, w, h, rule) = read_rle_cells(text)?;
+  let mut g = Grid::new(w, h);
+  for (x, y, s) in cells {
+    g.set(x, y, s);
+  }
+  Ok((g, rule))
+}
+
+/// Read Golly extended RLE as its live cells `(x, y, state)`, with the pattern's width and height
+/// and the rule named in the header: a pattern of a few cells may span more than a grid can hold.
+pub fn read_rle_cells(text: &str) -> Result<(Vec<(usize, usize, u8)>, usize, usize, String)> {
   let mut lines = text.lines();
   let (mut w, mut h, mut rule) = (0usize, 0usize, String::new());
   let mut header = false;
@@ -139,11 +150,7 @@ pub fn read_rle(text: &str) -> Result<(Grid, String)> {
       _ => {}
     }
   }
-  let mut g = Grid::new(maxx, maxy);
-  for (x, y, s) in cells {
-    g.set(x, y, s);
-  }
-  Ok((g, rule))
+  Ok((cells, maxx, maxy, rule))
 }
 
 #[cfg(test)]

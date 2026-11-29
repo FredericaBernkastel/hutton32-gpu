@@ -13,6 +13,11 @@
 //!   generations, where `k` is the step's log2 ([`Engine::set_step`]);
 //! * a missed window of a level up to the floor (`a + 1` by default) is brute-forced.
 
+use std::sync::{
+  atomic::{AtomicBool, AtomicU64, Ordering},
+  Arc,
+};
+
 use rustc_hash::FxHashMap;
 
 use super::leaf::{Leaf, PlaneGrid};
@@ -21,6 +26,19 @@ use crate::{
   rule::Rule,
   tile::{tile_hash, TileGeom, NONE},
 };
+
+/// What the host recursion is doing right now, for a sampling thread (feature `prof`): 0 the
+/// recursion itself, 1 reading a node's result, 2 reading children, 3 a node probe, 4 the window
+/// kernel, 5 a tile probe, 6 the atlas path.
+#[cfg(feature = "prof")]
+pub static PHASE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+macro_rules! phase {
+  ($n:expr) => {
+    #[cfg(feature = "prof")]
+    PHASE.store($n, Ordering::Relaxed);
+  };
+}
 
 /// Counters of one level of the recursion.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
@@ -59,14 +77,199 @@ impl LevelStats {
   }
 }
 
-/// The nodes of one level, their memoized results and populations.
+/// A node: its four children, its memoized RESULT (`NONE` until computed) and its population,
+/// counted on first use. Half a cache line, so that a node's children and its result come with one
+/// miss.
+#[repr(C)]
+#[derive(Debug)]
+pub struct Node {
+  pub ch: [u32; 4],
+  pub res: u32,
+  _pad: u32,
+  pop: AtomicU64,
+}
+
+const POP_UNKNOWN: u64 = u64::MAX;
+
+impl Node {
+  pub(super) fn new(ch: [u32; 4]) -> Node {
+    Node { ch, res: NONE, _pad: 0, pop: AtomicU64::new(POP_UNKNOWN) }
+  }
+}
+
+impl Clone for Node {
+  fn clone(&self) -> Node {
+    Node { ch: self.ch, res: self.res, _pad: 0, pop: AtomicU64::new(self.pop.load(Ordering::Relaxed)) }
+  }
+}
+
+#[inline(always)]
+pub(super) fn node_hash(ch: [u32; 4]) -> u64 {
+  let x = ch[0] as u64 | (ch[1] as u64) << 32;
+  let y = ch[2] as u64 | (ch[3] as u64) << 32;
+  (x.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ y).wrapping_mul(0xC2B2_AE3D_27D4_EB4F)
+}
+
+/// The nodes of one level and the table that finds a node by its children: open addressing with
+/// linear probing, at most half full. A slot holds a node's ID and 32 bits of its hash, so that a
+/// probe reads one line of the table, and the line of a node only where the hash agrees (the node
+/// the caller reads next anyway).
 #[derive(Default)]
 pub struct Level {
-  pub map: FxHashMap<[u32; 4], u32>,
-  pub nodes: Vec<[u32; 4]>,
-  pub res: Vec<u32>,
-  pub pop: Vec<u64>,
+  pub nodes: Vec<Node>,
+  /// `tag << 32 | id`; the ID is `NONE` in an empty slot
+  pub(super) slots: Vec<u64>,
+  /// `64 - log2(slots.len())`
+  pub(super) shift: u32,
   pub stats: LevelStats,
+}
+
+pub(super) const EMPTY_SLOT: u64 = u64::MAX;
+
+#[inline(always)]
+pub(super) fn slot_tag(hash: u64) -> u64 {
+  hash << 32
+}
+
+impl Level {
+  /// Nodes of the level.
+  #[inline]
+  pub fn len(&self) -> usize {
+    self.nodes.len()
+  }
+  pub fn is_empty(&self) -> bool {
+    self.nodes.is_empty()
+  }
+  /// Nodes with a memoized RESULT.
+  pub fn results(&self) -> usize {
+    self.nodes.iter().filter(|n| n.res != NONE).count()
+  }
+  pub fn clear_results(&mut self) {
+    for n in self.nodes.iter_mut() {
+      n.res = NONE;
+    }
+  }
+  pub fn memory_bytes(&self) -> u64 {
+    (self.nodes.capacity() * std::mem::size_of::<Node>() + self.slots.len() * 8) as u64
+  }
+
+  /// The node with these children, if it exists.
+  #[inline]
+  pub fn find(&self, ch: [u32; 4]) -> Option<u32> {
+    if self.slots.is_empty() {
+      return None;
+    }
+    let mask = self.slots.len() - 1;
+    let hash = node_hash(ch);
+    let tag = slot_tag(hash);
+    let mut h = (hash >> self.shift) as usize;
+    loop {
+      // SAFETY: `h <= mask`, and every ID in the table indexes `nodes`
+      let s = unsafe { *self.slots.get_unchecked(h) };
+      if s as u32 == NONE {
+        return None;
+      }
+      if s & !0xFFFF_FFFF == tag && unsafe { self.nodes.get_unchecked(s as u32 as usize) }.ch == ch {
+        return Some(s as u32);
+      }
+      h = (h + 1) & mask;
+    }
+  }
+
+  /// Ask the cache for the table line a lookup of `ch` starts at.
+  #[inline(always)]
+  pub fn prefetch(&self, ch: [u32; 4]) {
+    self.prefetch_hash(node_hash(ch));
+  }
+
+  /// [`Level::prefetch`] of a key whose hash is at hand; returns the hash for the lookup.
+  #[inline(always)]
+  fn prefetch_hash(&self, hash: u64) -> u64 {
+    #[cfg(target_arch = "x86_64")]
+    if !self.slots.is_empty() {
+      let h = (hash >> self.shift) as usize;
+      // SAFETY: `h` is inside the table; a prefetch reads nothing
+      unsafe { std::arch::x86_64::_mm_prefetch(self.slots.as_ptr().add(h) as *const i8, std::arch::x86_64::_MM_HINT_T0) };
+    }
+    hash
+  }
+
+  /// Find or insert; the flag tells a new node.
+  #[inline]
+  fn find_or_insert(&mut self, ch: [u32; 4]) -> (u32, bool) {
+    self.find_or_insert_hashed(ch, node_hash(ch))
+  }
+
+  /// [`Level::find_or_insert`] with the key's hash at hand.
+  #[inline(always)]
+  fn find_or_insert_hashed(&mut self, ch: [u32; 4], hash: u64) -> (u32, bool) {
+    if !self.slots.is_empty() {
+      let mask = self.slots.len() - 1;
+      let tag = slot_tag(hash);
+      let mut h = (hash >> self.shift) as usize;
+      loop {
+        // SAFETY: as in `find`
+        let s = unsafe { *self.slots.get_unchecked(h) };
+        if s as u32 == NONE {
+          break;
+        }
+        if s & !0xFFFF_FFFF == tag && unsafe { self.nodes.get_unchecked(s as u32 as usize) }.ch == ch {
+          return (s as u32, false);
+        }
+        h = (h + 1) & mask;
+      }
+      if (self.nodes.len() + 1) * 2 <= self.slots.len() {
+        let id = self.nodes.len() as u32;
+        self.nodes.push(Node::new(ch));
+        // SAFETY: `h <= mask`
+        unsafe { *self.slots.get_unchecked_mut(h) = tag | id as u64 };
+        return (id, true);
+      }
+    }
+    (self.push(ch), true)
+  }
+
+  /// Room for `extra` more nodes without anything moving: in the node array, and in a table that
+  /// stays at most half full with them.
+  pub(super) fn reserve(&mut self, extra: usize) {
+    self.nodes.reserve(extra);
+    while self.slots.len() < 2 * (self.nodes.len() + extra) {
+      self.grow();
+    }
+  }
+
+  /// Append a node that is known to be new.
+  pub(crate) fn push(&mut self, ch: [u32; 4]) -> u32 {
+    if (self.nodes.len() + 1) * 2 > self.slots.len() {
+      self.grow();
+    }
+    let id = self.nodes.len() as u32;
+    assert!(id != NONE, "a level holds at most 2^32 - 1 nodes");
+    self.nodes.push(Node::new(ch));
+    self.place(id);
+    id
+  }
+
+  #[inline]
+  fn place(&mut self, id: u32) {
+    let mask = self.slots.len() - 1;
+    let hash = node_hash(self.nodes[id as usize].ch);
+    let mut h = (hash >> self.shift) as usize;
+    while self.slots[h] as u32 != NONE {
+      h = (h + 1) & mask;
+    }
+    self.slots[h] = slot_tag(hash) | id as u64;
+  }
+
+  fn grow(&mut self) {
+    // four times while small: the first levels of a pattern fill fast
+    let n = if self.slots.is_empty() { 64 } else if self.slots.len() < 1 << 16 { self.slots.len() * 4 } else { self.slots.len() * 2 };
+    self.slots = vec![EMPTY_SLOT; n];
+    self.shift = 64 - n.trailing_zeros();
+    for id in 0..self.nodes.len() as u32 {
+      self.place(id);
+    }
+  }
 }
 
 /// Counters of the engine as a whole.
@@ -173,9 +376,9 @@ pub struct Engine {
   rule: Rule,
   leaf: Leaf,
   /// the tile store: tile `t` is `tiles[t * W..(t + 1) * W]`
-  tiles: Vec<u32>,
-  tile_pop: Vec<u32>,
-  tile_slots: Vec<u32>,
+  pub(super) tiles: Vec<u32>,
+  pub(super) tile_pop: Vec<u32>,
+  pub(super) tile_slots: Vec<u32>,
   /// `levels[l]` for `l > a`; lower indices are unused
   pub levels: Vec<Level>,
   empty: Vec<u32>,
@@ -191,6 +394,22 @@ pub struct Engine {
   wave_parent: u32,
   atlas: PlaneGrid,
   atlas_tmp: PlaneGrid,
+  pub prof_ns: [u64; 4],
+  /// nodes created since the engine or its last reclaim
+  node_count: u64,
+  /// the depth-first recursion gives up a step once `node_count` passes this ([`Engine::set_node_budget`])
+  node_budget: u64,
+  /// the least room a step on threads reserves per level (tests lower it to run out of room)
+  pub(super) par_room: usize,
+  /// the words of a tile a window kernel writes
+  out_tile: Vec<u32>,
+  /// the floor window cell by cell, for rules without a network on base tiles up to 8×8 cells
+  pub(super) cell_win: Option<super::cellwin::CellWin>,
+  /// set by another thread to make the depth-first recursion give up its step
+  cancel: Option<Arc<AtomicBool>>,
+  /// the floor window in registers, where the rule and the CPU have it
+  #[cfg(target_arch = "x86_64")]
+  pub(super) win: Option<super::win::Win>,
 }
 
 /// Cells in the largest atlas stepped at once.
@@ -224,6 +443,15 @@ impl Engine {
       wave_parent: NONE,
       atlas: PlaneGrid::new(rule.planes() as usize, 64, 1),
       atlas_tmp: PlaneGrid::new(rule.planes() as usize, 64, 1),
+      prof_ns: [0; 4],
+      node_count: 0,
+      node_budget: u64::MAX,
+      cancel: None,
+      out_tile: vec![0; geom.words()],
+      par_room: 1 << 17,
+      cell_win: if rule.network().is_none() || a < 3 { super::cellwin::CellWin::new(rule, &geom) } else { None },
+      #[cfg(target_arch = "x86_64")]
+      win: super::win::Win::new(rule, &geom),
     };
     for _ in 0..=a {
       e.levels.push(Level::default());
@@ -249,7 +477,7 @@ impl Engine {
     }
     let m = k.min(self.step_log2);
     for l in (m + 3).max(self.a + 1)..self.levels.len() {
-      self.levels[l].res.fill(NONE);
+      self.levels[l].clear_results();
     }
     self.step_log2 = k;
   }
@@ -264,7 +492,7 @@ impl Engine {
   /// Drop every memoized result.
   pub fn clear_results(&mut self) {
     for lv in self.levels.iter_mut() {
-      lv.res.fill(NONE);
+      lv.clear_results();
     }
   }
   pub fn reset_stats(&mut self) {
@@ -311,6 +539,7 @@ impl Engine {
     let w = self.geom.words();
     debug_assert_eq!(words.len(), w);
     self.stats.tile_finds += 1;
+    phase!(5);
     let mask = self.tile_slots.len() - 1;
     let mut h = tile_hash(words) as usize & mask;
     loop {
@@ -319,10 +548,12 @@ impl Engine {
         break;
       }
       if &self.tiles[id as usize * w..(id as usize + 1) * w] == words {
+        phase!(0);
         return id;
       }
       h = (h + 1) & mask;
     }
+    phase!(0);
     let id = self.num_tiles() as u32;
     self.tiles.extend_from_slice(words);
     let wpp = self.geom.wpp;
@@ -343,7 +574,7 @@ impl Engine {
     id
   }
 
-  fn rehash_tiles(&mut self, slots: usize) {
+  pub(super) fn rehash_tiles(&mut self, slots: usize) {
     let w = self.geom.words();
     self.tile_slots = vec![NONE; slots];
     let mask = slots - 1;
@@ -365,32 +596,25 @@ impl Engine {
   // ---- nodes ----------------------------------------------------------------------------------
 
   /// Find-or-insert a node at level `l > a`.
+  #[inline]
   pub fn intern(&mut self, l: usize, ch: [u32; 4]) -> u32 {
     debug_assert!(l > self.a);
-    let a = self.a;
-    let pop = if l == a + 1 {
-      ch.iter().map(|&t| self.tile_pop[t as usize] as u64).sum()
-    } else {
-      let below = &self.levels[l - 1].pop;
-      ch.iter().map(|&n| below[n as usize]).sum()
-    };
-    let lv = self.level(l);
-    lv.stats.finds += 1;
-    if let Some(&id) = lv.map.get(&ch) {
-      return id;
+    if self.levels.len() <= l {
+      self.level(l);
     }
-    let id = lv.nodes.len() as u32;
-    lv.nodes.push(ch);
-    lv.res.push(NONE);
-    lv.pop.push(pop);
-    lv.map.insert(ch, id);
-    lv.stats.inserts += 1;
+    let lv = &mut self.levels[l];
+    lv.stats.finds += 1;
+    phase!(3);
+    let (id, new) = lv.find_or_insert(ch);
+    phase!(0);
+    lv.stats.inserts += new as u64;
+    self.node_count += new as u64;
     id
   }
 
   /// The node `(l, ch)` if it exists; never creates one.
   pub fn find(&self, l: usize, ch: [u32; 4]) -> Option<u32> {
-    self.levels.get(l)?.map.get(&ch).copied()
+    self.levels.get(l)?.find(ch)
   }
 
   /// The empty node of level `l` (created on first use, as the harness does).
@@ -428,25 +652,38 @@ impl Engine {
     }
     match self.empty.get(l) {
       Some(&z) => z == id,
-      None => self.levels[l].pop[id as usize] == 0,
+      None => self.population(l, id) == 0,
     }
   }
   #[inline]
   pub fn ch(&self, l: usize, id: u32) -> [u32; 4] {
-    self.levels[l].nodes[id as usize]
+    self.levels[l].nodes[id as usize].ch
+  }
+  /// [`Engine::ch`] for the recursion's own IDs.
+  #[inline(always)]
+  fn ch_fast(&self, l: usize, id: u32) -> [u32; 4] {
+    debug_assert!(l < self.levels.len() && (id as usize) < self.levels[l].nodes.len());
+    // SAFETY: the ID comes from interning at this level
+    unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize).ch }
   }
   #[inline]
   pub fn result(&self, l: usize, id: u32) -> u32 {
-    self.levels[l].res[id as usize]
+    self.levels[l].nodes[id as usize].res
   }
-  /// Live cells of node `id` at level `l` (a tile at `l == a`).
-  #[inline]
+  /// Live cells of node `id` at level `l` (a tile at `l == a`); counted on first use and kept.
   pub fn population(&self, l: usize, id: u32) -> u64 {
     if l == self.a {
-      self.tile_pop[id as usize] as u64
-    } else {
-      self.levels[l].pop[id as usize]
+      return self.tile_pop[id as usize] as u64;
     }
+    let n = &self.levels[l].nodes[id as usize];
+    let p = n.pop.load(Ordering::Relaxed);
+    if p != POP_UNKNOWN {
+      return p;
+    }
+    let ch = n.ch;
+    let p = ch.iter().map(|&c| self.population(l - 1, c)).sum();
+    n.pop.store(p, Ordering::Relaxed);
+    p
   }
   pub fn total_nodes(&self) -> usize {
     self.levels.iter().map(|l| l.nodes.len()).sum::<usize>() + self.num_tiles()
@@ -454,7 +691,7 @@ impl Engine {
   /// Bytes held by tiles, nodes, results and node tables (an estimate for the tables).
   pub fn memory_bytes(&self) -> u64 {
     let tiles = (self.tiles.len() * 4 + self.tile_pop.len() * 4 + self.tile_slots.len() * 4) as u64;
-    let nodes: u64 = self.levels.iter().map(|l| (l.nodes.len() * (16 + 4 + 8)) as u64 + (l.map.capacity() * 24) as u64).sum();
+    let nodes: u64 = self.levels.iter().map(|l| l.memory_bytes()).sum();
     tiles + nodes
   }
 
@@ -524,11 +761,16 @@ impl Engine {
     for chunk in ids.chunks(per_atlas) {
       let cols = chunk.len().min(cols_max);
       let rows = chunk.len().div_ceil(cols);
+      let t0 = std::time::Instant::now();
       atlas.reset(self.geom.planes as usize, cols * side, rows * side);
       for (i, &id) in chunk.iter().enumerate() {
         self.blit_node(&mut atlas, l, id, (i % cols) * side, (i / cols) * side);
       }
+      let t1 = std::time::Instant::now();
       self.leaf.step(&mut atlas, &mut tmp, gens, 0);
+      let t2 = std::time::Instant::now();
+      self.prof_ns[0] += (t1 - t0).as_nanos() as u64;
+      self.prof_ns[1] += (t2 - t1).as_nanos() as u64;
       self.stats.atlases += 1;
       self.stats.atlas_cell_updates += (atlas.width() * atlas.h * gens) as u64;
       let q = side / 4;
@@ -536,6 +778,7 @@ impl Engine {
         let (x, y) = ((i % cols) * side + q, (i / cols) * side + q);
         out.push(self.build_from_planes(&atlas, x, y, l - 1, &mut scratch));
       }
+      self.prof_ns[2] += t2.elapsed().as_nanos() as u64;
     }
     self.atlas = atlas;
     self.atlas_tmp = tmp;
@@ -554,7 +797,7 @@ impl Engine {
       return;
     }
     self.levels[l].stats.windows += asked;
-    let miss: Vec<u32> = q.iter().copied().filter(|&id| self.levels[l].res[id as usize] == NONE).collect();
+    let miss: Vec<u32> = q.iter().copied().filter(|&id| self.levels[l].nodes[id as usize].res == NONE).collect();
     {
       let st = &mut self.levels[l].stats;
       st.waves += 1;
@@ -584,7 +827,7 @@ impl Engine {
       }
       let r = self.brute_windows(l, &miss);
       for (&m, &r) in miss.iter().zip(&r) {
-        self.levels[l].res[m as usize] = r;
+        self.levels[l].nodes[m as usize].res = r;
       }
       self.wave_parent = parent;
       return;
@@ -621,7 +864,7 @@ impl Engine {
         let f = four[i];
         let r = [self.result(l - 1, f[0]), self.result(l - 1, f[1]), self.result(l - 1, f[2]), self.result(l - 1, f[3])];
         let id = self.intern(l - 1, r);
-        self.levels[l].res[m as usize] = id;
+        self.levels[l].nodes[m as usize].res = id;
       }
     } else {
       // the step is shorter than this level's natural step: nine centres (no time advance), then
@@ -638,21 +881,45 @@ impl Engine {
         let f = four[i];
         let r = [self.result(l - 1, f[0]), self.result(l - 1, f[1]), self.result(l - 1, f[2]), self.result(l - 1, f[3])];
         let id = self.intern(l - 1, r);
-        self.levels[l].res[m as usize] = id;
+        self.levels[l].nodes[m as usize].res = id;
       }
     }
     self.wave_parent = parent;
   }
 
+  /// Find-or-insert for the recursion's own keys: the level exists, the hash is at hand. Probes
+  /// are not counted here (`LevelStats::finds` counts those of the level-synchronous recursion).
+  #[inline(always)]
+  fn intern_hashed(&mut self, l: usize, ch: [u32; 4], hash: u64) -> u32 {
+    debug_assert!(l > self.a && l < self.levels.len());
+    phase!(3);
+    // SAFETY: the level exists: its nodes were made before their parents'
+    let lv = unsafe { self.levels.get_unchecked_mut(l) };
+    let (id, new) = lv.find_or_insert_hashed(ch, hash);
+    phase!(0);
+    if new {
+      lv.stats.inserts += 1;
+      self.node_count += 1;
+    }
+    id
+  }
+
   /// The nine overlapping level-`(l-1)` nodes of a level-`l` node, row by row.
+  #[inline]
   fn nine(&mut self, l: usize, m: u32) -> [u32; 9] {
-    let [nw, ne, sw, se] = self.ch(l, m);
-    let (cnw, cne, csw, cse) = (self.ch(l - 1, nw), self.ch(l - 1, ne), self.ch(l - 1, sw), self.ch(l - 1, se));
-    let n01 = self.intern(l - 1, [cnw[1], cne[0], cnw[3], cne[2]]);
-    let n10 = self.intern(l - 1, [cnw[2], cnw[3], csw[0], csw[1]]);
-    let n11 = self.intern(l - 1, [cnw[3], cne[2], csw[1], cse[0]]);
-    let n12 = self.intern(l - 1, [cne[2], cne[3], cse[0], cse[1]]);
-    let n21 = self.intern(l - 1, [csw[1], cse[0], csw[3], cse[2]]);
+    phase!(2);
+    let [nw, ne, sw, se] = self.ch_fast(l, m);
+    let (cnw, cne, csw, cse) = (self.ch_fast(l - 1, nw), self.ch_fast(l - 1, ne), self.ch_fast(l - 1, sw), self.ch_fast(l - 1, se));
+    let k = [[cnw[1], cne[0], cnw[3], cne[2]], [cnw[2], cnw[3], csw[0], csw[1]], [cnw[3], cne[2], csw[1], cse[0]], [cne[2], cne[3], cse[0], cse[1]], [csw[1], cse[0], csw[3], cse[2]]];
+    // the five lookups are independent: ask for their table lines together
+    let lv = &self.levels[l - 1];
+    let h = [lv.prefetch_hash(node_hash(k[0])), lv.prefetch_hash(node_hash(k[1])), lv.prefetch_hash(node_hash(k[2])), lv.prefetch_hash(node_hash(k[3])), lv.prefetch_hash(node_hash(k[4]))];
+    phase!(0);
+    let n01 = self.intern_hashed(l - 1, k[0], h[0]);
+    let n10 = self.intern_hashed(l - 1, k[1], h[1]);
+    let n11 = self.intern_hashed(l - 1, k[2], h[2]);
+    let n12 = self.intern_hashed(l - 1, k[3], h[3]);
+    let n21 = self.intern_hashed(l - 1, k[4], h[4]);
     [nw, n01, ne, n10, n11, n12, sw, n21, se]
   }
 
@@ -906,6 +1173,124 @@ impl Engine {
     self.for_each_cell(c[3], l - 1, x + h, y + h, f);
   }
 
+  // ---- to and from tiles of 64x64 cells ---------------------------------------------------------------
+
+  /// `f(x, y, tile)` for every non-empty base tile under node `(l, id)`, whose top-left cell is at
+  /// `(x, y)`.
+  pub fn for_each_tile(&self, id: u32, l: usize, x: i64, y: i64, f: &mut impl FnMut(i64, i64, u32)) {
+    if self.is_empty(l, id) {
+      return;
+    }
+    if l == self.a {
+      f(x, y, id);
+      return;
+    }
+    let h = 1i64 << (l - 1);
+    let c = self.ch(l, id);
+    self.for_each_tile(c[0], l - 1, x, y, f);
+    self.for_each_tile(c[1], l - 1, x + h, y, f);
+    self.for_each_tile(c[2], l - 1, x, y + h, f);
+    self.for_each_tile(c[3], l - 1, x + h, y + h, f);
+  }
+
+  /// `f(x, y, node)` for every non-empty node of level `lb` under node `(l, id)`, whose top-left
+  /// cell is at `(x, y)` (`lb >= a`, `l >= lb`).
+  pub fn for_each_node(&self, id: u32, l: usize, x: i64, y: i64, lb: usize, f: &mut impl FnMut(i64, i64, u32)) {
+    if self.is_empty(l, id) {
+      return;
+    }
+    if l == lb {
+      f(x, y, id);
+      return;
+    }
+    let h = 1i64 << (l - 1);
+    let c = self.ch(l, id);
+    self.for_each_node(c[0], l - 1, x, y, lb, f);
+    self.for_each_node(c[1], l - 1, x + h, y, lb, f);
+    self.for_each_node(c[2], l - 1, x, y + h, lb, f);
+    self.for_each_node(c[3], l - 1, x + h, y + h, lb, f);
+  }
+
+  /// The non-empty base tiles under node `(l, id)`: how many places hold one, and how many
+  /// distinct tiles those are. `None` when there are more than `limit` places (found without
+  /// visiting them: a node of a large universe that is met again is counted, not walked).
+  pub fn census(&self, id: u32, l: usize, limit: u64) -> Option<(u64, u64)> {
+    struct Walk<'a> {
+      e: &'a Engine,
+      limit: u64,
+      /// nodes above this level are remembered; the small ones are quicker walked again
+      memo_from: usize,
+      memo: FxHashMap<(u32, u32), u64>,
+      seen: Vec<u64>,
+      distinct: u64,
+    }
+    impl Walk<'_> {
+      fn go(&mut self, id: u32, l: usize) -> Option<u64> {
+        let e = self.e;
+        if e.is_empty(l, id) {
+          return Some(0);
+        }
+        if l == e.a {
+          let (w, b) = (id as usize / 64, 1u64 << (id % 64));
+          if self.seen[w] & b == 0 {
+            self.seen[w] |= b;
+            self.distinct += 1;
+          }
+          return Some(1);
+        }
+        let remember = l >= self.memo_from;
+        if remember {
+          if let Some(&n) = self.memo.get(&(l as u32, id)) {
+            return Some(n);
+          }
+        }
+        let mut n = 0u64;
+        for c in e.ch(l, id) {
+          n += self.go(c, l - 1)?;
+          if n > self.limit {
+            return None;
+          }
+        }
+        if remember {
+          self.memo.insert((l as u32, id), n);
+        }
+        Some(n)
+      }
+    }
+    let mut w = Walk { e: self, limit, memo_from: self.a + 3, memo: FxHashMap::default(), seen: vec![0; self.num_tiles() / 64 + 1], distinct: 0 };
+    let places = w.go(id, l)?;
+    Some((places, w.distinct))
+  }
+
+  /// The node of 64×64 cells (level 6; a base tile when the base tiles are that large) whose cells
+  /// are `rows`: 64 rows per bit-plane, plane after plane, bit `x` of a row the cell at `x`.
+  pub fn node_from_rows(&mut self, rows: &[u64]) -> u32 {
+    debug_assert!(self.a <= 6 && rows.len() == self.geom.planes as usize * 64);
+    let mut words = vec![0u32; self.geom.words()];
+    self.rows_node(rows, 0, 0, 6, &mut words)
+  }
+
+  fn rows_node(&mut self, rows: &[u64], x: usize, y: usize, l: usize, words: &mut [u32]) -> u32 {
+    let side = 1usize << l;
+    let low = if side == 64 { !0u64 } else { (1u64 << side) - 1 };
+    let planes = self.geom.planes as usize;
+    if (0..planes).all(|k| rows[k * 64 + y..k * 64 + y + side].iter().all(|&r| (r >> x) & low == 0)) {
+      return if l == self.a { 0 } else { self.empty(l) };
+    }
+    if l == self.a {
+      words.fill(0);
+      for k in 0..planes {
+        for yy in 0..side {
+          self.geom.set_row(words, k, yy, (rows[k * 64 + y + yy] >> x) & low);
+        }
+      }
+      return self.tile(words);
+    }
+    let h = side / 2;
+    let ch = [self.rows_node(rows, x, y, l - 1, words), self.rows_node(rows, x + h, y, l - 1, words), self.rows_node(rows, x, y + h, l - 1, words), self.rows_node(rows, x + h, y + h, l - 1, words)];
+    self.intern(l, ch)
+  }
+
   // ---- whole-universe stepping (Golly-style root handling) ----------------------------------------
 
   /// Embed `n` (level `l`) in the centre of a level-`(l+1)` node.
@@ -956,6 +1341,193 @@ impl Engine {
     (n, l, shift)
   }
 
+  // ---- the depth-first recursion ---------------------------------------------------------------------
+
+  /// What steps a floor window in registers, if the rule and the CPU have such a kernel.
+  pub fn window_kernel(&self) -> Option<String> {
+    #[cfg(target_arch = "x86_64")]
+    if let Some(w) = self.win.as_ref() {
+      return Some(w.name());
+    }
+    self.cell_win.as_ref().map(|_| format!("the rule's table or tree, cell by cell, {0}x{0} window", 2 << self.a))
+  }
+
+  /// RESULT of one window of level `a + 1`, stepped in registers or, for a rule without a network
+  /// on small base tiles, cell by cell; `None` without such a kernel.
+  #[inline]
+  fn brute_direct(&mut self, id: u32) -> Option<u32> {
+    let l = self.a + 1;
+    let gens = 1usize << (l - 2).min(self.step_log2);
+    let w = self.geom.words();
+    // SAFETY: the ID comes from interning at this level
+    let ch = unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize).ch };
+    let mut out = std::mem::take(&mut self.out_tile);
+    let mut done = false;
+    {
+      let store = &self.tiles;
+      let t = |i: usize| &store[ch[i] as usize * w..(ch[i] as usize + 1) * w];
+      phase!(4);
+      #[cfg(target_arch = "x86_64")]
+      if let Some(win) = self.win.as_mut() {
+        win.run(&self.geom, [t(0), t(1), t(2), t(3)], gens, 0, &mut out);
+        done = true;
+      }
+      if !done {
+        if let Some(cw) = self.cell_win.as_mut() {
+          cw.run(&self.geom, [t(0), t(1), t(2), t(3)], gens, 0, &mut out);
+          done = true;
+        }
+      }
+      phase!(0);
+    }
+    let r = if done { Some(self.direct_result(l, &out)) } else { None };
+    self.out_tile = out;
+    r
+  }
+
+  /// Count a window stepped directly and intern its centre tile.
+  #[inline]
+  fn direct_result(&mut self, l: usize, words: &[u32]) -> u32 {
+    if self.brute_win.len() <= l {
+      self.brute_win.resize(l + 1, 0);
+      self.brute_win_evals.resize(l + 1, 0);
+    }
+    self.brute_win[l] += 1;
+    self.stats.brute_calls += 1;
+    self.tile(words)
+  }
+
+  /// Let the depth-first recursion create at most `nodes` more nodes before it gives up a step
+  /// ([`Engine::step_root_fast`] then returns `None`): the recursion cannot reclaim memory midway,
+  /// so a step that would outgrow it is abandoned and taken in shorter ones.
+  pub fn set_node_budget(&mut self, nodes: u64) {
+    self.node_budget = self.node_count.saturating_add(nodes);
+  }
+  /// Let another thread stop the depth-first recursion: once `flag` is set, a step gives up as
+  /// one that ran out of its node budget does.
+  pub fn set_cancel(&mut self, flag: Option<Arc<AtomicBool>>) {
+    self.cancel = flag;
+  }
+  #[inline(always)]
+  fn cancelled(&self) -> bool {
+    match &self.cancel {
+      Some(c) => c.load(Ordering::Relaxed),
+      None => false,
+    }
+  }
+  pub(super) fn add_node_count(&mut self, n: u64) {
+    self.node_count += n;
+  }
+  pub(crate) fn set_node_count(&mut self, n: u64) {
+    self.node_count = n;
+    self.node_budget = u64::MAX;
+  }
+  /// Nodes that exist (created and not reclaimed).
+  pub fn nodes_created(&self) -> u64 {
+    self.node_count
+  }
+
+  /// The memoized RESULT of `(l, id)`, or [`Engine::result_fast`]: a hit costs no call.
+  #[inline(always)]
+  fn result_of(&mut self, l: usize, id: u32) -> u32 {
+    debug_assert!(l < self.levels.len() && (id as usize) < self.levels[l].nodes.len());
+    // SAFETY: IDs come from interning at this level
+    let r = unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize).res };
+    if r != NONE {
+      r
+    } else {
+      self.result_fast(l, id)
+    }
+  }
+
+  /// RESULT of the level-`l` node `id`, depth-first: the classic recursion, one node at a time. The
+  /// same results as [`Engine::solve`]; nodes are interned in another order, and only misses and
+  /// probes are counted. `NONE` when the node budget ran out: nothing is memoized for the nodes on
+  /// the way up, and what was computed below stays valid.
+  pub fn result_fast(&mut self, l: usize, id: u32) -> u32 {
+    phase!(1);
+    debug_assert!(l < self.levels.len() && (id as usize) < self.levels[l].nodes.len());
+    // SAFETY: IDs come from interning at this level
+    let r = unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize).res };
+    phase!(0);
+    if r != NONE {
+      return r;
+    }
+    let a = self.a;
+    let full = l - 2 <= self.step_log2;
+    let res = if l <= self.floor || (!full && l < a + 3) {
+      let direct = if l == a + 1 { self.brute_direct(id) } else { None };
+      match direct {
+        Some(r) => r,
+        None => {
+          phase!(6);
+          let r = self.brute_window(l, id);
+          phase!(0);
+          r
+        }
+      }
+    } else if full {
+      if self.node_count > self.node_budget || self.cancelled() {
+        return NONE;
+      }
+      let nine = self.nine(l, id);
+      let mut r = [0u32; 9];
+      for i in 0..9 {
+        r[i] = self.result_of(l - 1, nine[i]);
+        if r[i] == NONE {
+          return NONE;
+        }
+      }
+      let keys = [[r[0], r[1], r[3], r[4]], [r[1], r[2], r[4], r[5]], [r[3], r[4], r[6], r[7]], [r[4], r[5], r[7], r[8]]];
+      let lv = &self.levels[l - 1];
+      let h = [lv.prefetch_hash(node_hash(keys[0])), lv.prefetch_hash(node_hash(keys[1])), lv.prefetch_hash(node_hash(keys[2])), lv.prefetch_hash(node_hash(keys[3]))];
+      let mut s = [0u32; 4];
+      for i in 0..4 {
+        let node = self.intern_hashed(l - 1, keys[i], h[i]);
+        s[i] = self.result_of(l - 1, node);
+        if s[i] == NONE {
+          return NONE;
+        }
+      }
+      self.intern_hashed(l - 1, s, node_hash(s))
+    } else {
+      let f = self.four_centres(l, id);
+      let mut s = [0u32; 4];
+      for i in 0..4 {
+        s[i] = self.result_of(l - 1, f[i]);
+        if s[i] == NONE {
+          return NONE;
+        }
+      }
+      self.intern_hashed(l - 1, s, node_hash(s))
+    };
+    // SAFETY: as above; interning never removes a node
+    let lv = unsafe { self.levels.get_unchecked_mut(l) };
+    lv.stats.misses += 1;
+    unsafe { lv.nodes.get_unchecked_mut(id as usize).res = res };
+    res
+  }
+
+  /// Like [`Engine::step_root_abs`], through the depth-first recursion. `None` when the node
+  /// budget ran out before the step was done.
+  pub fn step_root_fast(&mut self, mut root: u32, mut level: usize, mut ox: i64, mut oy: i64, min_level: usize) -> Option<(u32, usize, i64, i64)> {
+    let mut pads = 0;
+    while pads < 2 || level < self.step_log2 + 3 || level < self.a + 3 || level < min_level + 1 {
+      let sh = 1i64 << (level - 1);
+      ox -= sh;
+      oy -= sh;
+      root = self.pushroot(root, level);
+      level += 1;
+      pads += 1;
+    }
+    let res = self.result_fast(level, root);
+    if res == NONE {
+      return None;
+    }
+    let c = 1i64 << (level - 2);
+    Some(self.strip(res, level - 1, ox + c, oy + c, min_level))
+  }
+
   // ---- adaptive subdivision: depth-first, position-aware, per-place floors --------------------------
 
   /// Brute-force the RESULT of one window of level `l >= a + 1`.
@@ -972,7 +1544,7 @@ impl Engine {
     let half = 1i64 << (l - 1);
     let (cx, cy) = (x0 + half, y0 + half);
     self.levels[l].stats.requests += 1;
-    let r = self.levels[l].res[id as usize];
+    let r = self.levels[l].nodes[id as usize].res;
     if r != NONE {
       pol.record(cx, cy, l, Outcome::Hit);
       pol.record_node(l, id, cx, cy, Outcome::Hit);
@@ -999,7 +1571,7 @@ impl Engine {
       self.stats.block_windows += 1;
       pol.record(cx, cy, l, Outcome::Brute);
       pol.record_node(l, id, cx, cy, Outcome::Brute);
-      self.levels[l].res[id as usize] = r;
+      self.levels[l].nodes[id as usize].res = r;
       return r;
     }
     let f = pol.floor(cx, cy, l);
@@ -1040,7 +1612,7 @@ impl Engine {
       }
       self.intern(l - 1, s)
     };
-    self.levels[l].res[id as usize] = res;
+    self.levels[l].nodes[id as usize].res = res;
     res
   }
 

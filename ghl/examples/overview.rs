@@ -68,6 +68,7 @@ fn dense(path: &std::path::Path) -> (Grid, String) {
   match loaded.pattern {
     Pattern::Cells(g) => (g, loaded.rule),
     Pattern::Macrocell(m) => (mc_cells(&m), loaded.rule),
+    Pattern::Sparse(_) => panic!("{}: too wide for a dense grid", path.display()),
   }
 }
 
@@ -81,7 +82,7 @@ fn mc_cells(m: &Macrocell) -> Grid {
 }
 
 fn cpu_universe(rule: &Rule, a: u32) -> Universe {
-  Universe::new(rule.clone(), Config { base_tile_log2: Some(a), ..Config::cpu() }).unwrap()
+  Universe::new(rule.clone(), Config { base_tile_log2: Some(a), trace: true, ..Config::cpu() }).unwrap()
 }
 
 /// `g` after `gens` generations, cropped to its bounding box, and the offset of its top-left cell.
@@ -294,8 +295,8 @@ fn sweep_run(g: &Grid, rule: &Rule, a: usize, lt: usize, gens: u64, snap_at: Opt
   let mut t = Obj::default();
   if with_table {
     let top = &e.levels[lt + 1];
-    let n_entries = top.res.iter().filter(|&&r| r != NONE).count();
-    let (table, mask, avg_probe) = build_table(top.nodes.iter().zip(&top.res).filter(|(_, &r)| r != NONE).map(|(k, &r)| (*k, r)), n_entries, 10);
+    let n_entries = top.results();
+    let (table, mask, avg_probe) = build_table(top.nodes.iter().filter(|n| n.res != NONE).map(|n| (n.ch, n.res)), n_entries, 10);
     let mut hist = [0u64; 32];
     let slots: String = displacements(&table, mask)
       .map(|d| match d {

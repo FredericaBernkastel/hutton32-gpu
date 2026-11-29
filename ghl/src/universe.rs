@@ -25,12 +25,14 @@ use crate::{
 /// Which engines a universe may use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Engines {
-  /// the GPU when one is available (feature `gpu`), the host recursion always
+  /// the host's engines: the recursion, and plain cells on sparse tiles where the memo carries
+  /// nothing; a bulk run races the two and keeps the state of the first to finish. No GPU is
+  /// opened: the GPU's engines run on request ([`Engines::Gpu`], [`Universe::with_gpu`])
   #[default]
   Auto,
-  /// the host recursion only
+  /// the same as `Auto`
   Cpu,
-  /// require a GPU
+  /// require a GPU: Algorithm 1 chooses among its engines and the host recursion per epoch
   Gpu,
 }
 
@@ -64,11 +66,21 @@ pub struct Config {
   pub trusted_kernels: bool,
   /// the wall time an epoch aims at
   pub epoch_target: Duration,
-  /// record every host step wave by wave for `trace_step`
+  /// run the host recursion level-synchronously and record every step wave by wave for
+  /// `trace_step` (the batches the GPU's miss path dispatches); off, the host runs the faster
+  /// depth-first recursion, which interns nodes in another order
   pub trace: bool,
   /// log2 of the lattice the root stays aligned to (tile IDs, regions and sweep tiles up to this
   /// size sit on the absolute lattice)
   pub align_log2: u32,
+  /// threads of the host recursion: with two or more, a HashLife step that has outgrown one
+  /// thread's first 200,000 nodes goes on on that many (shared tables, results exactly those of
+  /// one thread). `None`: one thread. Threads pay on universes that spread wide (measured on four
+  /// cores: 1.7 to 1.9 times with the recursion alone, 1.1 to 1.4 beside the tiles of a duel) and
+  /// cost on narrow ones and on ones that are serial in time, such as a tape being read (0.5
+  /// times); nothing built so far tells the two apart reliably beforehand, so the choice is the
+  /// caller's. The tiles use the machine's threads on their own (`GHL_THREADS`)
+  pub threads: Option<usize>,
   /// resolve the memo engine's misses on the GPU (Stage 3); off: the host learns them (Stage 2)
   pub gpu_miss_path: bool,
   /// split the GPU's node table into shards of this many entries (log2); `None`: as large as one
@@ -100,8 +112,9 @@ impl Default for Config {
       history: 4096,
       trusted_kernels: true,
       epoch_target: Duration::from_millis(8),
-      trace: true,
+      trace: false,
       align_log2: 10,
+      threads: None,
       gpu_miss_path: true,
       gpu_table_shard_log2: None,
       gpu_grid_shard_words: None,
@@ -165,6 +178,22 @@ pub struct Core {
   bulk: bool,
   /// active cells when Algorithm 1 last looked
   active: f64,
+  /// plain cells on sparse tiles, where the rule and the CPU have that engine
+  #[cfg(target_arch = "x86_64")]
+  tiles: Option<cpu::tiles::Tiles>,
+  /// plain cells by events, for a rule without a network (which has no tiles)
+  sparse: Option<cpu::sparse::Sparse>,
+  /// the tiles (or the events' grid) hold the state of `generation`, newer than the host's quadtree
+  tiles_ahead: bool,
+  /// the host root and generation whose state the tiles hold as well, while they do
+  tiles_at: Option<(Root, u64)>,
+  /// whether the content under a root is for the tiles, and the places that hold a base tile:
+  /// `(root ID, level, answer, places)`
+  census: (u32, usize, bool, u64),
+  /// the longest step (log2) a bulk run of the host takes: lowered when a step outgrew the memory
+  host_step_cap: u32,
+  /// the bounding box's cells, for the cell-updates of the reports: `(root, level, epoch, cells)`
+  bbox_cache: (u32, usize, u64, f64),
   #[cfg(feature = "gpu")]
   pub(crate) gpu: Option<crate::gpu::GpuCore>,
 }
@@ -192,12 +221,8 @@ impl Universe {
   pub fn new(rule: Rule, config: Config) -> Result<Universe> {
     #[cfg(feature = "gpu")]
     {
-      if config.engines != Engines::Cpu {
-        match crate::gpu::GpuContext::new() {
-          Ok(ctx) => return Universe::with_gpu(rule, config, ctx),
-          Err(e) if config.engines == Engines::Gpu => return Err(e),
-          Err(_) => {}
-        }
+      if config.engines == Engines::Gpu {
+        return Universe::with_gpu(rule, config, crate::gpu::GpuContext::new()?);
       }
     }
     if config.engines == Engines::Gpu {
@@ -248,7 +273,10 @@ impl Universe {
 
   fn assemble(rule: Rule, config: Config, rates: Rates, extra: (Vec<(String, f64)>, Vec<(u64, f64)>, String), has_gpu: bool) -> Result<Universe> {
     let class = kernel_class(&rule);
-    let mut a = config.base_tile_log2.unwrap_or_else(|| rates.base_tile_log2().clamp(3, 6));
+    // a rule without a gate network is stepped cell by cell through its table or tree: on base
+    // tiles of 2×2 cells (Golly's choice for such rules), so that the table is asked once per
+    // distinct 4×4 window and everything larger is memoized
+    let mut a = config.base_tile_log2.unwrap_or_else(|| if rule.network().is_none() { 1 } else { rates.base_tile_log2().clamp(3, 6) });
     if rule.alternates() {
       a = a.max(2);
     }
@@ -282,6 +310,8 @@ impl Universe {
     };
     let hub = Arc::new(Hub::new(calibration, cost::floor_table(rho, a), config.history));
     let policy = make_policy(&config, &sched, a as usize);
+    #[cfg(target_arch = "x86_64")]
+    let tiles = if a <= 6 && config.align_log2 >= a { cpu::tiles::Tiles::new(&rule) } else { None };
     let core = Core {
       rule,
       config,
@@ -302,13 +332,32 @@ impl Universe {
       policy_switches: 0,
       bulk: true,
       active: 0.0,
+      #[cfg(target_arch = "x86_64")]
+      tiles: None,
+      sparse: None,
+      tiles_ahead: false,
+      tiles_at: None,
+      census: (NONE, 0, false, 0),
+      host_step_cap: 62,
+      bbox_cache: (NONE, 0, 0, 0.0),
       #[cfg(feature = "gpu")]
       gpu: None,
     };
+    #[cfg(target_arch = "x86_64")]
+    let core = Core { sparse: if tiles.is_none() && core.rule.network().is_none() { cpu::sparse::Sparse::new(&core.rule) } else { None }, tiles, ..core };
     Ok(Universe { core: Arc::new(RwLock::new(core)), hub })
   }
 
+  /// The core to read from, its quadtree current: a state the tiles are ahead with is brought
+  /// over first.
   fn core(&self) -> std::sync::RwLockReadGuard<'_, Core> {
+    {
+      let c = self.core.read().unwrap();
+      if !c.tiles_ahead {
+        return c;
+      }
+    }
+    self.core.write().unwrap().sync_host();
     self.core.read().unwrap()
   }
   fn core_mut(&mut self) -> std::sync::RwLockWriteGuard<'_, Core> {
@@ -423,6 +472,8 @@ impl Universe {
   // ---- introspection --------------------------------------------------------------------------
 
   pub fn observer(&self) -> Observer {
+    self.hub.observers.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    self.core.write().unwrap().sync_host();
     Observer { hub: self.hub.clone(), core: Arc::downgrade(&self.core) }
   }
   /// Which maps are kept current at epoch boundaries; none by default.
@@ -482,6 +533,10 @@ impl Core {
 
   /// Make the host's quadtree hold the state (the GPU's state is read back).
   pub(crate) fn sync_host(&mut self) {
+    #[cfg(target_arch = "x86_64")]
+    if self.tiles_ahead {
+      self.tiles_sync();
+    }
     #[cfg(feature = "gpu")]
     if let Some(g) = self.gpu.as_mut() {
       if g.holds_state() {
@@ -503,6 +558,9 @@ impl Core {
   }
 
   fn after_edit(&mut self, hub: &Hub) {
+    self.tiles_at = None;
+    self.census = (NONE, 0, false, 0);
+    self.bbox_cache = (NONE, 0, 0, 0.0);
     self.sched.cycles.reset();
     self.sched.racer.reset();
     if let Some(p) = self.policy.as_mut() {
@@ -583,6 +641,13 @@ impl Core {
           self.set_cells(&cells);
         }
       }
+      Pattern::Sparse(list) => {
+        if let Some(bad) = list.iter().find(|c| c.1 as u32 >= states) {
+          return Err(Error::Pattern(format!("the pattern has state {}, the rule {}", bad.1, states)));
+        }
+        let cells: Vec<((i64, i64), u8)> = list.iter().map(|&((x, y), s)| ((origin.0 + x, origin.1 + y), s)).collect();
+        self.set_cells(&cells);
+      }
       Pattern::Macrocell(m) => {
         let (id, level) = self.host.from_mc(m);
         let al = 1i64 << self.config.align_log2;
@@ -641,6 +706,10 @@ impl Core {
   // ---- stepping -------------------------------------------------------------------------------
 
   fn run(&mut self, generations: u64, budget: Option<Duration>, hub: &Hub) -> StepReport {
+    #[cfg(target_arch = "x86_64")]
+    if budget.is_none() && self.cpu_bulk() {
+      return self.run_cpu(generations, hub);
+    }
     let t0 = Instant::now();
     self.bulk = budget.is_none();
     if self.root.level < self.min_level() {
@@ -770,6 +839,21 @@ impl Core {
     self.bounding_box().map(|r| r.area() as f64).unwrap_or(0.0)
   }
 
+  /// [`Core::bbox_cells`] for the reports of a run of many short epochs: measured again when the
+  /// root's level changes, and every 64 epochs.
+  fn bbox_cells_cached(&mut self) -> f64 {
+    let c = self.bbox_cache;
+    if c.0 == self.root.id && c.1 == self.root.level {
+      return c.3;
+    }
+    if c.0 != NONE && c.1 == self.root.level && self.epoch < c.2 + 64 {
+      return c.3;
+    }
+    let cells = self.bbox_cells();
+    self.bbox_cache = (self.root.id, self.root.level, self.epoch, cells);
+    cells
+  }
+
   /// Step the whole universe `gens` generations on the host's bit-planes (odd generations of
   /// alternating rules). Returns the cell-updates.
   fn cells_step(&mut self, gens: u64) -> f64 {
@@ -800,15 +884,20 @@ impl Core {
     self.sync_host();
     let t = Instant::now();
     let with_policy = self.policy.is_some();
+    // a bulk run takes the largest power of two that fits what is left, as one HashLife step (capped
+    // after a step that outgrew the memory); within a time budget the step follows the epochs' time
+    let free_step = self.bulk && self.config.host_step_log2.is_none() && !with_policy && !self.config.trace;
     let k = if with_policy {
       self.sched.step.step_log2
+    } else if free_step {
+      self.host_step_cap.min(62)
     } else if self.bulk && self.config.host_step_log2.is_none() {
       self.sched.host_step_log2.max(10)
     } else {
       self.sched.host_step_log2
     };
-    let k = k.min(log2_floor(left)) as usize;
-    let gens = 1u64 << k;
+    let mut k = k.min(log2_floor(left)) as usize;
+    let mut gens = 1u64 << k;
     self.host.set_step(k);
     let before: Vec<LevelStats> = self.host.levels.iter().map(|l| l.stats).collect();
     let tiles_before = self.host.stats.tile_inserts;
@@ -816,7 +905,7 @@ impl Core {
       self.host.wave_log = Some(Vec::new());
       self.host.brute_waves.clear();
     }
-    let bbox_cells = self.bbox_cells();
+    let bbox_cells = self.bbox_cells_cached();
     let gen0 = self.generation;
     let r = self.root;
     let min_level = self.min_level();
@@ -852,7 +941,24 @@ impl Core {
         let mut wb = WithBlock { p, block };
         self.host.step_root_at(r.id, r.level, r.x, r.y, min_level.max(rl + 1), &mut wb)
       }
-      None => self.host.step_root_abs(r.id, r.level, r.x, r.y, min_level),
+      None if self.config.trace => self.host.step_root_abs(r.id, r.level, r.x, r.y, min_level),
+      None => loop {
+        // the recursion cannot reclaim midway: a step is abandoned once it has created as many
+        // nodes as the memory limit holds, and taken in shorter steps after a reclaim
+        let room = (self.config.host_memory_limit / 48).saturating_sub(self.host.nodes_created());
+        self.host.set_node_budget(if k <= 10 { u64::MAX } else { room.max(1 << 20) });
+        let r = self.root;
+        match self.host.step_root_fast(r.id, r.level, r.x, r.y, min_level) {
+          Some(out) => break out,
+          None => {
+            self.reclaim();
+            k = k.saturating_sub(4).max(10).min(k);
+            gens = 1u64 << k;
+            self.host_step_cap = k as u32;
+            self.host.set_step(k);
+          }
+        }
+      },
     };
     if let Some(p) = self.policy.as_mut() {
       p.end_step(&nonempty);
@@ -965,6 +1071,10 @@ impl Core {
       self.root.id = map.node(r.level, r.id);
     }
     self.reclaims += 1;
+    // IDs were renumbered: what was remembered by ID is forgotten
+    self.tiles_at = None;
+    self.census = (NONE, 0, false, 0);
+    self.bbox_cache = (NONE, 0, 0, 0.0);
     if let Some(p) = self.policy.as_mut() {
       p.forget_nodes();
     }
@@ -1036,6 +1146,14 @@ impl Core {
   // ---- queries --------------------------------------------------------------------------------
 
   pub(crate) fn population(&self) -> u64 {
+    #[cfg(target_arch = "x86_64")]
+    if self.tiles_ahead {
+      return match (&self.tiles, &self.sparse) {
+        (Some(t), _) => t.population(),
+        (None, Some(e)) => e.population(),
+        (None, None) => 0,
+      };
+    }
     #[cfg(feature = "gpu")]
     if let Some(g) = self.gpu.as_ref() {
       if g.holds_state() {
@@ -1187,8 +1305,8 @@ impl Core {
       return ((id as usize) < self.host.num_tiles()).then(|| Tile::Cells { side: 1 << level, cells: self.host.tile_cells(id) });
     }
     let lv = self.host.levels.get(l)?;
-    let ch = *lv.nodes.get(id as usize)?;
-    Some(Tile::Node { level, children: ch, population: lv.pop[id as usize] })
+    let ch = lv.nodes.get(id as usize)?.ch;
+    Some(Tile::Node { level, children: ch, population: self.host.population(l, id) })
   }
 
   /// Per tile of the sweep level touched by `rect`: whether the window of the 2×2 tiles that ends
@@ -1279,8 +1397,8 @@ impl Core {
   /// The level's table in the GPU's layout (entries with a memoized result).
   fn level_table(&self, level: u32) -> Option<(Vec<u32>, u32, f64, u64)> {
     let lv = self.host.levels.get(level as usize)?;
-    let n = lv.res.iter().filter(|&&r| r != NONE).count();
-    let (t, mask, avg) = tile::build_table(lv.nodes.iter().zip(&lv.res).filter(|(_, &r)| r != NONE).map(|(k, &r)| (*k, r)), n, 10);
+    let n = lv.results();
+    let (t, mask, avg) = tile::build_table(lv.nodes.iter().filter(|n| n.res != NONE).map(|n| (n.ch, n.res)), n, 10);
     Some((t, mask, avg, n as u64))
   }
 
@@ -1371,7 +1489,7 @@ impl Core {
       info.entries = self.host.num_tiles() as u64;
     } else if let Some(lv) = self.host.levels.get(l) {
       info.entries = lv.nodes.len() as u64;
-      info.results = lv.res.iter().filter(|&&x| x != NONE).count() as u64;
+      info.results = lv.results() as u64;
     }
     info
   }
@@ -1430,6 +1548,529 @@ impl Core {
 }
 
 /// The controller's policy with the block of plain-cells regions of the current step.
+/// Nodes a step may create on one thread before it goes on on several: a step that is done
+/// sooner (most are, once the memo knows the universe) never starts a thread.
+const THREADS_AFTER: u64 = 200_000;
+
+/// Advance `left` generations by HashLife steps, the largest power of two first (`cap`: the longest
+/// step, lowered when one outgrew the memory). `None` when `cancel` was set meanwhile.
+///
+/// With `threads` of two or more (`Config::threads`), a step goes on on that many once it has
+/// created [`THREADS_AFTER`] nodes on one, if the universe spreads far enough to share (sixteen
+/// squares of the fork level) and `busy` is not set (the tiles are running beside it and need the
+/// cores).
+#[allow(clippy::too_many_arguments)]
+fn host_run(e: &mut Engine, mut root: Root, mut left: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, busy: Option<&std::sync::atomic::AtomicBool>, cancel: Option<&std::sync::atomic::AtomicBool>) -> Option<Root> {
+  use std::sync::atomic::Ordering::Relaxed;
+  while left > 0 {
+    let mut k = log2_floor(left).min(*cap).min(62) as usize;
+    loop {
+      e.set_step(k);
+      // the recursion cannot reclaim midway: a step is abandoned once it has created as many
+      // nodes as the memory limit holds, and taken in shorter steps after a reclaim
+      let room = (memory_limit / 48).saturating_sub(e.nodes_created());
+      let on_threads = threads >= 2 && e.can_step_on_threads() && room > 4 * THREADS_AFTER && !busy.is_some_and(|b| b.load(Relaxed)) && e.spread(root.id, root.level, e.fork_level(), 16) >= 16;
+      e.set_node_budget(if on_threads { THREADS_AFTER } else if k <= 10 { u64::MAX } else { room.max(1 << 20) });
+      if let Some((id, level, x, y)) = e.step_root_fast(root.id, root.level, root.x, root.y, min_level) {
+        root = Root { id, level, x, y };
+        break;
+      }
+      if cancel.is_some_and(|c| c.load(Relaxed)) {
+        return None;
+      }
+      if on_threads {
+        // the rest of the step on threads; what the one thread memoized stays. Room that runs
+        // out is reserved again, larger, for as long as the memory limit allows
+        let mut stepped = false;
+        while e.memory_bytes() <= memory_limit {
+          match e.step_root_par(root.id, root.level, root.x, root.y, min_level, threads, cancel, None) {
+            cpu::par::ParStep::Done(id, level, x, y) => {
+              root = Root { id, level, x, y };
+              stepped = true;
+              break;
+            }
+            cpu::par::ParStep::Cancelled => return None,
+            cpu::par::ParStep::Full | cpu::par::ParStep::Paused => {}
+          }
+        }
+        if stepped {
+          break;
+        }
+      }
+      let (map, _) = reclaim::reclaim(e, &[(root.level, root.id)], true);
+      root.id = map.node(root.level, root.id);
+      if e.memory_bytes() > memory_limit / 2 {
+        let (map, _) = reclaim::reclaim(e, &[(root.level, root.id)], false);
+        root.id = map.node(root.level, root.id);
+      }
+      k = k.saturating_sub(4).max(10).min(k);
+      *cap = k as u32;
+    }
+    left -= 1u64 << k;
+  }
+  Some(root)
+}
+
+/// The tiles' side of a duel: `gens` generations beside the recursion, `true` when they finished
+/// (`false`: cancelled, or the tiles outgrew a quarter of the memory limit).
+///
+/// The tiles take cache and memory traffic from the recursion, so they run in earnest only where
+/// they can win. A prior decides how eager they are: the 16×16 blocks of two generations are
+/// remembered and those of the third looked up among them. Where few were seen before (a soup:
+/// nothing is still or repeats, and the recursion would brute-force and hash every window for
+/// nothing), the tiles run at once, on every thread but the recursion's. Where most were, the
+/// tiles wait until the time passed is an eighth of what they would need for the rest: if the
+/// recursion finishes before, they never disturbed it; if not, they lose an eighth.
+#[cfg(target_arch = "x86_64")]
+#[allow(clippy::too_many_arguments)]
+fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, busy: &std::sync::atomic::AtomicBool, few: bool, threads: usize, t0: Instant) -> bool {
+  use std::sync::atomic::Ordering::Relaxed;
+  let mut done = 0u64;
+  let mut eager = few;
+  let mut per_gen = 0.0f64;
+  if !few && gens > 2 {
+    let c0 = Instant::now();
+    let mut seen: FxHashSet<u64> = FxHashSet::default();
+    let mut blocks: Vec<u64> = Vec::new();
+    for _ in 0..2 {
+      blocks.clear();
+      t.block_hashes(&mut blocks);
+      seen.extend(blocks.iter().copied());
+      done += t.run(1, generation + done, 1, Some(cancel));
+    }
+    blocks.clear();
+    t.block_hashes(&mut blocks);
+    let known = if blocks.is_empty() { 1.0 } else { blocks.iter().filter(|h| seen.contains(h)).count() as f64 / blocks.len() as f64 };
+    eager = known < 0.5;
+    per_gen = c0.elapsed().as_secs_f64() / 2.0;
+  }
+  // many tiles stepped at once take every core: the recursion stays on its one thread then
+  busy.store(eager && t.active() >= 64, Relaxed);
+  while done < gens {
+    if cancel.load(Relaxed) || t.memory_bytes() > memory_limit / 4 {
+      return false;
+    }
+    if t.active() == 0 {
+      // nothing can change any more
+      t.run(gens - done, generation + done, 1, None);
+      return true;
+    }
+    if !eager && t0.elapsed().as_secs_f64() * 8.0 < per_gen * (gens - done) as f64 {
+      std::thread::sleep(Duration::from_micros(500));
+      continue;
+    }
+    if !eager {
+      busy.store(t.active() >= 64, Relaxed);
+    }
+    let c0 = Instant::now();
+    let ran = t.run((gens - done).min(64), generation + done, threads, Some(cancel));
+    if ran > 0 {
+      let s = c0.elapsed().as_secs_f64() / ran as f64;
+      per_gen = if per_gen == 0.0 { s } else { 0.5 * (per_gen + s) };
+    }
+    done += ran;
+  }
+  !cancel.load(Relaxed)
+}
+
+/// The events' side of a duel (a rule without a network): `gens` generations beside the
+/// recursion, `true` when they finished. A generation costs what changed in the one before, so
+/// the events run at once on a small universe and otherwise once the time passed is an eighth of
+/// what they would need for the rest, measured on chunks that start at one generation.
+#[cfg(target_arch = "x86_64")]
+fn sparse_side(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, few: bool, t0: Instant) -> bool {
+  use std::sync::atomic::Ordering::Relaxed;
+  let mut done = 0u64;
+  let mut per_gen = 0.0f64;
+  let mut chunk = 1u64;
+  while done < gens {
+    if cancel.load(Relaxed) || e.memory_bytes() > memory_limit / 4 {
+      return false;
+    }
+    if e.active() == 0 {
+      e.run(gens - done, None);
+      return true;
+    }
+    if !few && per_gen > 0.0 && t0.elapsed().as_secs_f64() * 8.0 < per_gen * (gens - done) as f64 {
+      std::thread::sleep(Duration::from_micros(500));
+      continue;
+    }
+    let c0 = Instant::now();
+    let ran = e.run((gens - done).min(chunk), Some(cancel));
+    let dt = c0.elapsed().as_secs_f64();
+    if ran > 0 {
+      per_gen = if per_gen == 0.0 { dt / ran as f64 } else { 0.5 * (per_gen + dt / ran as f64) };
+    }
+    // chunks of about a millisecond, so that a cancel is seen soon
+    if dt < 0.5e-3 && chunk < 4096 {
+      chunk *= 2;
+    }
+    done += ran;
+  }
+  !cancel.load(Relaxed)
+}
+
+/// Bulk runs on the host: the recursion against plain cells on tiles.
+#[cfg(target_arch = "x86_64")]
+impl Core {
+  /// Whether a run without a time budget goes through [`Core::run_cpu`]: no GPU, no controller,
+  /// no trace, no fixed step.
+  fn cpu_bulk(&self) -> bool {
+    #[cfg(feature = "gpu")]
+    if self.gpu.is_some() {
+      return false;
+    }
+    self.policy.is_none() && !self.config.trace && self.config.host_step_log2.is_none() && !matches!(self.config.regime, Some(Regime::Memo) | Some(Regime::SharedTile))
+  }
+
+  /// Whether the host's content is for the tiles: at most 2^18 places hold a base tile, and those
+  /// tiles are mostly distinct (where a quarter of the places or fewer hold distinct tiles the
+  /// universe repeats in space and the memo carries it) or few.
+  fn tiles_eligible(&mut self) -> bool {
+    if self.tiles.is_none() && self.sparse.is_none() {
+      return false;
+    }
+    let r = self.root;
+    if self.census.0 == r.id && self.census.1 == r.level {
+      return self.census.2;
+    }
+    let fits = r.level <= 36 && r.x.abs() < 1 << 36 && r.y.abs() < 1 << 36;
+    // with the empty node of every level at hand, an empty node is told by its ID
+    self.host.empty(r.level);
+    let (mut ok, places) = match self.host.census(r.id, r.level, 1 << 18) {
+      Some((places, distinct)) if fits => (places <= 256 || distinct * 4 >= places, places),
+      _ => (false, 0),
+    };
+    if self.tiles.is_none() && fits {
+      // the events keep one state per cell of the bounding box: at most 2^24 cells, whatever
+      // repeats in them
+      ok = places > 0 && self.host.bbox(r.id, r.level, r.x, r.y).is_some_and(|(x0, y0, x1, y1)| (x1 - x0 + 16).saturating_mul(y1 - y0 + 16) <= 1 << 24);
+    }
+    self.census = (r.id, r.level, ok, places);
+    ok
+  }
+
+  /// Bring the host's state into the tiles, unless they hold it already.
+  fn tiles_load(&mut self) {
+    if self.tiles_ahead || self.tiles_at == Some((self.root, self.generation)) {
+      return;
+    }
+    if self.tiles.is_none() {
+      let (host, e) = (&self.host, self.sparse.as_mut().expect("an event engine"));
+      let r = self.root;
+      let bbox = host.bbox(r.id, r.level, r.x, r.y).unwrap_or((0, 0, 1, 1));
+      e.load(bbox, &mut |f| host.for_each_cell(r.id, r.level, r.x, r.y, &mut |x, y, s| f(x, y, s)));
+      self.tiles_at = Some((self.root, self.generation));
+      return;
+    }
+    let (host, tiles) = (&self.host, self.tiles.as_mut().expect("a tile engine"));
+    tiles.clear();
+    let geom = host.geom;
+    let (side, planes) = (geom.side, geom.planes as usize);
+    let r = self.root;
+    // node by node of 64×64 cells: one tile each, filled from its base tiles
+    host.for_each_node(r.id, r.level, r.x, r.y, 6.max(host.a), &mut |nx, ny, node| {
+      let t = tiles.tile_at((nx >> 6) as i32, (ny >> 6) as i32);
+      host.for_each_tile(node, 6.max(host.a), nx, ny, &mut |x, y, id| {
+        let words = host.tile_words(id);
+        let (ox, oy) = ((x & 63) as usize, (y & 63) as usize);
+        for k in 0..planes {
+          let p = &mut tiles.plane_mut(t, k)[oy..oy + side];
+          let w = &words[k * geom.wpp..(k + 1) * geom.wpp];
+          match side {
+            // rows of 8 and 16 cells lie four and two to a word
+            8 => {
+              for (yy, r) in p.iter_mut().enumerate() {
+                *r |= ((w[yy / 4] >> (8 * (yy % 4))) as u64 & 0xFF) << ox;
+              }
+            }
+            16 => {
+              for (i, &v) in w.iter().enumerate() {
+                p[2 * i] |= (v as u64 & 0xFFFF) << ox;
+                p[2 * i + 1] |= (v as u64 >> 16) << ox;
+              }
+            }
+            _ => {
+              for (yy, r) in p.iter_mut().enumerate() {
+                *r |= geom.row(words, k, yy) << ox;
+              }
+            }
+          }
+        }
+      });
+    });
+    tiles.prepare();
+    self.tiles_at = Some((self.root, self.generation));
+  }
+
+  /// Build the host's quadtree from the tiles' state.
+  fn tiles_sync(&mut self) {
+    if self.tiles.is_none() {
+      // the events' grid, cut to its live cells, on the aligned lattice
+      let e = self.sparse.as_ref().expect("an event engine");
+      let (gx, gy, w, h, cells) = e.grid();
+      let whole = Grid { w, h, cells: cells.to_vec() };
+      let root = match whole.bbox() {
+        None => Root { id: 0, level: self.host.a, x: 0, y: 0 },
+        Some((x0, y0, x1, y1)) => {
+          let al = 1i64 << self.config.align_log2;
+          let (ox, oy) = (gx + x0 as i64, gy + y0 as i64);
+          let (ax, ay) = (ox.div_euclid(al) * al, oy.div_euclid(al) * al);
+          let (px, py) = ((ox - ax) as usize, (oy - ay) as usize);
+          let mut g = Grid::new(px + x1 - x0, py + y1 - y0);
+          for y in y0..y1 {
+            g.cells[(py + y - y0) * g.w + px..(py + y - y0) * g.w + px + (x1 - x0)].copy_from_slice(&whole.cells[y * w + x0..y * w + x1]);
+          }
+          let (id, level) = self.host.from_grid(&g);
+          Root { id, level, x: ax, y: ay }
+        }
+      };
+      self.root = self.normalise(root);
+      self.tiles_ahead = false;
+      self.tiles_at = Some((self.root, self.generation));
+      return;
+    }
+    let tiles = self.tiles.as_ref().expect("a tile engine");
+    let planes = self.host.geom.planes as usize;
+    let a = self.host.a;
+    let mut rows = vec![0u64; planes * 64];
+    let mut nodes: Vec<((i32, i32), u32)> = Vec::new();
+    for t in 0..tiles.len() as u32 {
+      if !tiles.is_live(t) {
+        continue;
+      }
+      for k in 0..planes {
+        rows[k * 64..(k + 1) * 64].copy_from_slice(tiles.plane(t, k));
+      }
+      nodes.push((tiles.position(t), self.host.node_from_rows(&rows)));
+    }
+    let root = if nodes.is_empty() {
+      Root { id: 0, level: a, x: 0, y: 0 }
+    } else {
+      // the square of tiles on the aligned lattice that holds them all
+      let al = (self.config.align_log2 as usize).max(6) - 6;
+      let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+      for &((x, y), _) in &nodes {
+        x0 = x0.min(x);
+        y0 = y0.min(y);
+        x1 = x1.max(x);
+        y1 = y1.max(y);
+      }
+      let (ox, oy) = ((x0 >> al) << al, (y0 >> al) << al);
+      let n = (x1 - ox + 1).max(y1 - oy + 1) as u32;
+      let levels = n.next_power_of_two().trailing_zeros() as usize;
+      let mut cur: rustc_hash::FxHashMap<(i32, i32), u32> = nodes.into_iter().map(|((x, y), id)| ((x - ox, y - oy), id)).collect();
+      let mut l = 6;
+      for _ in 0..levels {
+        let z = if l == a { 0 } else { self.host.empty(l) };
+        let mut next: rustc_hash::FxHashMap<(i32, i32), [u32; 4]> = Default::default();
+        for (&(x, y), &id) in &cur {
+          next.entry((x >> 1, y >> 1)).or_insert([z; 4])[((y & 1) * 2 + (x & 1)) as usize] = id;
+        }
+        l += 1;
+        cur = next.into_iter().map(|(k, ch)| (k, self.host.intern(l, ch))).collect();
+      }
+      Root { id: cur[&(0, 0)], level: l, x: (ox as i64) << 6, y: (oy as i64) << 6 }
+    };
+    self.root = self.normalise(root);
+    self.tiles_ahead = false;
+    self.tiles_at = Some((self.root, self.generation));
+  }
+
+  /// One generation (the odd one of an alternating rule): on the tiles where the content is for
+  /// them, else on a dense grid.
+  fn one_generation(&mut self) -> (EngineKind, f64, Duration) {
+    let t = Instant::now();
+    if self.tiles.is_some() && (self.tiles_ahead || self.tiles_eligible()) {
+      self.tiles_load();
+      let g = self.generation;
+      let tiles = self.tiles.as_mut().expect("a tile engine");
+      tiles.step(1, g);
+      let cu = tiles.len() as f64 * 4096.0;
+      self.generation += 1;
+      self.tiles_ahead = true;
+      self.tiles_at = None;
+      return (EngineKind::HostCells, cu, t.elapsed());
+    }
+    self.sync_host();
+    let cu = self.cells_step(1);
+    (EngineKind::HostCells, cu, t.elapsed())
+  }
+
+  /// `gens` generations: the recursion and the tiles at once (the tiles have run `tiles_done` of
+  /// them already), and the state of the first to finish; or one of them.
+  fn duel(&mut self, gens: u64, host: bool, tiles: bool, tiles_done: u64) -> EngineKind {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    debug_assert!(host || tiles);
+    let t0 = Instant::now();
+    let limit = self.config.host_memory_limit;
+    let (root, generation, min_level) = (self.root, self.generation, self.min_level());
+    let mut cap = self.host_step_cap;
+    let all = cpu::leaf::threads();
+    let few = self.census.3 <= 256;
+    let host_out = match (host, tiles) {
+      (true, false) => host_run(&mut self.host, root, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), None, None),
+      (false, _) => {
+        match (self.tiles.as_mut(), self.sparse.as_mut()) {
+          (Some(tl), _) => {
+            let done = tl.run(gens - tiles_done, generation + tiles_done, all, None);
+            debug_assert_eq!(done, gens - tiles_done);
+          }
+          (None, Some(ev)) => {
+            ev.run(gens - tiles_done, None);
+          }
+          (None, None) => unreachable!("no engine of plain cells"),
+        }
+        None
+      }
+      (true, true) => {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let tiles_busy = AtomicBool::new(false);
+        let host_threads = self.config.threads.unwrap_or(1);
+        let e = &mut self.host;
+        let (mut tl, mut ev) = (self.tiles.as_mut(), self.sparse.as_mut());
+        e.set_cancel(Some(cancel.clone()));
+        let out = std::thread::scope(|sc| {
+          let (flag, busy) = (&cancel, &tiles_busy);
+          let other = sc.spawn(move || {
+            let done = match (tl.as_mut(), ev.as_mut()) {
+              (Some(tl), _) => tiles_side(tl, gens - tiles_done, generation + tiles_done, limit, flag, busy, few, all.saturating_sub(1).max(1), t0),
+              (None, Some(ev)) => sparse_side(ev, gens - tiles_done, limit, flag, few, t0),
+              (None, None) => false,
+            };
+            if done {
+              flag.store(true, SeqCst);
+            }
+            done
+          });
+          let out = host_run(e, root, gens, min_level, &mut cap, limit, host_threads, Some(busy), Some(flag));
+          if out.is_some() {
+            flag.store(true, SeqCst);
+          }
+          let tiles_done = other.join().expect("the tiles' thread");
+          debug_assert!(out.is_some() || tiles_done);
+          out
+        });
+        e.set_cancel(None);
+        out
+      }
+    };
+    self.host_step_cap = cap;
+    self.generation += gens;
+    match host_out {
+      Some(r) => {
+        self.root = r;
+        self.tiles_ahead = false;
+        self.tiles_at = None;
+        EngineKind::Host
+      }
+      None => {
+        self.tiles_ahead = true;
+        self.tiles_at = None;
+        EngineKind::HostCells
+      }
+    }
+  }
+
+  /// `gens` generations on the host's engines: a duel of the recursion and the tiles
+  /// ([`Core::duel`]), or one of them. Returns what ran: engine, generations, cell-updates, time.
+  fn race(&mut self, gens: u64, host: bool, tiles: bool) -> Vec<(EngineKind, u64, f64, Duration)> {
+    let t = Instant::now();
+    if host {
+      self.sync_host();
+    }
+    let mut tiles_done = 0u64;
+    if tiles {
+      self.tiles_load();
+      if let (true, true, Some(tl)) = (host, self.census.3 <= 4096, self.tiles.as_mut()) {
+        // a small universe that goes quiet at once needs no second thread (four generations: in
+        // the first two every tile counts as changed, the next two tell)
+        let g = self.generation;
+        tiles_done = tl.run(gens.min(4), g, 1, None);
+        self.tiles_at = None;
+        if tl.active() == 0 {
+          tl.run(gens - tiles_done, g + tiles_done, 1, None);
+          tiles_done = gens;
+        }
+      }
+    }
+    let kind = if tiles_done == gens {
+      self.generation += gens;
+      self.tiles_ahead = true;
+      self.tiles_at = None;
+      EngineKind::HostCells
+    } else {
+      self.duel(gens, host, tiles, tiles_done)
+    };
+    let cells = if self.tiles_ahead { self.tiles.as_ref().map_or_else(|| self.sparse.as_ref().map_or(0.0, |e| e.area() as f64), |t| t.len() as f64 * 4096.0) } else { self.bbox_cells() };
+    self.sched.cycles.reset();
+    self.trace = None;
+    if self.host.memory_bytes() > self.config.host_memory_limit {
+      self.sync_host();
+      self.reclaim();
+    }
+    vec![(kind, gens, cells * gens as f64, t.elapsed())]
+  }
+
+  /// A run of `generations` generations without a time budget.
+  fn run_cpu(&mut self, generations: u64, hub: &Hub) -> StepReport {
+    let t0 = Instant::now();
+    self.bulk = true;
+    let mut rep = StepReport::default();
+    let note = |core: &mut Core, rep: &mut StepReport, gens: u64, out: (EngineKind, f64, Duration)| {
+      core.account(out.0, gens, out.1, out.2);
+      rep.add(out.0, gens, out.1, out.2);
+      rep.epochs += 1;
+    };
+    let mut left = generations;
+    let only = self.config.regime;
+    // a few generations at a time (a UI stepping): no race, and tiles that hold the state keep it
+    let small = generations < 64;
+    if !(small && self.tiles_ahead) {
+      self.sync_host();
+      if self.root.level < self.min_level() {
+        self.root = self.normalise(self.root);
+      }
+    }
+    if left > 0 && self.needs_parity_step() {
+      let out = self.one_generation();
+      note(self, &mut rep, 1, out);
+      left -= 1;
+    }
+    let body = if self.rule.alternates() { left & !1 } else { left };
+    if body > 0 {
+      let for_tiles = only != Some(Regime::HostRecursion) && (self.tiles_ahead || self.tiles_eligible());
+      let (host, tiles) = if only == Some(Regime::PlainCells) && for_tiles {
+        (false, true)
+      } else if small {
+        (!for_tiles, for_tiles)
+      } else {
+        (true, for_tiles)
+      };
+      for (kind, gens, cu, wall) in self.race(body, host, tiles) {
+        note(self, &mut rep, gens, (kind, cu, wall));
+      }
+    }
+    if left > body {
+      let out = self.one_generation();
+      note(self, &mut rep, 1, out);
+    }
+    // observers read the quadtree between steps
+    if hub.observers.load(std::sync::atomic::Ordering::Relaxed) > 0 {
+      self.sync_host();
+    }
+    rep.wall = t0.elapsed();
+    rep.generation = self.generation;
+    if let Some(e) = self.last_engine {
+      self.publish_simple(hub, Regime::HostRecursion, generations, e, rep.cell_updates, rep.wall);
+    }
+    if !self.tiles_ahead {
+      hub.serve(self);
+    }
+    rep
+  }
+}
+
 struct WithBlock<'a> {
   p: &'a mut Policy,
   block: Option<cpu::Block>,

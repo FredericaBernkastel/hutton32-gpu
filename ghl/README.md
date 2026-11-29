@@ -14,7 +14,7 @@ and everything else a user sees belong to a UI crate that depends on this one.
 use ghl::{Config, Pattern, Rule, Universe};
 
 let rule = Rule::named("Hutton32b")?;                 // or "B3/S23", Rule::load("x.rule"), ...
-let mut u = Universe::new(rule, Config::default())?;  // the GPU when there is one
+let mut u = Universe::new(rule, Config::default())?;  // the host's engines; Engines::Gpu for the GPU's
 let loaded = Pattern::load("counter.rle")?;
 u.load(&loaded.pattern, (0, 0))?;
 let report = u.step(1 << 20);                          // or u.step_for(frame_budget)
@@ -26,9 +26,15 @@ let ids = obs.ids(ghl::Rect::new(0, 0, 256, 256), 3).wait();
 # Ok::<(), ghl::Error>(())
 ```
 
-`Config::cpu()` runs the host recursion only; `Config { regime: Some(Regime::Memo), .. }` pins an
-engine; `Universe::with_gpu` shares a UI's `wgpu::Device` and `Queue`, and `gpu_view` hands it the
-engine's buffers (the dense grid, or the ID grid, node table and tile store) to draw from in place.
+The default configuration runs on the host: a bulk `step` is a duel of the HashLife recursion and
+plain cells on sparse tiles (or, for a rule without a gate network, plain cells by events), each on
+threads of its own, and the state of the first to finish is kept. `Config { regime:
+Some(Regime::HostRecursion), .. }` or `Some(Regime::PlainCells)` runs one of the two alone,
+`Config { threads: Some(4), .. }` puts the recursion itself on threads, and `Config { trace: true, .. }`
+runs it level-synchronously and records every step wave by wave. `Engines::Gpu` opens a GPU, where
+Algorithm 1 chooses per epoch and `Config { regime: Some(Regime::Memo), .. }` pins an engine;
+`Universe::with_gpu` shares a UI's `wgpu::Device` and `Queue`, and `gpu_view` hands it the engine's
+buffers (the dense grid, or the ID grid, node table and tile store) to draw from in place.
 
 wgpu's `WGPU_BACKEND` variable (`vulkan`, `dx12`, `metal`) restricts the backends a universe tries; a
 backend whose driver or layers fail while the instance is created takes the process with it, and this
@@ -42,9 +48,9 @@ Features: `gpu` (default; wgpu 30), `png` (the archived application's palette PN
 
 | Module | What it holds | Roadmap |
 |---|---|---|
-| `rule` | B/S notation (H, V, B0 conversion as Golly does), `@TABLE` and `@TREE` on every neighbourhood and symmetry, the canonical Hutton32 and Hutton32b tables, gate networks (the Life-like adder tree, the 367-gate Hutton32b circuit, the 597-gate Hutton32 circuit compiled by `ruletable2netlist`) | Stage 0, Stage 5 |
+| `rule` | B/S notation (H, V, B0 conversion as Golly does), `@TABLE` and `@TREE` on every neighbourhood and symmetry, the canonical Hutton32, Hutton32b and Nobili32 tables, gate networks (the Life-like adder tree; circuits of 318, 344 and 825 gates for the three canonical rules, made by `ruletable2netlist` and compiled from `rule/generated/*.netlist` by `emit.py`) | Stage 0, Stage 5 |
 | `io` | RLE (extended states), macrocell read and write (both flavours), palette PNG | Stage 0 |
-| `cpu` | the host recursion on bit-plane base tiles (`hl`), the brute force on `u64` words with an AVX2 path (`leaf`, `simd`), the positional sweep (`flat`), reclaiming (`reclaim`) | Stages 0, 2, 5 |
+| `cpu` | the host recursion on bit-plane base tiles, depth-first or level-synchronous (`hl`), and on threads (`par`); a floor window in AVX2 registers (`win`) or cell by cell for rules without a network (`cellwin`); plain cells on sparse tiles (`tiles`) and by events (`sparse`); the dense grid kernel (`leaf`, `simd`); the positional sweep (`flat`); reclaiming (`reclaim`) | Stages 0, 2, 5 |
 | `gpu` | device and calibration, WGSL generated from the rule (`kernels`): plain and shared-tile kernels for networks, byte-LUT and rule trees (`brute`); memo tables with the claim protocol (`memo`); the sweep with active blocks (`sweep`); the miss path (`miss`); grids and tables beyond one binding (`shard`) | Stages 1–3, 5 |
 | `sched` | Algorithm 1 (regime from the active area, racing), Algorithm 3 and the price-based controller, the region model's prices (eq. 7), the step rule, the sweep tile (eq. 5), cycle detection | Stage 4 |
 | `inspect` | `Observer`, `Sample` per epoch with its history, maps answered at once or at the next epoch boundary (`Pending`), `StepTrace` | Section 8 |
@@ -53,6 +59,7 @@ Features: `gpu` (default; wgpu 30), `png` (the archived application's palette PN
 ## Checks
 
 ```
+python ghl/tests/fixtures/vs_golly.py              # speed and final states against Golly's best configuration, case by case
 cargo test -p ghl --release                        # everything below except the long Golly runs
 cargo test -p ghl --release --test golly -- --ignored   # final states of 2^20..2^24 generations against Golly 5.1
 cargo test -p ghl --release --test controller -- --ignored --nocapture   # the controller's gates (model times)

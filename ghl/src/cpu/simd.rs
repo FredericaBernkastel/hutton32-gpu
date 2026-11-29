@@ -1,10 +1,9 @@
-//! Four `u64` lanes as one value, for the host's brute force with AVX2 (Stage 5): the gate networks
-//! are generic in their word type, and compiled for this one inside functions with
-//! `#[target_feature(enable = "avx2")]` the compiler keeps the four lanes in one 256-bit register.
+//! Word types of the host's brute force: the gate networks are generic in their word type, 64 cells
+//! in a `u64` or 256 in an AVX2 register ([`Y`]).
 
 use std::ops::{BitAnd, BitOr, BitXor, Not};
 
-/// A word type the networks evaluate on: 64 cells (`u64`) or 256 (`X4`).
+/// A word type the networks evaluate on: 64 cells (`u64`) or 256 ([`Y`]).
 pub trait Lanes: Copy + BitAnd<Output = Self> + BitOr<Output = Self> + BitXor<Output = Self> + Not<Output = Self> {
   const ZERO: Self;
   const ONES: Self;
@@ -20,45 +19,59 @@ impl Lanes for u64 {
   }
 }
 
-/// Four lanes of 64 cells.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-#[repr(C, align(32))]
-pub struct X4(pub [u64; 4]);
+/// One 256-bit register as a word type. (Four `u64` lanes left to the compiler do not become
+/// vector instructions for circuits of hundreds of gates, so the instructions are named.)
+///
+/// The operators call AVX2 intrinsics: use this type only inside functions compiled with
+/// `#[target_feature(enable = "avx2")]` (which they are inlined into), on a CPU that has AVX2.
+#[cfg(target_arch = "x86_64")]
+#[derive(Clone, Copy)]
+#[repr(transparent)]
+pub struct Y(pub std::arch::x86_64::__m256i);
 
-impl X4 {
-  pub const ZERO: X4 = X4([0; 4]);
-  pub const ONES: X4 = X4([!0; 4]);
-}
+#[cfg(target_arch = "x86_64")]
+mod y_ops {
+  use super::{Lanes, Y};
+  use std::arch::x86_64::*;
+  use std::ops::{BitAnd, BitOr, BitXor, Not};
 
-macro_rules! op {
-  ($tr:ident, $f:ident, $o:tt) => {
-    impl $tr for X4 {
-      type Output = X4;
-      #[inline(always)]
-      fn $f(self, r: X4) -> X4 {
-        X4([self.0[0] $o r.0[0], self.0[1] $o r.0[1], self.0[2] $o r.0[2], self.0[3] $o r.0[3]])
-      }
+  impl BitAnd for Y {
+    type Output = Y;
+    #[inline(always)]
+    fn bitand(self, r: Y) -> Y {
+      // SAFETY: see the type's contract
+      unsafe { Y(_mm256_and_si256(self.0, r.0)) }
     }
-  };
-}
-op!(BitAnd, bitand, &);
-op!(BitOr, bitor, |);
-op!(BitXor, bitxor, ^);
-
-impl Not for X4 {
-  type Output = X4;
-  #[inline(always)]
-  fn not(self) -> X4 {
-    X4([!self.0[0], !self.0[1], !self.0[2], !self.0[3]])
   }
-}
-
-impl Lanes for X4 {
-  const ZERO: X4 = X4::ZERO;
-  const ONES: X4 = X4::ONES;
-  #[inline(always)]
-  fn is_zero(self) -> bool {
-    (self.0[0] | self.0[1] | self.0[2] | self.0[3]) == 0
+  impl BitOr for Y {
+    type Output = Y;
+    #[inline(always)]
+    fn bitor(self, r: Y) -> Y {
+      unsafe { Y(_mm256_or_si256(self.0, r.0)) }
+    }
+  }
+  impl BitXor for Y {
+    type Output = Y;
+    #[inline(always)]
+    fn bitxor(self, r: Y) -> Y {
+      unsafe { Y(_mm256_xor_si256(self.0, r.0)) }
+    }
+  }
+  impl Not for Y {
+    type Output = Y;
+    #[inline(always)]
+    fn not(self) -> Y {
+      unsafe { Y(_mm256_xor_si256(self.0, _mm256_set1_epi64x(-1))) }
+    }
+  }
+  impl Lanes for Y {
+    // SAFETY: any bit pattern is a valid `__m256i`
+    const ZERO: Y = Y(unsafe { std::mem::transmute::<[u64; 4], __m256i>([0; 4]) });
+    const ONES: Y = Y(unsafe { std::mem::transmute::<[u64; 4], __m256i>([!0; 4]) });
+    #[inline(always)]
+    fn is_zero(self) -> bool {
+      unsafe { _mm256_testz_si256(self.0, self.0) != 0 }
+    }
   }
 }
 

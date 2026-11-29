@@ -6,8 +6,6 @@
 //! transient, never correctness. With `keep_results` the results of reachable nodes are marked as
 //! well, as Golly's collector does, so that the work stays memoized.
 
-use rustc_hash::FxHashMap;
-
 use super::hl::{Engine, Level};
 use crate::tile::NONE;
 
@@ -61,11 +59,11 @@ pub fn reclaim(e: &mut Engine, roots: &[(usize, u32)], keep_results: bool) -> (R
       if !marked[l][id] {
         continue;
       }
-      for &c in &e.levels[l].nodes[id] {
+      for &c in &e.levels[l].nodes[id].ch {
         marked[l - 1][c as usize] = true;
       }
       if keep_results {
-        let r = e.levels[l].res[id];
+        let r = e.levels[l].nodes[id].res;
         if r != NONE {
           marked[l - 1][r as usize] = true;
         }
@@ -91,25 +89,21 @@ pub fn reclaim(e: &mut Engine, roots: &[(usize, u32)], keep_results: bool) -> (R
   for l in a + 1..top {
     let old = std::mem::take(&mut e.levels[l]);
     let mut map = vec![NONE; old.nodes.len()];
-    let mut lv = Level { map: FxHashMap::default(), stats: old.stats, ..Default::default() };
+    let mut lv = Level::default();
+    lv.stats = old.stats;
     for id in 0..old.nodes.len() {
       if !marked[l][id] {
         continue;
       }
-      let c = old.nodes[id];
+      let c = old.nodes[id].ch;
       let nc = [levels[l - 1][c[0] as usize], levels[l - 1][c[1] as usize], levels[l - 1][c[2] as usize], levels[l - 1][c[3] as usize]];
-      let nid = lv.nodes.len() as u32;
-      lv.nodes.push(nc);
-      lv.res.push(NONE);
-      lv.pop.push(old.pop[id]);
-      lv.map.insert(nc, nid);
-      map[id] = nid;
+      map[id] = lv.push(nc);
     }
     // results: kept when the result node survived
     for id in 0..old.nodes.len() {
-      if map[id] != NONE && old.res[id] != NONE {
-        let r = levels[l - 1][old.res[id] as usize];
-        lv.res[map[id] as usize] = r;
+      if map[id] != NONE && old.nodes[id].res != NONE {
+        let r = levels[l - 1][old.nodes[id].res as usize];
+        lv.nodes[map[id] as usize].res = r;
       }
     }
     levels[l] = map;
@@ -117,12 +111,19 @@ pub fn reclaim(e: &mut Engine, roots: &[(usize, u32)], keep_results: bool) -> (R
   }
   e.replace_tiles(fresh);
   e.remap_empty(&levels);
+  e.reset_node_count();
   stats.tiles_after = e.num_tiles() as u64;
   stats.nodes_after = e.total_nodes() as u64;
   (Remap { a, levels }, stats)
 }
 
 impl Engine {
+  /// After a reclaim: the nodes that are left count as created.
+  pub(crate) fn reset_node_count(&mut self) {
+    let n: usize = self.levels.iter().map(|l| l.len()).sum();
+    self.set_node_count(n as u64);
+  }
+
   /// Take over the tile store of `fresh` (same geometry).
   pub(crate) fn replace_tiles(&mut self, fresh: Engine) {
     let (tiles, pop, slots) = fresh.into_tile_parts();

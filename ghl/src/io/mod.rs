@@ -84,6 +84,8 @@ impl Grid {
 pub enum Pattern {
   Cells(Grid),
   Macrocell(Macrocell),
+  /// live cells `((x, y), state)` of a pattern too wide to hold as a grid
+  Sparse(Vec<((i64, i64), u8)>),
 }
 
 /// The output formats of [`crate::Universe::save`].
@@ -107,7 +109,16 @@ impl Pattern {
     match ext.as_str() {
       "rle" => {
         let text = std::fs::read_to_string(path).map_err(|e| Error::Io(format!("{}: {e}", path.display())))?;
-        let (g, rule) = read_rle(&text)?;
+        let (cells, w, h, rule) = rle::read_rle_cells(&text)?;
+        // a grid up to 2^26 cells; beyond that the cells as they are (a breeder's RLE spans
+        // hundreds of thousands of cells each way with a few dozen alive)
+        if (w as u64).saturating_mul(h as u64) > 1 << 26 {
+          return Ok(Loaded { pattern: Pattern::Sparse(cells.into_iter().map(|(x, y, s)| ((x as i64, y as i64), s)).collect()), rule });
+        }
+        let mut g = Grid::new(w, h);
+        for (x, y, s) in cells {
+          g.set(x, y, s);
+        }
         Ok(Loaded { pattern: Pattern::Cells(g), rule })
       }
       "mc" => {

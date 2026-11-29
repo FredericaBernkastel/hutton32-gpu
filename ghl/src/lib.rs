@@ -1,10 +1,14 @@
 //! GHL: GPU HashLife for every rule of Golly's HashLife family.
 //!
-//! A [`Universe`] holds a rule and its cells and advances them with the engines of the paper:
-//! the host recursion (HashLife evaluated level-synchronously, on base tiles stored as bit-planes),
-//! the GPU's plain and shared-tile kernels, and the GPU's memo engine (the positional sweep of the
-//! hit path and the level-synchronous miss path). A scheduler picks the engine per epoch (paper
-//! Algorithm 1) and per region (Algorithm 3); every engine is bit-identical to per-cell stepping.
+//! A [`Universe`] holds a rule and its cells and advances them. On the host, which is the default,
+//! a bulk run is a duel of two engines on threads of their own, of which the first to finish gives
+//! the state: the recursion (HashLife on base tiles stored as bit-planes, a missed floor window
+//! stepped in AVX2 registers by the rule's circuit) and plain cells (sparse tiles of which only
+//! those that can change are stepped; by events for a rule without a gate network). With
+//! [`Engines::Gpu`] the engines of the paper run as well: the GPU's plain and shared-tile kernels
+//! and its memo engine (the positional sweep of the hit path and the level-synchronous miss path),
+//! chosen per epoch (paper Algorithm 1) and per region (Algorithm 3). Every engine is
+//! bit-identical to per-cell stepping.
 //!
 //! ```no_run
 //! use ghl::{Config, Pattern, Rule, Universe};

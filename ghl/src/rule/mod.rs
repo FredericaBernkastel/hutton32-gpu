@@ -29,16 +29,7 @@ pub(crate) mod hutton;
 mod network;
 mod table;
 mod tree;
-/// The Hutton32b circuit as Rust on `u64` bit-planes (`research/bitslice/step_planes.rs`).
-#[path = "generated/hutton32b_planes.rs"]
-#[allow(clippy::all)]
-pub(crate) mod hutton32b_planes;
-/// The Hutton32 circuit as Rust on `u64` bit-planes (emitted from `generated/hutton32.netlist`).
-#[path = "generated/hutton32_planes.rs"]
-#[allow(clippy::all)]
-pub(crate) mod hutton32_planes;
-
-pub use hutton::{HUTTON32B_NETLIST, HUTTON32B_RULE, HUTTON32_COLORS, HUTTON32_NETLIST, HUTTON32_TABLE};
+pub use hutton::{HUTTON32B_NETLIST, HUTTON32B_RULE, HUTTON32_COLORS, HUTTON32_NETLIST, HUTTON32_TABLE, NOBILI32_NETLIST, NOBILI32_TABLE};
 pub use network::Kind as NetworkKind;
 
 use std::{path::Path, sync::Arc};
@@ -130,12 +121,14 @@ impl Rule {
   // ---- construction ---------------------------------------------------------------------------
 
   /// A rule by name: `Life`, B/S notation (`B3/S23`, `b36s23`, `B2/S34H`, `B2/SV`, `23/3`), or one of
-  /// the canonical rules `Hutton32` and `Hutton32b`. Rule files are loaded with [`Rule::load`].
+  /// the canonical rules `Hutton32`, `Hutton32b` and `Nobili32`. Rule files are loaded with
+  /// [`Rule::load`].
   pub fn named(name: &str) -> Result<Rule> {
     let t = name.trim();
     match t.to_ascii_lowercase().as_str() {
       "hutton32" => return Ok(hutton::rule(hutton::Variant::Hutton32)),
       "hutton32b" => return Ok(hutton::rule(hutton::Variant::Hutton32b)),
+      "nobili32" => return Ok(hutton::nobili32()),
       _ => {}
     }
     if let Some((b, s, nbhd)) = parse_bs(t) {
@@ -303,7 +296,13 @@ impl Rule {
     if let Some((_, body)) = sections.iter().find(|s| s.0 == "@TABLE") {
       let t = table::parse(body).map_err(|e| Error::Rule(format!("{name}: {e}")))?;
       let palette = palette.map(|p| complete_palette(p, t.states));
-      return table::build_rule(&name, &t, palette);
+      let mut r = table::build_rule(&name, &t, palette)?;
+      // a copy of a canonical rule's file runs on that rule's circuit
+      let net = r.0.table.as_deref().and_then(|tb| hutton::embedded_network(r.0.nbhd, r.0.states, tb));
+      if let Some(net) = net {
+        Arc::get_mut(&mut r.0).expect("a new rule").network = Some(net);
+      }
+      return Ok(r);
     }
     if let Some((_, body)) = sections.iter().find(|s| s.0 == "@TREE") {
       let tree = RuleTree::parse(body).map_err(|e| Error::Rule(format!("{name}: {e}")))?;
@@ -497,6 +496,27 @@ mod tests {
     assert_eq!(r.planes(), 1);
     let net = r.network().unwrap();
     assert_eq!(net.verify(&r), 0);
+  }
+
+  /// The canonical 32-state rules: the hash that recognises each table, the circuit of each on all
+  /// 2^25 neighbourhoods, and a copy of each file loaded as a rule file.
+  #[test]
+  fn canonical_circuits_and_hashes() {
+    let rules = [
+      (Rule::named("Hutton32").unwrap(), hutton::HUTTON32_HASH, NetworkKind::Hutton32, HUTTON32_TABLE, "table"),
+      (Rule::named("Hutton32b").unwrap(), hutton::HUTTON32B_HASH, NetworkKind::Hutton32b, HUTTON32B_RULE, "rule"),
+      (Rule::named("Nobili32").unwrap(), hutton::NOBILI32_HASH, NetworkKind::Nobili32, NOBILI32_TABLE, "table"),
+    ];
+    for (r, hash, kind, file, ext) in rules {
+      let got = hutton::table_hash(r.table().unwrap());
+      assert_eq!(got, hash, "{}: table_hash is {got:#018x}", r.name());
+      let net = r.network().unwrap();
+      assert_eq!(net.kind(), kind);
+      assert_eq!(net.verify(&r), 0, "{}: the circuit differs from the table", r.name());
+      let loaded = Rule::from_rule_text(file, "copy", ext).unwrap();
+      assert_eq!(loaded.table(), r.table(), "{}", r.name());
+      assert_eq!(loaded.network().map(|n| n.kind()), Some(kind), "{}: a copy of the file gets the circuit", r.name());
+    }
   }
 
   #[test]

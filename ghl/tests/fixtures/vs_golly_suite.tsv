@@ -1,0 +1,52 @@
+# pattern (relative to research/patterns, or soup:<side>:<seed>)	generations	rule (when not the pattern's own)
+# the fixtures of tests/golly.rs (paper Table XXII and the run-length rows)
+misc/Segmented ROM (256k).mc	16777216	
+16x16 movie/16x16 movie.mc	16777216	
+misc/serial display (32x32).mc	16777216	
+misc/BIN2BCD.rle	16777216	
+misc/parallel display (16x16).mc	16777216	
+misc/efficient_demultiplexer.mc	16777216	
+misc/weird designs/cpu.mc	16777216	
+32x32 movie/32x32 movie.mc	65536	
+misc/squares.rle	65536	
+replicators/Hutton-replicator.rle	65536	
+advanced counter v2.rle	16384	
+advanced counter v2.rle	1048576	
+advanced counter v2.rle	16777216	
+misc/chaotic.rle	16384	
+misc/chaotic.rle	1048576	
+misc/chaotic.rle	16777216	
+life/metapixel-galaxy.mc	16777216	
+life/Unit-Life-Cell-512x512.rle	16777216	
+life/ruler.mc	16777216	
+life/wedge-grow.mc	16777216	
+life/gotts-dots.mc	16777216	
+life/metacatacryst.mc	16777216	
+life/catacryst.mc	1048576	
+life/mosquito5.mc	1048576	
+life/jagged.mc	1048576	
+life/totalperiodic.mc	1048576	
+life/Unit-Life-Cell-512x512.rle	4096	
+misc/squares.rle	4096	
+misc/chaotic.rle	4096	
+# soups
+soup:512:1	1024	
+soup:2048:1	4096	
+soup:256:1	65536	
+# B0 rules (HashLife refuses those without S8)
+soup:256:2	1024	B0/S8
+soup:512:2	4096	B03/S23
+soup:512:2	4096	B0123478/S01234678
+soup:512:2	4096	B0/S
+soup:512:2	1024	B0125/S0135
+# other Life-like rules
+soup:512:3	4096	B36/S23
+soup:512:3	4096	B3678/S34678
+soup:256:3	1024	B1357/S1357
+# a one-cell tape (Nobili32)
+Self-Rep/JvN/codon4-auto-retract.rle	65536	
+Self-Rep/JvN/codon4-auto-retract.rle	16777216	
+Self-Rep/JvN/codon4-auto-retract.rle	4311744512	
+# the large ROMs
+misc/extra/lotr1.PPMd-244K.rle	2112	
+misc/extra/lotr1.ANSI-1M.rle	2112	

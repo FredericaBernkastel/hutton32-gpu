@@ -9,11 +9,53 @@
 
 use std::sync::Arc;
 
-use super::simd::{self, circuits, Lanes, X4};
+use super::simd::{self, circuits, Lanes};
 use crate::{
-  rule::{hutton32_planes, hutton32b_planes, Network, NetworkKind, Neighbourhood, Pos, Rule},
+  rule::{Network, NetworkKind, Neighbourhood, Pos, Rule},
   tile::TileGeom,
 };
+
+/// The netlist of a rule as a program on registers, where the CPU family has one.
+#[cfg(target_arch = "x86_64")]
+type ProgRef = Option<Arc<super::win::Prog>>;
+#[cfg(not(target_arch = "x86_64"))]
+type ProgRef = ();
+
+/// The compiled circuits of the 32-state rules on the von Neumann neighbourhood.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum C5 {
+  Hutton32b,
+  Hutton32,
+  Nobili32,
+}
+
+impl C5 {
+  pub(super) fn of(kind: NetworkKind) -> Option<C5> {
+    match kind {
+      NetworkKind::Hutton32b => Some(C5::Hutton32b),
+      NetworkKind::Hutton32 => Some(C5::Hutton32),
+      NetworkKind::Nobili32 => Some(C5::Nobili32),
+      _ => None,
+    }
+  }
+  pub(super) fn name(self) -> &'static str {
+    match self {
+      C5::Hutton32b => "Hutton32b circuit",
+      C5::Hutton32 => "Hutton32 circuit",
+      C5::Nobili32 => "Nobili32 circuit",
+    }
+  }
+}
+
+/// One generation of a 32-state circuit on any word type.
+#[inline(always)]
+pub(super) fn c5_step<W: Lanes>(k: C5, c: [W; 5], n: [W; 5], e: [W; 5], s: [W; 5], w: [W; 5]) -> [W; 5] {
+  match k {
+    C5::Hutton32b => circuits::hutton32b_step(c, n, e, s, w),
+    C5::Hutton32 => circuits::hutton32_step(c, n, e, s, w),
+    C5::Nobili32 => circuits::nobili32_step(c, n, e, s, w),
+  }
+}
 
 /// Cells as bit-planes, `u64` words.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
@@ -139,29 +181,35 @@ impl PlaneGrid {
 
 /// How one generation is computed.
 #[derive(Clone)]
-enum Kernel {
+pub(super) enum Kernel {
   /// outer-totalistic, two states: count the neighbours with an adder tree, decode B and S
   Life { birth: u16, survive: u16, nbhd: Neighbourhood },
-  /// the compiled 367-gate circuit
-  Hutton32b,
-  /// the compiled 597-gate circuit of Hutton32
-  Hutton32,
-  Network(Arc<Network>),
+  /// a compiled circuit of a 32-state rule
+  C5(C5),
+  /// any other gate network: interpreted, on registers where the CPU has AVX2
+  Network(Arc<Network>, ProgRef),
   /// cell by cell through the rule's table or tree
   Cells(Rule),
 }
 
 impl Kernel {
-  fn of(rule: &Rule) -> Kernel {
+  pub(super) fn of(rule: &Rule) -> Kernel {
     if let Some((b, s)) = rule.life_like_masks() {
       if rule.neighbourhood() != Neighbourhood::OneDimensional {
         return Kernel::Life { birth: b, survive: s, nbhd: rule.neighbourhood() };
       }
     }
     match rule.network() {
-      Some(n) if n.kind() == NetworkKind::Hutton32b => Kernel::Hutton32b,
-      Some(n) if n.kind() == NetworkKind::Hutton32 => Kernel::Hutton32,
-      Some(n) => Kernel::Network(Arc::new(n.clone())),
+      Some(n) => match C5::of(n.kind()) {
+        Some(c) => Kernel::C5(c),
+        None => {
+          #[cfg(target_arch = "x86_64")]
+          let prog = if n.outputs().len() == rule.planes() as usize { super::win::Prog::new(n).map(Arc::new) } else { None };
+          #[cfg(not(target_arch = "x86_64"))]
+          let prog = ();
+          Kernel::Network(Arc::new(n.clone()), prog)
+        }
+      },
       None => Kernel::Cells(rule.clone()),
     }
   }
@@ -174,11 +222,9 @@ pub struct Leaf {
   odd: Option<Kernel>,
   planes: usize,
   nbhd: Neighbourhood,
-  /// four words at a time with AVX2 (Stage 5) where the CPU has it
+  /// 256 cells at a time with AVX2 where the CPU has it
   simd: bool,
 }
-
-// ---- four words at a time (AVX2) --------------------------------------------------------------------
 
 /// The neighbour counts of a Life-like rule on any word type.
 #[inline(always)]
@@ -221,7 +267,7 @@ fn in_set_g<W: Lanes>(cnt: &[W; 4], mask: u16) -> W {
 }
 
 #[inline(always)]
-fn life_g<W: Lanes>(w: &[W; 9], birth: u16, survive: u16, nbhd: Neighbourhood) -> W {
+pub(super) fn life_g<W: Lanes>(w: &[W; 9], birth: u16, survive: u16, nbhd: Neighbourhood) -> W {
   let cnt = match nbhd {
     Neighbourhood::Moore => count_g(&[w[IN], w[IS], w[IE], w[IW], w[INE], w[INW], w[ISE], w[ISW]]),
     Neighbourhood::Hexagonal => count_g(&[w[IN], w[IE], w[ISE], w[IS], w[IW], w[INW]]),
@@ -231,79 +277,146 @@ fn life_g<W: Lanes>(w: &[W; 9], birth: u16, survive: u16, nbhd: Neighbourhood) -
   (c & in_set_g(&cnt, survive)) | (!c & in_set_g(&cnt, birth))
 }
 
-/// Four consecutive words of plane `k`, row `y`, from word `j`, as lanes per position.
-#[inline(always)]
-fn around4(g: &PlaneGrid, k: usize, y: usize, j: usize) -> [X4; 9] {
-  let a = [around(g, k, y, j), around(g, k, y, j + 1), around(g, k, y, j + 2), around(g, k, y, j + 3)];
-  std::array::from_fn(|p| X4([a[0][p], a[1][p], a[2][p], a[3][p]]))
-}
+// ---- 256 cells at a time (AVX2) ---------------------------------------------------------------------
 
-#[inline(always)]
-fn rows_x4(kernel: &Kernel, g: &PlaneGrid, out: &mut PlaneGrid) {
-  let (h, ww) = (g.h, g.ww);
-  for y in 0..h {
-    let mut j = 0;
-    while j + 4 <= ww {
-      match kernel {
-        Kernel::Life { birth, survive, nbhd } => {
-          let o = life_g(&around4(g, 0, y, j), *birth, *survive, *nbhd);
-          out.data[y * ww + j..y * ww + j + 4].copy_from_slice(&o.0);
+#[cfg(target_arch = "x86_64")]
+mod dense {
+  use std::arch::x86_64::*;
+
+  use super::super::simd::{Lanes, Y};
+  use super::{c5_step, life_g, Kernel, IC, IE, IN, INE, INW, IS, ISE, ISW, IW};
+
+  /// Four words of a row from word `j`, with the words before and after them (zero outside the
+  /// row): `(west, here, east)`.
+  #[inline(always)]
+  unsafe fn load3(row: *const u64, j: usize, ww: usize) -> (__m256i, __m256i, __m256i) {
+    let c = _mm256_loadu_si256(row.add(j) as *const __m256i);
+    let z = _mm256_setzero_si256();
+    let l = if j > 0 { _mm256_loadu_si256(row.add(j - 1) as *const __m256i) } else { _mm256_blend_epi32(_mm256_permute4x64_epi64(c, 0b10_01_00_00), z, 0x03) };
+    let r = if j + 4 < ww { _mm256_loadu_si256(row.add(j + 1) as *const __m256i) } else { _mm256_blend_epi32(_mm256_permute4x64_epi64(c, 0b11_11_10_01), z, 0xC0) };
+    (l, c, r)
+  }
+  /// East neighbours: cell `x` takes cell `x + 1`, the next word's first cell at the top.
+  #[inline(always)]
+  unsafe fn east(c: __m256i, r: __m256i) -> __m256i {
+    _mm256_or_si256(_mm256_srli_epi64(c, 1), _mm256_slli_epi64(r, 63))
+  }
+  #[inline(always)]
+  unsafe fn west(c: __m256i, l: __m256i) -> __m256i {
+    _mm256_or_si256(_mm256_slli_epi64(c, 1), _mm256_srli_epi64(l, 63))
+  }
+
+  /// One generation of rows `y0..y1` of the grid at `base` (`shape`: rows, words per row, planes;
+  /// at least four words wide) into `out` (same shape).
+  /// `zero` is a row of zeros; `slots` is scratch for an interpreted netlist.
+  #[target_feature(enable = "avx2")]
+  #[allow(clippy::too_many_arguments)]
+  pub(super) unsafe fn rows(kernel: &Kernel, base: *const u64, out: *mut u64, shape: (usize, usize, usize), y0: usize, y1: usize, zero: &[u64], slots: &mut [Y]) {
+    let (h, ww, planes) = shape;
+    debug_assert!(ww >= 4 && zero.len() >= ww && planes <= 8);
+    let zp = zero.as_ptr();
+    // the word groups of a row: steps of four, the last one flush with the end
+    let last = ww - 4;
+    for y in y0..y1 {
+      let mut mid = [zp; 8];
+      let mut up = [zp; 8];
+      let mut down = [zp; 8];
+      for k in 0..planes {
+        mid[k] = base.add((k * h + y) * ww);
+        if y > 0 {
+          up[k] = base.add((k * h + y - 1) * ww);
         }
-        Kernel::Hutton32b | Kernel::Hutton32 => {
-          let (mut c, mut n, mut e, mut s, mut w) = ([X4::ZERO; 5], [X4::ZERO; 5], [X4::ZERO; 5], [X4::ZERO; 5], [X4::ZERO; 5]);
-          let mut any = X4::ZERO;
-          for k in 0..5 {
-            let a = around4(g, k, y, j);
-            c[k] = a[IC];
-            n[k] = a[IN];
-            e[k] = a[IE];
-            s[k] = a[IS];
-            w[k] = a[IW];
-            any = any | a[IC] | a[IN] | a[IE] | a[IS] | a[IW];
-          }
-          let o = if any.is_zero() {
-            [X4::ZERO; 5]
-          } else if matches!(kernel, Kernel::Hutton32b) {
-            circuits::hutton32b_step(c, n, e, s, w)
-          } else {
-            circuits::hutton32_step(c, n, e, s, w)
-          };
-          for k in 0..5 {
-            out.data[(k * h + y) * ww + j..(k * h + y) * ww + j + 4].copy_from_slice(&o[k].0);
-          }
+        if y + 1 < h {
+          down[k] = base.add((k * h + y + 1) * ww);
         }
-        _ => unreachable!(),
       }
-      j += 4;
-    }
-    // the last words one at a time, on the same generic code
-    for jj in j..ww {
-      match kernel {
-        Kernel::Life { birth, survive, nbhd } => out.data[y * ww + jj] = life_g(&around(g, 0, y, jj), *birth, *survive, *nbhd),
-        _ => {
-          let (mut c, mut n, mut e, mut s, mut w) = ([0u64; 5], [0u64; 5], [0u64; 5], [0u64; 5], [0u64; 5]);
-          for k in 0..5 {
-            let a = around(g, k, y, jj);
-            c[k] = a[IC];
-            n[k] = a[IN];
-            e[k] = a[IE];
-            s[k] = a[IS];
-            w[k] = a[IW];
+      let mut j = 0;
+      loop {
+        match kernel {
+          Kernel::Life { birth, survive, nbhd } => {
+            let (ml, m, mr) = load3(mid[0], j, ww);
+            let (ul, u, ur) = load3(up[0], j, ww);
+            let (dl, d, dr) = load3(down[0], j, ww);
+            let any = _mm256_or_si256(_mm256_or_si256(_mm256_or_si256(m, u), d), _mm256_or_si256(_mm256_or_si256(ml, mr), _mm256_or_si256(_mm256_or_si256(ul, ur), _mm256_or_si256(dl, dr))));
+            let o = if _mm256_testz_si256(any, any) != 0 {
+              any
+            } else {
+              let mut w = [Y::ZERO; 9];
+              w[IC] = Y(m);
+              w[IN] = Y(u);
+              w[IS] = Y(d);
+              w[IE] = Y(east(m, mr));
+              w[IW] = Y(west(m, ml));
+              w[INE] = Y(east(u, ur));
+              w[INW] = Y(west(u, ul));
+              w[ISE] = Y(east(d, dr));
+              w[ISW] = Y(west(d, dl));
+              life_g(&w, *birth, *survive, *nbhd).0
+            };
+            _mm256_storeu_si256(out.add(y * ww + j) as *mut __m256i, o);
           }
-          let o = if matches!(kernel, Kernel::Hutton32b) { circuits::hutton32b_step(c, n, e, s, w) } else { circuits::hutton32_step(c, n, e, s, w) };
-          for k in 0..5 {
-            out.data[(k * h + y) * ww + jj] = o[k];
+          Kernel::C5(c5) => {
+            let (mut c, mut n, mut e, mut s, mut w) = ([Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5]);
+            let mut any = _mm256_setzero_si256();
+            for k in 0..5 {
+              let (ml, m, mr) = load3(mid[k], j, ww);
+              let u = _mm256_loadu_si256(up[k].add(j) as *const __m256i);
+              let d = _mm256_loadu_si256(down[k].add(j) as *const __m256i);
+              let (ee, wv) = (east(m, mr), west(m, ml));
+              c[k] = Y(m);
+              n[k] = Y(u);
+              s[k] = Y(d);
+              e[k] = Y(ee);
+              w[k] = Y(wv);
+              any = _mm256_or_si256(any, _mm256_or_si256(_mm256_or_si256(m, u), _mm256_or_si256(d, _mm256_or_si256(ee, wv))));
+            }
+            // an empty neighbourhood stays empty (no B0): skip the circuit
+            let o = if _mm256_testz_si256(any, any) != 0 { [Y::ZERO; 5] } else { c5_step(*c5, c, n, e, s, w) };
+            for k in 0..5 {
+              _mm256_storeu_si256(out.add((k * h + y) * ww + j) as *mut __m256i, o[k].0);
+            }
           }
+          Kernel::Network(_, Some(prog)) => {
+            let mut nb = [[_mm256_setzero_si256(); 9]; 8];
+            let mut any = _mm256_setzero_si256();
+            for k in 0..planes {
+              let (ml, m, mr) = load3(mid[k], j, ww);
+              let (ul, u, ur) = load3(up[k], j, ww);
+              let (dl, d, dr) = load3(down[k], j, ww);
+              let a = &mut nb[k];
+              a[IC] = m;
+              a[IN] = u;
+              a[IS] = d;
+              a[IE] = east(m, mr);
+              a[IW] = west(m, ml);
+              a[INE] = east(u, ur);
+              a[INW] = west(u, ul);
+              a[ISE] = east(d, dr);
+              a[ISW] = west(d, dl);
+              for v in a.iter() {
+                any = _mm256_or_si256(any, *v);
+              }
+            }
+            if _mm256_testz_si256(any, any) != 0 {
+              for k in 0..planes {
+                _mm256_storeu_si256(out.add((k * h + y) * ww + j) as *mut __m256i, any);
+              }
+            } else {
+              prog.eval(&nb, slots);
+              for k in 0..planes {
+                _mm256_storeu_si256(out.add((k * h + y) * ww + j) as *mut __m256i, prog.output(slots, k).0);
+              }
+            }
+          }
+          _ => unreachable!("a kernel without registers"),
         }
+        if j == last {
+          break;
+        }
+        j = (j + 4).min(last);
       }
     }
   }
-}
-
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx2")]
-unsafe fn rows_avx2(kernel: &Kernel, g: &PlaneGrid, out: &mut PlaneGrid) {
-  rows_x4(kernel, g, out)
 }
 
 /// Words of plane `k` at the nine positions around word `j` of row `y` (order of [`Pos::ALL`]).
@@ -329,17 +442,17 @@ fn around(g: &PlaneGrid, k: usize, y: usize, j: usize) -> [u64; 9] {
   [m, u, east(u, ur), east(m, mr), east(d, dr), d, west(d, dl), west(m, ml), west(u, ul)]
 }
 
-const IC: usize = 0;
-const IN: usize = 1;
-const INE: usize = 2;
-const IE: usize = 3;
-const ISE: usize = 4;
-const IS: usize = 5;
-const ISW: usize = 6;
-const IW: usize = 7;
-const INW: usize = 8;
+pub(super) const IC: usize = 0;
+pub(super) const IN: usize = 1;
+pub(super) const INE: usize = 2;
+pub(super) const IE: usize = 3;
+pub(super) const ISE: usize = 4;
+pub(super) const IS: usize = 5;
+pub(super) const ISW: usize = 6;
+pub(super) const IW: usize = 7;
+pub(super) const INW: usize = 8;
 
-fn pos_index(p: Pos) -> usize {
+pub(super) fn pos_index(p: Pos) -> usize {
   match p {
     Pos::C => IC,
     Pos::N => IN,
@@ -394,6 +507,56 @@ fn in_set(cnt: &[u64; 4], mask: u16) -> u64 {
   acc
 }
 
+/// Threads a dense step may use: the machine's, or `GHL_THREADS`.
+pub fn threads() -> usize {
+  static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+  *N.get_or_init(|| {
+    std::env::var("GHL_THREADS").ok().and_then(|v| v.parse().ok()).filter(|&n: &usize| n >= 1).unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1))
+  })
+}
+
+/// Threads that meet between generations, spinning: a generation of a band takes well under a
+/// millisecond.
+#[cfg(target_arch = "x86_64")]
+struct SpinBarrier {
+  n: usize,
+  arrived: std::sync::atomic::AtomicUsize,
+  round: std::sync::atomic::AtomicUsize,
+}
+#[cfg(target_arch = "x86_64")]
+impl SpinBarrier {
+  fn new(n: usize) -> SpinBarrier {
+    SpinBarrier { n, arrived: Default::default(), round: Default::default() }
+  }
+  fn wait(&self) {
+    use std::sync::atomic::Ordering::SeqCst;
+    let round = self.round.load(SeqCst);
+    if self.arrived.fetch_add(1, SeqCst) + 1 == self.n {
+      self.arrived.store(0, SeqCst);
+      self.round.fetch_add(1, SeqCst);
+    } else {
+      while self.round.load(SeqCst) == round {
+        std::hint::spin_loop();
+      }
+    }
+  }
+}
+
+/// A pointer the bands of a dense step share: each writes its own rows.
+#[cfg(target_arch = "x86_64")]
+#[derive(Clone, Copy)]
+struct SendPtr(*mut u64);
+#[cfg(target_arch = "x86_64")]
+unsafe impl Send for SendPtr {}
+#[cfg(target_arch = "x86_64")]
+unsafe impl Sync for SendPtr {}
+#[cfg(target_arch = "x86_64")]
+impl SendPtr {
+  fn get(self) -> *mut u64 {
+    self.0
+  }
+}
+
 impl Leaf {
   pub fn new(rule: &Rule) -> Leaf {
     Leaf {
@@ -422,6 +585,11 @@ impl Leaf {
     if tmp.data.len() != g.data.len() || tmp.ww != g.ww || tmp.h != g.h {
       *tmp = PlaneGrid::new(g.planes, g.width(), g.h);
     }
+    #[cfg(target_arch = "x86_64")]
+    if gens > 0 && self.on_registers(&self.even, g) && self.odd.as_ref().is_none_or(|o| self.on_registers(o, g)) {
+      self.step_registers(g, tmp, gens, start);
+      return;
+    }
     for i in 0..gens {
       let kernel = match (&self.odd, (start + i as u64) % 2) {
         (Some(o), 1) => o,
@@ -432,13 +600,65 @@ impl Leaf {
     }
   }
 
-  fn step_once(&self, kernel: &Kernel, g: &PlaneGrid, out: &mut PlaneGrid) {
+  /// Whether a generation of this kernel runs on registers.
+  fn on_registers(&self, kernel: &Kernel, g: &PlaneGrid) -> bool {
     #[cfg(target_arch = "x86_64")]
-    if self.simd && g.ww >= 4 && matches!(kernel, Kernel::Life { .. } | Kernel::Hutton32b | Kernel::Hutton32) {
-      // SAFETY: `simd` is set only when the CPU reports AVX2
-      unsafe { rows_avx2(kernel, g, out) };
-      return;
+    {
+      self.simd && g.ww >= 4 && g.planes <= 8 && matches!(kernel, Kernel::Life { .. } | Kernel::C5(_) | Kernel::Network(_, Some(_)))
     }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+      let _ = (kernel, g);
+      false
+    }
+  }
+
+  /// `gens` generations on registers, the rows split among threads on large grids: every thread
+  /// steps its band of rows, and all wait for one another between generations.
+  #[cfg(target_arch = "x86_64")]
+  fn step_registers(&self, g: &mut PlaneGrid, tmp: &mut PlaneGrid, gens: usize, start: u64) {
+    let shape = (g.h, g.ww, g.planes);
+    let zero = vec![0u64; g.ww];
+    let slots_of = |k: &Kernel| if let Kernel::Network(_, Some(p)) = k { p.slots() } else { 0 };
+    let n_slots = slots_of(&self.even).max(self.odd.as_ref().map_or(0, slots_of));
+    let threads = if g.h * g.ww >= 1 << 13 { threads().min(g.h / 8).max(1) } else { 1 };
+    let band = g.h.div_ceil(threads);
+    let bufs = [SendPtr(g.data.as_mut_ptr()), SendPtr(tmp.data.as_mut_ptr())];
+    let barrier = SpinBarrier::new(threads);
+    let work = |t: usize| {
+      let mut slots = super::win::Prog::scratch(n_slots);
+      let (y0, y1) = (t * band, ((t + 1) * band).min(shape.0));
+      for i in 0..gens {
+        let kernel = match (&self.odd, (start + i as u64) % 2) {
+          (Some(o), 1) => o,
+          _ => &self.even,
+        };
+        // SAFETY: `simd` is set only when the CPU reports AVX2. Both buffers have `shape`; within
+        // a generation every thread reads the source and writes its own rows of the destination,
+        // and the barrier separates the generations
+        unsafe { dense::rows(kernel, bufs[i % 2].get(), bufs[(i + 1) % 2].get(), shape, y0, y1, &zero, &mut slots) };
+        if threads > 1 {
+          barrier.wait();
+        }
+      }
+    };
+    if threads == 1 {
+      work(0);
+    } else {
+      std::thread::scope(|sc| {
+        for t in 1..threads {
+          let work = &work;
+          sc.spawn(move || work(t));
+        }
+        work(0);
+      });
+    }
+    if gens % 2 == 1 {
+      std::mem::swap(g, tmp);
+    }
+  }
+
+  fn step_once(&self, kernel: &Kernel, g: &PlaneGrid, out: &mut PlaneGrid) {
     let (h, ww, p) = (g.h, g.ww, g.planes);
     match kernel {
       Kernel::Life { birth, survive, nbhd } => {
@@ -456,8 +676,7 @@ impl Leaf {
           }
         }
       }
-      Kernel::Hutton32b | Kernel::Hutton32 => {
-        let f = if matches!(kernel, Kernel::Hutton32b) { hutton32b_planes::step_planes } else { hutton32_planes::step_planes };
+      Kernel::C5(c5) => {
         for y in 0..h {
           for j in 0..ww {
             let (mut c, mut n, mut e, mut s, mut w) = ([0u64; 5], [0u64; 5], [0u64; 5], [0u64; 5], [0u64; 5]);
@@ -472,14 +691,14 @@ impl Leaf {
               any |= a[IC] | a[IN] | a[IE] | a[IS] | a[IW];
             }
             // an empty neighbourhood stays empty (no B0): skip the circuit
-            let o = if any == 0 { [0u64; 5] } else { f(c, n, e, s, w) };
+            let o = if any == 0 { [0u64; 5] } else { c5_step(*c5, c, n, e, s, w) };
             for k in 0..5 {
               out.data[(k * h + y) * ww + j] = o[k];
             }
           }
         }
       }
-      Kernel::Network(net) => {
+      Kernel::Network(net, _) => {
         let mut scratch = Vec::new();
         let mut o = vec![0u64; p];
         let mut words = vec![[0u64; 9]; p];

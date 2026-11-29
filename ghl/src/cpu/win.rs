@@ -1,0 +1,563 @@
+//! A floor window stepped in registers (AVX2): the four base tiles of a missed window of level
+//! `a + 1` are laid out with one row per lane (16 rows of 16 cells in one register, 32 rows of 32 in
+//! four, 64 rows of 64 in sixteen), stepped by the rule's circuit with shifts for the neighbours,
+//! and the centre tile is read back. Cells outside the window are 0: what that changes travels one
+//! cell per generation and cannot reach the centre in a quarter of the side.
+//!
+//! This replaces the atlas of [`super::hl::Engine::brute_windows`] for one window at a time: no
+//! grid to clear, blit into and extract from, and the circuit runs on whole registers.
+
+use std::arch::x86_64::*;
+
+use super::leaf::{c5_step, life_g, pos_index, C5, IC, IE, IN, INE, INW, IS, ISE, ISW, IW};
+use super::simd::{has_avx2, Lanes, Y};
+use crate::{
+  rule::{GateOp, Neighbourhood, Network, Rule, Signal},
+  tile::TileGeom,
+};
+
+#[derive(Clone, Copy, Debug)]
+enum POp {
+  And,
+  Or,
+  Xor,
+  Not,
+  /// `!a & b`
+  AndNot,
+}
+
+/// A netlist as a straight-line program on slots: slot 0 is zero, slot 1 all ones, then the inputs,
+/// then one slot per gate.
+#[derive(Clone, Debug)]
+pub struct Prog {
+  /// `(plane, position)` of each input
+  inputs: Vec<(u8, u8)>,
+  ops: Vec<(POp, u16, u16, u16)>,
+  outs: Vec<u16>,
+  slots: usize,
+}
+
+impl Prog {
+  /// The program of `net`, or `None` when it has too many gates for 16-bit slots.
+  pub fn new(net: &Network) -> Option<Prog> {
+    let n_in = net.inputs().len();
+    let gates = net.gates();
+    if 2 + n_in + gates.len() > u16::MAX as usize {
+      return None;
+    }
+    let slot = |s: Signal| -> u16 {
+      match s {
+        Signal::Zero => 0,
+        Signal::One => 1,
+        Signal::Input(i) => 2 + i,
+        Signal::Gate(g) => (2 + n_in + g as usize) as u16,
+      }
+    };
+    // gates that feed something
+    let mut used = vec![false; gates.len()];
+    let mark = |s: Signal, used: &mut Vec<bool>| {
+      if let Signal::Gate(g) = s {
+        used[g as usize] = true;
+      }
+    };
+    for &o in net.outputs() {
+      mark(o, &mut used);
+    }
+    // `!a & b` becomes one instruction; the inverter stays only if something else reads it
+    let fused = |g: &crate::rule::Gate| -> Option<(Signal, Signal)> {
+      if g.op != GateOp::And {
+        return None;
+      }
+      let inv = |s: Signal| match s {
+        Signal::Gate(i) if gates[i as usize].op == GateOp::Not => Some(gates[i as usize].a),
+        _ => None,
+      };
+      if let Some(x) = inv(g.a) {
+        return Some((x, g.b));
+      }
+      inv(g.b).map(|x| (x, g.a))
+    };
+    for i in (0..gates.len()).rev() {
+      if !used[i] {
+        continue;
+      }
+      let g = &gates[i];
+      match fused(g) {
+        Some((x, y)) => {
+          mark(x, &mut used);
+          mark(y, &mut used);
+        }
+        None => {
+          mark(g.a, &mut used);
+          if g.op != GateOp::Not {
+            mark(g.b, &mut used);
+          }
+        }
+      }
+    }
+    let mut ops = Vec::new();
+    for (i, g) in gates.iter().enumerate() {
+      if !used[i] {
+        continue;
+      }
+      let dst = (2 + n_in + i) as u16;
+      match fused(g) {
+        Some((x, y)) => ops.push((POp::AndNot, slot(x), slot(y), dst)),
+        None => {
+          let op = match g.op {
+            GateOp::And => POp::And,
+            GateOp::Or => POp::Or,
+            GateOp::Xor => POp::Xor,
+            GateOp::Not => POp::Not,
+          };
+          ops.push((op, slot(g.a), if g.op == GateOp::Not { 0 } else { slot(g.b) }, dst));
+        }
+      }
+    }
+    Some(Prog {
+      inputs: net.inputs().iter().map(|&(p, b)| (b as u8, pos_index(p) as u8)).collect(),
+      ops,
+      outs: net.outputs().iter().map(|&s| slot(s)).collect(),
+      slots: 2 + n_in + gates.len(),
+    })
+  }
+
+  /// Slots an evaluation needs.
+  pub fn slots(&self) -> usize {
+    self.slots
+  }
+  /// Scratch for evaluations of a program of `slots` slots.
+  pub fn scratch(slots: usize) -> Vec<Y> {
+    let mut v = vec![Y::ZERO; slots.max(2)];
+    v[1] = Y::ONES;
+    v
+  }
+  /// Evaluate on the neighbour words `nb[plane][position]`; read the result with [`Prog::output`].
+  ///
+  /// # Safety
+  /// AVX2 must be available, and `slots` come from [`Prog::scratch`] with this program's size.
+  #[inline(always)]
+  pub unsafe fn eval(&self, nb: &[[__m256i; 9]; 8], slots: &mut [Y]) {
+    for (i, &(k, pos)) in self.inputs.iter().enumerate() {
+      *slots.get_unchecked_mut(2 + i) = Y(*nb.get_unchecked(k as usize).get_unchecked(pos as usize));
+    }
+    self.run(slots);
+  }
+  /// Bit-plane `k` of the last evaluation on `slots`.
+  #[inline(always)]
+  pub fn output(&self, slots: &[Y], k: usize) -> Y {
+    slots[self.outs[k] as usize]
+  }
+  /// Instructions executed per evaluation.
+  pub fn len(&self) -> usize {
+    self.ops.len()
+  }
+  pub fn is_empty(&self) -> bool {
+    self.ops.is_empty()
+  }
+
+  /// Run the instructions on `slots` (the inputs already in place).
+  #[inline(always)]
+  unsafe fn run(&self, slots: &mut [Y]) {
+    debug_assert!(slots.len() >= self.slots);
+    for &(op, a, b, d) in &self.ops {
+      let x = *slots.get_unchecked(a as usize);
+      let y = *slots.get_unchecked(b as usize);
+      let v = match op {
+        POp::And => x & y,
+        POp::Or => x | y,
+        POp::Xor => x ^ y,
+        POp::Not => !x,
+        POp::AndNot => Y(_mm256_andnot_si256(x.0, y.0)),
+      };
+      *slots.get_unchecked_mut(d as usize) = v;
+    }
+  }
+}
+
+#[derive(Clone, Debug)]
+enum K {
+  C5(C5),
+  Life { birth: u16, survive: u16, nbhd: Neighbourhood },
+  Prog(Prog),
+}
+
+impl K {
+  fn of(rule: &Rule) -> Option<K> {
+    if let Some((b, s)) = rule.life_like_masks() {
+      if rule.neighbourhood() != Neighbourhood::OneDimensional {
+        return Some(K::Life { birth: b, survive: s, nbhd: rule.neighbourhood() });
+      }
+    }
+    let net = rule.network()?;
+    match C5::of(net.kind()) {
+      Some(c) => Some(K::C5(c)),
+      None if net.outputs().len() == rule.planes() as usize => Prog::new(net).map(K::Prog),
+      None => None,
+    }
+  }
+}
+
+/// East neighbours: cell `x` takes cell `x + 1`.
+#[inline(always)]
+unsafe fn east<const LW: usize>(v: __m256i) -> __m256i {
+  match LW {
+    16 => _mm256_srli_epi16(v, 1),
+    32 => _mm256_srli_epi32(v, 1),
+    _ => _mm256_srli_epi64(v, 1),
+  }
+}
+#[inline(always)]
+unsafe fn west<const LW: usize>(v: __m256i) -> __m256i {
+  match LW {
+    16 => _mm256_slli_epi16(v, 1),
+    32 => _mm256_slli_epi32(v, 1),
+    _ => _mm256_slli_epi64(v, 1),
+  }
+}
+/// North neighbours of register `r` of a plane: row `y` takes row `y - 1` (zero above the window).
+#[inline(always)]
+unsafe fn north<const LW: usize>(pl: &[__m256i], r: usize) -> __m256i {
+  let a = *pl.get_unchecked(r);
+  match LW {
+    16 => _mm256_alignr_epi8(a, _mm256_permute2x128_si256(a, a, 0x08), 14),
+    32 => {
+      let idx = _mm256_setr_epi32(7, 0, 1, 2, 3, 4, 5, 6);
+      let cur = _mm256_permutevar8x32_epi32(a, idx);
+      let prev = if r > 0 { _mm256_permutevar8x32_epi32(*pl.get_unchecked(r - 1), idx) } else { _mm256_setzero_si256() };
+      _mm256_blend_epi32(cur, prev, 0x01)
+    }
+    _ => {
+      let cur = _mm256_permute4x64_epi64(a, 0b10_01_00_11);
+      let prev = if r > 0 { _mm256_permute4x64_epi64(*pl.get_unchecked(r - 1), 0b10_01_00_11) } else { _mm256_setzero_si256() };
+      _mm256_blend_epi32(cur, prev, 0x03)
+    }
+  }
+}
+/// South neighbours: row `y` takes row `y + 1` (zero below the window).
+#[inline(always)]
+unsafe fn south<const LW: usize>(pl: &[__m256i], r: usize) -> __m256i {
+  let a = *pl.get_unchecked(r);
+  match LW {
+    16 => _mm256_alignr_epi8(_mm256_permute2x128_si256(a, a, 0x81), a, 2),
+    32 => {
+      let idx = _mm256_setr_epi32(1, 2, 3, 4, 5, 6, 7, 0);
+      let cur = _mm256_permutevar8x32_epi32(a, idx);
+      let next = if r + 1 < pl.len() { _mm256_permutevar8x32_epi32(*pl.get_unchecked(r + 1), idx) } else { _mm256_setzero_si256() };
+      _mm256_blend_epi32(cur, next, 0x80)
+    }
+    _ => {
+      let cur = _mm256_permute4x64_epi64(a, 0b00_11_10_01);
+      let next = if r + 1 < pl.len() { _mm256_permute4x64_epi64(*pl.get_unchecked(r + 1), 0b00_11_10_01) } else { _mm256_setzero_si256() };
+      _mm256_blend_epi32(cur, next, 0xC0)
+    }
+  }
+}
+
+/// The cells at position `pos` around every cell of register `r` of a plane.
+#[inline(always)]
+unsafe fn at<const LW: usize>(pl: &[__m256i], r: usize, pos: usize) -> __m256i {
+  match pos {
+    IC => *pl.get_unchecked(r),
+    IN => north::<LW>(pl, r),
+    IS => south::<LW>(pl, r),
+    IE => east::<LW>(*pl.get_unchecked(r)),
+    IW => west::<LW>(*pl.get_unchecked(r)),
+    INE => east::<LW>(north::<LW>(pl, r)),
+    INW => west::<LW>(north::<LW>(pl, r)),
+    ISE => east::<LW>(south::<LW>(pl, r)),
+    _ => {
+      debug_assert_eq!(pos, ISW);
+      west::<LW>(south::<LW>(pl, r))
+    }
+  }
+}
+
+#[inline(always)]
+unsafe fn step_c5<const LW: usize>(c5: C5, st: &[__m256i], nx: &mut [__m256i], rn: usize) {
+  for r in 0..rn {
+    let (mut c, mut n, mut e, mut s, mut w) = ([Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5]);
+    for k in 0..5 {
+      let pl = st.get_unchecked(k * rn..(k + 1) * rn);
+      let v = *pl.get_unchecked(r);
+      c[k] = Y(v);
+      n[k] = Y(north::<LW>(pl, r));
+      s[k] = Y(south::<LW>(pl, r));
+      e[k] = Y(east::<LW>(v));
+      w[k] = Y(west::<LW>(v));
+    }
+    let o = c5_step(c5, c, n, e, s, w);
+    for k in 0..5 {
+      *nx.get_unchecked_mut(k * rn + r) = o[k].0;
+    }
+  }
+}
+
+#[inline(always)]
+unsafe fn step_life<const LW: usize>(birth: u16, survive: u16, nbhd: Neighbourhood, st: &[__m256i], nx: &mut [__m256i], rn: usize) {
+  for r in 0..rn {
+    let c = *st.get_unchecked(r);
+    let (n, s) = (north::<LW>(st, r), south::<LW>(st, r));
+    let mut w = [Y::ZERO; 9];
+    w[IC] = Y(c);
+    w[IN] = Y(n);
+    w[IS] = Y(s);
+    w[IE] = Y(east::<LW>(c));
+    w[IW] = Y(west::<LW>(c));
+    w[INE] = Y(east::<LW>(n));
+    w[INW] = Y(west::<LW>(n));
+    w[ISE] = Y(east::<LW>(s));
+    w[ISW] = Y(west::<LW>(s));
+    *nx.get_unchecked_mut(r) = life_g(&w, birth, survive, nbhd).0;
+  }
+}
+
+#[inline(always)]
+unsafe fn step_prog<const LW: usize>(p: &Prog, st: &[__m256i], nx: &mut [__m256i], rn: usize, slots: &mut [Y]) {
+  for r in 0..rn {
+    for (i, &(k, pos)) in p.inputs.iter().enumerate() {
+      let pl = st.get_unchecked(k as usize * rn..(k as usize + 1) * rn);
+      *slots.get_unchecked_mut(2 + i) = Y(at::<LW>(pl, r, pos as usize));
+    }
+    p.run(slots);
+    for (k, &o) in p.outs.iter().enumerate() {
+      *nx.get_unchecked_mut(k * rn + r) = slots.get_unchecked(o as usize).0;
+    }
+  }
+}
+
+/// The window kernel of a rule and a base tile size.
+#[derive(Clone)]
+pub struct Win {
+  even: K,
+  odd: Option<K>,
+  planes: usize,
+  /// the window's side in cells: 16, 32 or 64
+  lw: usize,
+  /// registers per plane
+  rn: usize,
+  st: Vec<__m256i>,
+  nx: Vec<__m256i>,
+  slots: Vec<Y>,
+}
+
+impl Win {
+  /// The kernel for `rule` on base tiles of `geom`, or `None` where there is none: a CPU without
+  /// AVX2, base tiles other than 8×8, 16×16 or 32×32 cells, a rule without a network.
+  pub fn new(rule: &Rule, geom: &TileGeom) -> Option<Win> {
+    if !has_avx2() || !(3..=5).contains(&geom.a) || geom.planes != rule.planes() {
+      return None;
+    }
+    let even = K::of(rule)?;
+    let odd = if rule.alternates() { Some(K::of(rule.for_generation(1))?) } else { None };
+    Some(Win::with(even, odd, rule.planes() as usize, geom))
+  }
+
+  /// The same with the rule's netlist interpreted even where a compiled circuit exists (tests).
+  pub fn interpreted(rule: &Rule, geom: &TileGeom) -> Option<Win> {
+    if !has_avx2() || !(3..=5).contains(&geom.a) || rule.alternates() {
+      return None;
+    }
+    let p = Prog::new(rule.network()?)?;
+    Some(Win::with(K::Prog(p), None, rule.planes() as usize, geom))
+  }
+
+  fn with(even: K, odd: Option<K>, planes: usize, geom: &TileGeom) -> Win {
+    let lw = 2 * geom.side;
+    let rn = lw * lw / 256;
+    let slots = [&Some(even.clone()), &odd].iter().filter_map(|k| if let Some(K::Prog(p)) = k { Some(p.slots) } else { None }).max().unwrap_or(0);
+    let z = Y::ZERO.0;
+    let sl = Prog::scratch(slots);
+    Win { even, odd, planes, lw, rn, st: vec![z; planes * rn], nx: vec![z; planes * rn], slots: sl }
+  }
+
+  /// What computes a generation, for logs.
+  pub fn name(&self) -> String {
+    let k = match &self.even {
+      K::C5(c) => c.name().to_string(),
+      K::Life { .. } => "adder tree".to_string(),
+      K::Prog(p) => format!("netlist of {} instructions", p.len()),
+    };
+    format!("{k}, {0}x{0} window in {1} AVX2 register(s) per plane", self.lw, self.rn)
+  }
+
+  /// The centre tile of the window `[nw, ne, sw, se]` after `gens` generations (at most a quarter
+  /// of the window's side), the first one at generation `start`; written to `out` (`geom.words()`
+  /// words).
+  #[inline]
+  pub fn run(&mut self, geom: &TileGeom, tiles: [&[u32]; 4], gens: usize, start: u64, out: &mut [u32]) {
+    debug_assert!(gens <= self.lw / 4 && 2 * geom.side == self.lw);
+    // SAFETY: `new` returns a kernel only when the CPU has AVX2
+    unsafe { self.run_avx2(geom, tiles, gens, start, out) }
+  }
+
+  #[target_feature(enable = "avx2")]
+  unsafe fn run_avx2(&mut self, geom: &TileGeom, t: [&[u32]; 4], gens: usize, start: u64, out: &mut [u32]) {
+    let (planes, rn, lw) = (self.planes, self.rn, self.lw);
+    let side = geom.side;
+    let wpp = geom.wpp;
+    let mut a = std::mem::take(&mut self.st);
+    let mut b = std::mem::take(&mut self.nx);
+    // ---- the four tiles into registers ----
+    if lw == 16 {
+      for k in 0..planes {
+        let q = |i: usize| -> __m128i {
+          let w = t[i].get_unchecked(k * 2..k * 2 + 2);
+          _mm_cvtsi64_si128((w[0] as u64 | (w[1] as u64) << 32) as i64)
+        };
+        // a tile's plane is eight bytes, one per row: interleave west and east
+        let top = _mm_unpacklo_epi8(q(0), q(1));
+        let bottom = _mm_unpacklo_epi8(q(2), q(3));
+        *a.get_unchecked_mut(k) = _mm256_set_m128i(bottom, top);
+      }
+    } else if lw == 32 {
+      let mut rows = [0u32; 32];
+      for k in 0..planes {
+        for y in 0..16 {
+          let i = k * wpp + y / 2;
+          let sh = (y % 2) * 16;
+          rows[y] = ((t[0].get_unchecked(i) >> sh) & 0xFFFF) | ((t[1].get_unchecked(i) >> sh) & 0xFFFF) << 16;
+          rows[16 + y] = ((t[2].get_unchecked(i) >> sh) & 0xFFFF) | ((t[3].get_unchecked(i) >> sh) & 0xFFFF) << 16;
+        }
+        for r in 0..4 {
+          *a.get_unchecked_mut(k * 4 + r) = _mm256_loadu_si256(rows.as_ptr().add(r * 8) as *const __m256i);
+        }
+      }
+    } else {
+      let mut rows = [0u64; 64];
+      for k in 0..planes {
+        for y in 0..32 {
+          let i = k * wpp + y;
+          rows[y] = *t[0].get_unchecked(i) as u64 | (*t[1].get_unchecked(i) as u64) << 32;
+          rows[32 + y] = *t[2].get_unchecked(i) as u64 | (*t[3].get_unchecked(i) as u64) << 32;
+        }
+        for r in 0..16 {
+          *a.get_unchecked_mut(k * 16 + r) = _mm256_loadu_si256(rows.as_ptr().add(r * 4) as *const __m256i);
+        }
+      }
+    }
+    // ---- the generations ----
+    for g in 0..gens as u64 {
+      let kern = match (&self.odd, (start + g) & 1) {
+        (Some(o), 1) => o,
+        _ => &self.even,
+      };
+      match (kern, lw) {
+        (K::C5(c), 16) => step_c5::<16>(*c, &a, &mut b, rn),
+        (K::C5(c), 32) => step_c5::<32>(*c, &a, &mut b, rn),
+        (K::C5(c), _) => step_c5::<64>(*c, &a, &mut b, rn),
+        (K::Life { birth, survive, nbhd }, 16) => step_life::<16>(*birth, *survive, *nbhd, &a, &mut b, rn),
+        (K::Life { birth, survive, nbhd }, 32) => step_life::<32>(*birth, *survive, *nbhd, &a, &mut b, rn),
+        (K::Life { birth, survive, nbhd }, _) => step_life::<64>(*birth, *survive, *nbhd, &a, &mut b, rn),
+        (K::Prog(p), 16) => step_prog::<16>(p, &a, &mut b, rn, &mut self.slots),
+        (K::Prog(p), 32) => step_prog::<32>(p, &a, &mut b, rn, &mut self.slots),
+        (K::Prog(p), _) => step_prog::<64>(p, &a, &mut b, rn, &mut self.slots),
+      }
+      std::mem::swap(&mut a, &mut b);
+    }
+    // ---- the centre tile out ----
+    if lw == 16 {
+      let mask = _mm256_set1_epi16(0x00FF);
+      for k in 0..planes {
+        let v = _mm256_and_si256(_mm256_srli_epi16(*a.get_unchecked(k), 4), mask);
+        let bytes = _mm_packus_epi16(_mm256_castsi256_si128(v), _mm256_extracti128_si256(v, 1));
+        let rows = _mm_cvtsi128_si64(_mm_srli_si128(bytes, 4)) as u64;
+        *out.get_unchecked_mut(k * 2) = rows as u32;
+        *out.get_unchecked_mut(k * 2 + 1) = (rows >> 32) as u32;
+      }
+    } else if lw == 32 {
+      let mut rows = [0u32; 32];
+      for k in 0..planes {
+        for r in 0..4 {
+          _mm256_storeu_si256(rows.as_mut_ptr().add(r * 8) as *mut __m256i, *a.get_unchecked(k * 4 + r));
+        }
+        for i in 0..8 {
+          let lo = (rows[8 + 2 * i] >> 8) & 0xFFFF;
+          let hi = (rows[9 + 2 * i] >> 8) & 0xFFFF;
+          *out.get_unchecked_mut(k * wpp + i) = lo | hi << 16;
+        }
+      }
+    } else {
+      let mut rows = [0u64; 64];
+      for k in 0..planes {
+        for r in 0..16 {
+          _mm256_storeu_si256(rows.as_mut_ptr().add(r * 4) as *mut __m256i, *a.get_unchecked(k * 16 + r));
+        }
+        for y in 0..32 {
+          *out.get_unchecked_mut(k * wpp + y) = (rows[16 + y] >> 16) as u32;
+        }
+      }
+    }
+    let _ = side;
+    self.st = a;
+    self.nx = b;
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use crate::cpu::{Leaf, PlaneGrid};
+
+  fn random_tile(geom: &TileGeom, states: u32, s: &mut u64, density: u64) -> Vec<u32> {
+    let cells: Vec<u8> = (0..geom.side * geom.side)
+      .map(|_| {
+        *s ^= *s << 13;
+        *s ^= *s >> 7;
+        *s ^= *s << 17;
+        if *s % density == 0 {
+          ((*s >> 20) % states as u64) as u8
+        } else {
+          0
+        }
+      })
+      .collect();
+    geom.pack(&cells)
+  }
+
+  /// The window kernel against the grid kernel without SIMD, on random windows.
+  fn check(rule: &Rule, a: u32, win: &mut Win, label: &str) {
+    let geom = TileGeom::new(a, rule.planes());
+    let leaf = Leaf::new(rule).with_simd(false);
+    let side = geom.side;
+    let mut s = 0x1234_5678_9ABC_DEFu64 ^ a as u64;
+    for trial in 0..40 {
+      let density = [1, 2, 5][trial % 3];
+      let tiles: Vec<Vec<u32>> = (0..4).map(|_| random_tile(&geom, rule.states(), &mut s, density)).collect();
+      let gens = [side / 2, 1, 2, side / 2][trial % 4].min(side / 2);
+      let gens = if rule.alternates() { gens & !1 } else { gens };
+      if gens == 0 {
+        continue;
+      }
+      let mut g = PlaneGrid::new(rule.planes() as usize, 2 * side, 2 * side);
+      for (i, t) in tiles.iter().enumerate() {
+        g.blit_tile(&geom, t, (i % 2) * side, (i / 2) * side);
+      }
+      let mut tmp = g.clone();
+      leaf.step(&mut g, &mut tmp, gens, 0);
+      let mut want = vec![0u32; geom.words()];
+      g.extract_tile(&geom, side / 2, side / 2, &mut want);
+      let mut got = vec![0u32; geom.words()];
+      win.run(&geom, [&tiles[0], &tiles[1], &tiles[2], &tiles[3]], gens, 0, &mut got);
+      assert_eq!(got, want, "{label}: rule {} tiles of {side}, {gens} generations, trial {trial}", rule.name());
+    }
+  }
+
+  #[test]
+  fn windows_equal_the_grid_kernel() {
+    if !has_avx2() {
+      return;
+    }
+    for name in ["Hutton32b", "Hutton32", "B3/S23", "B2/S34H", "B13/S0V", "B03/S23", "B36/S23"] {
+      let rule = Rule::named(name).unwrap();
+      for a in 3..=5 {
+        let geom = TileGeom::new(a, rule.planes());
+        let mut win = Win::new(&rule, &geom).expect("a window kernel");
+        check(&rule, a, &mut win, "compiled");
+        if let Some(mut w) = Win::interpreted(&rule, &geom) {
+          check(&rule, a, &mut w, "interpreted");
+        }
+      }
+    }
+  }
+}

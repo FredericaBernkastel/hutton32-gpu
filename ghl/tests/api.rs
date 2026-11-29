@@ -31,7 +31,7 @@ fn step_for_equals_step() {
 #[test]
 fn observer_on_another_thread() {
   let (g, rule) = load("presets/hutton32b_8bit_counter.rle");
-  let mut u = Universe::new(rule, Config::cpu_step(6)).unwrap();
+  let mut u = Universe::new(rule, Config { trace: true, ..Config::cpu_step(6) }).unwrap();
   u.load(&Pattern::Cells(g), (0, 0)).unwrap();
   let obs = u.observer();
   let reader = std::thread::spawn(move || {

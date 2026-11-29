@@ -1,0 +1,46 @@
+pattern	generations	rule	golly_s	golly_config	ghl_auto_s	ghl_auto_x	ghl_auto4_s	ghl_auto4_x	state	engines
+misc/Segmented ROM (256k).mc	16777216	Hutton32b	1.7963078999891877	RuleLoader 2^24	0.522022	3.441	0.748431	2.400	same,same	Host | Host
+16x16 movie/16x16 movie.mc	16777216	Hutton32	1.9632708999561146	JvN 2^24	1.138646	1.724	1.112201	1.765	same,same	Host | Host
+misc/serial display (32x32).mc	16777216	Hutton32b	0.23118739994242787	RuleLoader 2^24	0.103276	2.239	0.159553	1.449	same,same	Host | Host
+misc/BIN2BCD.rle	16777216	Hutton32b	0.06720410007983446	RuleLoader 2^24	0.011266	5.965	0.017358	3.872	same,same	Host | Host
+misc/parallel display (16x16).mc	16777216	Hutton32	0.0033489500638097525	JvN 2^24	0.002235	1.498	0.002277	1.471	same,same	Host | Host
+misc/efficient_demultiplexer.mc	16777216	Hutton32	0.01568150008097291	JvN 2^24	0.006891	2.276	0.006984	2.245	same,same	Host | Host
+misc/weird designs/cpu.mc	16777216	Hutton32	0.0071965999668464065	JvN 2^24	0.003779	1.904	0.003855	1.867	same,same	Host | Host
+32x32 movie/32x32 movie.mc	65536	Hutton32b	5.9101612999802455	RuleLoader 2^16	1.912738	3.090	1.536277	3.847	same,same	Host | Host
+misc/squares.rle	65536	Hutton32	2.2897318999748677	JvN 2^16	1.032463	2.218	0.816067	2.806	same,same	Host | Host
+replicators/Hutton-replicator.rle	65536	Hutton32	3.1080926000140607	JvN 2^10	2.837926	1.095	2.716783	1.144	same,same	Host | Host
+advanced counter v2.rle	16384	Hutton32b	0.07291430002078414	RuleLoader 2^10	0.026506	2.751	0.027478	2.654	same,same	Host | Host
+advanced counter v2.rle	1048576	Hutton32b	2.3006217000074685	RuleLoader 2^10	0.5599	4.109	0.434311	5.297	same,same	Host | Host
+advanced counter v2.rle	16777216	Hutton32b	2.407581500010565	RuleLoader 2^24	0.434557	5.540	0.426376	5.647	same,same	Host | Host
+misc/chaotic.rle	16384	Hutton32b	0.4432213999098167	RuleLoader 2^14	0.122577	3.616	0.126804	3.495	same,same	Host | Host
+misc/chaotic.rle	1048576	Hutton32b	3.7328432999784127	RuleLoader 2^10	1.38619	2.693	1.39282	2.680	same,same	Host | Host
+misc/chaotic.rle	16777216	Hutton32b	6.21533419995103	RuleLoader 2^10	2.51751	2.469	2.471306	2.515	same,same	Host | Host
+life/metapixel-galaxy.mc	16777216	B3/S23	0.7052359000081196	HashLife 2^24	0.199597	3.533	0.230646	3.058	same,same	Host | Host
+life/Unit-Life-Cell-512x512.rle	16777216	B3/S23	0.048714099917560816	HashLife 2^24	0.020945	2.326	0.025402	1.918	same,same	Host | Host
+life/ruler.mc	16777216	B3/S23	0.05826359987258911	HashLife 2^24	0.035141	1.658	0.033509	1.739	same,same	Host | Host
+life/wedge-grow.mc	16777216	B3/S23	0.565268499951344	HashLife 2^24	0.160471	3.523	0.162454	3.480	same,same	Host | Host
+life/gotts-dots.mc	16777216	B3/S23	1.018987949937582	HashLife 2^24	0.292232	3.487	0.31351	3.250	same,same	Host | Host
+life/metacatacryst.mc	16777216	B3/S23	0.5747016998939216	HashLife 2^24	0.155667	3.692	0.159317	3.607	same,same	Host | Host
+life/catacryst.mc	1048576	B3/S23	0.42827849998138845	HashLife 2^20	0.11526	3.716	0.123789	3.460	same,same	Host | Host
+life/mosquito5.mc	1048576	B3/S23	1.3053625000175089	HashLife 2^20	0.385258	3.388	0.381573	3.421	same,same	Host | Host
+life/jagged.mc	1048576	B3/S23	0.622962350025773	HashLife 2^20	0.400958	1.554	0.387816	1.606	same,same	Host | Host
+life/totalperiodic.mc	1048576	B3/S23	1.6420051000313833	HashLife 2^20	1.143619	1.436	1.135607	1.446	same,same	Host | Host
+life/Unit-Life-Cell-512x512.rle	4096	B3/S23	0.041947799967601895	HashLife 2^12	0.017438	2.406	0.017235	2.434	same,same	Host | Host
+misc/squares.rle	4096	Hutton32	0.04604669997934252	JvN 2^10	0.02468	1.866	0.027453	1.677	same,same	Host | Host
+misc/chaotic.rle	4096	Hutton32b	0.051768000004813075	RuleLoader 2^12	0.023835	2.172	0.023927	2.164	same,same	Host | Host
+soup:512:1	1024	B3/S23	0.04176669998560101	QuickLife 2^10	0.024662	1.694	0.02491	1.677	same,same	HostCells | HostCells
+soup:2048:1	4096	B3/S23	1.122646499890834	QuickLife 2^10	0.506863	2.215	0.478585	2.346	same,same	HostCells | HostCells
+soup:256:1	65536	B3/S23	0.16370560007635504	QuickLife 2^10	0.058331	2.806	0.058569	2.795	same,same	Host | Host
+soup:256:2	1024	B0/S8	0.5246423500357196	QuickLife 2^10	0.137773	3.808	0.136261	3.850	same,same	HostCells | HostCells
+soup:512:2	4096	B03/S23	2.51692679990083	QuickLife 2^10	0.508348	4.951	0.506686	4.967	same,same	HostCells | HostCells
+soup:512:2	4096	B0123478/S01234678	0.07657170004677027	QuickLife 2^10	0.064807	1.182	0.065317	1.172	same,same	HostCells | HostCells
+soup:512:2	4096	B0/S	0.00042685004882514477	QuickLife 2^10	0.000263	1.623	0.000291	1.467	same,same	HostCells | HostCells
+soup:512:2	1024	B0125/S0135	0.048572100000455976	QuickLife 2^10	0.024372	1.993	0.023694	2.050	same,same	HostCells | HostCells
+soup:512:3	4096	B36/S23	0.04162689996883273	QuickLife 2^10	0.03535	1.178	0.035035	1.188	same,same	HostCells | HostCells
+soup:512:3	4096	B3678/S34678	0.1100762999849394	QuickLife 2^10	0.079396	1.386	0.082784	1.330	same,same	HostCells | HostCells
+soup:256:3	1024	B1357/S1357	0.4769165001343936	QuickLife 2^10	0.100372	4.751	0.112	4.258	same,same	HostCells | HostCells
+Self-Rep/JvN/codon4-auto-retract.rle	65536	Nobili32	0.05311849992722273	JvN 2^16	0.033591	1.581	0.033422	1.589	same,same	Host | Host
+Self-Rep/JvN/codon4-auto-retract.rle	16777216	Nobili32	1.1314393999055028	JvN 2^24	0.76355	1.482	1.687661	0.670	same,same	Host | Host
+Self-Rep/JvN/codon4-auto-retract.rle	4311744512	Nobili32	48.728913599974476	JvN 2^24	33.227236	1.467	75.499183	0.645	same,same	Host | Host
+misc/extra/lotr1.PPMd-244K.rle	2112	Hutton32b	44.18604459997732	RuleLoader 2^6	0.683048	64.690	1.282822	34.444	same,same	HostCells | HostCells
+misc/extra/lotr1.ANSI-1M.rle	2112	Hutton32b	265.8495830000611	RuleLoader 2^6	4.090542	64.991	7.670644	34.658	same,same	HostCells | Host

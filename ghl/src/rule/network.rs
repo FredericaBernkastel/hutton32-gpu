@@ -15,10 +15,13 @@ use super::{Neighbourhood, Pos, Rule};
 /// Which network this is, for compiled fast paths.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
-  /// the embedded 367-gate circuit of Hutton32b (`generated/hutton32b_planes.rs` computes it)
+  /// the embedded circuit of Hutton32b (`generated/hutton32b.netlist`, compiled in
+  /// `generated/circuits_generic.rs`)
   Hutton32b,
-  /// the embedded 597-gate circuit of Hutton32 (`generated/hutton32_planes.rs` computes it)
+  /// the embedded circuit of Hutton32 (`generated/hutton32.netlist`)
   Hutton32,
+  /// the embedded circuit of Nobili32 (`generated/nobili32.netlist`)
+  Nobili32,
   /// the adder tree of a Life-like rule
   LifeLike(u16, u16, Neighbourhood),
   Other,
@@ -92,11 +95,10 @@ impl Network {
     self
   }
 
-  /// Parse a netlist. The embedded Hutton32b circuit is recognised by its header comment.
+  /// Parse a netlist. The compiled fast path of an embedded circuit is named with
+  /// [`Network::with_kind`].
   pub fn parse(text: &str) -> Result<Network, String> {
-    let net = Netlist::parse(text)?;
-    let kind = if net.gates.len() == 367 && net.bits == 5 && text.contains("Hutton32b") { Kind::Hutton32b } else { Kind::Other };
-    Ok(Network { net, kind })
+    Ok(Network { net: Netlist::parse(text)?, kind: Kind::Other })
   }
 
   /// The adder tree of a Life-like rule: the live neighbours are counted by full and half adders,

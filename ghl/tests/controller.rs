@@ -33,6 +33,7 @@ fn research() -> PathBuf {
 
 fn dense(path: &std::path::Path) -> Grid {
   match Pattern::load(path).unwrap_or_else(|e| panic!("{}: {e}", path.display())).pattern {
+    Pattern::Sparse(_) => panic!("{}: too wide for a dense grid", path.display()),
     Pattern::Cells(g) => g,
     Pattern::Macrocell(m) => {
       let rule = Rule::named("Hutton32b").unwrap();

@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use ghl::{
+use ghl::{Regime, 
   cpu::{grid_fingerprint, Engine, Flat, Leaf, PlaneGrid},
   io::read_rle,
   Config, Controller, Format, Grid, Pattern, Rect, Rule, Universe,
@@ -110,6 +110,9 @@ fn universe_matches_the_oracle() {
       Config { controller: Controller::PlainCells, step_log2: Some(3), ..Config::cpu() },
       Config { base_tile_log2: Some(4), ..Config::cpu() },
       Config { trace: false, detect_cycles: false, ..Config::cpu_step(10) },
+      // the level-synchronous recursion (the batches of the GPU's miss path)
+      Config { trace: true, ..Config::cpu() },
+      Config { trace: true, detect_cycles: false, ..Config::cpu_step(6) },
     ];
     for (i, c) in configs.into_iter().enumerate() {
       let mut u = Universe::new(rule.clone(), c).unwrap();
@@ -129,6 +132,84 @@ fn universe_matches_the_oracle() {
 }
 
 /// Plain cells in every region are stepped as one block whose results the recursion takes.
+/// The host's engines against the oracle, each alone and as the race of a bulk run: the recursion
+/// (on registers, and cell by cell on 2×2 tiles for rules without a network), and plain cells on
+/// tiles. Soups, an alternating B0 rule, a hexagonal rule, a circuit; in uneven pieces, so that
+/// the tiles take over a state, hand it back and are asked in between.
+#[test]
+fn the_hosts_engines_agree() {
+  let soup = |w: usize, h: usize, seed: u64| -> Grid {
+    let mut g = Grid::new(w, h);
+    let mut s = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+    for c in g.cells.iter_mut() {
+      s ^= s << 13;
+      s ^= s >> 7;
+      s ^= s << 17;
+      *c = (s >> 30 & 1) as u8;
+    }
+    g
+  };
+  let life = Rule::named("B3/S23").unwrap();
+  let h32b = Rule::named("Hutton32b").unwrap();
+  let (counter, _) = load("presets/hutton32b_8bit_counter.rle");
+  // the same functions as bare tables: no network, so no registers and no tiles
+  let life_table = Rule::from_table("Life as a table", ghl::Neighbourhood::Moore, 2, life.table().unwrap().to_vec(), None).unwrap();
+  let h32b_table = Rule::from_table("Hutton32b as a table", ghl::Neighbourhood::VonNeumann, 32, h32b.table().unwrap().to_vec(), None).unwrap();
+  assert!(life_table.network().is_none() && h32b_table.network().is_none());
+  let cases: Vec<(Rule, Rule, Grid, u64)> = vec![
+    (life.clone(), life.clone(), soup(150, 90, 1), 300),
+    (Rule::named("B03/S23").unwrap(), Rule::named("B03/S23").unwrap(), soup(70, 70, 2), 201),
+    (Rule::named("B36/S23").unwrap(), Rule::named("B36/S23").unwrap(), soup(100, 64, 3), 300),
+    (Rule::named("B2/S34H").unwrap(), Rule::named("B2/S34H").unwrap(), soup(64, 64, 4), 150),
+    (h32b.clone(), h32b.clone(), counter.clone(), 400),
+    (life_table, life.clone(), soup(60, 40, 5), 200),
+    (h32b_table, h32b, counter, 300),
+  ];
+  for (rule, same, pat, gens) in cases {
+    let m = gens as usize + 8;
+    let want = grid_fingerprint(&oracle(&same, &pat.padded(m, m, pat.w + 2 * m, pat.h + 2 * m), gens as usize, 0));
+    let configs = [("race", Config::cpu()), ("recursion", Config { regime: Some(Regime::HostRecursion), ..Config::cpu() }), ("tiles", Config { regime: Some(Regime::PlainCells), ..Config::cpu() })];
+    for (label, c) in configs {
+      let mut u = Universe::new(rule.clone(), c).unwrap();
+      u.load(&Pattern::Cells(pat.clone()), (-200, 77)).unwrap();
+      let mut left = gens;
+      for piece in [1u64, 3, 64, 100, u64::MAX] {
+        let n = piece.min(left);
+        u.step(n);
+        left -= n;
+        // a question in between: the state comes back to the quadtree
+        if piece == 64 {
+          assert!(u.population() > 0, "{} ({label})", rule.name());
+        }
+      }
+      assert_eq!(u.generation(), gens);
+      assert_eq!(u.fingerprint(), want, "{} after {gens} generations ({label})", rule.name());
+    }
+  }
+}
+
+/// An RLE that spans more cells than a grid can hold loads as its live cells: two gliders
+/// 300,000 cells apart (9 × 10^10 cells as a grid).
+#[test]
+fn a_wide_rle_loads_as_its_cells() {
+  let text = "x = 300002, y = 300003, rule = B3/S23
+bo$2bo$3o299998$300000bo$300001bo$299999b3o!
+";
+  let path = std::env::temp_dir().join("ghl_a_wide_rle.rle");
+  std::fs::write(&path, text).unwrap();
+  let loaded = Pattern::load(&path).unwrap();
+  std::fs::remove_file(&path).ok();
+  assert!(matches!(loaded.pattern, Pattern::Sparse(_)));
+  let mut u = Universe::new(Rule::named("B3/S23").unwrap(), Config::cpu()).unwrap();
+  u.load(&loaded.pattern, (0, 0)).unwrap();
+  assert_eq!(u.population(), 10);
+  assert_eq!(u.bounding_box().unwrap(), Rect::from_corners(0, 0, 300002, 300003));
+  // both gliders fly south-east, a cell every four generations
+  u.step(1024);
+  assert_eq!(u.population(), 10);
+  assert_eq!(u.bounding_box().unwrap(), Rect::from_corners(256, 256, 300258, 300259));
+}
+
 #[test]
 fn plain_cells_regions_are_stepped_as_blocks() {
   let (pat, rule) = load("misc/chaotic.rle");
