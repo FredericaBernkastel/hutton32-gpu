@@ -47,6 +47,7 @@ REFS = {
     "ruletables": r'"TheRules," GollyGang/ruletablerepository wiki, GitHub. [Online]. Available: https://github.com/gollygang/ruletablerepository/wiki/TheRules',
     "jvn29": r'T. Hutton, "JvN29.table," Golly rule table repository. [Online]. Available: http://gollygang.github.io/ruletablerepository/downloads/JvN29.table',
     "nobili32": r'T. Hutton, "Nobili32.table," Golly rule table repository. [Online]. Available: http://gollygang.github.io/ruletablerepository/downloads/Nobili32.table',
+    "yadav": r'R. Yadav, "Why branching is bad on GPUs," *Before GPU Engineering*, part "Inside the Silicon," ch. 8, Jun. 22, 2026. [Online]. Available: https://before-gpu-engineering.github.io/BEFORE-GPU-ENGINEERING/inside-the-silicon/chapter-8.html',
 }
 
 PREAMBLE = "Sources marked † were read as abstract or secondary summary only."
