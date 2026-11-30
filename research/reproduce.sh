@@ -53,6 +53,9 @@ window            one thread per window vs chained dispatches; serial cost (gpu-
 tile              shared tile, k generations per dispatch (gpu-tile)
 cpu-bench         CPU engines, default and target-cpu=native builds (bitslice/bench)
 cpu-parallel      bit-sliced CPU forms on 4 threads: random states and the ROM (bitslice/bench)
+rule-compile      the four circuits GHL embeds read back and compared with their tables, then each table compiled as built (ruletable2netlist; paper Fig. 3)
+rule-forms-gpu    16384^2: the byte table and the circuit GHL embeds on the same contents (bitslice/current; paper Fig. 2)
+rule-forms-cpu    one CPU core, two runs: the byte table, forms A and C, and the circuit GHL embeds bit-sliced (bitslice/bench --features current; paper Fig. 2)
 reprice           engine-choice and counter-work re-priced at the rate of the bit-plane kernel
 figures           the overview diagram and Figs. 2-4 as SVG in figures/ (overview, about a minute on the CPU; tools/ghl_diagram.py, tools/figures.py)
 life-kernels      Life: bit-sliced Moore kernel by grid size, shared tile on small grids (gpu-life)
@@ -290,6 +293,21 @@ run() {
     lutbin
     RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bitslice/bench/Cargo.toml -- \
       --threads 4 --size 4096 --pattern $ROM ;;
+  rule-compile) r2n # the log of paper Fig. 3; the nets the compiler optimised are written by rule-circuits-optimise
+    G=../ghl/src/rule/generated
+    for r in JvN29.table:jvn29 Hutton32b.rule:hutton32b Hutton32.table:hutton32 Nobili32.table:nobili32; do
+      "$X" "$G/${r%%:*}" --quiet --check "$G/${r##*:}.netlist"
+      "$X" "$G/${r%%:*}" --quiet --raw
+    done ;;
+  rule-forms-gpu) # bitslice/current/: ghl/src/rule/generated/hutton32b.netlist through bitslice/emit.py and scalar.py
+    lutbin
+    CIRCUIT=bitslice/current/step_planes.wgsl REPEATS=5 bash tools/bitslice_series.sh $R A ;;
+  rule-forms-cpu)
+    lutbin
+    for i in 1 2; do
+      RUSTFLAGS="-C target-cpu=native" CARGO_TARGET_DIR=bitslice/bench/target-current \
+        cargo run --release --manifest-path bitslice/bench/Cargo.toml --features current 2>/dev/null
+    done ;;
   reprice)
     bash tools/engine_choice.sh $R 4096 --cell-rate 2.9e11
     $R adapt --pattern "$CTR" --gens 16384 --a 3 --cell-rate 2.9e11 ;;

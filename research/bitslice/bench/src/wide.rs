@@ -42,4 +42,7 @@ impl Not for u64 {
   }
 }
 
+#[cfg(not(feature = "current"))]
 include!("../../step_planes.rs");
+#[cfg(feature = "current")]
+include!("../../current/step_planes.rs");

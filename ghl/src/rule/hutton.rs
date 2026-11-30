@@ -14,7 +14,7 @@
 //! 2^25 neighbourhoods; a test parses the embedded files with the `@TABLE` loader and compares.
 //! The tables of Nobili32 and JvN29 are built from their files. Every rule carries a gate network
 //! that `ruletable2netlist` made and checked on every neighbourhood: 318 gates for Hutton32b (its
-//! hand-made 367-gate circuit, optimised), 344 for Hutton32, 825 for Nobili32 and 129 for
+//! hand-made 367-gate circuit, optimised), 344 for Hutton32, 186 for Nobili32 and 129 for
 //! JvN29 (compiled from the tables); a test checks each again. `generated/emit.py` turns the netlists into the Rust of
 //! `generated/circuits_generic.rs`, which the host's kernels compile.
 //!

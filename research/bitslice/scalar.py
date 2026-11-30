@@ -13,7 +13,7 @@ Construction (32-bit operations only: shift, and, or, xor, not):
   3. every remaining gate (it combines different cells) is one operation on those words;
   4. pack the five result bits:               o0&1 | (o1&1)<<1 | ...   = 5 masks, 4 shifts, 4 ors
 
-usage: python scalar.py [circuit.netlist]      (prints the operation count and the check result,
+usage: python scalar.py [circuit.netlist [OUT_DIR]]      (prints the operation count and the check result,
                                                 writes scalar_step.rs for the Rust benchmark)
 """
 from __future__ import annotations
@@ -21,7 +21,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:     # without numpy the program is written unchecked: bitslice-bench checks it
+    np = None
 
 from xag import HERE, LUT_PATH, Netlist
 
@@ -152,21 +155,25 @@ def evaluate(prog, nl: Netlist, v: np.ndarray) -> np.ndarray:
 def main():
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "circuit.netlist"
     nl = Netlist.from_text(src.read_text())
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE
     prog, counts = build_program(nl)
-    lut = np.fromfile(LUT_PATH, dtype=np.uint8)
     bad = 0
-    chunk = 1 << 20
-    for base in range(0, 1 << 25, chunk):
-        v = np.arange(base, base + chunk, dtype=np.uint32)
-        got = evaluate(prog, nl, v)
-        bad += int((got != lut[base:base + chunk]).sum())
+    if np is not None:
+        lut = np.fromfile(LUT_PATH, dtype=np.uint8)
+        chunk = 1 << 20
+        for base in range(0, 1 << 25, chunk):
+            v = np.arange(base, base + chunk, dtype=np.uint32)
+            got = evaluate(prog, nl, v)
+            bad += int((got != lut[base:base + chunk]).sum())
     g = nl.counts()["total"]
     if bad == 0:
-        (HERE / "scalar_step.rs").write_text(to_rust(prog, nl, counts, src.name), newline="\n")
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "scalar_step.rs").write_text(to_rust(prog, nl, counts, src.name), newline="\n")
     print(f"Form A (scalar, branch-free, one cell per evaluation), from {src.name}:")
     for k, n in counts.items():
         print(f"  {n:5d}  {k}")
-    print(f"  check against all 2^25 table entries: {bad} mismatches")
+    print(f"  check against all 2^25 table entries: {bad} mismatches" if np is not None else
+          "  not checked here (no numpy): bitslice-bench checks it on all 2^25 table entries before it times anything")
     print(f"Form B for comparison: {g} gates per word -> {g / 32:.1f} ops/cell with 32-bit words, "
           f"{g / 64:.1f} with 64-bit words (plus about 30 shift/or ops per word to align E/W neighbours)")
     sys.exit(0 if bad == 0 else 1)

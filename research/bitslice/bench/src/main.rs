@@ -22,11 +22,27 @@ use std::hint::black_box;
 use std::path::PathBuf;
 use std::time::Instant;
 
+// the circuit: research/bitslice/circuit.netlist (367 gates), or with the feature `current` the one
+// GHL embeds, ghl/src/rule/generated/hutton32b.netlist, emitted into research/bitslice/current/
+#[cfg(not(feature = "current"))]
 mod generated {
   include!("../../step_planes.rs");
 }
+#[cfg(feature = "current")]
+mod generated {
+  include!("../../current/step_planes.rs");
+}
+#[cfg(not(feature = "current"))]
+const CIRCUIT: &str = "research/bitslice/circuit.netlist";
+#[cfg(feature = "current")]
+const CIRCUIT: &str = "ghl/src/rule/generated/hutton32b.netlist (research/bitslice/current/)";
+#[cfg(not(feature = "current"))]
 mod scalar {
   include!("../../scalar_step.rs");
+}
+#[cfg(feature = "current")]
+mod scalar {
+  include!("../../current/scalar_step.rs");
 }
 mod small;
 #[cfg(target_feature = "avx2")]
@@ -637,6 +653,7 @@ fn main() {
     "baseline x86-64 (sse2)"
   };
   println!("target features: {simd}; single thread{}", if threads > 1 { format!(", plus the bit-sliced forms on {threads} threads") } else { String::new() });
+  println!("circuit: {CIRCUIT}");
 
   let t = Instant::now();
   let bad = exhaustive_check(lut);

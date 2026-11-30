@@ -1,0 +1,6 @@
+pattern                                         gens rule           golly s golly config          ghl gpu      x  state
+Self-Rep/JvN/codon4-auto-retract.rle           65536 Nobili32        0.0531 JvN 2^16               0.0232   2.29  same  Host
+Self-Rep/JvN/codon4-auto-retract.rle        16777216 Nobili32        1.1314 JvN 2^24               0.7355   1.54  same  Host
+Self-Rep/JvN/codon4-auto-retract.rle      4311744512 Nobili32       48.7289 JvN 2^24              29.3007   1.66  same  Host
+
+GHL (gpu) is faster than Golly on 3 of 3 cases.

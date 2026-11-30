@@ -5,11 +5,13 @@
 #   sections: letters to run, default ABCDEFGHST
 #   quick:    skip the CPU verification of the pattern runs (the random-soup runs are still verified)
 # REPEATS=N in the environment times every run N times after a warm-up and reports the median and range.
+# CIRCUIT=FILE.wgsl in the environment measures that circuit instead of bitslice/step_planes.wgsl (sections A and S).
 R="$1"; SECTIONS="${2:-ABCDEFGHST}"; QUICK="$3"
 want() { case "$SECTIONS" in *"$1"*) return 0;; *) return 1;; esac; }
 P="$(dirname "$0")/../patterns"
 T=out/bitslice-tmp; mkdir -p "$T"
-C=bitslice/step_planes.wgsl
+C=${CIRCUIT:-bitslice/step_planes.wgsl}
+W=(); [ -n "$CIRCUIT" ] && W=(--wgsl "$CIRCUIT")
 SIG='fn step_planes(c: array<u32,5>, n: array<u32,5>, e: array<u32,5>, s: array<u32,5>, w: array<u32,5>) -> array<u32,5>'
 
 # test circuits: identity, and k evaluations of the real circuit that depend on one another
@@ -35,11 +37,11 @@ echo "=== circuit"; head -4 "$C"
 
 if want A; then
 echo "=== A. large grids (16384 x 16384): bit-plane kernel and byte-LUT kernel on the same content"
-run "random, held constant | bit-plane" "$R" gpu-bitslice --side 16384 --gens 64 --same-src --verify
+run "random, held constant | bit-plane" "$R" gpu-bitslice --side 16384 --gens 64 --same-src --verify "${W[@]}"
 run "random, held constant | byte LUT " "$R" gpu-brute2   --side 16384 --gens 64 --same-src --verify
 for item in "counter|$P/advanced counter v2.rle" "chaotic|$P/misc/chaotic.rle" "ROM|$P/misc/extra/lotr1.ANSI-1M.rle"; do
   name="${item%%|*}"; file="${item#*|}"
-  run "$name tiled | bit-plane" "$R" gpu-bitslice --side 16384 --gens 64 --pattern "$file" $V
+  run "$name tiled | bit-plane" "$R" gpu-bitslice --side 16384 --gens 64 --pattern "$file" $V "${W[@]}"
   run "$name tiled | byte LUT " "$R" gpu-brute2   --side 16384 --gens 64 --pattern "$file" $V
 done
 fi

@@ -33,7 +33,7 @@
 <circle cx="234.83" cy="359.28" r="3.1" fill="#56B4E9" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="270.24" cy="419.68" r="3.1" fill="#56B4E9" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="693.01" cy="353.85" r="3.1" fill="#E69F00" stroke="#ffffff" stroke-width="0.5"/>
-<circle cx="198.66" cy="327.90" r="3.1" fill="#E69F00" stroke="#ffffff" stroke-width="0.5"/>
+<circle cx="198.66" cy="299.72" r="3.1" fill="#E69F00" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="491.97" cy="342.65" r="3.1" fill="#E69F00" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="371.98" cy="441.23" r="3.1" fill="#56B4E9" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="477.58" cy="426.70" r="3.1" fill="#56B4E9" stroke="#ffffff" stroke-width="0.5"/>
@@ -243,9 +243,9 @@
 <circle cx="244.11" cy="396.74" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="274.67" cy="384.55" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="672.35" cy="439.30" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
-<circle cx="490.42" cy="403.01" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
-<circle cx="445.50" cy="409.51" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
-<circle cx="449.14" cy="418.23" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
+<circle cx="490.42" cy="370.01" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
+<circle cx="445.50" cy="382.26" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
+<circle cx="449.14" cy="391.33" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="426.12" cy="408.93" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="728.48" cy="416.01" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
 <circle cx="219.21" cy="389.90" r="3.1" fill="#CC79A7" stroke="#ffffff" stroke-width="0.5"/>
@@ -298,5 +298,5 @@
 <text x="902.0" y="353.4" font-size="10.5" fill="#555555"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Langtons-Ant.rle</tspan> 0.93×.</text>
 <text x="902.0" y="372.7" font-size="10.5" fill="#555555">Not compared: 7 that neither finished within its limit, 2 that</text>
 <text x="902.0" y="386.0" font-size="10.5" fill="#555555">only GHL finished.</text>
-<text x="24.0" y="566.2" font-size="11.5" fill="#555555">The median ratio over all 247 is 2.1×.</text>
+<text x="24.0" y="566.2" font-size="11.5" fill="#555555">The median ratio over all 247 is 2.2×.</text>
 </svg>

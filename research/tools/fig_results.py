@@ -9,7 +9,9 @@
 
 Sources: research/logs/2026-11-29/ghl-vs-golly-suite.tsv, ghl-gpu-vs-golly-suite.tsv,
 ghl-jvn29-vs-golly.tsv, ghl-vs-golly-collection.tsv (tests/fixtures/vs_golly.py) and
-ghl-gpubench.txt (ghl/examples/gpubench.rs).
+ghl-gpubench.txt (ghl/examples/gpubench.rs). The Nobili32 cases were timed again on 2026-11-30, after
+Nobili32's gate network went from 825 to 186 gates: research/logs/2026-11-30/ghl-nobili32-vs-golly-suite.tsv,
+ghl-gpu-nobili32-vs-golly-suite.tsv and ghl-nobili32-vs-golly-collection.tsv replace their rows.
 """
 import csv
 import math
@@ -46,10 +48,39 @@ EXPLAIN = {
 }
 
 
-def tsv(name):
-    with open(os.path.join(LOGS, name), encoding="utf-8") as f:
+def _read(path):
+    with open(path, encoding="utf-8") as f:
         rows = [r for r in csv.reader(f, delimiter="\t") if r]
     return [dict(zip(rows[0], r)) for r in rows[1:]]
+
+
+# the logs of cases timed again, by the log whose rows they replace (same pattern, run and rule, and
+# the same time of Golly's, which was not taken again)
+RETIMED = {
+    "ghl-vs-golly-suite.tsv": "ghl-nobili32-vs-golly-suite.tsv",
+    "ghl-gpu-vs-golly-suite.tsv": "ghl-gpu-nobili32-vs-golly-suite.tsv",
+    "ghl-vs-golly-collection.tsv": "ghl-nobili32-vs-golly-collection.tsv",
+}
+LOGS_RETIMED = os.path.join(HERE, "..", "logs", "2026-11-30")
+
+
+def tsv(name):
+    rows = _read(os.path.join(LOGS, name))
+    if name not in RETIMED:
+        return rows
+    key = lambda r: (r["pattern"], r["generations"], r["rule"])  # noqa: E731
+    new = {key(r): r for r in _read(os.path.join(LOGS_RETIMED, RETIMED[name]))}
+    assert new, RETIMED[name]
+    out = []
+    for r in rows:
+        n = new.pop(key(r), None)
+        if n is not None:
+            assert list(n) == list(r), f"{RETIMED[name]}: the columns of {name}"
+            assert n["golly_s"] == r["golly_s"], f"{key(r)}: Golly's time is the one of {name}"
+            r = n
+        out.append(r)
+    assert not new, f"{RETIMED[name]}: rows that {name} does not hold: {list(new)}"
+    return out
 
 
 def life_like(rule):

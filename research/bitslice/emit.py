@@ -1,6 +1,6 @@
 """Generate `step_planes.wgsl` and `step_planes.rs` from a netlist file (see xag.Netlist).
 
-usage: python emit.py [circuit.netlist]
+usage: python emit.py [circuit.netlist [OUT_DIR]]      (OUT_DIR defaults to this folder)
 
 The generated functions are straight-line code: one `let` per gate, operators ~ & | ^ only
 (`!` instead of `~` in Rust).  Element k of each array argument is bit k of the cell state;
@@ -72,10 +72,12 @@ def to_rust(nl: Netlist, source: str) -> str:
 
 def main():
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "circuit.netlist"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE
+    out.mkdir(parents=True, exist_ok=True)
     nl = Netlist.from_text(src.read_text())
-    (HERE / "step_planes.wgsl").write_text(to_wgsl(nl, src.name), newline="\n")
-    (HERE / "step_planes.rs").write_text(to_rust(nl, src.name), newline="\n")
-    print(f"wrote step_planes.wgsl, step_planes.rs: {_stats_line(nl)}")
+    (out / "step_planes.wgsl").write_text(to_wgsl(nl, src.name), newline="\n")
+    (out / "step_planes.rs").write_text(to_rust(nl, src.name), newline="\n")
+    print(f"wrote step_planes.wgsl, step_planes.rs to {out}: {_stats_line(nl)}")
 
 
 if __name__ == "__main__":

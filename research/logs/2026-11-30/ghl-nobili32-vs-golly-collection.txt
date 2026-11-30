@@ -1,0 +1,7 @@
+pattern                                         gens rule           golly s golly config         ghl auto      x  state
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Nobili32        0.1179 JvN 2^16               0.0362   3.26  same  Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Nobili32        0.0538 JvN 2^10               0.0204   2.63  same  Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Nobili32        0.0573 JvN 2^16               0.0256   2.24  same  Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Nobili32        0.0007 JvN 2^16               0.0001  11.21  same  HostCells
+
+GHL (auto) is faster than Golly on 4 of 4 cases.

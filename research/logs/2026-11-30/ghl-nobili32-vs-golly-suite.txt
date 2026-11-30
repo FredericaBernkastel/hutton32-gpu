@@ -1,0 +1,6 @@
+pattern                                         gens rule           golly s golly config         ghl auto      x    ghl auto4      x  state
+Self-Rep/JvN/codon4-auto-retract.rle           65536 Nobili32        0.0531 JvN 2^16               0.0218   2.44       0.0228   2.33  same,same  Host | Host
+Self-Rep/JvN/codon4-auto-retract.rle        16777216 Nobili32        1.1314 JvN 2^24               0.7334   1.54       1.5307   0.74  same,same  Host | Host
+Self-Rep/JvN/codon4-auto-retract.rle      4311744512 Nobili32       48.7289 JvN 2^24              33.8277   1.44      69.8840   0.70  same,same  Host | Host
+
+GHL (auto) is faster than Golly on 3 of 3 cases.

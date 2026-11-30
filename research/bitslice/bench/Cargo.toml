@@ -6,6 +6,10 @@ description = "CPU micro-benchmark: byte-per-cell LUT step vs bit-sliced u64 ste
 
 [dependencies]
 
+[features]
+# measure the circuit GHL embeds (research/bitslice/current/) instead of circuit.netlist
+current = []
+
 [profile.release]
 opt-level = 3
 debug = false

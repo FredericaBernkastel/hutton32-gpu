@@ -14,7 +14,10 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:     # parsing and writing netlists needs no numpy; simulating them does
+    np = None
 
 HERE = Path(__file__).resolve().parent
 OUT_DIR = HERE.parent / "out"
@@ -25,7 +28,7 @@ INPUT_NAMES = [f"{p}{k}" for p in ["c", "n", "e", "s", "w"] for k in range(5)]
 OUTPUT_NAMES = [f"o{k}" for k in range(5)]
 NBITS = 25
 NWORDS = 1 << (NBITS - 6)
-ALL = np.uint64(0xFFFFFFFFFFFFFFFF)
+ALL = np.uint64(0xFFFFFFFFFFFFFFFF) if np is not None else None
 
 
 # ------------------------------------------------------------------------------------------------

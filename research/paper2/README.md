@@ -39,10 +39,13 @@ The captions in the paper say what a figure shows. Which script draws it, and fr
 | Figure | File in `research/figures/` | Drawn by | From |
 |---|---|---|---|
 | Fig. 1, GHL at a glance | `ghl_overview.svg` | `research/tools/fig_overview.py`; panel 4 by `research/tools/fig_gpu_tiles.py`; panels 1, 2 and 5 and the cells of panel 3 by `research/tools/ghl_diagram.py` | see below |
-| Fig. 2, what the GPU costs | `fig_gpu.svg` | `research/tools/fig_results.py` | `ghl-gpubench.txt`, written by `ghl/examples/gpubench.rs` |
-| Fig. 3, the race on one pattern | `fig_race.svg` | `research/tools/fig_overview.py` | `ghl-squares-runlength.tsv`, `ghl-gpubench.txt` and the logs of Figs. 4 and 5 |
-| Fig. 4, the suite against Golly | `fig_suite.svg` | `research/tools/fig_results.py` | `ghl-vs-golly-suite.tsv`, `ghl-gpu-vs-golly-suite.tsv`, `ghl-jvn29-vs-golly.tsv`, which also record every final-state comparison |
-| Fig. 5, Golly's collection | `fig_collection.svg` | `research/tools/fig_results.py` | `ghl-vs-golly-collection.tsv` |
+| Fig. 2, one rule three ways | `fig_rule_cost.svg` | `research/tools/fig_rule.py` | `research/out/figparts/` (written by `ghl/examples/figparts.rs`: the cells, the table entries they address), `ghl/src/rule/generated/hutton32b.netlist` and the icons of `Hutton32b.rule`; rates from `research/logs/2026-11-30/rule-forms-gpu.txt` and `rule-forms-cpu.txt` (`research/reproduce.sh rule-forms-gpu rule-forms-cpu`: the first design's harness running GHL's 318-gate network, emitted into `research/bitslice/current/`); cache sizes from `research/logs/2026-11-30/cpu-caches.txt` (`research/tools/cpu_caches.py`) |
+| Fig. 3, a table becomes a network | `fig_circuits.svg` | `research/tools/fig_rule.py` | `ghl/src/rule/generated/` (the four netlists, `JvN29.table`), `research/logs/2026-11-30/rule-compile.txt` (`ruletable2netlist --check` and `--raw` on the four tables), `research/logs/2026-11-29/rule-optimise-jvn29.txt` (the run that made the embedded circuit of JvN29) and `research/logs/2026-11-30/rule-optimise-nobili32.txt` (the run that made Nobili32's) |
+| Fig. 4, plain cells on the CPU | `fig_cpu_cells.svg` | `research/tools/fig_cpu.py` | `research/out/figparts/` (`ghl/examples/figparts.rs`: the tiles' and the events' own counts, cells at the moments shown) |
+| Fig. 5, what the GPU costs | `fig_gpu.svg` | `research/tools/fig_results.py` | `ghl-gpubench.txt`, written by `ghl/examples/gpubench.rs` |
+| Fig. 6, the race on one pattern | `fig_race.svg` | `research/tools/fig_overview.py` | `ghl-squares-runlength.tsv`, `ghl-gpubench.txt` and the logs of Figs. 7 and 8 |
+| Fig. 7, the suite against Golly | `fig_suite.svg` | `research/tools/fig_results.py` | `ghl-vs-golly-suite.tsv`, `ghl-gpu-vs-golly-suite.tsv`, `ghl-jvn29-vs-golly.tsv`, which also record every final-state comparison; the Nobili32 cases were timed again on 2026-11-30 with the 186-gate network, and `research/logs/2026-11-30/ghl-nobili32-vs-golly-suite.tsv`, `ghl-gpu-nobili32-vs-golly-suite.tsv` and `ghl-nobili32-vs-golly-collection.tsv` replace their rows (`fig_results.py`, `RETIMED`) |
+| Fig. 8, Golly's collection | `fig_collection.svg` | `research/tools/fig_results.py` | `ghl-vs-golly-collection.tsv`, its four Nobili32 rows replaced by `research/logs/2026-11-30/ghl-nobili32-vs-golly-collection.tsv` |
 
 The data of Fig. 1, panel by panel:
 
