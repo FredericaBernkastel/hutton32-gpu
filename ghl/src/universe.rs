@@ -275,8 +275,12 @@ impl Universe {
     let class = kernel_class(&rule);
     // a rule without a gate network is stepped cell by cell through its table or tree: on base
     // tiles of 2×2 cells (Golly's choice for such rules), so that the table is asked once per
-    // distinct 4×4 window and everything larger is memoized
-    let mut a = config.base_tile_log2.unwrap_or_else(|| if rule.network().is_none() { 1 } else { rates.base_tile_log2().clamp(3, 6) });
+    // distinct 4×4 window and everything larger is memoized. So is a rule whose network the host
+    // can only interpret gate by gate (an embedded table network, one compiled at run time): on
+    // every table measured, lookups on 2×2 tiles outran the interpreted network on 8×8 tiles, from
+    // 27 gates up; its network serves the plain-cell engines (CPU tiles, the GPU's kernels)
+    let interpreted = rule.network().is_some_and(|n| n.kind() == crate::rule::NetworkKind::Other);
+    let mut a = config.base_tile_log2.unwrap_or_else(|| if rule.network().is_none() || interpreted { 1 } else { rates.base_tile_log2().clamp(3, 6) });
     if rule.alternates() {
       a = a.max(2);
     }
@@ -311,7 +315,8 @@ impl Universe {
     let hub = Arc::new(Hub::new(calibration, cost::floor_table(rho, a), config.history));
     let policy = make_policy(&config, &sched, a as usize);
     #[cfg(target_arch = "x86_64")]
-    let tiles = if a <= 6 && config.align_log2 >= a { cpu::tiles::Tiles::new(&rule) } else { None };
+    // an interpreted network does not pay on the CPU's tiles either: its plain cells are events
+    let tiles = if a <= 6 && config.align_log2 >= a && !interpreted { cpu::tiles::Tiles::new(&rule) } else { None };
     let core = Core {
       rule,
       config,
@@ -344,7 +349,7 @@ impl Universe {
       gpu: None,
     };
     #[cfg(target_arch = "x86_64")]
-    let core = Core { sparse: if tiles.is_none() && core.rule.network().is_none() { cpu::sparse::Sparse::new(&core.rule) } else { None }, tiles, ..core };
+    let core = Core { sparse: if tiles.is_none() && (core.rule.network().is_none() || interpreted) { cpu::sparse::Sparse::new(&core.rule) } else { None }, tiles, ..core };
     Ok(Universe { core: Arc::new(RwLock::new(core)), hub })
   }
 
@@ -898,6 +903,7 @@ impl Core {
     };
     let mut k = k.min(log2_floor(left)) as usize;
     let mut gens = 1u64 << k;
+    let mut mem_limit = self.config.host_memory_limit;
     self.host.set_step(k);
     let before: Vec<LevelStats> = self.host.levels.iter().map(|l| l.stats).collect();
     let tiles_before = self.host.stats.tile_inserts;
@@ -944,13 +950,18 @@ impl Core {
       None if self.config.trace => self.host.step_root_abs(r.id, r.level, r.x, r.y, min_level),
       None => loop {
         // the recursion cannot reclaim midway: a step is abandoned once it has created as many
-        // nodes as the memory limit holds, and taken in shorter steps after a reclaim
+        // nodes as the memory limit holds, or once a table may not or cannot grow, and taken in
+        // shorter steps after a reclaim
         let room = (self.config.host_memory_limit / 48).saturating_sub(self.host.nodes_created());
         self.host.set_node_budget(if k <= 10 { u64::MAX } else { room.max(1 << 20) });
+        self.host.set_memory_limit(mem_limit);
         let r = self.root;
         match self.host.step_root_fast(r.id, r.level, r.x, r.y, min_level) {
           Some(out) => break out,
           None => {
+            if self.host.memory_short() && k <= 10 {
+              mem_limit = u64::MAX; // the shortest step does not fit: only the allocator limits it
+            }
             self.reclaim();
             k = k.saturating_sub(4).max(10).min(k);
             gens = 1u64 << k;
@@ -1562,12 +1573,15 @@ const THREADS_AFTER: u64 = 200_000;
 #[allow(clippy::too_many_arguments)]
 fn host_run(e: &mut Engine, mut root: Root, mut left: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, busy: Option<&std::sync::atomic::AtomicBool>, cancel: Option<&std::sync::atomic::AtomicBool>) -> Option<Root> {
   use std::sync::atomic::Ordering::Relaxed;
+  let mut mem_limit = memory_limit;
   while left > 0 {
     let mut k = log2_floor(left).min(*cap).min(62) as usize;
     loop {
       e.set_step(k);
+      e.set_memory_limit(mem_limit);
       // the recursion cannot reclaim midway: a step is abandoned once it has created as many
-      // nodes as the memory limit holds, and taken in shorter steps after a reclaim
+      // nodes as the memory limit holds, or once a table may not or cannot grow, and taken in
+      // shorter steps after a reclaim
       let room = (memory_limit / 48).saturating_sub(e.nodes_created());
       let on_threads = threads >= 2 && e.can_step_on_threads() && room > 4 * THREADS_AFTER && !busy.is_some_and(|b| b.load(Relaxed)) && e.spread(root.id, root.level, e.fork_level(), 16) >= 16;
       e.set_node_budget(if on_threads { THREADS_AFTER } else if k <= 10 { u64::MAX } else { room.max(1 << 20) });
@@ -1592,10 +1606,16 @@ fn host_run(e: &mut Engine, mut root: Root, mut left: u64, min_level: usize, cap
             cpu::par::ParStep::Cancelled => return None,
             cpu::par::ParStep::Full | cpu::par::ParStep::Paused => {}
           }
+          if e.memory_short() {
+            break;
+          }
         }
         if stepped {
           break;
         }
+      }
+      if e.memory_short() && k <= 10 {
+        mem_limit = u64::MAX; // the shortest step does not fit: only the allocator limits it
       }
       let (map, _) = reclaim::reclaim(e, &[(root.level, root.id)], true);
       root.id = map.node(root.level, root.id);

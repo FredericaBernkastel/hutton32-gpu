@@ -1,0 +1,50 @@
+# Worm-complement (17 states, Moore, 2 transitions) as a bit-sliced gate network, compiled from the rule table and optimised by ruletable2netlist.
+# Proven equal by decision diagrams against the table on 118587876497 neighbourhoods (all of them).
+# 41 gates (AND 24, OR 8, XOR 3, NOT 6), depth 30
+INPUT c0 c1 c2 c3 c4 n0 n1 n2 n3 n4 ne0 ne1 ne2 ne3 ne4 e0 e1 e2 e3 e4 se0 se1 se2 se3 se4 s0 s1 s2 s3 s4 sw0 sw1 sw2 sw3 sw4 w0 w1 w2 w3 w4 nw0 nw1 nw2 nw3 nw4
+t0 = XOR c0 c3
+t1 = AND c1 t0
+t2 = OR w1 w2
+t3 = OR s0 t2
+t4 = OR e0 t3
+t5 = OR nw0 t4
+t6 = OR sw2 t5
+t7 = NOT t6
+t8 = AND n3 t7
+t9 = AND nw2 t8
+t10 = AND n1 t9
+t11 = AND e3 t10
+t12 = NOT e2
+t13 = AND t12 t11
+t14 = AND w3 t13
+t15 = AND s3 t14
+t16 = AND s2 t15
+t17 = NOT e1
+t18 = AND t17 t16
+t19 = NOT n2
+t20 = AND t19 t18
+t21 = AND nw1 t20
+t22 = AND sw1 t21
+t23 = AND sw3 t22
+t24 = AND sw0 t23
+t25 = AND s1 t24
+t26 = AND nw3 t25
+t27 = NOT w0
+t28 = AND t27 t26
+t29 = AND n0 t28
+t30 = OR c3 t29
+t31 = AND t1 t30
+t32 = NOT t31
+t33 = AND c2 t32
+t34 = XOR c0 c1
+t35 = OR t1 t34
+t36 = XOR c2 t35
+t37 = OR t33 t36
+t38 = AND c0 t37
+t39 = AND c1 t37
+t40 = AND c3 t37
+OUTPUT o0 t38
+OUTPUT o1 t39
+OUTPUT o2 t33
+OUTPUT o3 t40
+OUTPUT o4 c4

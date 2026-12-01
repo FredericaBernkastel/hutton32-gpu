@@ -3,6 +3,7 @@
 //!
 //!     cargo run --release -p ghl --example run -- <pattern> <generations> [--rule NAME|FILE]
 //!         [--config auto|auto4|cpu|host|host4|tiles|cpu:K|plain|shared|memo|memo-host] [--min-time S] [--max-runs N]
+//!         [--base-tile A] [--no-state]
 //!
 //! Each run starts from a fresh universe (cold memo); creating the universe and loading the pattern
 //! are not timed, as Golly's loading is not. The median of the runs that add up to `--min-time`
@@ -24,8 +25,13 @@ fn main() {
   let config_arg = take("--config").unwrap_or_else(|| "auto".into());
   let min_time: f64 = take("--min-time").map(|s| s.parse().unwrap()).unwrap_or(1.0);
   let max_runs: usize = take("--max-runs").map(|s| s.parse().unwrap()).unwrap_or(5);
+  // base tiles of 2^A cells on a side instead of the rule's choice (experiments)
+  let base_tile: Option<u32> = take("--base-tile").map(|s| s.parse().expect("--base-tile A"));
+  // the time alone, without the final state's fingerprint (which visits every live cell: hours for
+  // a universe of 10^10 cells)
+  let no_state = args.iter().position(|a| a == "--no-state").map(|i| args.remove(i)).is_some();
   if args.len() != 2 {
-    eprintln!("usage: run <pattern> <generations> [--rule NAME|FILE] [--config auto|auto4|cpu|host|host4|tiles|cpu:K|plain|shared|memo|memo-host] [--min-time S] [--max-runs N]");
+    eprintln!("usage: run <pattern> <generations> [--rule NAME|FILE] [--config auto|auto4|cpu|host|host4|tiles|cpu:K|plain|shared|memo|memo-host] [--min-time S] [--max-runs N] [--base-tile A] [--no-state]");
     std::process::exit(2);
   }
   let gens: u64 = args[1].parse().expect("generations");
@@ -51,6 +57,7 @@ fn main() {
     c if c.starts_with("cpu:") => Config::cpu_step(c[4..].parse().expect("cpu:K")),
     c => panic!("unknown config {c}"),
   };
+  let config = Config { base_tile_log2: base_tile.or(config.base_tile_log2), ..config };
   let mut times = Vec::new();
   let mut last = None;
   while times.len() < max_runs && times.iter().sum::<f64>() < min_time {
@@ -60,6 +67,12 @@ fn main() {
     u.step(gens);
     times.push(t.elapsed().as_secs_f64());
     last = Some(u);
+  }
+  if no_state {
+    times.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let engines = last.map(|u| u.stats().engines.iter().map(|e| format!("{:?}", e.0)).collect::<Vec<_>>().join("+")).unwrap_or_default();
+    println!("ghl config {config_arg} seconds {:.6} runs {} engines {engines} (no state)", times[times.len() / 2], times.len());
+    return;
   }
   // the final state of the last run (read after the timing, and once: a fingerprint visits every
   // live cell)

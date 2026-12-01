@@ -39,8 +39,10 @@ DATA = os.path.join(ROOT, "research", "out", "figdata")
 LOGS = os.path.join(ROOT, "research", "logs", "2026-11-29")
 NETDIR = os.path.join(ROOT, "ghl", "src", "rule", "generated")
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "research", "figures", "ghl_overview.svg")
-# the race on one pattern and every case against Golly: its own figure, in the paper's section on the race
+# the race on one pattern: its own figure, in the paper's section on the race
 RACE_OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "research", "figures", "fig_race.svg")
+# the longest run the GPU joins (Algorithm 1, line 6; `Universe::duel` in ghl/src/universe.rs)
+GPU_JOINS_UP_TO = 1 << 21
 # the time limit of a Golly configuration in the sweep that timed Golly at 2^22 generations
 # (`vs_golly.py --timeout 150`, paper Appendix A)
 GOLLY_LIMIT_S = 150
@@ -82,19 +84,17 @@ def sweep():
         assert eng[2] == "recursion" and eng[3] == "CPU tiles" and eng[4] == "GPU tiles", eng
         rows[g] = dict(golly=float(r["golly_s"]), race=float(r["ghl_gpu_s"]), race_win=eng[0], cpu_race=float(r["ghl_auto_s"]), cpu_win=eng[1],
                        recursion=float(r["ghl_host_s"]), tiles=float(r["ghl_tiles_s"]), gpu=float(r["ghl_shared_s"]))
-    four = fr.tsv("ghl-squares-runlength-4m.tsv")
+    # 2^22 generations, timed again on 2026-11-30 once the memo engine kept to its memory limit (the
+    # recursion had aborted the process there, and with it both races); Golly did not finish
+    four = fr._read(os.path.join(ROOT, "research", "logs", "2026-11-30", "ghl-squares-runlength-4m.tsv"))
     assert len(four) == 1
     f = four[0]
     big = int(f["generations"])
-    # the first sweep's row of 2^22 runs over several lines: the engines' field holds what the three
-    # runs that failed printed
-    with open(os.path.join(LOGS, "ghl-squares-runlength-first.tsv"), encoding="utf-8") as fh:
-        text = fh.read()
-    row = re.search(rf"(?m)^misc/squares\.rle\t{big}\tHutton32\t([^\t]*)\t", text)
-    assert row and row.group(1) == "", "Golly did not finish"
-    assert text[row.start():].count("allocation of 2147483648 bytes failed") == 3, "the race, the CPU's race and the recursion each ran out of memory"
     assert f["golly_s"] == "", "Golly did not finish"
-    rows[big] = dict(golly=None, race=None, cpu_race=None, recursion=None, tiles=float(f["ghl_tiles_s"]), gpu=float(f["ghl_shared_s"]))
+    eng = [ENG[e.strip()] for e in f["engines"].split(" | ")]
+    assert eng[2] == "recursion" and eng[3] == "CPU tiles" and eng[4] == "GPU tiles", eng
+    rows[big] = dict(golly=None, race=float(f["ghl_gpu_s"]), race_win=eng[0], cpu_race=float(f["ghl_auto_s"]), cpu_win=eng[1],
+                     recursion=float(f["ghl_host_s"]), tiles=float(f["ghl_tiles_s"]), gpu=float(f["ghl_shared_s"]))
     return rows, big
 
 
@@ -245,20 +245,18 @@ def panel_race(svg, y, d, rows, big, head=True):
     fw, fh = d["frame"]["w"], d["frame"]["h"]
     th = tw * fh / fw
     top = y + 4
-    for g in lengths:
+    for g in xs:
         tx = X(g) - tw / 2
         svg.rect(tx, top, tw, th, fill=GROUND)
         svg.image(tx, top, tw, th, raster(d["state"][g], fw, fh, d["palette"]))
         r = rows[g]
         svg.text(tx, top + th + 14, f"generation {dd.thousands(g)}", size=10.5, weight="bold", max_width=tw)
-        svg.text(tx, top + th + 28, f"[[Golly]] {seconds(r['golly'])}", size=10.5, fill=GREY, max_width=tw)
-        svg.text(tx, top + th + 42, f"race {seconds(r['race'])}: {fr.ratio(r['golly'] / r['race'])}", size=10.5, fill=COLOUR[r["race_win"]], max_width=tw)
-    tx = X(big) - tw / 2
-    svg.rect(tx, top, tw, th, fill="#ffffff", stroke=MID, sw=1, dash="3 2")
-    yy = svg.para(tx + 7, top + 16, f"no state: the [[recursion]] runs out of memory at {generations(big)} generations, and no race returns", tw - 14, size=10.5)
-    svg.text(tx, top + th + 14, f"generation {dd.thousands(big)}", size=10.5, weight="bold", max_width=tw)
-    svg.text(tx, top + th + 28, f"[[Golly]] over {GOLLY_LIMIT_S} s", size=10.5, fill=GREY, max_width=tw)
-    svg.text(tx, top + th + 42, f"[[GPU tiles]] alone {seconds(rows[big]['gpu'])}", size=10.5, fill=GREY, max_width=tw)
+        if r["golly"] is None:
+            svg.text(tx, top + th + 28, f"[[Golly]] over {GOLLY_LIMIT_S} s", size=10.5, fill=GREY, max_width=tw)
+            svg.text(tx, top + th + 42, f"race {seconds(r['race'])}", size=10.5, fill=COLOUR[r["race_win"]], max_width=tw)
+        else:
+            svg.text(tx, top + th + 28, f"[[Golly]] {seconds(r['golly'])}", size=10.5, fill=GREY, max_width=tw)
+            svg.text(tx, top + th + 42, f"race {seconds(r['race'])}: {fr.ratio(r['golly'] / r['race'])}", size=10.5, fill=COLOUR[r["race_win"]], max_width=tw)
     # the chart
     pt = top + th + 58
     pb = pt + 250
@@ -283,22 +281,20 @@ def panel_race(svg, y, d, rows, big, head=True):
             else:
                 svg.circle(X(g), Y(t), 2.8, fill=colour)
         ends[name] = pts[-1]
-    for g in lengths:
+    for g in xs:
         r = rows[g]
         svg.circle(X(g) - 9, Y(r["cpu_race"]), 5.2, fill="#ffffff", stroke=COLOUR[r["cpu_win"]], sw=2)
         svg.circle(X(g) + 9, Y(r["race"]), 5.4, fill=COLOUR[r["race_win"]], stroke="#ffffff", sw=1)
-    # 2^22: the recursion out of memory, Golly not done
+    # 2^22: Golly not done within its limit
     gx = X(big)
-    rec = rows[lengths[-1]]["recursion"]
-    svg.path(f"M{gx - 5:.1f},{Y(rec) - 5:.1f}L{gx + 5:.1f},{Y(rec) + 5:.1f}M{gx - 5:.1f},{Y(rec) + 5:.1f}L{gx + 5:.1f},{Y(rec) - 5:.1f}",
-             stroke=COLOUR["recursion"], sw=2.2)
-    svg.path(f"M{X(lengths[-1]):.1f},{Y(rec):.1f}L{gx - 7:.1f},{Y(rec):.1f}", stroke=COLOUR["recursion"], sw=1.2, dash="3 3")
     gl = Y(GOLLY_LIMIT_S)
-    svg.path(f"M{X(lengths[-1]):.1f},{Y(rows[lengths[-1]]['golly']):.1f}L{gx:.1f},{gl:.1f}", stroke=INK, sw=1.2, dash="3 3")
-    svg.line(gx, gl, gx, Y(GOLLY_LIMIT_S * 2.2), stroke=INK, sw=1.4, arrow=True, check=False)
+    # beside the column of 2^22, whose races are marked in it
+    ax = gx - 24
+    svg.path(f"M{X(lengths[-1]):.1f},{Y(rows[lengths[-1]]['golly']):.1f}L{ax:.1f},{gl:.1f}", stroke=INK, sw=1.2, dash="3 3")
+    svg.line(ax, gl, ax, Y(GOLLY_LIMIT_S * 2.2), stroke=INK, sw=1.4, arrow=True, check=False)
     # the names at the right, with what happened at 2^22
     lab = [("Golly", f"[[Golly]]: over {GOLLY_LIMIT_S} s", gl), ("CPU tiles", "[[CPU tiles]]", Y(ends["CPU tiles"][1])),
-           ("recursion", "[[recursion]]: out of memory", Y(rec)), ("GPU tiles", "[[GPU tiles]]", Y(ends["GPU tiles"][1]))]
+           ("recursion", "[[recursion]]", Y(ends["recursion"][1])), ("GPU tiles", "[[GPU tiles]]", Y(ends["GPU tiles"][1]))]
     ly = dd.spread([v for _, _, v in lab], 14)
     for (name, text, py), yy2 in zip(lab, ly):
         svg.line(gx + 7, py, x1 + 8, yy2, stroke=MID if name == "Golly" else COLOUR[name], sw=0.7, check=False)
@@ -317,13 +313,18 @@ def panel_race(svg, y, d, rows, big, head=True):
     cross_at = next(g for g in lengths if rows[g]["tiles"] < rows[g]["recursion"])
     assert all(rows[g]["cpu_win"] == "recursion" for g in lengths if g >= cross_at)
     g_hi = max(over, key=over.get)
+    rb = rows[big]
+    # the GPU joins runs of at most 2^21 generations (Algorithm 1, line 6): at 2^22 both races are the CPU's
+    assert big > GPU_JOINS_UP_TO >= g1 and rb["race_win"] == rb["cpu_win"] == "recursion"
     text = (f"[[Golly]]'s time grows with the run, since the circuit computes new numbers and HashLife has little to look up: at {dd.thousands(g1)} generations it "
-            f"needs {seconds(r1['golly'])}, the race {seconds(r1['race'])} ({fr.ratio(r1['golly'] / r1['race'])} as fast). [[GPU tiles]] finish first at every length; the "
+            f"needs {seconds(r1['golly'])}, the race {seconds(r1['race'])} ({fr.ratio(r1['golly'] / r1['race'])} as fast). [[GPU tiles]] finish first at every length up to {generations(g1)}; the "
             f"race takes {min(over.values()):.2f} to {max(over.values()):.2f} times as long as the GPU alone, the most at {dd.thousands(g_hi)} generations, where the "
             f"recursion first runs alone for a millisecond. From {dd.thousands(cross_at)} generations on, [[CPU tiles]] alone beat the [[recursion]] alone, yet the race "
             f"on the CPU ends with the recursion: where most of a universe's 16×16 blocks occurred in the generations before, the tiles first wait for an eighth of "
-            f"their estimated time and then run beside the recursion on a core fewer. At {generations(big)} generations the recursion exhausts the memory and aborts "
-            f"the process; [[GPU tiles]] alone take {seconds(rows[big]['gpu'])} and [[CPU tiles]] alone {seconds(rows[big]['tiles'])}.")
+            f"their estimated time and then run beside the recursion on a core fewer. At {generations(big)} generations, which [[Golly]] did not finish within {GOLLY_LIMIT_S} s per "
+            f"configuration, the GPU does not join, a run of more than {generations(GPU_JOINS_UP_TO)} generations being left to the memo, and both races end with the "
+            f"[[recursion]] after {seconds(rb['race'])} and {seconds(rb['cpu_race'])}; alone, the [[recursion]] takes {seconds(rb['recursion'])}, [[CPU tiles]] "
+            f"{seconds(rb['tiles'])} and [[GPU tiles]] {seconds(rb['gpu'])}, {rb['recursion'] / rb['gpu']:.0f} times less.")
     return svg.para(svg.M, ky + 22, text, svg.CW, size=11)
 
 
@@ -332,81 +333,6 @@ def panel_race(svg, y, d, rows, big, head=True):
 # ---- 3. the CPU's engines at one moment ---------------------------------------------------------------
 
 # ---- 4. the GPU's active tiles in one epoch -------------------------------------------------------------
-
-# ---- 5. what it buys, and what the GPU costs ---------------------------------------------------------
-
-def panel_results(svg, y):
-    cases = fr.suite_cases()
-    coll = fr.collection_rows()
-    top = y + 6
-    # left: on the GPU a small universe is bound by latency
-    lat, series = fr.gpubench()
-    lw = 400.0
-    svg.text(svg.M, top + 10, "On the GPU, latency bounds small universes", size=12, weight="bold")
-    pl, pr = svg.M + 46, svg.M + lw
-    pt, pb = top + 24, top + 24 + 210
-    X = dd.Log(40, 12000, pl, pr)
-    Y = dd.Log(0.3, 400, pb, pt)
-    svg.rect(pl, pt, pr - pl, pb - pt, fill=PLOT)
-    dd.log_grid(svg, X, pt, pb, minor="#cbcbcb")
-    dd.log_grid(svg, Y, pl, pr, vertical=False, minor="#cbcbcb")
-    svg.line(pl, Y(lat["dispatch"]), pr, Y(lat["dispatch"]), stroke=INK, sw=0.9, dash="5 3", check=False)
-    svg.text(pr - 4, Y(lat["dispatch"]) + 13, f"one chained dispatch: {lat['dispatch']:.2f} µs", size=10, anchor="end", fill=GREY, halo=PLOT)
-    for key, colour in (("plain", MID), ("tiles", COLOUR["GPU tiles"])):
-        pts = [(s_, us) for s_, us, _ in series["Hutton32"][key]]
-        svg.path("M" + " L".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in pts), stroke=colour, sw=1.7, join="round")
-        for a, b in pts:
-            svg.circle(X(a), Y(b), 2.8, fill=colour)
-    p0 = series["Hutton32"]["plain"]
-    svg.text(X(p0[0][0]) + 6, Y(max(us for s_, us, _ in p0[:3])) - 10, "plain kernel: one generation per dispatch", size=10, fill=MID, halo=PLOT)
-    t0 = series["Hutton32"]["tiles"]
-    svg.text(X(t0[0][0]) + 6, Y(t0[0][1]) + 16, f"active tiles: {series['Hutton32']['tile'][2]} generations per dispatch", size=10, fill=COLOUR["GPU tiles"], halo=PLOT)
-    for s_ in [s_ for s_, _, _ in p0]:
-        svg.text(X(s_), pb + 14, f"{dd.short(s_)}^{{2}}" if s_ >= 1000 else f"{s_}^{{2}}", size=9.5, anchor="middle", fill=GREY)
-    svg.text((pl + pr) / 2, pb + 29, "cells of a random soup, [[Hutton32]]", size=10.5, anchor="middle", fill=GREY)
-    for e in Y.decades():
-        svg.text(pl - 6, Y(10.0 ** e) + 3.5, {0: "1 µs", 1: "10 µs", 2: "100 µs"}.get(e, dd.pow10(e)), size=10, anchor="end", fill=GREY)
-    yl = svg.para(svg.M, pb + 48, f"Time per generation. A dispatch costs {lat['dispatch']:.1f} µs whatever it holds, a submission {lat['submit']:.0f} µs and a "
-                  f"read-back {lat['readback']:.0f} µs, so the active tiles advance {series['Hutton32']['tile'][2]} generations per dispatch and the host computes the "
-                  f"light cone instead of asking the GPU.", lw, size=10.5)
-    # right: every case against Golly
-    rx = svg.M + lw + 40
-    rw = svg.W - svg.M - rx
-    svg.text(rx, top + 10, "Every case against Golly 5.1 at its best", size=12, weight="bold")
-    P = dd.Log(0.25, 10000, rx + 8, rx + rw - 8)
-    rows = [(f"the suite, the CPU alone", [(c["cpu"], COLOUR[c["cpu_engine"]]) for c in cases], "ring"),
-            (f"the suite, the GPU in the race", [(c["gpu"], COLOUR[c["gpu_engine"]]) for c in cases], "dot"),
-            (f"the patterns that come with [[Golly]], the CPU alone", [(c["x"], COLOUR[c["engine"]]) for c in coll], "dot")]
-    yy = top + 24
-    for label, pts, kind in rows:
-        svg.text(rx, yy + 10, label, size=10.5, fill=GREY)
-        band = yy + 17
-        hgt = 50 if len(pts) < 100 else 104
-        assert all(P.lo <= v <= P.hi for v, _ in pts), "a case outside the axis"
-        svg.rect(rx, band, rw, hgt, fill=PLOT)
-        dd.log_grid(svg, P, band, band + hgt, minor="#d0d0d0")
-        svg.line(P(1), band, P(1), band + hgt, stroke=INK, sw=1.1, check=False)
-        pts = sorted(pts)
-        dd.swarm(svg, [v for v, _ in pts], P, band + hgt / 2, r=1.9 if len(pts) > 100 else 2.8, colours=[c_ for _, c_ in pts])
-        med = statistics.median(v for v, _ in pts)
-        wins = sum(v > 1 for v, _ in pts)
-        svg.line(P(med), band - 2, P(med), band + hgt + 2, stroke=INK, sw=1.6, check=False)
-        svg.text(rx + rw, yy + 10, f"faster on {wins} of {len(pts)}, median {dd.times(med)}", size=10.5, anchor="end")
-        yy = band + hgt + 6
-    for e in P.decades():
-        svg.text(P(10.0 ** e), yy + 8, dd.pow10(e) + "×", size=10, anchor="middle", fill=GREY)
-    best = max(cases, key=lambda c: c["gpu"])
-    times = {}
-    for line in open(os.path.join(LOGS, "golly-suite-times.tsv"), encoding="utf-8"):
-        f = line.rstrip("\n").split("\t")
-        times[(f[0], int(f[1]))] = f
-    bb = times[(best["pattern"], best["gens"])][6]
-    bwid, bhgt = map(int, bb.split("x"))
-    yr = svg.para(rx, yy + 26, f"[[Golly]]'s time / GHL's, one dot per case, coloured by the engine that finished first ([[recursion]], [[CPU tiles]], [[events]], "
-                  f"[[GPU tiles]]); a bar marks the median, the line 1×. The best case, {fr.ratio(best['gpu'])}: `{os.path.basename(best['pattern'])}`, "
-                  f"{dd.num(bwid * bhgt / 1e6, 2)} million cells, dense, never repeating. All {len(cases)} cases of the suite end in [[Golly]]'s state.", rw, size=10.5)
-    return max(yl, yr)
-
 
 # ---- the light cone (panel 3, under the picture) -------------------------------------------------------
 
@@ -549,7 +475,7 @@ def golly_steps(path):
 
 def against_now():
     """Panel 5's comparison with Golly, its twelve rows measured with GHL as it races now. The suite's
-    cases come from its logs (`fr.suite_cases`); the rows the suite does not hold from
+    cases come from its logs of 2026-11-29 (`fr.suite_cases_2026_11_29`); the rows the suite does not hold from
     `ghl-vs-golly-panel5.tsv` (`ghl/tests/fixtures/vs_golly_panel5.tsv`: the ROM run for one period and
     for two, the two sparse universes of 48 x 48 copies), `golly-soup-hashlife.txt`
     (`ghl/tests/fixtures/golly_soup_hashlife.py`: Golly's HashLife alone on the suite's soup) and
@@ -557,7 +483,7 @@ def against_now():
     The ROM's second period: Golly's from those timestamps, GHL's as the run of two periods less the
     run of one."""
     gl = gd.ghl_logs
-    cases = fr.suite_cases()
+    cases = fr.suite_cases_2026_11_29()
     by = {(os.path.basename(c["pattern"]) if not c["pattern"].startswith("soup:") else c["pattern"], c["gens"]): c for c in cases}
     case = lambda name, gens: by[(name, gens)]  # noqa: E731
     bbox, final = {}, {}
@@ -690,24 +616,20 @@ def build():
 
 def build_race():
     """The paper's figure of the race (its section on the race): `squares.rle` run by each engine alone and
-    by the race across run lengths, then every case against Golly and what one GPU dispatch costs."""
+    by the race across run lengths."""
     d = load()
     rows, big = sweep()
     lengths = sorted(g for g in rows if g != big)
-    cases = fr.suite_cases()
     ratios = [rows[g]["golly"] / rows[g]["race"] for g in lengths]
-    wins = sum(c["gpu"] > 1 for c in cases)
     svg = Svg(1200, margin=20)
     y = 30
-    svg.text(svg.M, y, f"The race keeps the fastest engine: {fr.ratio(min(ratios))} to {fr.ratio(max(ratios))} as fast as [[Golly]] on `{d['pattern']}`, "
-             f"faster on {wins} of {len(cases)} cases", size=16, weight="bold")
-    y = svg.para(svg.M, y + 21, f"Above: `{d['pattern']}`, a [[{d['rule']}]] circuit that computes the squares of the integers and shows them, run for "
+    svg.text(svg.M, y, f"The race keeps the fastest engine: {fr.ratio(min(ratios))} to {fr.ratio(max(ratios))} as fast as [[Golly]] on `{d['pattern']}`",
+             size=16, weight="bold")
+    y = svg.para(svg.M, y + 21, f"`{d['pattern']}`, a [[{d['rule']}]] circuit that computes the squares of the integers and shows them, run for "
                  f"{generations(lengths[0])} to {generations(big)} generations by each engine alone and by the race, on the CPU alone and with the GPU in it. "
-                 f"Below: what one dispatch costs on the GPU, and every case of the evaluation against [[Golly]] 5.1 at its best. Every number is read from the "
-                 f"logs, and every final state equals [[Golly]]'s.", svg.CW, size=11.5) + 8
-    y = panel_race(svg, y, d, rows, big, head=False) + 10
-    y = panel_results(svg, y)
-    svg.save(RACE_OUT, y + 12, title="The race on squares.rle across run lengths, and every case against Golly 5.1 at its best")
+                 f"Every number is read from the logs, and every final state equals [[Golly]]'s.", svg.CW, size=11.5) + 8
+    y = panel_race(svg, y, d, rows, big, head=False)
+    svg.save(RACE_OUT, y + 8, title="The race on squares.rle across run lengths")
 
 
 if __name__ == "__main__":

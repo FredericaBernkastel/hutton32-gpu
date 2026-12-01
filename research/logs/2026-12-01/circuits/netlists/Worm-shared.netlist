@@ -1,0 +1,9 @@
+# Worm-shared (17 states, Moore, 0 transitions) as a bit-sliced gate network, compiled from the rule table, as built by ruletable2netlist.
+# Proven equal by decision diagrams against the table on 118587876497 neighbourhoods (all of them).
+# 0 gates (AND 0, OR 0, XOR 0, NOT 0), depth 0
+INPUT c0 c1 c2 c3 c4 n0 n1 n2 n3 n4 ne0 ne1 ne2 ne3 ne4 e0 e1 e2 e3 e4 se0 se1 se2 se3 se4 s0 s1 s2 s3 s4 sw0 sw1 sw2 sw3 sw4 w0 w1 w2 w3 w4 nw0 nw1 nw2 nw3 nw4
+OUTPUT o0 c0
+OUTPUT o1 c1
+OUTPUT o2 c2
+OUTPUT o3 c3
+OUTPUT o4 c4

@@ -11,6 +11,11 @@ final states are compared by fingerprint (`ca-research fingerprint` for Golly's 
 usage: python ghl/tests/fixtures/vs_golly.py [--suite FILE] [--only SUBSTRING[,..]] [--ghl CONFIG[,..]]
                                               [--timeout S] [--out FILE] [--golly-cache FILE] [--golly-only]
 
+Before timing, every rule given by a rule file runs once on the GPU, untimed, when a configuration
+uses the GPU: the shader compiler needs up to a minute for a network of thousands of gates. A GHL run
+whose final state is too large to fingerprint in time (a colony of 10^9 cells) is timed again with
+`run.rs --no-state` and its state reported as not compared ('?').
+
 Golly's result of a case is kept in the cache file (research/out/vs_golly/golly.tsv) and reused; delete
 a row to time it again. `--golly-only` fills the cache without running GHL. A GHL run is cut off at a
 hundred times Golly's time (at least 30 s).
@@ -40,8 +45,10 @@ GOLLY_RULES = os.path.join(os.path.dirname(BGOLLY), "Rules") + os.sep
 
 
 def rule_file(rule):
-    """The file of a rule that is neither B/S notation nor built into Golly: (folder, path) or None."""
-    for d in (RULES, GOLLY_RULES):
+    """The file of a rule that is neither B/S notation nor built into Golly: (folder, path) or None.
+    research/rules/golly-3.2 holds the rule files of an older Golly's Rules folder that Golly 5.1's
+    lacks."""
+    for d in (RULES, os.path.join(RULES, "golly-3.2") + os.sep, GOLLY_RULES):
         for ext in (".rule", ".table", ".tree"):
             if os.path.exists(os.path.join(d, rule + ext)):
                 return d, os.path.join(d, rule + ext)
@@ -235,6 +242,12 @@ def ghl_case(pat, rule, gens, config, timeout):
     if found and rule not in ("Hutton32", "Hutton32b"):
         rule_arg = found[1]
     t, out = run([RUN, pat, str(gens), "--rule", rule_arg, "--config", config], timeout)
+    if t is None and out == "timeout":
+        # the fingerprint visits every live cell, which a universe of 10^9 cells and more makes too
+        # long: the time alone, the state not compared
+        t, out = run([RUN, pat, str(gens), "--rule", rule_arg, "--config", config, "--no-state"], timeout)
+        m = re.search(r"seconds (\S+) runs \d+ engines (\S*) \(no state\)", out) if t is not None else None
+        return (float(m.group(1)), None, m.group(2) + " (no state)") if m else (None, None, "timeout")
     if t is None:
         return None, None, out[-120:]
     m = re.search(r"seconds (\S+) runs \d+ population (\d+) bbox (\S+) hash (\S+) engines (\S*)(.*)", out)
@@ -261,6 +274,21 @@ def main():
             cases.append((f[0], int(f[1]), f[2] if len(f) > 2 and f[2] else None))
     if only:
         cases = [c for c in cases if any(o in c[0] for o in only.split(","))]
+    # the GPU's kernels of a rule with a rule file compile its network when first made, which takes
+    # the shader compiler up to tens of seconds for networks of thousands of gates (the driver caches
+    # the result): one untimed run per such rule first, so that the time limit of a case is not
+    # spent compiling
+    if any(c in ("gpu", "plain", "shared", "memo", "memo-host") for c in configs):
+        warmed = set()
+        for name, gens, rule_override in cases:
+            pat = soup(*map(int, name.split(":")[1:])) if name.startswith("soup:") else os.path.join(PAT, name)
+            rule = rule_override or rule_of(pat)
+            found = rule_file(rule)
+            if found is None or rule in warmed or rule in ("Hutton32", "Hutton32b"):
+                continue
+            warmed.add(rule)
+            t, _ = run([RUN, pat, "256", "--rule", found[1], "--config", "gpu", "--max-runs", "1"], 900)
+            print(f"warmed the GPU's kernels of {rule}" + (f" ({t:.1f} s)" if t is not None else " (failed)"), flush=True)
     rows = []
     print(f"{'pattern':<40} {'gens':>11} {'rule':<12} {'golly s':>9} {'golly config':<16} " + " ".join(f"{'ghl ' + c:>12} {'x':>6}" for c in configs) + "  state")
     for name, gens, rule_override in cases:

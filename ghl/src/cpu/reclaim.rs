@@ -122,6 +122,7 @@ impl Engine {
   pub(crate) fn reset_node_count(&mut self) {
     let n: usize = self.levels.iter().map(|l| l.len()).sum();
     self.set_node_count(n as u64);
+    self.clear_short();
   }
 
   /// Take over the tile store of `fresh` (same geometry).

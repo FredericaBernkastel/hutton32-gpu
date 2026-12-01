@@ -1,0 +1,46 @@
+rule	file	states	neighbourhood	neighbourhoods	transitions	after_simplification	symmetries	built_gates	built_depth	seed_gates	best_gates	best_and	best_or	best_xor	best_not	best_depth	best_from	slices	optimiser_seconds	checked	exhaustive	golly	status	error
+Banks-I	Banks-I.rule	2	vonNeumann	32	3	6	rotate4reflect	16	6	8	8	2	3	3	0	4	seed	3	8	32	True		done	
+Banks-II	Banks-II.rule	3	vonNeumann	243	17	53	rotate4reflect	81	12	51	43	13	13	14	3	17	slice 5	6	75	243	True		done	
+Banks-III	Banks-III.rule	2	Moore	512	32	61	rotate4reflect	173	17	92	92	39	23	19	11	35	seed	3	159	512	True		done	
+Banks-IV	Banks-IV.rule	4	vonNeumann	1024	56	207	rotate4reflect	218	17	121	121	43	29	37	12	37	seed	3	307	1024	True		done	
+Blocks_and_Walls	Blocks_and_Walls.rule	21	Moore	794280046581	31	107	rotate4reflect	598	28	598	333	143	77	73	40	51	slice 5	6	3613	794280046581	True		done	
+Byl-Loop	Byl-Loop.rule	6	vonNeumann	7776	144	238	rotate4	487	21	322	318	155	70	72	21	57	slice 4	6	3610	7776	True		done	
+Chou-Reggia-1	Chou-Reggia-1.rule	8	vonNeumann	32768	174	354	rotate4	761	26	491	484	238	103	104	39	82	slice 5	6	3612	32768	True		done	
+Chou-Reggia-2	Chou-Reggia-2.rule	8	vonNeumann	32768	65	137	rotate4	331	19	249	244	124	58	44	18	42	slice 2	5	2869	32768	True		done	
+Circle	Circle.rule	17	Moore	118587876497	55	237	rotate4reflect	688	25	688	394	184	119	51	40	62	slice 5	6	3611	118587876497	True		done	
+Codd	Codd.rule	8	vonNeumann	32768	286	654	rotate4	1352	45	570	540	263	124	109	44	80	slice 5	6	3612	32768	True		done	
+Codd2	Codd2.rule	8	vonNeumann	32768	289	661	rotate4	1351	47	600	548	264	125	104	55	122	slice 5	6	3612	32768	True		done	
+CompParticles	CompParticles.rule	9	Moore	387420489	10	58	rotate4reflect	226	22	130	130	60	31	25	14	19	seed	3	1205	387420489	True		done	
+Devore	Devore.rule	8	vonNeumann	32768	461	1216	rotate4	1529	43	1114	1075	578	260	197	40	97	slice 5	6	3612	32768	True		done	
+Display256	Display256.rule	256	Moore	4722366482869645213696	0	0	none	0	0		0	0	0	0	0	0	built	0	0	4722366482869645213696	True		done	
+Evoloop	Evoloop.rule	9	vonNeumann	59049	132	428	rotate4	2069	36	641	641	299	172	86	84	137	seed	3	1806	59049	True		done	
+Evoloop-finite	Evoloop-finite.rule	10	vonNeumann	100000	132	424	rotate4	2337	88	693	674	303	185	101	85	136	slice 4	6	3612	100000	True		done	
+HPP	HPP.rule	34	vonNeumann	45435424	32	32	none	78	12	27	27	11	2	12	2	14	seed	3	220	45435424	True		done	
+Hutton32	Hutton32.table	32	vonNeumann	33554432	296	218	none	1038	32	342	342	154	80	69	39	80	seed	3	1806	33554432	True		done	
+Hutton32b	Hutton32b.rule	32	vonNeumann	33554432	315	226	none	955	31	318	317	133	91	60	33	55	slice 4	5	3010	33554432	True		done	
+JvN29	JvN29.table	29	vonNeumann	20511149	102	68	none	292	20	128	128	52	35	25	16	38	seed	3	1082	20511149	True		done	
+Langtons-Loops	Langtons-Loops.rule	8	vonNeumann	32768	219	492	rotate4	979	34	793	758	415	176	134	33	109	slice 5	6	3611	32768	True		done	
+LifeHistory	LifeHistory.rule	7	Moore	40353607	30	284	rotate8	191	23	55	55	18	14	20	3	17	seed	3	332	40353607	True		done	
+MRM	MRM.rule	4	Moore	262144	63	240	rotate4	226	19	130	130	49	32	30	19	27	seed	3	673	262144	True		done	
+MarBlocks-3-rep	MarBlocks-3-rep.rule	3	Moore	19683	14	43	rotate4reflect	137	15	102	102	50	18	23	11	18	seed	3	382	19683	True		done	
+MarBlocks-5-rep	MarBlocks-5-rep.rule	5	Moore	1953125	44	181	rotate4reflect	402	29	232	232	105	51	63	13	29	seed	3	1804	1953125	True		done	
+MarBlocks-7-rep	MarBlocks-7-rep.rule	7	Moore	40353607	96	468	rotate4reflect	755	42	640	448	229	102	93	24	36	slice 5	6	3644	40353607	True		done	
+MarBlocks3-OT-2x2-minimal	MarBlocks3-OT-2x2-minimal.rule	3	Moore	19683	14	2187	permute	316	18	174	172	71	31	62	8	24	slice 2	6	2986	19683	True		done	
+MarBlocks5-OT-2x2-minimal	MarBlocks5-OT-2x2-minimal.rule	5	Moore	1953125	64	35621	permute	5375	119	5191	5184	2948	1547	8	681	121	slice 2	6	7001	1953125	True		done	
+MarBlocks7-OT-2x2-minimal	MarBlocks7-OT-2x2-minimal.rule	7	Moore	40353607														0	0				failed	built exited 1: error: MarBlocks7-OT-2x2-minimal: more than 65536 transitions after expanding bound variables and symmetries permute
+Nobili32	Nobili32.table	32	vonNeumann	33554432	158	105	none	623	26	176	176	72	55	26	23	54	seed	3	1560	33554432	True		done	
+Particles	Particles.rule	10	Moore	1000000000	19	78	rotate4reflect	353	22	209	205	102	52	28	23	35	slice 2	5	2808	1000000000	True		done	
+Perrier	Perrier.rule	64	vonNeumann	1073741824	637	883	none	2273	50	2014	1895	1205	358	233	99	71	slice 1 fresh	4	2679	1073741824	True		done	
+SDSR-Loop	SDSR-Loop.rule	9	vonNeumann	59049	142	495	rotate4	2337	39	826	757	361	189	97	110	162	slice 5	6	3612	59049	True		done	
+SimpleParticles	SimpleParticles.rule	6	Moore	10077696	4	14	rotate4reflect	79	16	62	62	26	19	6	11	17	seed	3	308	10077696	True		done	
+Tempesti	Tempesti.rule	10	Moore	1000000000	1026	2924	none	3869	61	3504	3287	2135	861	22	269	137	slice 5	6	4208	1000000000	True		done	
+WWEJ3	WWEJ3.rule	18	Moore	198359290368	465	2078	rotate4	5125	76	5125	4210	2444	1138	22	606	193	slice 5	6	4090	198359290368	True		done	
+WireWorld	WireWorld.rule	4	Moore	262144	6	30	rotate8	85	17	41	41	12	8	13	8	14	seed	3	38	262144	True		done	
+WireWorldMarked	WireWorldMarked.rule	22	Moore	1207269217792	42	210	rotate8	331	26	331	110	29	20	56	5	21	slice 6 fresh	6	806	1207269217792	True		done	
+Worm-1040512	Worm-1040512.rule	17	Moore	118587876497	85	85	none	451	40	295	272	120	77	53	22	50	slice 5	6	3611	118587876497	True		done	
+Worm-1042015	Worm-1042015.rule	17	Moore	118587876497	85	85	none	451	40	451	259	122	63	53	21	52	slice 4	6	3611	118587876497	True		done	
+Worm-1042020	Worm-1042020.rule	17	Moore	118587876497	85	85	none	438	30	438	263	123	56	59	25	60	slice 5	6	3611	118587876497	True		done	
+Worm-1252121	Worm-1252121.rule	17	Moore	118587876497	85	85	none	450	40	450	265	123	68	51	23	62	slice 4	6	3611	118587876497	True		done	
+Worm-1525115	Worm-1525115.rule	17	Moore	118587876497	85	85	none	451	40	451	245	114	61	49	21	48	slice 2	5	3008	118587876497	True		done	
+Worm-complement	Worm-complement.rule	17	Moore	118587876497	2	2	none	53	10	53	41	24	8	3	6	30	slice 3 fresh	4	1422	118587876497	True		done	
+Worm-shared	Worm-shared.rule	17	Moore	118587876497	0	0	none	0	0		0	0	0	0	0	0	built	0	0	118587876497	True		done	

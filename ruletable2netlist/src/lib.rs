@@ -12,6 +12,7 @@
 //! std::fs::write("step_planes.wgsl", c.netlist.wgsl("step_planes", table.nbhd.table_order())).unwrap();
 //! ```
 
+pub mod bdd;
 pub mod build;
 pub mod check;
 pub mod cover;
@@ -36,9 +37,13 @@ pub struct Options {
   pub seconds: f64,
   /// rules with at most this many neighbourhoods are optimised against all of them
   pub working_limit: u64,
-  /// rules with at most this many neighbourhoods have their network checked on all of them;
-  /// a rule with more is not optimised, and its network as built is tested on a sample
+  /// rules with at most this many neighbourhoods have their network checked on all of them by
+  /// enumeration; one with more is proven equal by decision diagrams (`bdd`), and where those do
+  /// not fit `bdd_nodes`, it is not optimised and its network as built is tested on a sample
   pub exhaustive_limit: u64,
+  /// nodes of the decision diagrams that prove a network equal to a table of more neighbourhoods
+  /// than `working_limit` (12 bytes a node, and as much again for the table that finds them)
+  pub bdd_nodes: usize,
   /// neighbourhoods drawn at random for a rule with more than that
   pub sample: usize,
   pub seed: u64,
@@ -70,7 +75,7 @@ pub struct Options {
 
 impl Default for Options {
   fn default() -> Self {
-    Options { seconds: 60.0, working_limit: 1 << 25, exhaustive_limit: 1 << 30, sample: 1 << 22, seed: 1, threads: 0, verbose: false, raw: false, simplify: true, style: None, raw_plain: false, unify: true, rest_whole: None, hoist: None, restructure: 60 }
+    Options { seconds: 60.0, working_limit: 1 << 25, exhaustive_limit: 1 << 30, bdd_nodes: 1 << 24, sample: 1 << 22, seed: 1, threads: 0, verbose: false, raw: false, simplify: true, style: None, raw_plain: false, unify: true, rest_whole: None, hoist: None, restructure: 60 }
   }
 }
 
@@ -101,9 +106,11 @@ pub struct Report {
   pub counts: [usize; 4],
   pub depth: usize,
   /// neighbourhoods the final network was checked on
-  pub checked: u64,
+  pub checked: u128,
   /// whether those are all the neighbourhoods of the rule
   pub exhaustive: bool,
+  /// whether the check on all of them compared decision diagrams instead of enumerating them
+  pub proven: bool,
   /// whether the optimiser ran (it does not where the result could not be proven)
   pub optimised: bool,
   /// the rule's rotational symmetry, if one was found: its order, the centre states it holds
@@ -129,6 +136,15 @@ fn threads(opts: &Options) -> usize {
 /// Compile a table to a checked, optimised netlist.
 pub fn compile(table: &Table, opts: &Options) -> Result<Compiled, String> {
   compile_from(table, opts, None)
+}
+
+/// Neighbourhoods on which a network differs from the table, by decision diagrams; none if they
+/// are equal or there is no prover, or it ran out of nodes.
+fn disproof(prover: &mut Option<bdd::Prover>, net: &Net) -> Vec<Nb> {
+  match prover.as_mut().map(|p| p.prove(net, 1)) {
+    Some(bdd::Proof::Differs(bad)) => bad,
+    _ => Vec::new(),
+  }
 }
 
 /// The same, starting from a netlist written elsewhere instead of the networks built from the
@@ -162,13 +178,27 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
   // transition, neighbourhoods where it applies and near misses
   let total = space.total();
   let all = total.is_some_and(|t| t <= opts.working_limit);
-  // Where the neighbourhoods cannot all be enumerated, a network can only be tested on a sample.
   // The optimiser's replacements are right on the sample by construction and may be wrong
-  // elsewhere, so it is not run: the network as built follows the transitions one to one.
-  let provable = total.is_some_and(|t| t <= opts.exhaustive_limit);
-  let raw = opts.raw || !provable;
-  if !provable && !opts.raw {
-    log(format!("{}: more than {} neighbourhoods: not optimised, tested on a sample", table.name, opts.exhaustive_limit));
+  // elsewhere. Where it works against a sample, the table as decision diagrams proves each of its
+  // results on every neighbourhood; where they do not fit their store and the neighbourhoods are
+  // too many to enumerate, the optimiser is not run: the network as built follows the transitions
+  // one to one, and it is tested on a sample.
+  let enumerable = total.is_some_and(|t| t <= opts.exhaustive_limit);
+  let everything = (table.states as u128).pow(table.cells() as u32);
+  let care = check::CARE.load(std::sync::atomic::Ordering::Relaxed) != 0;
+  let mut prover = if !all && !care && !(opts.raw && enumerable) {
+    let p = bdd::Prover::new(space, &cases, opts.bdd_nodes, opts.seed);
+    match &p {
+      Some(p) => log(format!("decision diagrams: the table in {} nodes (cells in the order {:?})", p.nodes(), p.order)),
+      None => log(format!("decision diagrams: the table needs more than {} nodes", opts.bdd_nodes)),
+    }
+    p
+  } else {
+    None
+  };
+  let raw = opts.raw || !(enumerable || prover.is_some());
+  if raw && !opts.raw {
+    log(format!("{}: more than {} neighbourhoods and no decision diagrams: not optimised, tested on a sample", table.name, opts.exhaustive_limit));
   }
   let mut rng = check::Rng(opts.seed);
   let sample = resub::Sample::new(space, &cases, &mut rng);
@@ -259,7 +289,12 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
   let mut starts: Vec<(Style, Net)> = Vec::new();
   if let Some(nl) = start {
     let net = map::to_net(nl, table.nbhd.table_order(), space.bits).map_err(|e| format!("{}: {e}", table.name))?;
-    let bad = working.check(&net, 1);
+    let mut bad = working.check(&net, 1);
+    if let (true, Some(p)) = (bad.is_empty(), prover.as_mut()) {
+      if let bdd::Proof::Differs(pts) = p.prove(&net, 1) {
+        bad = pts;
+      }
+    }
     if !bad.is_empty() {
       return Err(format!("{}: the netlist given differs from the table at {:?}", table.name, &bad[0][..space.k]));
     }
@@ -296,6 +331,7 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
     for (hoist, rest) in variants {
       if let Some(b) = build::build_folded(table, sym, canon, rest, hoist) {
         let bad = working.check(&b.net, 1);
+        let bad = if bad.is_empty() { disproof(&mut prover, &b.net) } else { bad };
         if !bad.is_empty() {
           log(format!("folded network (hoist {hoist}) differs from the table at {:?}: not used", &bad[0][..space.k]));
           continue;
@@ -316,6 +352,7 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
       for hoist in opts.hoist.map_or(vec![3usize, usize::MAX], |h| vec![h]) {
         if let Some(b) = build::build_folded(table, s, &canon, &rest, hoist) {
           let bad = working.check(&b.net, 1);
+          let bad = if bad.is_empty() { disproof(&mut prover, &b.net) } else { bad };
           if !bad.is_empty() {
             log(format!("network from covers (hoist {hoist}) differs from the table at {:?}: not used", &bad[0][..space.k]));
             continue;
@@ -336,6 +373,7 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
     }
     if let Some(b) = build::build(table, input(style), style) {
       let bad = working.check(&b.net, 1);
+      let bad = if bad.is_empty() { disproof(&mut prover, &b.net) } else { bad };
       if !bad.is_empty() {
         return Err(format!("{}: the network built ({style:?}) differs from the table at {:?}", table.name, &bad[0][..space.k]));
       }
@@ -353,37 +391,58 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
   } else {
     let mut results: Vec<(Style, Net, resub::Sample)> = Vec::new();
     starts.sort_by_key(|s| s.1.gates());
+    // the three smallest, and none more than twice the size of the smallest: a start that large
+    // has never optimised to the smallest network, and its share of the time is lost to the others
+    let least = starts.first().map_or(0, |s| s.1.gates());
+    starts.retain(|s| s.1.gates() <= 2 * least);
     starts.truncate(3);
     for (style, net) in starts {
       let mut s = sample.clone();
       let share = Instant::now() + std::time::Duration::from_secs_f64(opts.seconds * 0.15);
       // first with the signals kept for it to use, then without those it did not use
       let kept = net.keep.len();
-      let mut net = resub::optimise(net, &mut s, &working, share, false, &mut report.optimiser, &|m| log(format!("{style:?}: {m}")));
+      let mut net = resub::optimise(net, &mut s, &mut working, share, false, &mut report.optimiser, prover.as_mut(), &|m| log(format!("{style:?}: {m}")));
       if kept > 0 {
         net.keep.clear();
         let net2 = net.compact();
         log(format!("{style:?}: {} nodes without the signals nothing uses", net2.gates()));
-        net = resub::optimise(net2, &mut s, &working, share.max(Instant::now() + std::time::Duration::from_secs_f64(opts.seconds * 0.05)), false, &mut report.optimiser, &|m| log(format!("{style:?}: {m}")));
+        net = resub::optimise(net2, &mut s, &mut working, share.max(Instant::now() + std::time::Duration::from_secs_f64(opts.seconds * 0.05)), false, &mut report.optimiser, prover.as_mut(), &|m| log(format!("{style:?}: {m}")));
       }
       results.push((style, net, s));
     }
     if let Some((style, net, mut s)) = results.into_iter().min_by_key(|r| r.1.gates()) {
       let deadline = t0 + std::time::Duration::from_secs_f64(opts.seconds);
-      let net = resub::optimise(net, &mut s, &working, deadline, true, &mut report.optimiser, &|m| log(format!("{style:?}: {m}")));
+      let net = resub::optimise(net, &mut s, &mut working, deadline, true, &mut report.optimiser, prover.as_mut(), &|m| log(format!("{style:?}: {m}")));
       best = Some((style, net));
     }
   }
   let (style, mut net) = best.ok_or_else(|| format!("{}: no network", table.name))?;
 
-  // the final check: every neighbourhood where they can be enumerated
+  // the final check: on every neighbourhood, by decision diagrams where the optimiser worked
+  // against a sample, and by enumeration where the neighbourhoods can be enumerated
   let bad = working.check(&net, 1);
   if !bad.is_empty() {
     return Err(format!("{}: the optimised network differs from the table at {:?}", table.name, &bad[0][..space.k]));
   }
-  report.checked = working.points();
+  report.checked = working.points() as u128;
   report.exhaustive = all;
-  if !all && total.is_some_and(|t| t <= opts.exhaustive_limit) {
+  let mut proven = false;
+  if let (false, Some(p)) = (all, prover.as_mut()) {
+    match p.prove(&net, 64) {
+      bdd::Proof::Equal => {
+        proven = true;
+        log(format!("proven equal to the table on all {everything} neighbourhoods by decision diagrams"));
+      }
+      bdd::Proof::Differs(bad) => return Err(format!("{}: the network differs from the table at {:?} (decision diagrams)", table.name, &bad[0][..space.k])),
+      bdd::Proof::Unknown => log("decision diagrams: the final network outgrew their store".to_string()),
+    }
+  }
+  if proven {
+    report.checked = everything;
+    report.exhaustive = true;
+    report.proven = true;
+  }
+  if !all && enumerable {
     log("checking every neighbourhood".to_string());
     let full = Checker::exhaustive(space, &interp, false, nthreads);
     let mut tries = 0;
@@ -392,8 +451,11 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
       if bad.is_empty() {
         break;
       }
-      // the sample missed a difference: add what the full check found and optimise again from
-      // the network as built
+      if proven {
+        return Err(format!("{}: the decision diagrams and the enumeration disagree at {:?}: an error in the code", table.name, &bad[0][..space.k]));
+      }
+      // without a proof the sample can miss a difference: add what the full check found and
+      // optimise again from the network as built
       tries += 1;
       log(format!("the full check found a difference ({} neighbourhoods added)", bad.len()));
       working.add(&bad);
@@ -405,13 +467,17 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
         let mut s = sample.clone();
         s.add(&bad);
         let deadline = Instant::now() + std::time::Duration::from_secs_f64(opts.seconds * 0.5);
-        net = resub::optimise(net, &mut s, &working, deadline, true, &mut report.optimiser, &|m| log(format!("{style:?}: {m}")));
+        net = resub::optimise(net, &mut s, &mut working, deadline, true, &mut report.optimiser, None, &|m| log(format!("{style:?}: {m}")));
       } else if !full.check(&net, 1).is_empty() {
         return Err(format!("{}: the network built differs from the table", table.name));
       }
     }
-    report.checked = full.points();
+    report.checked = everything;
     report.exhaustive = true;
+    report.proven = false;
+  }
+  if report.optimiser.proofs > 0 {
+    log(format!("decision diagrams: {} proofs, {} of them found a difference off the sample (the batch undone)", report.optimiser.proofs, report.optimiser.disproved));
   }
 
   net.keep.clear();
@@ -429,8 +495,9 @@ pub fn compile_from(table: &Table, opts: &Options, start: Option<&Netlist>) -> R
 }
 
 /// Check a netlist written elsewhere against a table, without changing it: on every neighbourhood
-/// of the rule if there are at most `opts.exhaustive_limit`, else on a sample. The report holds
-/// the netlist's own gate counts; `Err` names a neighbourhood on which the two differ.
+/// of the rule, by enumeration if there are at most `opts.exhaustive_limit` and else by decision
+/// diagrams; on a sample if those outgrow `opts.bdd_nodes`. The report holds the netlist's own
+/// gate counts; `Err` names a neighbourhood on which the two differ.
 pub fn verify(table: &Table, nl: &Netlist, opts: &Options) -> Result<Report, String> {
   let t0 = Instant::now();
   let cases = table.cases()?;
@@ -438,19 +505,9 @@ pub fn verify(table: &Table, nl: &Netlist, opts: &Options) -> Result<Report, Str
   let interp = Interp::new(&cases, space.n, space.k);
   let net = map::to_net(nl, table.nbhd.table_order(), space.bits).map_err(|e| format!("{}: {e}", table.name))?;
   let all = space.total().is_some_and(|t| t <= opts.exhaustive_limit);
-  let checker = if all {
-    Checker::exhaustive(space, &interp, false, threads(opts))
-  } else {
-    let mut rng = check::Rng(opts.seed);
-    let mut pts: Vec<Nb> = (0..opts.sample).map(|_| space.random(&mut rng)).collect();
-    pts.extend_from_slice(&resub::Sample::new(space, &cases, &mut rng).pts);
-    Checker::sampled(space, &interp, pts, threads(opts))
-  };
-  if let Some(bad) = checker.check(&net, 1).first() {
-    return Err(format!("{}: the netlist differs from the table at {:?}", table.name, &bad[..space.k]));
-  }
+  let everything = (table.states as u128).pow(table.cells() as u32);
   let (n, a, o, x) = nl.counts();
-  Ok(Report {
+  let report = |checked: u128, exhaustive: bool, proven: bool| Report {
     name: table.name.clone(),
     states: table.states,
     bits: space.bits,
@@ -463,9 +520,31 @@ pub fn verify(table: &Table, nl: &Netlist, opts: &Options) -> Result<Report, Str
     gates: nl.gates.len(),
     counts: [n, a, o, x],
     depth: nl.depth(),
-    checked: checker.points(),
-    exhaustive: all,
+    checked,
+    exhaustive,
+    proven,
     seconds: t0.elapsed().as_secs_f64(),
     ..Default::default()
-  })
+  };
+  if !all {
+    if let Some(mut p) = bdd::Prover::new(space, &cases, opts.bdd_nodes, opts.seed) {
+      match p.prove(&net, 1) {
+        bdd::Proof::Equal => return Ok(report(everything, true, true)),
+        bdd::Proof::Differs(bad) => return Err(format!("{}: the netlist differs from the table at {:?}", table.name, &bad[0][..space.k])),
+        bdd::Proof::Unknown => {}
+      }
+    }
+  }
+  let checker = if all {
+    Checker::exhaustive(space, &interp, false, threads(opts))
+  } else {
+    let mut rng = check::Rng(opts.seed);
+    let mut pts: Vec<Nb> = (0..opts.sample).map(|_| space.random(&mut rng)).collect();
+    pts.extend_from_slice(&resub::Sample::new(space, &cases, &mut rng).pts);
+    Checker::sampled(space, &interp, pts, threads(opts))
+  };
+  if let Some(bad) = checker.check(&net, 1).first() {
+    return Err(format!("{}: the netlist differs from the table at {:?}", table.name, &bad[..space.k]));
+  }
+  Ok(report(checker.points() as u128, all, false))
 }

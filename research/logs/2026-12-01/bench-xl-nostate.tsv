@@ -1,0 +1,6 @@
+pattern	generations	rule	golly_s	golly_config	ghl_auto_s	ghl_auto_x	ghl_gpu_s	ghl_gpu_x	state	engines
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Byl-Loop.rle	1048576	Byl-Loop	0.027734049945138395	RuleLoader 2^20	0.013035	2.128	0.014828	1.870	?,?	Host (no state) | Host (no state)
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-1.rle	1048576	Chou-Reggia-1	0.021585899987258017	RuleLoader 2^20	0.008111	2.661	0.00891	2.423	?,?	Host (no state) | Host (no state)
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-2.rle	1048576	Chou-Reggia-2	0.011633999994955957	RuleLoader 2^20	0.006087	1.911	0.008042	1.447	?,?	Host (no state) | Host (no state)
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Langtons-Loops.rle	1048576	Langtons-Loops	0.37632040004245937	RuleLoader 2^20	0.160634	2.343	0.154735	2.432	?,?	Host (no state) | Host (no state)
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Tempesti-Loop.rle	1048576	Tempesti	0.8524477499304339	RuleLoader 2^20	0.280892	3.035	0.288813	2.952	?,?	Host (no state) | Host (no state)

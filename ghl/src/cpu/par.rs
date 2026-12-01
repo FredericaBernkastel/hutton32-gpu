@@ -539,27 +539,41 @@ impl Engine {
   /// many again once it holds 2^20; at least `par_room`, 2^17), its table sized for them, and the
   /// tile store likewise. A step that needs more starts again, so the room errs on the large side
   /// where that is cheap.
-  fn par_reserve(&mut self, top: usize) {
+  /// `false` when the memory limit or the allocator refused the room (the engine is then short).
+  fn par_reserve(&mut self, top: usize) -> bool {
     let least = self.par_room;
     let room = |n: usize| if n < 1 << 20 { (7 * n).max(least) } else { n };
+    self.refresh_allow();
     for l in self.a + 1..=top {
       let lv = &mut self.levels[l];
-      lv.reserve(room(lv.nodes.len()));
+      if !lv.reserve(room(lv.nodes.len())) {
+        self.short = true;
+        return false;
+      }
+      self.refresh_allow();
     }
     let extra = room(self.num_tiles());
     let w = self.geom.words();
-    self.tiles.reserve(extra * w);
-    self.tile_pop.reserve(extra);
-    while self.tile_slots.len() < 2 * (self.num_tiles() + extra) {
-      self.rehash_tiles(self.tile_slots.len() * 2);
+    if self.tiles.try_reserve(extra * w).is_err() || self.tile_pop.try_reserve(extra).is_err() {
+      self.short = true;
+      return false;
     }
+    while self.tile_slots.len() < 2 * (self.num_tiles() + extra) {
+      if !self.rehash_tiles(self.tile_slots.len() * 2) {
+        self.short = true;
+        return false;
+      }
+    }
+    true
   }
 
   /// RESULT of `(level, root)` on `threads` threads; `NONE` when the step was stopped (cancelled,
   /// or out of the room reserved).
   fn par_result(&mut self, level: usize, root: u32, threads: usize, cancel: Option<&AtomicBool>, slice: f64) -> (u32, bool, bool) {
     let started = std::time::Instant::now();
-    self.par_reserve(level);
+    if !self.par_reserve(level) {
+      return (NONE, true, false);
+    }
     let a = self.a;
     let levels: Vec<PLevel> = self
       .levels

@@ -10,8 +10,9 @@
 //! * a **rule tree** (Golly's `@TREE`) for rules whose table would not fit, a decision DAG walked
 //!   neighbour by neighbour;
 //! * a **network** of two-input gates over bit-planes, evaluating 32 or 64 cells per machine word:
-//!   the adder tree of a Life-like rule, generated from its B and S sets, and the 367-gate circuit of
-//!   Hutton32b. Rules without one run on the table or the tree.
+//!   the adder tree of a Life-like rule, generated from its B and S sets, the embedded circuits of
+//!   the four von Neumann-family rules, and the embedded networks of 33 further tables of Golly's
+//!   rule files (`generated/tables/`). Rules without one run on the table or the tree.
 //!
 //! Index layout of a table: one field of `bits` bits per cell of the neighbourhood, in the order of
 //! [`Neighbourhood::fields`] (field 0 least significant). For Hutton32 and Hutton32b this is
@@ -28,6 +29,8 @@ mod bs;
 pub(crate) mod hutton;
 mod network;
 mod table;
+#[path = "generated/tables.rs"]
+mod tables;
 mod tree;
 pub use hutton::{HUTTON32B_NETLIST, HUTTON32B_RULE, HUTTON32_COLORS, HUTTON32_NETLIST, HUTTON32_TABLE, JVN29_NETLIST, JVN29_TABLE, NOBILI32_NETLIST, NOBILI32_TABLE};
 pub use network::Kind as NetworkKind;
@@ -304,8 +307,13 @@ impl Rule {
       let t = table::parse(body).map_err(|e| Error::Rule(format!("{name}: {e}")))?;
       let palette = colors.map(|c| apply_colors(&c, t.states));
       let mut r = table::build_rule(&name, &t, palette)?;
-      // a copy of a canonical rule's file runs on that rule's circuit
-      let net = r.0.table.as_deref().and_then(|tb| hutton::embedded_network(r.0.nbhd, r.0.states, tb));
+      // a copy of a canonical rule's file runs on that rule's circuit, the file of another table
+      // whose network is embedded on that network
+      let net = if r.0.network.is_some() {
+        None
+      } else {
+        r.0.table.as_deref().and_then(|tb| hutton::embedded_network(r.0.nbhd, r.0.states, tb)).or_else(|| hutton::table_network(body, &r))
+      };
       if let Some(net) = net {
         Arc::get_mut(&mut r.0).expect("a new rule").network = Some(net);
       }
@@ -541,6 +549,44 @@ mod tests {
       assert_eq!(loaded.table(), r.table(), "{}", r.name());
       assert_eq!(loaded.network().map(|n| n.kind()), Some(kind), "{}: a copy of the file gets the circuit", r.name());
     }
+  }
+
+  /// The embedded networks of other tables: every rule file found (research/rules, Golly's Rules
+  /// folder beside `$BGOLLY` or its default install) gets its network, which equals the rule on every
+  /// neighbourhood of a table of up to 2^26 entries and on 2^16 random ones otherwise; a file whose
+  /// table differs in a transition gets none, one that differs in comments and spacing gets it.
+  #[test]
+  fn table_circuits() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let golly = std::env::var("BGOLLY").map(|b| Path::new(&b).parent().unwrap().to_path_buf()).unwrap_or_else(|_| Path::new(r"C:\Program Files\golly-5.1-win-64bit").to_path_buf());
+    let dirs = [root.join("research/rules"), root.join("research/rules/golly-3.2"), golly.join("Rules")];
+    let mut found = 0;
+    for &(name, key, text) in tables::TABLE_CIRCUITS {
+      let Some(path) = dirs.iter().map(|d| d.join(format!("{name}.rule"))).find(|p| p.exists()) else {
+        eprintln!("{name}: no rule file here, not checked");
+        continue;
+      };
+      found += 1;
+      let file = std::fs::read_to_string(&path).unwrap();
+      let r = Rule::from_rule_text(&file, name, "rule").unwrap();
+      let net = r.network().unwrap_or_else(|| panic!("{name}: no network attached"));
+      let want = Network::parse(text).unwrap();
+      assert_eq!((net.kind(), net.gates().len()), (NetworkKind::Other, want.gates().len()), "{name}");
+      match r.table() {
+        Some(t) if t.len() <= 1 << 26 => assert_eq!(net.verify(&r), 0, "{name}: the network differs from the table"),
+        _ => assert!(hutton::agrees(net, &r, 1024), "{name}: the network differs from the rule"),
+      }
+      // the same table spaced and commented otherwise: the same key
+      let sections = split_sections(&file, "rule");
+      let body = &sections.iter().find(|s| s.0 == "@TABLE").unwrap().1;
+      assert_eq!(hutton::table_key(body), key, "{name}");
+      let respaced: String = body.lines().map(|l| format!("  {}   # a comment\n\n", l.replace(',', ",  "))).collect();
+      assert_eq!(hutton::table_key(&respaced), hutton::table_key(&body.lines().map(|l| format!("{}\n", l.replace(',', ", "))).collect::<String>()));
+    }
+    // a table changed in one transition finds no network
+    let wire = "@RULE W\n@TABLE\nn_states:4\nneighborhood:Moore\nsymmetries:rotate8\nvar a={0,1,2,3}\n1,a,a,a,a,a,a,a,a,2\n";
+    assert!(Rule::from_rule_text(wire, "W", "rule").unwrap().network().is_none());
+    eprintln!("{found} of {} embedded table networks checked", tables::TABLE_CIRCUITS.len());
   }
 
   /// The `.rule` format as Golly reads it: the first of a `@TABLE` and a `@TREE` section, a section

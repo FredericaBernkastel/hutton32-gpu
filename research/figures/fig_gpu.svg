@@ -5,8 +5,8 @@
 <rect width="1200" height="514" fill="#ffffff"/>
 <text x="24.0" y="30.0" font-size="16" fill="#1a1a1a" font-weight="bold">On the GPU a small universe is bound by latency: a dispatch costs 3.1 µs, so sixteen generations per dispatch pay</text>
 <text x="24.0" y="51.0" font-size="11.5" fill="#555555">Random soups of growing side, stepped on the GPU alone (<tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="10.7">examples/gpubench.rs</tspan>, RTX 5060 Ti, Vulkan). The <tspan font-weight="bold" fill="#1a1a1a">plain kernel</tspan> advances the whole grid one generation per dispatch; the <tspan font-weight="bold" fill="#1a1a1a">active tiles</tspan> advance tiles of 64×48 cells</text>
-<text x="24.0" y="65.6" font-size="11.5" fill="#555555">16 generations per dispatch in the GPU's workgroup memory. Measured the same day: a dispatch chained after another in one compute pass 3.09 µs, a compute pass 10.49 µs, a submit 35.4 µs, a dispatch with a read-back</text>
-<text x="24.0" y="80.2" font-size="11.5" fill="#555555">127 µs.</text>
+<text x="24.0" y="65.6" font-size="11.5" fill="#555555">16 generations per dispatch in the GPU's workgroup memory. Measured the same day: a dispatch chained after another in one compute pass 3.09 µs, a compute pass 8.68 µs, a submit 69.5 µs, a dispatch with a read-back</text>
+<text x="24.0" y="80.2" font-size="11.5" fill="#555555">132 µs.</text>
 <text x="24.0" y="114.8" font-size="11.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">Life</tspan> (B3/S23): one bit-plane, an adder tree of the neighbours</text>
 <rect x="76.00" y="128.80" width="496.00" height="290.00" fill="#f6f6f6"/>
 <path d="M76.0,128.8V418.8M95.4,128.8V418.8M111.3,128.8V418.8M124.7,128.8V418.8M136.3,128.8V418.8M146.5,128.8V418.8M216.0,128.8V418.8M251.2,128.8V418.8M276.2,128.8V418.8M295.6,128.8V418.8M311.5,128.8V418.8M324.9,128.8V418.8M336.5,128.8V418.8M346.8,128.8V418.8M416.2,128.8V418.8M451.4,128.8V418.8M476.5,128.8V418.8M495.9,128.8V418.8M511.7,128.8V418.8M525.1,128.8V418.8M536.7,128.8V418.8M547.0,128.8V418.8" fill="none" stroke="#c9c9c9" stroke-width="0.6" stroke-dasharray="2 2"/>
@@ -15,24 +15,24 @@
 <path d="M76.0,370.3H572.0M76.0,277.5H572.0M76.0,184.7H572.0" fill="none" stroke="#ffffff" stroke-width="1.0"/>
 <line x1="76.00" y1="324.81" x2="572.00" y2="324.81" stroke="#1a1a1a" stroke-width="0.9" stroke-dasharray="5 3"/>
 <text x="566.0" y="338.8" font-size="10" fill="#555555" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">one chained dispatch: 3.09 µs</text>
-<path d="M116.9,317.2 L237.4,317.1 L297.7,317.1 L358.0,315.6 L418.3,299.6 L478.5,270.3 L538.8,228.7" fill="none" stroke="#8c8c8c" stroke-width="1.8" stroke-linejoin="round"/>
-<circle cx="116.87" cy="317.22" r="3.2" fill="#8c8c8c"/>
-<circle cx="237.42" cy="317.11" r="3.2" fill="#8c8c8c"/>
+<path d="M116.9,317.3 L237.4,316.9 L297.7,317.1 L358.0,317.2 L418.3,299.3 L478.5,270.4 L538.8,228.0" fill="none" stroke="#8c8c8c" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="116.87" cy="317.33" r="3.2" fill="#8c8c8c"/>
+<circle cx="237.42" cy="316.90" r="3.2" fill="#8c8c8c"/>
 <circle cx="297.70" cy="317.11" r="3.2" fill="#8c8c8c"/>
-<circle cx="357.98" cy="315.63" r="3.2" fill="#8c8c8c"/>
-<circle cx="418.25" cy="299.57" r="3.2" fill="#8c8c8c"/>
-<circle cx="478.53" cy="270.26" r="3.2" fill="#8c8c8c"/>
-<circle cx="538.80" cy="228.75" r="3.2" fill="#8c8c8c"/>
-<path d="M116.9,387.6 L237.4,371.5 L297.7,368.7 L358.0,339.4 L418.3,305.8 L478.5,257.0 L538.8,204.4" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-linejoin="round"/>
-<circle cx="116.87" cy="387.64" r="3.2" fill="#D55E00"/>
-<circle cx="237.42" cy="371.50" r="3.2" fill="#D55E00"/>
-<circle cx="297.70" cy="368.70" r="3.2" fill="#D55E00"/>
-<circle cx="357.98" cy="339.43" r="3.2" fill="#D55E00"/>
-<circle cx="418.25" cy="305.82" r="3.2" fill="#D55E00"/>
-<circle cx="478.53" cy="257.00" r="3.2" fill="#D55E00"/>
-<circle cx="538.80" cy="204.44" r="3.2" fill="#D55E00"/>
-<text x="124.9" y="308.6" font-size="10.5" fill="#8c8c8c" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">plain kernel: one generation per dispatch</text>
-<text x="124.9" y="404.6" font-size="10.5" fill="#D55E00" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">active tiles: 16 generations per dispatch</text>
+<circle cx="357.98" cy="317.22" r="3.2" fill="#8c8c8c"/>
+<circle cx="418.25" cy="299.29" r="3.2" fill="#8c8c8c"/>
+<circle cx="478.53" cy="270.36" r="3.2" fill="#8c8c8c"/>
+<circle cx="538.80" cy="227.95" r="3.2" fill="#8c8c8c"/>
+<path d="M116.9,386.4 L237.4,373.6 L297.7,368.3 L358.0,339.2 L418.3,304.9 L478.5,257.9 L538.8,204.2" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="116.87" cy="386.42" r="3.2" fill="#D55E00"/>
+<circle cx="237.42" cy="373.64" r="3.2" fill="#D55E00"/>
+<circle cx="297.70" cy="368.31" r="3.2" fill="#D55E00"/>
+<circle cx="357.98" cy="339.24" r="3.2" fill="#D55E00"/>
+<circle cx="418.25" cy="304.93" r="3.2" fill="#D55E00"/>
+<circle cx="478.53" cy="257.91" r="3.2" fill="#D55E00"/>
+<circle cx="538.80" cy="204.21" r="3.2" fill="#D55E00"/>
+<text x="124.9" y="309.9" font-size="10.5" fill="#8c8c8c" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">plain kernel: one generation per dispatch</text>
+<text x="124.9" y="403.4" font-size="10.5" fill="#D55E00" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">active tiles: 16 generations per dispatch</text>
 <text x="76.0" y="465.8" font-size="10.5" fill="#555555">at 8,192<tspan dy="-3.8" font-size="7.6">2</tspan><tspan dy="3.8"> cells: plain kernel 2.0·10</tspan><tspan dy="-3.8" font-size="7.6">12</tspan><tspan dy="3.8">, active tiles 1.1·10</tspan><tspan dy="-3.8" font-size="7.6">12</tspan><tspan dy="3.8"> cell-updates/s</tspan></text>
 <text x="116.9" y="433.8" font-size="10" fill="#555555" text-anchor="middle">64<tspan dy="-3.6" font-size="7.2">2</tspan></text>
 <text x="237.4" y="433.8" font-size="10" fill="#555555" text-anchor="middle">256<tspan dy="-3.6" font-size="7.2">2</tspan></text>
@@ -46,7 +46,7 @@
 <text x="69.0" y="281.0" font-size="10" fill="#555555" text-anchor="end">10 µs</text>
 <text x="69.0" y="188.2" font-size="10" fill="#555555" text-anchor="end">100 µs</text>
 <text x="34.0" y="273.8" font-size="10.5" fill="#555555" text-anchor="middle" transform="rotate(-90 34.0 273.8)">time per generation</text>
-<text x="620.0" y="114.8" font-size="11.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan>: five bit-planes, a network of 344 gates</text>
+<text x="620.0" y="114.8" font-size="11.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan>: five bit-planes, a network of 342 gates</text>
 <rect x="672.00" y="128.80" width="496.00" height="290.00" fill="#f6f6f6"/>
 <path d="M672.0,128.8V418.8M691.4,128.8V418.8M707.3,128.8V418.8M720.7,128.8V418.8M732.3,128.8V418.8M742.5,128.8V418.8M812.0,128.8V418.8M847.2,128.8V418.8M872.2,128.8V418.8M891.6,128.8V418.8M907.5,128.8V418.8M920.9,128.8V418.8M932.5,128.8V418.8M942.8,128.8V418.8M1012.2,128.8V418.8M1047.4,128.8V418.8M1072.5,128.8V418.8M1091.9,128.8V418.8M1107.7,128.8V418.8M1121.1,128.8V418.8M1132.7,128.8V418.8M1143.0,128.8V418.8" fill="none" stroke="#c9c9c9" stroke-width="0.6" stroke-dasharray="2 2"/>
 <path d="M751.7,128.8V418.8M951.9,128.8V418.8M1152.1,128.8V418.8" fill="none" stroke="#ffffff" stroke-width="1.0"/>
@@ -54,25 +54,25 @@
 <path d="M672.0,370.3H1168.0M672.0,277.5H1168.0M672.0,184.7H1168.0" fill="none" stroke="#ffffff" stroke-width="1.0"/>
 <line x1="672.00" y1="324.81" x2="1168.00" y2="324.81" stroke="#1a1a1a" stroke-width="0.9" stroke-dasharray="5 3"/>
 <text x="1162.0" y="338.8" font-size="10" fill="#555555" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">one chained dispatch: 3.09 µs</text>
-<path d="M712.9,316.6 L833.4,316.9 L893.7,299.6 L954.0,287.4 L1014.3,263.3 L1074.5,220.6 L1134.8,151.1" fill="none" stroke="#8c8c8c" stroke-width="1.8" stroke-linejoin="round"/>
-<circle cx="712.87" cy="316.58" r="3.2" fill="#8c8c8c"/>
+<path d="M712.9,317.0 L833.4,316.9 L893.7,299.7 L954.0,297.3 L1014.3,269.5 L1074.5,222.6 L1134.8,150.8" fill="none" stroke="#8c8c8c" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="712.87" cy="317.00" r="3.2" fill="#8c8c8c"/>
 <circle cx="833.42" cy="316.90" r="3.2" fill="#8c8c8c"/>
-<circle cx="893.70" cy="299.64" r="3.2" fill="#8c8c8c"/>
-<circle cx="953.98" cy="287.38" r="3.2" fill="#8c8c8c"/>
-<circle cx="1014.25" cy="263.34" r="3.2" fill="#8c8c8c"/>
-<circle cx="1074.53" cy="220.65" r="3.2" fill="#8c8c8c"/>
-<circle cx="1134.80" cy="151.15" r="3.2" fill="#8c8c8c"/>
-<path d="M712.9,385.8 L833.4,387.6 L893.7,341.1 L954.0,328.5 L1014.3,292.7 L1074.5,241.9 L1134.8,189.7" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-linejoin="round"/>
-<circle cx="712.87" cy="385.82" r="3.2" fill="#D55E00"/>
-<circle cx="833.42" cy="387.64" r="3.2" fill="#D55E00"/>
-<circle cx="893.70" cy="341.15" r="3.2" fill="#D55E00"/>
+<circle cx="893.70" cy="299.71" r="3.2" fill="#8c8c8c"/>
+<circle cx="953.98" cy="297.33" r="3.2" fill="#8c8c8c"/>
+<circle cx="1014.25" cy="269.53" r="3.2" fill="#8c8c8c"/>
+<circle cx="1074.53" cy="222.58" r="3.2" fill="#8c8c8c"/>
+<circle cx="1134.80" cy="150.84" r="3.2" fill="#8c8c8c"/>
+<path d="M712.9,386.4 L833.4,386.4 L893.7,340.6 L954.0,328.5 L1014.3,295.5 L1074.5,243.1 L1134.8,190.5" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="712.87" cy="386.42" r="3.2" fill="#D55E00"/>
+<circle cx="833.42" cy="386.42" r="3.2" fill="#D55E00"/>
+<circle cx="893.70" cy="340.57" r="3.2" fill="#D55E00"/>
 <circle cx="953.98" cy="328.49" r="3.2" fill="#D55E00"/>
-<circle cx="1014.25" cy="292.72" r="3.2" fill="#D55E00"/>
-<circle cx="1074.53" cy="241.91" r="3.2" fill="#D55E00"/>
-<circle cx="1134.80" cy="189.70" r="3.2" fill="#D55E00"/>
-<text x="720.9" y="280.4" font-size="10.5" fill="#8c8c8c" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">plain kernel: one generation per dispatch</text>
-<text x="720.9" y="402.8" font-size="10.5" fill="#D55E00" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">active tiles: 16 generations per dispatch</text>
-<text x="672.0" y="465.8" font-size="10.5" fill="#555555">at 8,192<tspan dy="-3.8" font-size="7.6">2</tspan><tspan dy="3.8"> cells: plain kernel 2.9·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8">, active tiles 7.6·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> cell-updates/s</tspan></text>
+<circle cx="1014.25" cy="295.52" r="3.2" fill="#D55E00"/>
+<circle cx="1074.53" cy="243.14" r="3.2" fill="#D55E00"/>
+<circle cx="1134.80" cy="190.55" r="3.2" fill="#D55E00"/>
+<text x="720.9" y="290.3" font-size="10.5" fill="#8c8c8c" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">plain kernel: one generation per dispatch</text>
+<text x="720.9" y="403.4" font-size="10.5" fill="#D55E00" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">active tiles: 16 generations per dispatch</text>
+<text x="672.0" y="465.8" font-size="10.5" fill="#555555">at 8,192<tspan dy="-3.8" font-size="7.6">2</tspan><tspan dy="3.8"> cells: plain kernel 2.9·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8">, active tiles 7.8·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> cell-updates/s</tspan></text>
 <text x="712.9" y="433.8" font-size="10" fill="#555555" text-anchor="middle">64<tspan dy="-3.6" font-size="7.2">2</tspan></text>
 <text x="833.4" y="433.8" font-size="10" fill="#555555" text-anchor="middle">256<tspan dy="-3.6" font-size="7.2">2</tspan></text>
 <text x="893.7" y="433.8" font-size="10" fill="#555555" text-anchor="middle">512<tspan dy="-3.6" font-size="7.2">2</tspan></text>
@@ -85,6 +85,6 @@
 <text x="665.0" y="281.0" font-size="10" fill="#555555" text-anchor="end">10 µs</text>
 <text x="665.0" y="188.2" font-size="10" fill="#555555" text-anchor="end">100 µs</text>
 <text x="630.0" y="273.8" font-size="10.5" fill="#555555" text-anchor="middle" transform="rotate(-90 630.0 273.8)">time per generation</text>
-<text x="24.0" y="482.8" font-size="11.5" fill="#555555">Up to 256<tspan dy="-4.1" font-size="8.3">2</tspan><tspan dy="4.1"> cells the plain kernel costs one dispatch per generation (at most 3.79 µs), whatever the grid holds; the active tiles bring a generation down to 0.65 µs for both rules. On the largest grid the plain kernel is the faster for</tspan></text>
+<text x="24.0" y="482.8" font-size="11.5" fill="#555555">Up to 256<tspan dy="-4.1" font-size="8.3">2</tspan><tspan dy="4.1"> cells the plain kernel costs one dispatch per generation (at most 3.76 µs), whatever the grid holds; the active tiles bring a generation down to 0.67 µs for both rules. On the largest grid the plain kernel is the faster for</tspan></text>
 <text x="24.0" y="497.4" font-size="11.5" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#009E73">Life</tspan>: a tile of 64×48 cells also loads and steps a halo of two words in every 4 and 32 rows in every 80.</text>
 </svg>

@@ -1,0 +1,12 @@
+# Display256 (256 states, Moore, 0 transitions) as a bit-sliced gate network, compiled from the rule table, as built by ruletable2netlist.
+# Proven equal by decision diagrams against the table on 4722366482869645213696 neighbourhoods (all of them).
+# 0 gates (AND 0, OR 0, XOR 0, NOT 0), depth 0
+INPUT c0 c1 c2 c3 c4 c5 c6 c7 n0 n1 n2 n3 n4 n5 n6 n7 ne0 ne1 ne2 ne3 ne4 ne5 ne6 ne7 e0 e1 e2 e3 e4 e5 e6 e7 se0 se1 se2 se3 se4 se5 se6 se7 s0 s1 s2 s3 s4 s5 s6 s7 sw0 sw1 sw2 sw3 sw4 sw5 sw6 sw7 w0 w1 w2 w3 w4 w5 w6 w7 nw0 nw1 nw2 nw3 nw4 nw5 nw6 nw7
+OUTPUT o0 c0
+OUTPUT o1 c1
+OUTPUT o2 c2
+OUTPUT o3 c3
+OUTPUT o4 c4
+OUTPUT o5 c5
+OUTPUT o6 c6
+OUTPUT o7 c7

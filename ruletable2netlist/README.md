@@ -59,16 +59,25 @@ without `reflect`, `reflect_horizontal`, `reflect` and `permute`; the comma-less
    built once (fast extract), which is what turns "an excited arrow from the west, or from the
    south, ..." into one signal for all the transitions that test it. The results are combined as
    a priority chain of groups, per state or per bit.
-5. **Check.** The network is compared with the table on every neighbourhood: all `n^k` of them when
-   there are at most 2^30 (Hutton32b: 2^25, a fraction of a second), otherwise on four million
-   drawn at random plus neighbourhoods that match each transition and near misses.
-   `report.exhaustive` says which.
+5. **Check.** The network is compared with the table on every neighbourhood: by enumerating all
+   `n^k` of them when there are at most 2^30 (Hutton32b: 2^25, a fraction of a second), otherwise
+   by decision diagrams (`bdd.rs`): the table and the network as reduced ordered BDDs over the bits
+   of the cells, which are the same node exactly when the two agree on every neighbourhood. That
+   takes milliseconds for most rules and seconds for the largest. `report.exhaustive` says that
+   every neighbourhood was covered, `report.proven` that diagrams did it; only where they outgrow
+   `--bdd-nodes` is the network tested on a sample (four million neighbourhoods drawn at random
+   plus those that match each transition and near misses).
 6. **Optimisation** (only where step 5 covers every neighbourhood). Resubstitution with
    don't-cares: every node is simulated on a sample; where a node's value does not reach an output
    it is free; if a constant, another node, one or two new gates over other nodes, or a selection
    between two nodes by a third agree with it where it matters, it is replaced. A replacement is
    kept only if the whole network still equals the table on the full check; a neighbourhood that
-   refutes one joins the sample. When no replacement shrinks the network it is changed and the
+   refutes one joins the sample. Above 2^25 neighbourhoods the full check is a sample of four
+   million, and a batch of replacements that passes it is then proven by decision diagrams: if
+   the network differs from the table anywhere, the batch is undone like any refuted one, and up to
+   256 neighbourhoods drawn uniformly from those where it differs join the sample and the check.
+   The proofs are spaced to take at most about a quarter of the time, and a sweep does not end on
+   a network that is not proven, so no result is wrong off the sample. When no replacement shrinks the network it is changed and the
    sweeps go on, until the time is up. The change is one of two (`--restructure` sets the share
    of the second, 60 of 100 by default). Replacements of equal size at a third of the nodes; or
    the whole network derived again: every node is a function of at most four to six nodes below
@@ -85,13 +94,14 @@ networks as built are optimised for a while and the best of them for the rest of
 
 ## Limits
 
-A rule with more than 2^30 neighbourhoods (17 states on the Moore neighbourhood, say) cannot be
-checked on all of them. Its network is built as for any rule, follows the table's transitions one
-to one and is tested on a sample, but the optimiser is not run on it: a replacement that is right on
-every sampled neighbourhood can be wrong on others, and for one such rule an optimised netlist
-passed the sample and then differed from the table on a random soup. `report.optimised` and
-`report.exhaustive` say what was done. `Options { raw: true, .. }` skips the optimiser for any
-rule.
+A rule whose decision diagrams outgrow `--bdd-nodes` (2^24 by default; of the 45 rules tried, the
+largest, WWEJ3 with 18 states on the Moore neighbourhood, needs 2^24) and that has more than 2^30
+neighbourhoods cannot be checked on all of them. Its network is built as for any rule, follows the
+table's transitions one to one and is tested on a sample, but the optimiser is not run on it: a
+replacement that is right on every sampled neighbourhood can be wrong on others, and for one such
+rule an optimised netlist passed the sample and then differed from the table on a random soup.
+`report.optimised` and `report.exhaustive` say what was done. `Options { raw: true, .. }` skips the
+optimiser for any rule.
 
 The optimiser is a local search bounded by time: two runs give different netlists, a longer run
 gives a smaller one, and so does a further run that starts from the result (`--from` with another

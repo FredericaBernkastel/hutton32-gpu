@@ -1,2 +1,2 @@
-# squares.rle at 2^22 generations: the engines that finish (the recursion runs out of memory there)
+# squares.rle at 2^22 generations, which Golly does not finish within 150 s per configuration: run with --timeout 600
 misc/squares.rle	4194304	

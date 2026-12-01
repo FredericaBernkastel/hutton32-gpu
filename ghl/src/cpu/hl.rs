@@ -114,7 +114,6 @@ pub(super) fn node_hash(ch: [u32; 4]) -> u64 {
 /// linear probing, at most half full. A slot holds a node's ID and 32 bits of its hash, so that a
 /// probe reads one line of the table, and the line of a node only where the hash agrees (the node
 /// the caller reads next anyway).
-#[derive(Default)]
 pub struct Level {
   pub nodes: Vec<Node>,
   /// `tag << 32 | id`; the ID is `NONE` in an empty slot
@@ -122,7 +121,26 @@ pub struct Level {
   /// `64 - log2(slots.len())`
   pub(super) shift: u32,
   pub stats: LevelStats,
+  /// bytes the level may still allocate to grow: the engine's memory limit less what it holds
+  /// ([`Engine::set_memory_limit`])
+  pub(super) allow: u64,
+  /// a growth was refused, by the limit or by the allocator: the table runs fuller than half, and
+  /// the engine gives up its step and reclaims
+  pub(super) short: bool,
+  /// the level grew since the engine last looked
+  pub(super) grew: bool,
 }
+
+impl Default for Level {
+  fn default() -> Level {
+    Level { nodes: Vec::new(), slots: Vec::new(), shift: 0, stats: LevelStats::default(), allow: u64::MAX, short: false, grew: false }
+  }
+}
+
+/// Bytes of one node in a level's node array.
+const NODE_BYTES: u64 = std::mem::size_of::<Node>() as u64;
+/// Growth below this many bytes is never refused: a small table may always start.
+const SMALL_GROWTH: u64 = 1 << 16;
 
 pub(super) const EMPTY_SLOT: u64 = u64::MAX;
 
@@ -226,7 +244,7 @@ impl Level {
         }
         h = (h + 1) & mask;
       }
-      if (self.nodes.len() + 1) * 2 <= self.slots.len() {
+      if (self.nodes.len() + 1) * 2 <= self.slots.len() && self.nodes.len() < self.nodes.capacity() {
         let id = self.nodes.len() as u32;
         self.nodes.push(Node::new(ch));
         // SAFETY: `h <= mask`
@@ -238,18 +256,43 @@ impl Level {
   }
 
   /// Room for `extra` more nodes without anything moving: in the node array, and in a table that
-  /// stays at most half full with them.
-  pub(super) fn reserve(&mut self, extra: usize) {
-    self.nodes.reserve(extra);
-    while self.slots.len() < 2 * (self.nodes.len() + extra) {
-      self.grow();
+  /// stays at most half full with them. `false` when the limit or the allocator refuses it (the
+  /// level is then `short`).
+  pub(super) fn reserve(&mut self, extra: usize) -> bool {
+    let (len, cap) = (self.nodes.len(), self.nodes.capacity());
+    let want = len + extra;
+    if want > cap {
+      let target = want.max(2 * cap);
+      if !self.may((target - cap) as u64 * NODE_BYTES) || self.nodes.try_reserve_exact(target - len).is_err() {
+        self.short = true;
+        return false;
+      }
+      self.grew = true;
     }
+    while self.slots.len() < 2 * want {
+      if !self.try_grow() {
+        self.short = true;
+        return false;
+      }
+    }
+    true
+  }
+
+  #[inline]
+  fn may(&self, bytes: u64) -> bool {
+    bytes <= self.allow || bytes <= SMALL_GROWTH
   }
 
   /// Append a node that is known to be new.
   pub(crate) fn push(&mut self, ch: [u32; 4]) -> u32 {
-    if (self.nodes.len() + 1) * 2 > self.slots.len() {
-      self.grow();
+    if (self.nodes.len() + 1) * 2 > self.slots.len() && !self.try_grow() {
+      // no room to grow: the table runs fuller than half (linear probing still finds every node)
+      // for the few nodes the recursion makes before it sees `short`, gives up and reclaims
+      self.short = true;
+      assert!(!self.slots.is_empty() && (self.nodes.len() + 1) * 8 <= self.slots.len() * 7, "out of memory: a table of the memo engine cannot grow");
+    }
+    if self.nodes.len() == self.nodes.capacity() {
+      self.more_nodes();
     }
     let id = self.nodes.len() as u32;
     assert!(id != NONE, "a level holds at most 2^32 - 1 nodes");
@@ -269,14 +312,43 @@ impl Level {
     self.slots[h] = slot_tag(hash) | id as u64;
   }
 
-  fn grow(&mut self) {
+  /// A larger table, unless the engine's limit or the allocator refuses it. A failed allocation
+  /// used to abort the process; now the recursion gives up its step instead.
+  fn try_grow(&mut self) -> bool {
     // four times while small: the first levels of a pattern fill fast
     let n = if self.slots.is_empty() { 64 } else if self.slots.len() < 1 << 16 { self.slots.len() * 4 } else { self.slots.len() * 2 };
-    self.slots = vec![EMPTY_SLOT; n];
+    if !self.may(n as u64 * 8) {
+      return false;
+    }
+    let mut slots = Vec::new();
+    if slots.try_reserve_exact(n).is_err() {
+      return false;
+    }
+    slots.resize(n, EMPTY_SLOT);
+    self.slots = slots;
     self.shift = 64 - n.trailing_zeros();
     for id in 0..self.nodes.len() as u32 {
       self.place(id);
     }
+    self.grew = true;
+    true
+  }
+
+  /// A full node array: twice the room if the limit and the allocator allow it, else a sliver for
+  /// the nodes made before the recursion stops (the level is then `short`).
+  #[cold]
+  fn more_nodes(&mut self) {
+    let more = self.nodes.capacity().max(64);
+    if self.may(more as u64 * NODE_BYTES) && self.nodes.try_reserve_exact(more).is_ok() {
+      self.grew = true;
+      return;
+    }
+    self.short = true;
+    const SLIVER: usize = 1 << 12;
+    if self.nodes.try_reserve_exact(SLIVER).is_err() {
+      std::alloc::handle_alloc_error(std::alloc::Layout::array::<Node>(SLIVER).unwrap());
+    }
+    self.grew = true;
   }
 }
 
@@ -407,6 +479,10 @@ pub struct Engine {
   node_count: u64,
   /// the depth-first recursion gives up a step once `node_count` passes this ([`Engine::set_node_budget`])
   node_budget: u64,
+  /// bytes the engine may hold ([`Engine::set_memory_limit`])
+  mem_limit: u64,
+  /// a table could not grow since the last reclaim: the depth-first recursion gives up its step
+  pub(super) short: bool,
   /// the least room a step on threads reserves per level (tests lower it to run out of room)
   pub(super) par_room: usize,
   /// the words of a tile a window kernel writes
@@ -454,6 +530,8 @@ impl Engine {
       prof_ns: [0; 4],
       node_count: 0,
       node_budget: u64::MAX,
+      mem_limit: u64::MAX,
+      short: false,
       cancel: None,
       out_tile: vec![0; geom.words()],
       par_room: 1 << 17,
@@ -514,7 +592,8 @@ impl Engine {
 
   fn level(&mut self, l: usize) -> &mut Level {
     while self.levels.len() <= l {
-      self.levels.push(Level::default());
+      let allow = self.mem_limit.saturating_sub(self.memory_bytes());
+      self.levels.push(Level { allow, ..Level::default() });
     }
     &mut self.levels[l]
   }
@@ -563,6 +642,9 @@ impl Engine {
     }
     phase!(0);
     let id = self.num_tiles() as u32;
+    if self.tiles.len() + w > self.tiles.capacity() || self.tile_pop.len() == self.tile_pop.capacity() {
+      self.more_tiles();
+    }
     self.tiles.extend_from_slice(words);
     let wpp = self.geom.wpp;
     let mut pop = 0u32;
@@ -576,15 +658,46 @@ impl Engine {
     self.tile_pop.push(pop);
     self.tile_slots[h] = id;
     self.stats.tile_inserts += 1;
-    if self.num_tiles() * 2 > self.tile_slots.len() {
-      self.rehash_tiles(self.tile_slots.len() * 2);
+    if self.num_tiles() * 2 > self.tile_slots.len() && !self.rehash_tiles(self.tile_slots.len() * 2) {
+      // as a level's table: fuller than half until the recursion stops and reclaims
+      self.short = true;
+      assert!((self.num_tiles() + 1) * 8 <= self.tile_slots.len() * 7, "out of memory: the tile store of the memo engine cannot grow");
     }
     id
   }
 
-  pub(super) fn rehash_tiles(&mut self, slots: usize) {
+  /// A full tile store: twice the room within the limit, else a sliver (and `short`).
+  #[cold]
+  fn more_tiles(&mut self) {
     let w = self.geom.words();
-    self.tile_slots = vec![NONE; slots];
+    let more = (self.tile_pop.capacity()).max(1024);
+    let bytes = (more * (w + 1) * 4) as u64;
+    if (bytes <= self.mem_limit.saturating_sub(self.memory_bytes()) || bytes <= SMALL_GROWTH)
+      && self.tiles.try_reserve_exact(more * w).is_ok()
+      && self.tile_pop.try_reserve_exact(more).is_ok()
+    {
+      return;
+    }
+    self.short = true;
+    if self.tiles.try_reserve_exact(4096 * w).is_err() || self.tile_pop.try_reserve_exact(4096).is_err() {
+      std::alloc::handle_alloc_error(std::alloc::Layout::array::<u32>(4096 * w).unwrap());
+    }
+  }
+
+  /// The tile table at `slots` slots; `false`, and the table unchanged, when the limit or the
+  /// allocator refuses it.
+  pub(super) fn rehash_tiles(&mut self, slots: usize) -> bool {
+    let w = self.geom.words();
+    let bytes = (slots * 4) as u64;
+    if bytes > self.mem_limit.saturating_sub(self.memory_bytes()) && bytes > SMALL_GROWTH {
+      return false;
+    }
+    let mut table = Vec::new();
+    if table.try_reserve_exact(slots).is_err() {
+      return false;
+    }
+    table.resize(slots, NONE);
+    self.tile_slots = table;
     let mask = slots - 1;
     for id in 0..self.num_tiles() {
       let mut h = tile_hash(&self.tiles[id * w..(id + 1) * w]) as usize & mask;
@@ -593,6 +706,7 @@ impl Engine {
       }
       self.tile_slots[h] = id as u32;
     }
+    true
   }
 
   /// Intern a base tile given as `side * side` cells.
@@ -616,7 +730,11 @@ impl Engine {
     let (id, new) = lv.find_or_insert(ch);
     phase!(0);
     lv.stats.inserts += new as u64;
+    let look = lv.grew || (lv.short && !self.short);
     self.node_count += new as u64;
+    if look {
+      self.after_growth(l);
+    }
     id
   }
 
@@ -907,7 +1025,11 @@ impl Engine {
     phase!(0);
     if new {
       lv.stats.inserts += 1;
+      let look = lv.grew || (lv.short && !self.short);
       self.node_count += 1;
+      if look {
+        self.after_growth(l);
+      }
     }
     id
   }
@@ -1411,6 +1533,42 @@ impl Engine {
   pub fn set_node_budget(&mut self, nodes: u64) {
     self.node_budget = self.node_count.saturating_add(nodes);
   }
+  /// Let the engine hold at most `bytes` ([`Engine::memory_bytes`], which counts the capacity of
+  /// its arrays): a table that would grow past the limit does not, and the depth-first recursion
+  /// gives up its step as when its node budget runs out ([`Engine::memory_short`]). A failed
+  /// allocation does the same instead of aborting the process.
+  pub fn set_memory_limit(&mut self, bytes: u64) {
+    self.mem_limit = bytes;
+    self.refresh_allow();
+  }
+  /// A table could not grow, by the limit or for want of memory, since the last reclaim: the step
+  /// that was running gave up, and a reclaim and a shorter step are due.
+  pub fn memory_short(&self) -> bool {
+    self.short
+  }
+  /// Every level's allowance: the limit less what the engine holds now.
+  pub(super) fn refresh_allow(&mut self) {
+    let allow = self.mem_limit.saturating_sub(self.memory_bytes());
+    for lv in self.levels.iter_mut() {
+      lv.allow = allow;
+      lv.grew = false;
+    }
+  }
+  #[cold]
+  fn after_growth(&mut self, l: usize) {
+    if self.levels[l].short {
+      self.short = true;
+    }
+    self.refresh_allow();
+  }
+  /// After a reclaim: room again.
+  pub(crate) fn clear_short(&mut self) {
+    self.short = false;
+    for lv in self.levels.iter_mut() {
+      lv.short = false;
+    }
+    self.refresh_allow();
+  }
   /// Let another thread stop the depth-first recursion: once `flag` is set, a step gives up as
   /// one that ran out of its node budget does.
   pub fn set_cancel(&mut self, flag: Option<Arc<AtomicBool>>) {
@@ -1475,7 +1633,7 @@ impl Engine {
         }
       }
     } else if full {
-      if self.node_count > self.node_budget || self.cancelled() {
+      if self.node_count > self.node_budget || self.short || self.cancelled() {
         return NONE;
       }
       let nine = self.nine(l, id);

@@ -11,7 +11,9 @@
 //! --check FILE       only check this netlist against the table (with --lut and --golly if given)
 //! --lut FILE         compare with a table of next states, one byte per neighbourhood
 //! --golly BGOLLY     run a random soup in Golly and compare
-//! --limit N          check on every neighbourhood if the rule has at most N (default 2^30)
+//! --limit N          enumerate every neighbourhood to check if the rule has at most N (default
+//!                    2^30); with more, prove by decision diagrams
+//! --bdd-nodes N      nodes the decision diagrams may take (default 2^24, about 24 bytes each)
 //! --threads N, --seed N, --quiet
 //! ```
 
@@ -26,7 +28,7 @@ fn opt(args: &[String], key: &str) -> Option<String> {
 fn main() {
   let args: Vec<String> = std::env::args().skip(1).collect();
   if args.is_empty() || args[0].starts_with("--") {
-    eprintln!("usage: ruletable2netlist RULE [--seconds S] [--out DIR] [--fn NAME] [--raw] [--no-simplify] [--from NETLIST] [--check NETLIST] [--lut FILE] [--golly BGOLLY] [--limit N] [--threads N] [--seed N] [--restructure PERCENT] [--quiet]");
+    eprintln!("usage: ruletable2netlist RULE [--seconds S] [--out DIR] [--fn NAME] [--raw] [--no-simplify] [--from NETLIST] [--check NETLIST] [--lut FILE] [--golly BGOLLY] [--limit N] [--bdd-nodes N] [--threads N] [--seed N] [--restructure PERCENT] [--quiet]");
     std::process::exit(2);
   }
   if let Err(e) = run(&args) {
@@ -60,6 +62,7 @@ fn run(args: &[String]) -> Result<(), String> {
   let opts = Options {
     seconds: num("--seconds", 60.0)?,
     exhaustive_limit: num("--limit", (1u64 << 30) as f64)? as u64,
+    bdd_nodes: num("--bdd-nodes", (1u64 << 24) as f64)? as usize,
     threads: num("--threads", 0.0)? as usize,
     seed: num("--seed", 1.0)? as u64,
     verbose: !args.iter().any(|a| a == "--quiet"),
@@ -172,7 +175,7 @@ fn run(args: &[String]) -> Result<(), String> {
     println!("symmetry {}: a turn of order {order} with the states relabelled; {symmetric} centre states symmetric, {oriented} with an orientation; {canon} transitions for orientation 0", r.name);
   }
   let header = format!(
-    "{} ({} states, {}, {} transitions) as a bit-sliced gate network, {} by ruletable2netlist.\nChecked against the table on {} neighbourhoods ({}).",
+    "{} ({} states, {}, {} transitions) as a bit-sliced gate network, {} by ruletable2netlist.\n{} against the table on {} neighbourhoods ({}).",
     r.name,
     r.states,
     r.neighbourhood,
@@ -182,6 +185,7 @@ fn run(args: &[String]) -> Result<(), String> {
       None if r.optimised => "compiled from the rule table and optimised".to_string(),
       None => "compiled from the rule table, as built".to_string(),
     },
+    if r.proven { "Proven equal by decision diagrams" } else { "Checked" },
     r.checked,
     if r.exhaustive { "all of them" } else { "a sample" }
   );

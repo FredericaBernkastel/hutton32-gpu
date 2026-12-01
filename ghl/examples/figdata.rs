@@ -36,9 +36,9 @@ use ghl::{
   Config, Grid, Pattern, Rect, Regime, Rule, Universe,
 };
 
-/// the run lengths of the race whose states are shown (at 2^22 generations the recursion runs out
-/// of memory on this pattern: `research/logs/2026-11-29/ghl-squares-runlength.tsv`)
-const LENGTHS: [u64; 6] = [1 << 10, 1 << 12, 1 << 14, 1 << 16, 1 << 18, 1 << 20];
+/// the run lengths of the race whose states are shown (`research/logs/2026-11-29/ghl-squares-runlength.tsv`,
+/// and for 2^22 generations `research/logs/2026-11-30/ghl-squares-runlength-4m.tsv`)
+const LENGTHS: [u64; 7] = [1 << 10, 1 << 12, 1 << 14, 1 << 16, 1 << 18, 1 << 20, 1 << 22];
 /// the moment at which the engines are shown: the generation of the first design's overview
 /// (`research/out/overview.json`, panels 1 and 2 of the headline figure)
 const AT: u64 = 20_480;

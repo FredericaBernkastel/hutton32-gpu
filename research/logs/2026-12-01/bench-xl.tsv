@@ -1,0 +1,513 @@
+pattern	generations	rule	golly_s	golly_config	ghl_auto_s	ghl_auto_x	ghl_gpu_s	ghl_gpu_x	state	engines
+16x16 movie/16x16 movie.mc	65536	Hutton32	0.7245234999572858	JvN 2^10	0.412623	1.756	0.19498	3.716	same,same	Host | GpuSharedTile
+32x32 movie/32x32 movie.mc	65536	Hutton32b	5.364463599980809	RuleLoader 2^10	1.854996	2.892	0.424479	12.638	same,same	Host | GpuSharedTile
+advanced counter v2.rle	65536	Hutton32b	0.18931439996231347	RuleLoader 2^10	0.067774	2.793	0.069718	2.715	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Constructions\demonoid-c512-hashlife-friendly.mc	65536	B3/S23	0.5548175999429077	HashLife 2^16	0.309068	1.795	0.289471	1.917	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Constructions\linear-propagator-p237228340.mc	65536	B3/S23	0.048528899904340506	HashLife 2^16	0.032802	1.479	0.03004	1.615	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Constructions\loafer-gun-p8388608-linear.mc	65536	B3/S23	0.4406178001081571	HashLife 2^16	0.241501	1.824	0.231311	1.905	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Constructions\triple-Snark-wick-extruder.rle	65536	B3/S23	8.895925600081682	HashLife 2^10	7.893893	1.127	0.197371	45.072	same,same	Host | GpuSharedTile
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Metacell\hexadecimal.mc	65536	B3/S23	1.194628099910915	HashLife 2^10	0.518588	2.304	0.550328	2.171	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Metacell\metapixel-p216-gun.mc	65536	B3/S23	0.7110076499520801	HashLife 2^10	0.252358	2.817	0.230069	3.090	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Metacell\metapixel-parity64.mc	65536	B3/S23	0.35591779986862093	HashLife 2^10	0.137022	2.598	0.119093	2.989	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Guns\infinite-Corderships-gun.rle	65536	B3/S23	0.12117399997077882	HashLife 2^16	0.052018	2.329	0.051293	2.362	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Miscellaneous\four-primers.rle	65536	B3/S23	1.5453310000011697	HashLife 2^10	0.750167	2.060	0.805406	1.919	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Rakes\weekender-distaff.rle	65536	B3/S23	0.05358179996255785	HashLife 2^16	0.030406	1.762	0.02935	1.826	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Signal-Circuitry\high-bandwidth-telegraph.rle	65536	B3/S23	3.7892840000567958	HashLife 2^10	1.271932	2.979	0.537789	7.046	same,same	Host | GpuSharedTile
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Signal-Circuitry\loafer-mwss-signal-loop.rle	65536	B3/S23	0.30167499993694946	QuickLife 2^10	0.187753	1.607	0.078733	3.832	same,same	Host | GpuSharedTile
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Signal-Circuitry\signal-turns-and-fizzles.rle	65536	B3/S23	0.002731650019995868	QuickLife 2^10	0.002552	1.070	0.002642	1.034	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Signal-Circuitry\single-channel-spiral-growth.rle	65536	B3/S23	8.783065799972974	HashLife 2^16	7.345084	1.196	0.195106	45.017	same,same	Host | GpuSharedTile
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Syntheses\slow-salvo-MWSS-oscillator.rle	65536	B3/S23	0.17513790004886687	HashLife 2^10	0.091743	1.909	0.090993	1.925	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Life\Syntheses\syntheses-of-c2-spaceships.rle	65536	B3/S23	0.009078899980522692	HashLife 2^10	0.00525	1.729	0.004852	1.871	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Banks\Banks-IV-constructor.rle	65536	Banks-IV	0.1384003000566736	RuleLoader 2^16	0.037454	3.695	0.140321	0.986	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\decoder-4bit-demo.rle	65536	Codd	0.07133339997380972	RuleLoader 2^10	0.032239	2.213	0.044811	1.592	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\golly-constructor.rle	65536	Codd	0.037658600020222366	RuleLoader 2^16	0.042039	0.896	0.053363	0.706	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\Goucher-replicator.mc	65536	Codd2	0.1269937000470236	RuleLoader 2^10	0.074207	1.711	0.071848	1.768	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\JvN\NP-mutation.rle	65536	Nobili32	0.060268100001849234	JvN 2^16	0.024844	2.426	0.033717	1.787	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\JvN\NP-replicator.rle	65536	Nobili32	0.10311099991668016	JvN 2^16	0.031966	3.226	0.035719	2.887	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Constructions\logarithmic-width.mc	65536	B3/S23	0.04248069995082915	HashLife 2^16	0.014241	2.983	0.015845	2.681	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\broken-lines.mc	65536	B3/S23	0.03990509989671409	HashLife 2^10	0.032714	1.220	0.030411	1.312	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\catacryst.mc	65536	B3/S23	0.2278902999823913	HashLife 2^10	0.073609	3.096	0.112564	2.025	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\gotts-dots.mc	65536	B3/S23	0.14172710001002997	HashLife 2^16	0.038057	3.724	0.055181	2.568	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\hashlife-oddity1.mc	65536	B3/S23	1.275060800020583	HashLife 2^16	0.350059	3.642	0.422636	3.017	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\hashlife-oddity2.mc	65536	B3/S23	1.2986312999855727	HashLife 2^10	0.340391	3.815	0.405265	3.204	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\jagged.mc	65536	B3/S23	0.051147300051525235	HashLife 2^10	0.035578	1.438	0.034144	1.498	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\jagged2.mc	65536	B3/S23	0.14751290006097406	HashLife 2^16	0.127197	1.160	0.120998	1.219	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\metacatacryst.mc	65536	B3/S23	0.0899869998684153	HashLife 2^16	0.035036	2.568	0.060901	1.478	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\mosquito5.mc	65536	B3/S23	1.2040908000199124	HashLife 2^16	0.350398	3.436	0.419719	2.869	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\nick-gotts-1.mc	65536	B3/S23	0.4612379999598488	HashLife 2^10	0.171863	2.684	0.17855	2.583	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\nick-gotts-2.mc	65536	B3/S23	0.17138339998200536	HashLife 2^16	0.048078	3.565	0.073304	2.338	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\puzzle.mc	65536	B3/S23	1.3134050000226125	HashLife 2^10	0.337715	3.889	0.40152	3.271	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\roth.mc	65536	B3/S23	0.06102289992850274	HashLife 2^16	0.03732	1.635	0.036691	1.663	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\ruler.mc	65536	B3/S23	0.009289100067690015	HashLife 2^16	0.005189	1.790	0.005538	1.677	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\totalperiodic.mc	65536	B3/S23	0.08975040004588664	HashLife 2^10	0.054686	1.641	0.055912	1.605	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\unlimited-novelty.mc	65536	B3/S23	1.9242079000687227	HashLife 2^16	0.492097	3.910	0.7562	2.545	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\wedge-grow.mc	65536	B3/S23	0.047714199870824814	HashLife 2^16	0.013944	3.422	0.019238	2.480	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\34-oscillators.rle	65536	B34/S34	0.0009343998972326517	HashLife 2^16	0.000684	1.366	0.000489	1.911	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\b026s1-unidimensional-spaceships.rle	65536	B026/S1	9.069209599983878	QuickLife 2^10	2.353128	3.854	0.192905	47.014	same,same	HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\b3578s23-2d-replicator.rle	65536	B3578/S23	0.0006495499983429909	HashLife 2^16	0.000412	1.577	0.000293	2.217	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\b3578s23-failed-2d-replicator.rle	65536	B3578/S23				nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\binary-counter-and-iterated-log-gun.rle	65536	B017/S01	16.863247700035572	QuickLife 2^10	0.004268	3951.089	0.004879	3456.292	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\coral.rle	65536	B3/S45678				nan	1.78683	nan	?,?	timeout | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Day-and-Night-gun-and-antigun.rle	65536	B3678/S34678	0.004182650009170175	HashLife 2^16	0.002455	1.704	0.002272	1.841	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\drylife-p480-rake-gun.rle	65536	B37/S23	0.02656294993357733	HashLife 2^16	0.012908	2.058	0.012367	2.148	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\fredkin.rle	65536	B1357/S02468	0.000492400024086237	HashLife 2^16	0.000224	2.198	0.000258	1.909	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\gems-c5648-spaceship.rle	65536	B3457/S4568	0.011332499969284981	QuickLife 2^10	0.017656	0.642	0.018953	0.598	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\highlife-c98o-spaceship-p1728-gun.rle	65536	B36/S23	0.04853569995611906	HashLife 2^16	0.026345	1.842	0.021227	2.287	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\HighLife-replicator-spaceship.rle	65536	B36/S23	0.006357049976941198	HashLife 2^10	0.004268	1.489	0.003413	1.863	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\knightwise-linear-replicator.rle	65536	B02346/S023	1.0846630000742152	QuickLife 2^10	0.0002	5423.315	0.000251	4321.367	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Morley\breeder2.rle	65536	S245/B368	0.16604549996554852	HashLife 2^16	0.092431	1.796	0.081891	2.028	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Morley\enterprise-gun.rle	65536	B368/S245	0.2885037999949418	HashLife 2^16	0.12322	2.341	0.09897	2.915	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Morley\growing-ship.rle	65536	B368/S245	0.033252299996092916	HashLife 2^16	0.027288	1.219	0.017041	1.951	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\mortality.rle	65536	B0124/S025	8.111889000050724	QuickLife 2^10	3.296609	2.461	0.264216	30.702	same,same	HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\p168-knightship.rle	65536	B013568/S01	0.01633074996061623	QuickLife 2^10	0.00354	4.613	0.002889	5.653	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\pedestrian-life-oblique-rake-gun.rle	65536	B38/S23	0.29613535007229075	HashLife 2^10	0.117354	2.523	0.08552	3.463	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\replicator.rle	65536	B1357/S1357	0.0010502999648451805	HashLife 2^16	0.000312	3.366	0.000262	4.009	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\spiral-growth.rle	65536	B34568/S15678	0.013447200006339699	QuickLife 2^10	0.01574	0.854	0.012673	1.061	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\sqrt-replicator.rle	65536	B36/S245	0.02723084989702329	HashLife 2^16	0.023571	1.155	0.01601	1.701	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\waffle-rake.rle	65536	B013468/S023			0.148854	nan	0.134474	nan	?,?	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\white-whale.rle	65536	B345/S5	0.012697449943516403	QuickLife 2^10	0.011147	1.139	0.012938	0.981	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\20-cell-quadratic-growth.rle	65536	B3/S23	0.9241980001097545	HashLife 2^10	0.135002	6.846	0.171126	5.401	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\c4-diag-switch-engines.rle	65536	B3/S23	0.11123189993668348	HashLife 2^10	0.032197	3.455	0.033417	3.329	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\LWSS-breeder.rle	65536	B3/S23	0.2987264000112191	HashLife 2^10	0.104557	2.857	0.085851	3.480	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\one-cell-thick-quadratic-growth-2596x1.rle	65536	B3/S23	0.2612337000318803	HashLife 2^10	0.079538	3.284	0.11058	2.362	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\p100-H-channel-breeder.rle	65536	B3/S23	0.13677899993490428	HashLife 2^16	0.058416	2.341	0.045648	2.996	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\p90-rake-factory.rle	65536	B3/S23	0.023105849977582693	HashLife 2^10	0.01067	2.165	0.01016	2.274	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\pi-blink-breeder1.rle	65536	B3/S23	0.05634849995840341	HashLife 2^16	0.031075	1.813	0.025177	2.238	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\pi-blink-breeder2.rle	65536	B3/S23	0.24363280006218702	HashLife 2^10	0.062162	3.919	0.056804	4.289	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\quartermax.rle	65536	B3/S23	0.0007687499164603651	HashLife 2^16	0.000665	1.156	0.000423	1.817	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\rake-breeder.rle	65536	B3/S23	0.021392500028014183	HashLife 2^16	0.011494	1.861	0.009615	2.225	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\slide-breeder.rle	65536	B3/S23	0.13233129994478077	HashLife 2^16	0.055622	2.379	0.054463	2.430	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\spacefiller.rle	65536	B3/S23	0.0005550500936806202	HashLife 2^16	0.000502	1.106	0.0004	1.388	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\switch-engine-breeder-MR.rle	65536	B3/S23	0.04921339999418706	HashLife 2^16	0.027219	1.808	0.027002	1.823	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\switch-engine-breeder.rle	65536	B3/S23	0.008158100012224168	HashLife 2^16	0.004033	2.023	0.003602	2.265	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Breeders\switch-engine-ping-pong.rle	65536	B3/S23	0.0597175998846069	HashLife 2^16	0.02334	2.559	0.030464	1.960	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\2c5-spaceship-gun-p416.rle	65536	B3/S23	0.20135839993599802	HashLife 2^16	0.043104	4.671	0.052974	3.801	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\2c5-spaceship-gun-p690.rle	65536	B3/S23	1.0876711999299005	HashLife 2^16	0.423461	2.569	0.108532	10.022	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\7-in-a-row-Cordership-V-gun.rle	65536	B3/S23	1.5647186001297086	HashLife 2^10	0.580701	2.695	0.143749	10.885	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\Cordership-gun-p784.rle	65536	B3/S23	0.2099680999526754	HashLife 2^10	0.051478	4.079	0.055573	3.778	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\golly-ticker.rle	65536	B3/S23	0.6189972500433214	HashLife 2^10	0.293541	2.109	0.132665	4.666	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\gun-p165mwss.rle	65536	B3/S23	0.023761600081343204	HashLife 2^10	0.013773	1.725	0.011579	2.052	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\loafer-gun-p210.rle	65536	B3/S23	0.02567479998106137	HashLife 2^10	0.014553	1.764	0.012465	2.060	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\p148-B29-gun.rle	65536	B3/S23	0.12775879993569106	HashLife 2^16	0.049198	2.597	0.047366	2.697	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\p59-gun-with-Snark-reflectors.rle	65536	B3/S23	0.04235770006198436	HashLife 2^10	0.017595	2.407	0.016499	2.567	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\p690-PT-Cordership-gun.rle	65536	B3/S23	0.1431106999516487	HashLife 2^16	0.065181	2.196	0.052451	2.728	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\period-52-glider-gun.rle	65536	B3/S23	0.0027394499629735947	HashLife 2^16	0.001141	2.401	0.001736	1.578	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\pseudo-p34-gun.rle	65536	B3/S23	0.018141050066333264	HashLife 2^10	0.007498	2.419	0.007386	2.456	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\vacuum-cleaner.rle	65536	B3/S23	0.007553249946795404	HashLife 2^16	0.003752	2.013	0.003455	2.186	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\52513m.rle	65536	B3/S23	0.7127720500575379	QuickLife 2^10	0.252678	2.821	0.168416	4.232	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\ark1.rle	65536	B3/S23	0.14158249995671213	HashLife 2^16	0.032165	4.402	0.043227	3.275	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\ark2.rle	65536	B3/S23	0.2344888000516221	HashLife 2^16	0.069087	3.394	0.115581	2.029	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\blom.rle	65536	B3/S23	0.2557547999895178	HashLife 2^10	0.071198	3.592	0.13034	1.962	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\die-1120271.rle	65536	B3/S23	0.0011771499994210899	HashLife 2^16	0.001221	0.964	0.000958	1.229	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\iwona.rle	65536	B3/S23	0.37098360003437847	QuickLife 2^10	0.112284	3.304	0.168562	2.201	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\justyna.rle	65536	B3/S23	0.35895209992304444	QuickLife 2^10	0.114443	3.137	0.157215	2.283	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\lidka-predecessor.rle	65536	B3/S23	0.24171239987481385	QuickLife 2^10	0.092929	2.601	0.151189	1.599	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\natural-LWSS.rle	65536	B3/S23	0.47214239987079054	HashLife 2^10	0.126261	3.739	0.166471	2.836	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\rabbits-relation-17423.rle	65536	B3/S23	0.17227330000605434	HashLife 2^16	0.055486	3.105	0.118642	1.452	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\rabbits-relation-17465.rle	65536	B3/S23	0.17546919989399612	HashLife 2^10	0.057272	3.064	0.101838	1.723	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\temp-pulsars-big-s.rle	65536	B3/S23	0.29333900002529845	HashLife 2^16	0.081097	3.617	0.149409	1.963	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\blockstacker.rle	65536	B3/S23	0.09264040004927665	HashLife 2^10	0.029574	3.132	0.02818	3.287	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\cambrian-explosion.rle	65536	B3/S23	0.09646519995294511	HashLife 2^16	0.054579	1.767	0.050457	1.912	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\conga-line-switch-engine-extender.rle	65536	B3/S23	0.03762080008164048	HashLife 2^10	0.016743	2.247	0.012861	2.925	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\diagfuse1.rle	65536	B3/S23	0.0050733499228954315	HashLife 2^10	0.003036	1.671	0.002931	1.731	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\die658.rle	65536	B3/S23	0.0010076500475406647	HashLife 2^10	0.000316	3.189	0.000513	1.964	?,?	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\elbow-ladders.rle	65536	B3/S23	0.0422470000339672	HashLife 2^16	0.023969	1.763	0.021485	1.966	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\fermat-primes.rle	65536	B3/S23	0.22506589989643544	HashLife 2^10	0.103737	2.170	0.100332	2.243	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\infinity-hotel0.rle	65536	B3/S23	0.015744200092740357	HashLife 2^16	0.00662	2.378	0.009144	1.722	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\infinity-hotel1.rle	65536	B3/S23	0.009031549911014736	HashLife 2^16	0.004004	2.256	0.0045	2.007	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\infinity-hotel2.rle	65536	B3/S23	0.007607849955093116	HashLife 2^16	0.003676	2.070	0.004081	1.864	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\infinity-hotel3.rle	65536	B3/S23	0.1331560000544414	HashLife 2^10	0.066016	2.017	0.065231	2.041	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\lightspeed.rle	65536	B3/S23	0.0017176000401377678	HashLife 2^16	0.001158	1.483	0.000923	1.861	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\loggrow-corder.rle	65536	B3/S23	0.007278099947143346	HashLife 2^16	0.002766	2.631	0.00292	2.492	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\ordovician-radiation.rle	65536	B3/S23	0.14402309991419315	HashLife 2^16	0.062825	2.292	0.053794	2.677	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\sawtooth177.rle	65536	B3/S23	0.004335350007750094	HashLife 2^16	0.002653	1.634	0.002843	1.525	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\three-halves-growth.rle	65536	B3/S23	0.050179399899207056	HashLife 2^10	0.027643	1.815	0.024973	2.009	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\tubstretch-c124b.rle	65536	B3/S23	0.021122100006323308	HashLife 2^16	0.012077	1.749	0.016104	1.312	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\twinprimes.rle	65536	B3/S23	0.2211614999687299	HashLife 2^10	0.104723	2.112	0.107176	2.064	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Miscellaneous\wicks-DRH-2002.rle	65536	B3/S23	0.6087995501002297	QuickLife 2^10	0.247409	2.461	0.167338	3.638	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\billiard-table.rle	65536	B3/S23	0.017237049993127584	HashLife 2^16	0.008582	2.009	0.00854	2.018	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\extensible-low-period.rle	65536	B3/S23	0.003502200124785304	HashLife 2^10	0.001473	2.378	0.002047	1.711	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\glider-stream-crystal.rle	65536	B3/S23	0.11816029995679855	HashLife 2^16	0.072717	1.625	0.055911	2.113	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\honey-farm-hasslers.rle	65536	B3/S23	0.7847966000554152	HashLife 2^10	0.369466	2.124	0.111139	7.061	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\low-period.rle	65536	B3/S23	0.016396099992562085	HashLife 2^10	0.008225	1.993	0.008536	1.921	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\oscillator-stamp-collection-31January2023.rle	65536	B3/S23	4.6229662001132965	HashLife 2^16	1.875865	2.464	0.380223	12.159	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\p103079214841.rle	65536	B3/S23	0.010690100083593279	HashLife 2^16	0.003156	3.387	0.003693	2.895	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\p138.rle	65536	B3/S23	0.01823644997784868	HashLife 2^16	0.007687	2.372	0.00903	2.020	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\phase-shift.rle	65536	B3/S23	0.07933249999769032	HashLife 2^10	0.041588	1.908	0.039043	2.032	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\queen-bee-turn.rle	65536	B3/S23	0.004195649933535606	HashLife 2^10	0.00174	2.411	0.002413	1.739	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\traffic-light-hasslers.rle	65536	B3/S23	0.5852505998918787	HashLife 2^10	0.212144	2.759	0.12064	4.851	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\unique-high-period.rle	65536	B3/S23	0.021694850001949817	HashLife 2^16	0.013616	1.593	0.012019	1.805	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\c4-diagonal-puffer.rle	65536	B3/S23	0.43994529999326915	HashLife 2^16	0.163468	2.691	0.167787	2.622	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\line-puffer-superstable.rle	65536	B3/S23	5.59610100009013	QuickLife 2^10	2.000827	2.797	0.455162	12.295	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\line-puffer-unstable.rle	65536	B3/S23	6.04657889995724	QuickLife 2^10	2.128216	2.841	0.479022	12.623	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\millionaire-puffer.rle	65536	B3/S23	0.34954289998859167	HashLife 2^16	0.118107	2.960	0.179599	1.946	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\p100-H-track-puffer.rle	65536	B3/S23	0.09461469994857907	HashLife 2^16	0.036073	2.623	0.029972	3.157	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\pi-fuse-puffer.rle	65536	B3/S23	0.001985449984204024	HashLife 2^16	0.001197	1.659	0.000893	2.223	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\puffer-2c5.rle	65536	B3/S23	0.11960309988353401	HashLife 2^16	0.04865	2.458	0.05245	2.280	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\puffer-train.rle	65536	B3/S23	0.23271969996858388	HashLife 2^16	0.056248	4.137	0.072989	3.188	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Puffers\zigzag-wickstretcher.rle	65536	B3/S23	0.05316440004389733	HashLife 2^16	0.026497	2.006	0.025164	2.113	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\2c5-engineless-rake-p185.rle	65536	B3/S23	0.051180100068449974	HashLife 2^10	0.029703	1.723	0.024037	2.129	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\2c5-spaceship-rake-p240.rle	65536	B3/S23	0.052607899997383356	HashLife 2^10	0.02829	1.860	0.024448	2.152	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\basic-rakes.rle	65536	B3/S23	0.00443889998132363	HashLife 2^16	0.002339	1.898	0.002593	1.712	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\c2-Cordership-rake.rle	65536	B3/S23	0.020871200074907392	HashLife 2^16	0.010955	1.905	0.009508	2.195	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\c3-forward-rake-p159.rle	65536	B3/S23	0.13460829993709922	HashLife 2^16	0.062076	2.168	0.052032	2.587	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\c4-sideways-rake.rle	65536	B3/S23	0.4693508999189362	HashLife 2^16	0.206837	2.269	0.185082	2.536	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\c5-adjustable-rake.rle	65536	B3/S23	0.12176799995359033	HashLife 2^16	0.047503	2.563	0.037968	3.207	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\forward-LWSS-rake-p90.rle	65536	B3/S23	0.058426700066775084	HashLife 2^10	0.019163	3.049	0.018615	3.139	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\p270-frothing-puffer-rake.rle	65536	B3/S23	0.040118000004440546	HashLife 2^10	0.013188	3.042	0.01438	2.790	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Rakes\spider-rake.rle	65536	B3/S23	0.009350049949716777	HashLife 2^16	0.004287	2.181	0.005008	1.867	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\advancer.rle	65536	B3/S23	0.002440100011881441	HashLife 2^16	0.001401	1.742	0.000962	2.536	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\chase-the-glider.rle	65536	B3/S23	0.16883610002696514	HashLife 2^16	0.054877	3.077	0.050169	3.365	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\constructor-memory-loop.rle	65536	B3/S23	0.2922969500068575	HashLife 2^16	0.120887	2.418	0.101373	2.883	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\constructor-memory-tape.rle	65536	B3/S23	0.8319586499128491	QuickLife 2^10	0.364065	2.285	0.103554	8.034	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\heisenblinker-30.rle	65536	B3/S23	0.0020400499342940748	HashLife 2^10	0.001062	1.921	0.000755	2.702	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\heisenburp-30.rle	65536	B3/S23	0.009528850030619651	HashLife 2^10	0.003377	2.822	0.003596	2.650	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\heisenburp-46-natural.rle	65536	B3/S23	0.001899649971164763	HashLife 2^10	0.001023	1.857	0.000759	2.503	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\heisenburp-46.rle	65536	B3/S23	0.008149900007992983	HashLife 2^16	0.003566	2.285	0.00346	2.355	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\p30-racetrack.rle	65536	B3/S23	0.00952004996361211	HashLife 2^10	0.005059	1.882	0.004738	2.009	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\p46racetrack.rle	65536	B3/S23	0.03923260001465678	HashLife 2^10	0.017844	2.199	0.014339	2.736	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\reflectors.rle	65536	B3/S23	0.05646580003667623	HashLife 2^10	0.025057	2.253	0.025366	2.226	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\reflectors2.rle	65536	B3/S23	0.3640968999825418	HashLife 2^10	0.071093	5.121	0.122454	2.973	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\stargate.rle	65536	B3/S23	0.007514350058045238	HashLife 2^16	0.002416	3.110	0.002896	2.595	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\traffic-lights-extruder.rle	65536	B3/S23	0.15885570005048066	HashLife 2^16	0.073668	2.156	0.070002	2.269	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\Turing-Machine-3-state.rle	65536	B3/S23	0.5021282000234351	HashLife 2^16	0.176797	2.840	0.177397	2.831	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\Unit-Life-Cell-512x512.rle	65536	B3/S23	0.05975879996549338	HashLife 2^10	0.020142	2.967	0.020771	2.877	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\Unit-Life-Deep-Cell.rle	65536	B3/S23	0.047811999917030334	HashLife 2^10	0.019971	2.394	0.021306	2.244	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\2c5-orthogonal.rle	65536	B3/S23	0.03985980001743883	HashLife 2^16	0.015706	2.538	0.016182	2.463	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\adjustable-Corder-lineship.rle	65536	B3/S23	0.034600499900989234	HashLife 2^10	0.00969	3.571	0.009874	3.504	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\c2-orthogonal.rle	65536	B3/S23	0.003730099997483194	HashLife 2^16	0.001844	2.023	0.002143	1.741	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\c3-orthogonal.rle	65536	B3/S23	0.008321749919559807	HashLife 2^16	0.003666	2.270	0.004949	1.682	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\c4-diagonal.rle	65536	B3/S23	0.03870010003447533	HashLife 2^16	0.0134	2.888	0.015328	2.525	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\c4-orthogonal.rle	65536	B3/S23	0.02071365003939718	HashLife 2^16	0.009869	2.099	0.010064	2.058	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\Corder-lineship.rle	65536	B3/S23	0.03950369998347014	HashLife 2^16	0.011832	3.339	0.013133	3.008	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\Cordership-boat-burner.rle	65536	B3/S23	0.01866454991977662	HashLife 2^10	0.007773	2.401	0.008253	2.262	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\Cordership-LWSS-freeze-tag.rle	65536	B3/S23	0.03849100007209927	HashLife 2^10	0.01426	2.699	0.014511	2.653	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\corderships.rle	65536	B3/S23	0.00889924995135516	HashLife 2^16	0.003404	2.614	0.003279	2.714	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\diagonal.rle	65536	B3/S23	0.0023150999913923442	HashLife 2^16	0.001633	1.418	0.002149	1.077	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\orthogonal.rle	65536	B3/S23	0.004660000035073608	HashLife 2^10	0.002953	1.578	0.00298	1.564	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\short-thin.rle	65536	B3/S23	0.008612849982455373	HashLife 2^16	0.005963	1.444	0.005451	1.580	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\smallest-low-period.rle	65536	B3/S23	0.021088499925099313	HashLife 2^10	0.012529	1.683	0.012058	1.749	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\spaceship-types.rle	65536	B3/S23	0.009292199916671962	HashLife 2^16	0.005826	1.595	0.005503	1.689	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Still-Lifes\1998-eater-stamp-collection.rle	65536	B3/S23	0.0022048000246286392	HashLife 2^16	0.000373	5.911	0.001352	1.631	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Still-Lifes\eaters-misc.rle	65536	B3/S23	0.00010179996024817228	HashLife 2^16	0.000158	0.644	0.000254	0.401	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Still-Lifes\eaters.rle	65536	B3/S23	0.0008252499392256141	HashLife 2^10	0.000187	4.413	0.0004	2.063	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Still-Lifes\random.rle	65536	B3/S23	0.0003377000102773309	HashLife 2^16	3.3e-05	10.233	2.9e-05	11.645	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Still-Lifes\ss-eaters.rle	65536	B3/S23	0.00026715005515143275	HashLife 2^16	0.000197	1.356	0.000289	0.924	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Still-Lifes\stripey.rle	65536	B3/S23	0.0001618000096641481	HashLife 2^16	1.9e-05	8.516	2.2e-05	7.355	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\109-still-lifes.rle	65536	B3/S23	0.0030546500347554684	QuickLife 2^10	0.00057	5.359	0.001353	2.258	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\29-still-lifes.rle	65536	B3/S23	0.0030050499481149018	QuickLife 2^10	0.000553	5.434	0.001265	2.376	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\blockish-and-blockic-seeds.rle	65536	B3/S23	0.015934949973598123	HashLife 2^16	0.010282	1.550	0.009038	1.763	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\life-integer-constructions.rle	65536	B3/S23	0.03173729998525232	HashLife 2^10	0.010361	3.063	0.01202	2.640	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-harbor.rle	65536	B3/S23	0.0015447000623680651	HashLife 2^16	0.000925	1.670	0.00076	2.033	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-osc-p3.rle	65536	B3/S23	0.0029992000781930983	HashLife 2^16	0.001329	2.257	0.002084	1.439	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-osc-p4.rle	65536	B3/S23	0.004985150007996708	HashLife 2^16	0.002451	2.034	0.003387	1.472	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-osc-p5-plus.rle	65536	B3/S23	0.01670059998286888	HashLife 2^16	0.005745	2.907	0.006955	2.401	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-p11.rle	65536	B3/S23	0.0035016999463550746	HashLife 2^16	0.001877	1.866	0.002288	1.530	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-p18.rle	65536	B3/S23	0.0017433500033803284	HashLife 2^16	0.001604	1.087	0.00087	2.004	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-p33.rle	65536	B3/S23	0.004816849948838353	HashLife 2^16	0.00261	1.846	0.003082	1.563	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\oscillator-syntheses.rle	65536	B3/S23	0.0019965999526903033	HashLife 2^10	0.0017	1.174	0.002212	0.903	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\slow-salvo-eater-recipes.rle	65536	B3/S23	0.004870949953328818	HashLife 2^16	0.003992	1.220	0.003659	1.331	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\spaceship-synth-demo.rle	65536	B3/S23	0.03382050001528114	HashLife 2^16	0.018034	1.875	0.020638	1.639	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\two-glider-collisions-lh.rle	65536	LifeHistory	0.023374049982521683	RuleLoader 2^10	0.019051	1.227	0.020825	1.122	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\two-glider-collisions.rle	65536	B3/S23	0.0028627499705180526	QuickLife 2^10	0.000701	4.084	0.001363	2.100	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Byl-Loop.rle	65536	Byl-Loop	0.022481300053186715	RuleLoader 2^16	0.009387	2.395	0.011056	2.033	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-1.rle	65536	Chou-Reggia-1	0.013070949993561953	RuleLoader 2^16	0.005862	2.230	0.006633	1.971	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-2.rle	65536	Chou-Reggia-2	0.010499650030396879	RuleLoader 2^16	0.004458	2.355	0.007444	1.410	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop-finite.rle	65536	Evoloop-finite	21.60883699997794	RuleLoader 2^10	16.679867	1.296	0.455651	47.424	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop.rle	65536	Evoloop				nan	13.534341	nan	?,?	timeout | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Langtons-Loops.rle	65536	Langtons-Loops	0.28997419989900663	RuleLoader 2^10	0.10165	2.853	0.100559	2.884	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Loop.rle	65536	Perrier	0.015686350059695542	RuleLoader 2^16	0.007574	2.071	0.008353	1.878	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Parenthesis-Checker.rle	65536	Perrier	0.021893950004596263	RuleLoader 2^16	0.016336	1.340	0.016733	1.308	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\SDSR-Loop.rle	65536	SDSR-Loop				nan	15.460016	nan	?,?	timeout | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Tempesti-Loop.rle	65536	Tempesti	0.4594780000625178	RuleLoader 2^10	0.159454	2.882	0.157849	2.911	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\circle-generator.rle	65536	Circle	7.578732300084084	RuleLoader 2^16	4.998421	1.516	0.218375	34.705	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\Ed-rep.rle	65536	Ed-rep				nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\fredkin-hexagonal.rle	65536	B135/S0246H	0.001027399965096265	HashLife 2^16	0.000747	1.375	0.000339	3.031	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\fredkin-neumann.rle	65536	B13/S024V	0.0008158500422723591	HashLife 2^16	0.000328	2.487	0.000286	2.853	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\golly-ants.rle	65536	Langtons-Ant	0.09419610002078116	RuleLoader 2^16	0.076521	1.231	0.077103	1.222	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo-small.rle	65536	HPP	0.038301800028420985	RuleLoader 2^10	0.021984	1.742	0.021751	1.761	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo.rle	65536	HPP				nan	0.534963	nan	?,?	timeout | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\Langtons-Ant.rle	65536	Langtons-Ant	0.014859700051601976	RuleLoader 2^10	0.012777	1.163	0.014661	1.014	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\life-on-the-edge.rle	65536	LifeOnTheEdge				nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\life-on-the-slope.rle	65536	LifeOnTheSlope				nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\replicator-hexagonal.rle	65536	B135/S135H	0.00043120002374053	HashLife 2^16	0.000312	1.382	0.00026	1.658	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\replicator-neumann.rle	65536	B13/S13V	0.00016270007472485304	HashLife 2^16	0.000152	1.070	0.000266	0.612	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\smosmosmosmos.rle	65536	SMOSMOSMOSMOS_Rule	0.02074550004908815	RuleLoader 2^16	0.008607	2.410	0.00883	2.349	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\so-many-ships-2.rle	65536	SoManyShips2	0.08743610000237823	RuleLoader 2^10	0.049692	1.760	0.049398	1.770	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\triangular-replicator-turmite.rle	65536	TriRep	0.013145350036211312	RuleLoader 2^10	0.007029	1.870	0.007864	1.672	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\von-neumann-merge.rle	65536	B2/S23V	0.014026200049556792	HashLife 2^16	0.004291	3.269	0.006682	2.099	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1040512.rle	65536	Worm-1040512	0.022407950018532574	RuleLoader 2^16	0.017767	1.261	0.019834	1.130	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042015.rle	65536	Worm-1042015	0.044632199918851256	RuleLoader 2^16	0.019672	2.269	0.02251	1.983	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042020.rle	65536	Worm-1042020	0.05420759995467961	RuleLoader 2^10	0.020549	2.638	0.023513	2.305	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1252121.rle	65536	Worm-1252121	0.020479200058616698	RuleLoader 2^16	0.01657	1.236	0.019472	1.052	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1525115.rle	65536	Worm-1525115	0.022329799947328866	RuleLoader 2^10	0.016263	1.373	0.019604	1.139	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-I-demo.rle	65536	Banks-I	0.0005728999967686832	RuleLoader 2^16	0.000837	0.684	0.001302	0.440	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-II-demo.rle	65536	Banks-II	0.020390250021591783	RuleLoader 2^10	0.01297	1.572	0.013065	1.561	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-III-demo.rle	65536	Banks-III	0.006901099986862391	RuleLoader 2^10	0.009166	0.753	0.005694	1.212	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-IV-demo.rle	65536	Banks-IV	0.0008493000059388578	RuleLoader 2^10	0.000773	1.099	0.001436	0.591	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\clocking-on-demo.rle	65536	Codd	0.00025064992951229215	RuleLoader 2^16	0.000381	0.658	0.00035	0.716	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\coders-demo.rle	65536	Codd	0.0005445999559015036	RuleLoader 2^10	0.000463	1.176	0.000367	1.484	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\construction-arm-demo.rle	65536	Codd	0.0007046999526210129	RuleLoader 2^10	0.000739	0.954	0.001282	0.550	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\crossover-unidir-demo.rle	65536	Codd	0.005508450034540147	RuleLoader 2^16	0.002967	1.857	0.003557	1.549	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\echo-discriminator.rle	65536	Codd	0.001434449979569763	RuleLoader 2^16	0.001344	1.067	0.001406	1.020	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\echo-switch-demo.rle	65536	Codd	0.05582600005436689	RuleLoader 2^10	0.03071	1.818	0.031651	1.764	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\extend-coder-demo.rle	65536	Codd	0.0027642500353977084	RuleLoader 2^10	0.001559	1.773	0.002266	1.220	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\gates-demo.rle	65536	Codd	0.0006530000828206539	RuleLoader 2^16	0.000619	1.055	0.000573	1.140	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\repeater-emitter-demo.rle	65536	Codd	0.0012438999256119132	RuleLoader 2^16	0.00085	1.463	0.00079	1.575	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sensing-demo.rle	65536	Codd	0.00017404998652637005	RuleLoader 2^10	0.000191	0.911	0.000269	0.647	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sheathing-demo.rle	65536	Codd	0.00021795002976432443	RuleLoader 2^10	0.000206	1.058	0.000364	0.599	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sheathing-problems.rle	65536	Codd	0.0013499499764293432	RuleLoader 2^16	0.000303	4.455	0.001021	1.322	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\signals-demo.rle	65536	Codd	0.0006000000867061317	RuleLoader 2^16	0.000312	1.923	0.000448	1.339	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\tape-reader-demo.rle	65536	Codd	0.01904300006572157	RuleLoader 2^10	0.012355	1.541	0.012938	1.472	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\crossover.rle	65536	Devore	0.0015879999846220016	RuleLoader 2^16	0.000707	2.246	0.000696	2.282	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-body.rle	65536	Devore	0.0025078999460674822	RuleLoader 2^16	0.001722	1.456	0.002953	0.849	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-rep.rle	65536	Devore	0.1163817000342533	RuleLoader 2^16	0.078317	1.486	0.08235	1.413	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\discriminator.rle	65536	Devore	0.002709600084926933	RuleLoader 2^10	0.001026	2.641	0.001613	1.680	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Boustrophedon-replicator.rle	65536	Hutton32	4.075822599930689	JvN 2^16	0.756042	5.391	0.133554	30.518	same,same	HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\cell-coders-demo.rle	65536	JvN29	0.0009345499565824866	JvN 2^10	0.000222	4.210	0.000271	3.449	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon4-auto-retract.rle	65536	Nobili32	0.05375129997264594	JvN 2^10	0.020159	2.666	0.02252	2.387	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon5-auto-retract.rle	65536	Nobili32	0.05728750000707805	JvN 2^16	0.025971	2.206	0.027911	2.053	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\construction-arm-demo.rle	65536	Nobili32	0.0007171500474214554	JvN 2^16	6.3e-05	11.383	5e-05	14.343	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\counter-demo.rle	65536	JvN29	0.00598184997215867	JvN 2^16	0.003442	1.738	0.006471	0.924	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\golly-constructor.rle	65536	Hutton32	0.1211454999865964	JvN 2^10	0.011235	10.783	0.012746	9.505	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Hutton-replicator.rle	65536	Hutton32	2.839833699981682	JvN 2^10	2.589608	1.097	0.269031	10.556	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle	65536	Nobili32	0.11790880002081394	JvN 2^16	0.039519	2.984	0.039078	3.017	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\read-arm-demo.rle	65536	JvN29	0.0042722500511445105	JvN 2^16	0.000461	9.267	0.000757	5.644	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\small-JvN-self-replicator.rle	65536	JvN29	2.613364899996668	JvN 2^10	1.396028	1.872	0.180179	14.504	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\AlienCounter.rle	65536	AbsoluteTurmite_0N21S10E00S01W11N2	0.03656739997677505	RuleLoader 2^16	0.005884	6.215	0.007813	4.680	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\ComputerArt.rle	65536	Turmite_180121020081	0.07310459995642304	RuleLoader 2^16	0.007274	10.050	0.009058	8.071	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\DragonCurve.rle	65536	Turmite_611000000000000000000126000000000000000000142422582612000000313042183223313144245346243124284314000000000143125285315000000000343126286316000000000	0.03266350005287677	RuleLoader 2^10	0.007802	4.187	0.009225	3.541	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\Extinction.rle	65536	Turmite_1202822111121111812a0281282	0.0007238999241963029	RuleLoader 2^16	0.000327	2.214	0.001031	0.702	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\FibonacciSpiral.rle	65536	Turmite_181181121010	0.019880899984855205	RuleLoader 2^10	0.007754	2.564	0.009583	2.075	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\Highway2074575.rle	65536	AbsoluteTurmite_1N10S11S30N21W01N11S20E1	0.09185309999156743	RuleLoader 2^16	0.007118	12.904	0.008156	11.262	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\LangtonsAnt_LLRR.rle	65536	LangtonsAnt_LLRR	0.1267439000075683	RuleLoader 2^10	0.008034	15.776	0.009303	13.624	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\Perfectionist.rle	65536	AbsoluteTurmite_0S11W11E21S21W00N0	0.07542379992082715	RuleLoader 2^16	0.006609	11.412	0.007704	9.790	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\TriangularAnt_period92.rle	65536	TriTurmite_120010	0.0007141499663703144	RuleLoader 2^16	0.000467	1.529	0.000526	1.358	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\TriangularLangtonsAnt.rle	65536	TriTurmite_120010	0.10576479998417199	RuleLoader 2^16	0.006805	15.542	0.008345	12.674	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\WormTrails.rle	65536	Turmite_121181121020	0.07597909995820373	RuleLoader 2^16	0.007553	10.059	0.009029	8.415	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\WireWorld\primes.mc	65536	WireWorld	0.2509936498827301	RuleLoader 2^10	0.110057	2.281	0.11331	2.215	same,same	Host | GpuSharedTile
+component-basis.rle	65536	Hutton32b	0.04230930004268885	RuleLoader 2^10	0.014916	2.837	0.015989	2.646	same,same	Host | Host
+golly-3.2/Banks/Banks-I-demo.rle	65536	Banks-I	0.0006016999832354486	RuleLoader 2^16	0.000813	0.740	0.001291	0.466	same,same	Host | Host
+golly-3.2/Banks/Banks-III-demo.rle	65536	Banks-III	0.006800999981351197	RuleLoader 2^10	0.005523	1.231	0.005898	1.153	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/Block Mover.rle	65536	Blocks_and_Walls	0.0004995999624952674	RuleLoader 2^16	0.000473	1.056	0.000487	1.026	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/Evade Blocker.rle	65536	Blocks_and_Walls	0.0002796999760903418	RuleLoader 2^16	0.000173	1.617	0.00029	0.964	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/Generic Detector.rle	65536	Blocks_and_Walls	0.00023915001656860113	RuleLoader 2^16	0.000312	0.767	0.000304	0.787	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/Omniperiodicity.rle	65536	Blocks_and_Walls	0.0012791999615728855	RuleLoader 2^16	0.000812	1.575	0.000737	1.736	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/RudimentaryHeadDetector.rle	65536	Blocks_and_Walls	0.00035560003016144037	RuleLoader 2^16	0.000443	0.803	0.000462	0.770	same,same	Host | Host
+golly-3.2/Codd/repeater-emitter-demo.rle	65536	Codd	0.00149865000275895	RuleLoader 2^10	0.00082	1.828	0.000816	1.837	same,same	Host | Host
+golly-3.2/HashLife/broken-lines.mc	65536	B3/S23	0.04149519989732653	HashLife 2^10	0.032981	1.258	0.030007	1.383	same,same	Host | Host
+golly-3.2/HashLife/demonoid-c512-hashlife-friendly.mc	65536	B3/S23	0.625403450045269	HashLife 2^16	0.306713	2.039	0.291443	2.146	same,same	Host | Host
+golly-3.2/HashLife/loafer-gun-p8388608-linear.mc	65536	B3/S23	0.41228859999682754	HashLife 2^16	0.237037	1.739	0.231164	1.784	same,same	Host | Host
+golly-3.2/HashLife/metapixel-galaxy.mc	65536	B3/S23	0.36338490003254265	HashLife 2^10	0.13851	2.624	0.1791	2.029	same,same	Host | Host
+golly-3.2/HashLife/metapixel-p216-gun.mc	65536	B3/S23	0.6674831000855193	HashLife 2^10	0.246525	2.708	0.226712	2.944	same,same	Host | Host
+golly-3.2/HashLife/metapixel-parity64.mc	65536	B3/S23	0.3393025000113994	HashLife 2^10	0.137305	2.471	0.117162	2.896	same,same	Host | Host
+golly-3.2/HashLife/Replicator-p237228340.mc	65536	B3/S23	0.04906750004738569	HashLife 2^16	0.03311	1.482	0.030463	1.611	same,same	Host | Host
+golly-3.2/HashLife/triple-Snark-wick-extruder.rle	65536	B3/S23	9.055815900093876	HashLife 2^10	7.791952	1.162	0.19841	45.642	same,same	Host | GpuSharedTile
+golly-3.2/Hutton32/advanced counter v2 (synchronous ver.).rle	65536	Hutton32b	0.7340290999854915	RuleLoader 2^16	0.239678	3.063	0.110141	6.664	same,same	Host | GpuSharedTile
+golly-3.2/Hutton32/misc/deprecated stuff.rle	65536	Hutton32	0.14092699997127056	JvN 2^10	0.07341	1.920	0.074478	1.892	same,same	Host | Host
+golly-3.2/Hutton32/misc/display interface prototype.mc	65536	Hutton32b	0.0035086499992758036	RuleLoader 2^10	0.001932	1.816	0.002302	1.524	same,same	Host | Host
+golly-3.2/Hutton32/misc/fractal.rle	65536	Hutton32	2.551562499953434	JvN 2^16	1.112741	2.293	0.759984	3.357	same,same	Host | GpuSharedTile
+golly-3.2/Hutton32/misc/ring buffer.mc	65536	Hutton32b	0.0006432000081986189	RuleLoader 2^16	0.00038	1.693	0.000302	2.130	same,same	Host | Host
+golly-3.2/Hutton32/misc/ruletable tests.mc	65536	Hutton32b	0.0020727000082843006	RuleLoader 2^10	0.000244	8.495	0.000342	6.061	same,same	HostCells | Host
+golly-3.2/Hutton32/misc/Segmented ROM prototype.rle	65536	Hutton32b	0.041745300055481493	RuleLoader 2^10	0.021181	1.971	0.021255	1.964	same,same	Host | Host
+golly-3.2/Hutton32/misc/weird designs/4bit.mc	65536	Nobili32	0.0008820000803098083	JvN 2^16	0.000252	3.500	0.00031	2.845	same,same	HostCells | Host
+golly-3.2/Hutton32/misc/weird designs/9bit.mc	65536	Hutton32	0.001706549955997616	JvN 2^10	0.001372	1.244	0.001826	0.935	same,same	Host | Host
+golly-3.2/Hutton32/misc/weird designs/bit.mc	65536	Hutton32	0.0013204000424593687	JvN 2^10	0.000352	3.751	0.000474	2.786	same,same	HostCells | Host
+golly-3.2/Hutton32/misc/weird designs/cpu-2.mc	65536	Hutton32	0.0017392500303685665	JvN 2^16	0.000282	6.168	0.000375	4.638	same,same	HostCells | HostCells
+golly-3.2/Hutton32/misc/weird designs/full-adder.mc	65536	Hutton32	0.001664699986577034	JvN 2^16	0.000361	4.611	0.000477	3.490	same,same	HostCells | Host
+golly-3.2/Hutton32/misc/weird designs/full-register-adder.mc	65536	Hutton32	0.00252770003862679	JvN 2^10	0.001406	1.798	0.001848	1.368	same,same	Host | Host
+golly-3.2/Hutton32/misc/weird designs/nand.mc	65536	Hutton32	0.000156849913764745	JvN 2^16	0.000166	0.945	0.000252	0.622	same,same	Host | Host
+golly-3.2/Hutton32/misc/weird designs/serial-parallel.mc	65536	JvN29	3.1400006264448166e-05	JvN 2^16	9e-06	3.489	1.3e-05	2.415	same,same	HostCells | HostCells
+golly-3.2/Hutton32/misc/weird designs/xor.mc	65536	Nobili32	0.0020806000102311373	JvN 2^10	0.000272	7.649	0.000361	5.763	same,same	HostCells | Host
+golly-3.2/Life/Miscellaneous/sawtooth6b.rle	65536	B3/S23	0.003818300028797239	HashLife 2^10	0.001495	2.554	0.001653	2.310	same,same	Host | Host
+golly-3.2/Life/Oscillators/DRH-oscillators.rle	65536	B3/S23	0.8536927499808371	HashLife 2^10	0.363767	2.347	0.156214	5.465	same,same	Host | GpuSharedTile
+golly-3.2/Life/Oscillators/oscillator-stamp-collection-24Nov2021.rle	65536	B3/S23	3.0097835999913514	HashLife 2^16	1.063532	2.830	0.226295	13.300	same,same	Host | GpuSharedTile
+golly-3.2/Life/Rakes/c3-forward-rake-p333.rle	65536	B3/S23	0.6739307499374263	HashLife 2^16	0.239974	2.808	0.19707	3.420	same,same	Host | GpuSharedTile
+golly-3.2/Life/Signal-Circuitry/Herschel-conduit-stamp-collection.rle	65536	LifeHistory	0.08282889984548092	RuleLoader 2^16	0.054423	1.522	0.057426	1.442	same,same	Host | Host
+golly-3.2/Life/Signal-Circuitry/lightspeed-telegraph.rle	65536	B3/S23	0.6647142999572679	HashLife 2^10	0.167685	3.964	0.176071	3.775	same,same	Host | Host
+golly-3.2/Life/Signal-Circuitry/signal-turn.rle	65536	B3/S23	0.00021644996013492346	HashLife 2^10	0.000216	1.002	0.000304	0.712	same,same	HostCells | Host
+golly-3.2/Life/Spaceships/short-thin-race.rle	65536	B3/S23	0.004339700099080801	HashLife 2^16	0.003243	1.338	0.003031	1.432	same,same	Host | Host
+golly-3.2/Life/Syntheses/make-lightbulb.rle	65536	B3/S23	0.0001965999836102128	HashLife 2^16	0.000167	1.177	0.000272	0.723	same,same	HostCells | Host
+golly-3.2/particles/adder.mc	65536	Particles	0.0003417999832890928	RuleLoader 2^16	0.000462	0.740	0.000444	0.770	same,same	Host | Host
+golly-3.2/particles/countdown.mc	65536	CompParticles	0.0008262500050477684	RuleLoader 2^16	0.000804	1.028	0.00072	1.148	same,same	Host | Host
+golly-3.2/particles/crossover.mc	65536	CompParticles	0.00025394995464012027	RuleLoader 2^16	0.000495	0.513	0.000365	0.696	same,same	Host | Host
+golly-3.2/particles/doubled_OR_loop.mc	65536	CompParticles	0.0002178500290028751	RuleLoader 2^16	0.000219	0.995	0.000302	0.721	same,same	Host | Host
+golly-3.2/particles/freq4to12.mc	65536	Particles	9.259994840249419e-05	RuleLoader 2^16	0.000327	0.283	0.000317	0.292	same,same	Host | Host
+golly-3.2/particles/memory.mc	65536	CompParticles	0.09615310002118349	RuleLoader 2^16	0.065691	1.464	0.068793	1.398	same,same	Host | Host
+golly-3.2/particles/memory_block.mc	65536	CompParticles	0.0001847500097937882	RuleLoader 2^16	0.000303	0.610	0.000796	0.232	same,same	HostCells | Host
+golly-3.2/particles/memoryAddressEncoder.mc	65536	CompParticles	0.0001676499960012734	RuleLoader 2^16	0.000326	0.514	0.00031	0.541	same,same	Host | Host
+golly-3.2/particles/memoryBackup.mc	65536	CompParticles	0.0022223000414669514	RuleLoader 2^16	0.002035	1.092	0.002913	0.763	same,same	Host | Host
+golly-3.2/particles/memoryBackup_12_23_12.mc	65536	CompParticles	0.03159829997457564	RuleLoader 2^10	0.024645	1.282	0.026301	1.201	same,same	Host | Host
+golly-3.2/particles/memoryBackup_12_26_12.mc	65536	CompParticles	0.0909120999276638	RuleLoader 2^16	0.06095	1.492	0.064594	1.407	same,same	Host | Host
+golly-3.2/particles/memoryBackup_12_27_12.mc	65536	CompParticles	0.09762569994200021	RuleLoader 2^16	0.065223	1.497	0.068601	1.423	same,same	Host | Host
+golly-3.2/particles/MemoryChip.mc	65536	SimpleParticles	0.003021450014784932	RuleLoader 2^16	0.002619	1.154	0.003097	0.976	same,same	Host | Host
+golly-3.2/particles/OR_loop.mc	65536	CompParticles	7.370003731921315e-05	RuleLoader 2^10	0.00016	0.461	0.000281	0.262	same,same	Host | Host
+golly-3.2/particles/parallel_counter.mc	65536	CompParticles	0.03673910000361502	RuleLoader 2^10	0.020134	1.825	0.023397	1.570	same,same	Host | Host
+golly-3.2/particles/random.mc	65536	SimpleParticles	0.011919300013687462	RuleLoader 2^16	0.005483	2.174	0.006474	1.841	same,same	Host | Host
+golly-3.2/particles/sequenceGenerator.mc	65536	CompParticles	4.544999683275819e-05	RuleLoader 2^16	0.000182	0.250	0.000296	0.154	same,same	Host | Host
+golly-3.2/particles/subtractor.mc	65536	SimpleParticles	0.002914049953687936	RuleLoader 2^10	0.002443	1.193	0.002939	0.992	same,same	Host | Host
+golly-3.2/particles/virtualMemoryModule.mc	65536	SimpleParticles	0.0056933999876491725	RuleLoader 2^16	0.003852	1.478	0.006357	0.896	same,same	Host | Host
+golly-3.2/particles/WallCreator.mc	65536	Particles	0.0003561500343494117	RuleLoader 2^16	0.000449	0.793	0.000383	0.930	same,same	Host | Host
+golly-3.2/Turmites/WireWoldMarked/MarkedPrimesComputer.rle	65536	WireWorldMarked	0.2898586499504745	RuleLoader 2^10	0.119537	2.425	0.123896	2.340	same,same	Host | Host
+golly-3.2/WireWorld/3-xor.mc	65536	WireWorld	0.00017465004930272698	RuleLoader 2^10	0.000163	1.071	0.000276	0.633	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3builder.rle	65536	WWEJ3	0.03162050002720207	RuleLoader 2^10	0.018358	1.722	0.019097	1.656	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder1.rle	65536	WWEJ3	0.017922200029715896	RuleLoader 2^16	0.008163	2.196	0.009106	1.968	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder2.rle	65536	WWEJ3	0.057436099858023226	RuleLoader 2^10	0.032908	1.745	0.038198	1.504	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder3.rle	65536	WWEJ3	0.02563009998993948	RuleLoader 2^16	0.01738	1.475	0.020921	1.225	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder4.rle	65536	WWEJ3	0.0202881500008516	RuleLoader 2^16	0.013415	1.512	0.015015	1.351	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerGun.rle	65536	WWEJ3	0.13608129986096174	RuleLoader 2^16	0.043481	3.130	0.041784	3.257	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator1.rle	65536	WWEJ3	0.04742419999092817	RuleLoader 2^16	0.026758	1.772	0.027012	1.756	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator2.rle	65536	WWEJ3	0.08769939991179854	RuleLoader 2^16	0.042434	2.067	0.048369	1.813	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator3.rle	65536	WWEJ3	0.6154510501073673	RuleLoader 2^10	0.41671	1.477	0.425007	1.448	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator3v2.rle	65536	WWEJ3	0.7079884000122547	RuleLoader 2^10	0.554881	1.276	0.556707	1.272	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator5.rle	65536	WWEJ3	0.018444450048264116	RuleLoader 2^10	0.009825	1.877	0.01049	1.758	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator6.rle	65536	WWEJ3	0.5497407999355346	RuleLoader 2^16	0.473608	1.161	0.471495	1.166	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator7.rle	65536	WWEJ3	0.043601499986834824	RuleLoader 2^16	0.023916	1.823	0.024153	1.805	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerTranslator.rle	65536	WWEJ3	0.165681799990125	RuleLoader 2^10	0.091435	1.812	0.090848	1.824	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3spacefiller.rle	65536	WWEJ3	0.01563949987757951	RuleLoader 2^16	0.007257	2.155	0.008041	1.945	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3stuff.rle	65536	WWEJ3	0.04000190005172044	RuleLoader 2^10	0.021258	1.882	0.022021	1.817	same,same	Host | Host
+golly-3.2/WWEJ3/WWEJ3test.rle	65536	WWEJ3	0.024308949941769242	RuleLoader 2^10	0.014072	1.727	0.015102	1.610	same,same	Host | Host
+life/metapixel-galaxy.mc	65536	B3/S23	0.3513047000160441	HashLife 2^10	0.136954	2.565	0.177016	1.985	same,same	Host | Host
+misc/BIN2BCD.rle	65536	Hutton32b	0.03769939998164773	RuleLoader 2^16	0.011175	3.374	0.01075	3.507	same,same	Host | Host
+misc/chaotic.rle	65536	Hutton32b	2.267365499981679	RuleLoader 2^16	0.685937	3.306	0.111209	20.388	same,same	Host | GpuSharedTile
+misc/efficient_demultiplexer.mc	65536	Hutton32	0.016371850040741265	JvN 2^16	0.006846	2.391	0.008786	1.863	same,same	Host | Host
+misc/extra/lotr1.ANSI-1M.rle	65536	Hutton32b			12.667094	nan	2.638433	nan	?,?	Host | GpuSharedTile
+misc/extra/lotr1.PPMd-244K.rle	65536	Hutton32b			1.991283	nan	1.218774	nan	?,?	Host | GpuSharedTile
+misc/parallel display (16x16).mc	65536	Hutton32	0.0033514999668113887	JvN 2^16	0.002308	1.452	0.003877	0.864	same,same	Host | Host
+misc/Segmented ROM (256k).mc	65536	Hutton32b	0.26425715000368655	RuleLoader 2^16	0.111557	2.369	0.185578	1.424	same,same	Host | Host
+misc/serial display (32x32).mc	65536	Hutton32b	0.166838200064376	RuleLoader 2^10	0.097066	1.719	0.06927	2.409	same,same	Host | GpuSharedTile
+misc/squares.rle	65536	Hutton32	2.203470600070432	JvN 2^10	0.954963	2.307	0.166687	13.219	same,same	Host | GpuSharedTile
+misc/weird designs/cpu.mc	65536	Hutton32	0.007360000046901405	JvN 2^16	0.003811	1.931	0.004718	1.560	same,same	Host | Host
+presets/hutton32_8bit_counter_old.rle	65536	Hutton32	0.11508589994627982	JvN 2^10	0.043034	2.674	0.041643	2.764	same,same	Host | Host
+presets/hutton32b_8bit_counter.rle	65536	Hutton32b	0.7429579499876127	RuleLoader 2^16	0.235904	3.149	0.109263	6.800	same,same	Host | GpuSharedTile
+Self-Rep/JvN/JvN-loop-replicator.rle	65536	JvN29	10.440361899905838	JvN 2^10	4.47002	2.336	4.637803	2.251	same,same	Host | Host
+Self-Rep/JvN/partial-constructor.mc	65536	JvN29	3.454712900100276	JvN 2^16	1.110771	3.110	0.120482	28.674	same,same	Host | GpuSharedTile
+Self-Rep/JvN/sphinx-midpoint.mc	65536	JvN29	0.23035149998031557	JvN 2^16	0.064331	3.581	0.093501	2.464	same,same	Host | Host
+Self-Rep/JvN/sphinx-spark.mc	65536	JvN29	0.04936880001332611	JvN 2^10	0.022891	2.157	0.042913	1.150	same,same	Host | Host
+Self-Rep/JvN/sphinx.mc	65536	JvN29	0.19061470008455217	JvN 2^16	0.058379	3.265	0.091964	2.073	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\AlienCounter.rle	1048576	AbsoluteTurmite_0N21S10E00S01W11N2	0.6603226498700678	RuleLoader 2^20	0.093154	7.089	0.093532	7.060	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\Perfectionist.rle	1048576	AbsoluteTurmite_0S11W11E21S21W00N0	1.5327302999794483	RuleLoader 2^10	0.100058	15.318	0.105688	14.502	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\Highway2074575.rle	1048576	AbsoluteTurmite_1N10S11S30N21W01N11S20E1	1.9785882000578567	RuleLoader 2^10	0.103138	19.184	0.106918	18.506	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\mortality.rle	4096	B0124/S025	0.006179950025398284	QuickLife 2^10	0.008408	0.735	0.007001	0.883	same,same	HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\waffle-rake.rle	4096	B013468/S023	0.65341285004979	QuickLife 2^10	0.019334	33.796	0.009405	69.475	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\p168-knightship.rle	1048576	B013568/S01	0.353045399999246	QuickLife 2^10	0.004274	82.603	0.004583	77.034	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\binary-counter-and-iterated-log-gun.rle	4096	B017/S01	0.059883999987505376	QuickLife 2^10	0.002284	26.219	0.002279	26.276	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\knightwise-linear-replicator.rle	4096	B02346/S023	0.011935000075027347	QuickLife 2^10	0.00018	66.306	0.000273	43.718	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\b026s1-unidimensional-spaceships.rle	4096	B026/S1	0.47512199997436255	QuickLife 2^10	0.11072	4.291	0.0119	39.926	same,same	HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\fredkin-neumann.rle	1048576	B13/S024V	0.0011221500462852418	HashLife 2^20	0.000313	3.585	0.000285	3.937	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\replicator-neumann.rle	1048576	B13/S13V	0.00012644997332245111	HashLife 2^20	0.000154	0.821	0.000276	0.458	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\fredkin-hexagonal.rle	1048576	B135/S0246H	0.0009529000381007791	HashLife 2^20	0.000508	1.876	0.000368	2.589	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\replicator-hexagonal.rle	1048576	B135/S135H	0.0008031500037759542	HashLife 2^20	0.000275	2.921	0.000275	2.921	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\fredkin.rle	1048576	B1357/S02468	0.0005165498587302864	HashLife 2^20	0.000242	2.135	0.000255	2.026	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\replicator.rle	1048576	B1357/S1357	0.0011328000109642744	HashLife 2^20	0.000286	3.961	0.000266	4.259	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\von-neumann-merge.rle	1048576	B2/S23V	0.014152450021356344	HashLife 2^20	0.004133	3.424	0.006819	2.075	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\coral.rle	4096	B3/S45678	0.043008700013160706	QuickLife 2^10	0.055586	0.774	0.007768	5.537	same,same	HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\34-oscillators.rle	1048576	B34/S34	0.0011779000633396208	HashLife 2^20	0.00073	1.614	0.000562	2.096	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\white-whale.rle	1048576	B345/S5	0.2035260999109596	QuickLife 2^10	0.175351	1.161	0.181416	1.122	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\spiral-growth.rle	1048576	B34568/S15678	0.015459899965208024	HashLife 2^10	0.015948	0.969	0.013633	1.134	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\gems-c5648-spaceship.rle	1048576	B3457/S4568	0.21267439995426685	QuickLife 2^10	0.100091	2.125	0.072284	2.942	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\sqrt-replicator.rle	1048576	B36/S245	0.13627909997012466	HashLife 2^20	0.066783	2.041	0.055562	2.453	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Day-and-Night-gun-and-antigun.rle	1048576	B3678/S34678	0.004719999968074262	HashLife 2^20	0.002783	1.696	0.002911	1.621	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\drylife-p480-rake-gun.rle	1048576	B37/S23	0.03985619999002665	HashLife 2^20	0.014178	2.811	0.013296	2.998	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\pedestrian-life-oblique-rake-gun.rle	1048576	B38/S23	0.37442100001499057	HashLife 2^20	0.155498	2.408	0.119807	3.125	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-II-demo.rle	1048576	Banks-II	0.0978533000452444	RuleLoader 2^20	0.053952	1.814	0.05661	1.729	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Byl-Loop.rle	1048576	Byl-Loop	0.027734049945138395	RuleLoader 2^20		nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-1.rle	1048576	Chou-Reggia-1	0.021585899987258017	RuleLoader 2^20		nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-2.rle	1048576	Chou-Reggia-2	0.011633999994955957	RuleLoader 2^20		nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\circle-generator.rle	4096	Circle	0.11136749992147088	RuleLoader 2^10	0.090553	1.230	0.009747	11.426	same,same	Host | GpuSharedTile
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\Goucher-replicator.mc	4096	Codd2	0.041571800014935434	RuleLoader 2^10	0.03398	1.223	0.035076	1.185	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\Ed-rep.rle	4096	Ed-rep			23.239737	nan	0.416017	nan	?,?	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop.rle	4096	Evoloop	0.08722450002096593	RuleLoader 2^12	0.054509	1.600	0.013688	6.372	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop-finite.rle	4096	Evoloop-finite	0.08169610006734729	RuleLoader 2^10	0.064354	1.269	0.026587	3.073	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Langtons-Loops.rle	1048576	Langtons-Loops	0.37632040004245937	RuleLoader 2^20		nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\LangtonsAnt_LLRR.rle	1048576	LangtonsAnt_LLRR	2.4032393001252785	RuleLoader 2^10	0.121484	19.782	0.123969	19.386	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\life-on-the-edge.rle	4096	LifeOnTheEdge				nan	0.15504	nan	?,?	timeout | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\life-on-the-slope.rle	4096	LifeOnTheSlope			25.374165	nan	0.229822	nan	?,?	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Morley\breeder2.rle	4096	S245/B368	0.021044100052677095	HashLife 2^10	0.022408	0.939	0.009735	2.162	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\SDSR-Loop.rle	4096	SDSR-Loop	0.2637307999539189	RuleLoader 2^10	0.126952	2.077	0.0163	16.180	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\smosmosmosmos.rle	1048576	SMOSMOSMOSMOS_Rule	0.021605949965305626	RuleLoader 2^20	0.010001	2.160	0.010359	2.086	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\so-many-ships-2.rle	1048576	SoManyShips2	0.1027114000171423	RuleLoader 2^20	0.06799	1.511	0.07103	1.446	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Tempesti-Loop.rle	1048576	Tempesti	0.8524477499304339	RuleLoader 2^20		nan		nan	?,?	timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\triangular-replicator-turmite.rle	1048576	TriRep	0.06315369997173548	RuleLoader 2^10	0.032583	1.938	0.034936	1.808	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\Extinction.rle	1048576	Turmite_1202822111121111812a0281282	0.0007200500112958252	RuleLoader 2^20	0.000331	2.175	0.001013	0.711	same,same	HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\WormTrails.rle	1048576	Turmite_121181121020	1.3873579999199137	RuleLoader 2^10	0.113769	12.195	0.119262	11.633	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\ComputerArt.rle	1048576	Turmite_180121020081	1.4134685000171885	RuleLoader 2^10	0.116323	12.151	0.117534	12.026	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\FibonacciSpiral.rle	1048576	Turmite_181181121010	0.09253010002430528	RuleLoader 2^10	0.105095	0.880	0.104568	0.885	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\DragonCurve.rle	1048576	Turmite_611000000000000000000126000000000000000000142422582612000000313042183223313144245346243124284314000000000143125285315000000000343126286316000000000	0.34803040011320263	RuleLoader 2^10	0.122862	2.833	0.124785	2.789	same,same	HostCells | HostCells
+golly-3.2/Turmites/WireWoldMarked/MarkedPrimesComputer.rle	4096	WireWorldMarked	0.08953959995415062	RuleLoader 2^10	0.054608	1.640	0.016649	5.378	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1040512.rle	1048576	Worm-1040512	0.10570940002799034	RuleLoader 2^20	0.090236	1.171	0.096607	1.094	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042015.rle	1048576	Worm-1042015	0.824785650067497	RuleLoader 2^20	0.314882	2.619	0.318723	2.588	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042020.rle	1048576	Worm-1042020	0.5616851499653421	RuleLoader 2^10	0.32025	1.754	0.318177	1.765	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1252121.rle	1048576	Worm-1252121	0.11268599994946271	RuleLoader 2^10	0.089909	1.253	0.089304	1.262	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1525115.rle	1048576	Worm-1525115	0.11213389993645251	RuleLoader 2^20	0.090675	1.237	0.094855	1.182	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\b3578s23-2d-replicator.rle	1048576	B3578/S23	0.00045900000259280205	HashLife 2^20	0.000481	0.954	0.000353	1.300	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\highlife-c98o-spaceship-p1728-gun.rle	1048576	B36/S23	0.046379499952308834	HashLife 2^20	0.02758	1.682	0.021847	2.123	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Morley\enterprise-gun.rle	1048576	B368/S245	0.2761328500928357	HashLife 2^10	0.125865	2.194	0.097717	2.826	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-I-demo.rle	1048576	Banks-I	0.0006091499817557633	RuleLoader 2^20	0.000819	0.744	0.001236	0.493	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-III-demo.rle	1048576	Banks-III	0.02177854994079098	RuleLoader 2^20	0.016041	1.358	0.016676	1.306	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Banks\Banks-IV-constructor.rle	4096	Banks-IV	0.15005870000459254	RuleLoader 2^12	0.025252	5.942	0.120917	1.241	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo-small.rle	1048576	HPP	0.12781019997783005	RuleLoader 2^10	0.054756	2.334	0.057772	2.212	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\golly-ants.rle	1048576	Langtons-Ant	0.3052446999354288	RuleLoader 2^10	0.148376	2.057	0.151075	2.020	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\two-glider-collisions-lh.rle	4096	LifeHistory	0.02199215005384758	RuleLoader 2^10	0.019555	1.125	0.005546	3.965	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Loop.rle	1048576	Perrier	0.02354999992530793	RuleLoader 2^20	0.008826	2.668	0.010157	2.319	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\TriangularAnt_period92.rle	1048576	TriTurmite_120010	0.0010610499884933233	RuleLoader 2^20	0.000654	1.622	0.00059	1.798	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\WireWorld\primes.mc	1048576	WireWorld	0.6618379998835735	RuleLoader 2^10	0.316646	2.090	0.342608	1.932	same,same	Host | Host
+golly-3.2/particles/adder.mc	4096	Particles	0.0004748499486595392	RuleLoader 2^10	0.000429	1.107	0.000375	1.266	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\crossover.rle	1048576	Devore	0.0021534000406973064	RuleLoader 2^10	0.00082	2.626	0.000839	2.567	same,same	Host | Host
+golly-3.2/particles/MemoryChip.mc	4096	SimpleParticles	0.0029188499902375042	RuleLoader 2^10	0.002673	1.092	0.003075	0.949	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/Block Mover.rle	4096	Blocks_and_Walls	0.0003157000173814595	RuleLoader 2^10	0.00036	0.877	0.00034	0.929	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\JvN\NP-mutation.rle	4096	Nobili32	0.05349970003589988	JvN 2^10	0.016146	3.313	0.024304	2.201	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\cell-coders-demo.rle	4096	JvN29	0.0008094999939203262	JvN 2^12	0.000194	4.173	0.000273	2.965	same,same	HostCells | Host
+golly-3.2/particles/countdown.mc	4096	CompParticles	0.00090970000019297	RuleLoader 2^10	0.000809	1.124	0.000719	1.265	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\decoder-4bit-demo.rle	4096	Codd	0.05782610003370792	RuleLoader 2^10	0.027354	2.114	0.028104	2.058	same,same	Host | GpuSharedTile
+16x16 movie/16x16 movie.mc	4096	Hutton32	0.031136599951423705	JvN 2^10	0.023999	1.297	0.013671	2.278	same,same	Host | GpuSharedTile
+32x32 movie/32x32 movie.mc	4096	Hutton32b	1.7414164000656456	RuleLoader 2^10	0.233719	7.451	0.022058	78.947	same,same	Host | GpuSharedTile
+golly-3.2/WWEJ3/WWEJ3builder.rle	4096	WWEJ3	0.015610250062309206	RuleLoader 2^10	0.008908	1.752	0.009586	1.628	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Constructions\demonoid-c512-hashlife-friendly.mc	4096	B3/S23	0.08701810007914901	HashLife 2^12	0.072789	1.195	0.064668	1.346	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\b3578s23-failed-2d-replicator.rle	4096	B3578/S23	0.38962719996925443	QuickLife 2^10	0.103087	3.780	0.009966	39.096	same,same	HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\HighLife-replicator-spaceship.rle	1048576	B36/S23	0.006141400022897869	HashLife 2^20	0.004372	1.405	0.003518	1.746	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Morley\growing-ship.rle	1048576	B368/S245	0.04858299985062331	HashLife 2^20	0.031147	1.560	0.022608	2.149	same,same	Host | Host
+golly-3.2/Banks/Banks-I-demo.rle	4096	Banks-I	0.0005885499995201826	RuleLoader 2^10	0.000815	0.722	0.001317	0.447	same,same	Host | Host
+golly-3.2/Banks/Banks-III-demo.rle	4096	Banks-III	0.0022914999281056225	RuleLoader 2^10	0.002331	0.983	0.002346	0.977	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-IV-demo.rle	1048576	Banks-IV	0.0008753499714657664	RuleLoader 2^20	0.000769	1.138	0.001471	0.595	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo.rle	4096	HPP	24.19597950007301	RuleLoader 2^12	7.318336	3.306	0.009796	2469.986	same,same	HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\Langtons-Ant.rle	1048576	Langtons-Ant	0.015077949967235327	RuleLoader 2^20	0.021499	0.701	0.021015	0.717	same,same	Host | Host
+golly-3.2/Life/Signal-Circuitry/Herschel-conduit-stamp-collection.rle	4096	LifeHistory	0.07467559992801398	RuleLoader 2^12	0.054007	1.383	0.010904	6.848	same,same	Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Parenthesis-Checker.rle	1048576	Perrier	0.020930450002197176	RuleLoader 2^20	0.016334	1.281	0.017554	1.192	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\TriangularLangtonsAnt.rle	1048576	TriTurmite_120010	2.013042900012806	RuleLoader 2^10	0.10505	19.163	0.105312	19.115	same,same	HostCells | HostCells
+golly-3.2/WireWorld/3-xor.mc	4096	WireWorld	7.859995821490884e-05	RuleLoader 2^12	0.00017	0.462	0.000292	0.269	same,same	Host | Host
+golly-3.2/particles/freq4to12.mc	4096	Particles	0.0001981999957934022	RuleLoader 2^10	0.000299	0.663	0.000279	0.710	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-body.rle	1048576	Devore	0.0024885000311769545	RuleLoader 2^20	0.001732	1.437	0.003005	0.828	same,same	HostCells | HostCells
+golly-3.2/particles/random.mc	4096	SimpleParticles	0.004267449956387281	RuleLoader 2^12	0.002367	1.803	0.003102	1.376	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/Evade Blocker.rle	4096	Blocks_and_Walls	7.564999395981431e-05	RuleLoader 2^10	0.000163	0.464	0.000257	0.294	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\JvN\NP-replicator.rle	4096	Nobili32	0.03168829996138811	JvN 2^10	0.010763	2.944	0.017254	1.837	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\counter-demo.rle	4096	JvN29	0.0023262000759132206	JvN 2^12	0.001019	2.283	0.000885	2.628	same,same	Host | Host
+golly-3.2/particles/crossover.mc	4096	CompParticles	0.00031085003865882754	RuleLoader 2^12	0.00041	0.758	0.000357	0.871	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\golly-constructor.rle	4096	Codd	0.01792870002100244	RuleLoader 2^10	0.038555	0.465	0.050066	0.358	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Boustrophedon-replicator.rle	4096	Hutton32	0.4807045999914408	JvN 2^12	0.036547	13.153	0.009282	51.789	same,same	HostCells | GpuSharedTile
+advanced counter v2.rle	4096	Hutton32b	0.019044000131543726	RuleLoader 2^10	0.007786	2.446	0.008325	2.288	same,same	Host | GpuSharedTile
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder1.rle	4096	WWEJ3	0.016925400123000145	RuleLoader 2^12	0.008167	2.072	0.008613	1.965	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Constructions\linear-propagator-p237228340.mc	4096	B3/S23	0.013331349939107895	HashLife 2^12	0.010558	1.263	0.00981	1.359	same,same	Host | Host
+golly-3.2/particles/WallCreator.mc	4096	Particles	0.00022555008763447404	RuleLoader 2^12	0.000318	0.709	0.000324	0.696	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-rep.rle	1048576	Devore	0.3009967999532819	RuleLoader 2^20	0.204248	1.474	0.21461	1.403	same,same	Host | Host
+golly-3.2/particles/subtractor.mc	4096	SimpleParticles	0.002478649956174195	RuleLoader 2^12	0.002419	1.025	0.002916	0.850	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/Generic Detector.rle	4096	Blocks_and_Walls	0.00016185001004487276	RuleLoader 2^12	0.000318	0.509	0.000293	0.552	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon4-auto-retract.rle	1048576	Nobili32	0.19011859991587698	JvN 2^20	0.095459	1.992	0.099444	1.912	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\read-arm-demo.rle	4096	JvN29	0.004293249920010567	JvN 2^10	0.000447	9.605	0.000624	6.880	same,same	HostCells | Host
+golly-3.2/particles/doubled_OR_loop.mc	4096	CompParticles	0.00015605002408847213	RuleLoader 2^10	0.000253	0.617	0.000284	0.549	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\clocking-on-demo.rle	1048576	Codd	0.00046880001900717616	RuleLoader 2^20	0.000384	1.221	0.000337	1.391	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\golly-constructor.rle	1048576	Hutton32	0.11341710004489869	JvN 2^20	0.011116	10.203	0.013801	8.218	same,same	HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\oscillator-stamp-collection-31January2023.rle	4096	B3/S23	1.9828442999860272	QuickLife 2^10	0.602669	3.290	0.02767	71.660	same,same	HostCells | GpuSharedTile
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder2.rle	4096	WWEJ3	0.021426949999295175	RuleLoader 2^10	0.017103	1.253	0.022481	0.953	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Constructions\loafer-gun-p8388608-linear.mc	4096	B3/S23	0.06585460004862398	HashLife 2^12	0.048134	1.368	0.043571	1.511	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\discriminator.rle	1048576	Devore	0.0027461000136099756	RuleLoader 2^20	0.001243	2.209	0.001878	1.462	same,same	Host | Host
+golly-3.2/particles/virtualMemoryModule.mc	4096	SimpleParticles	0.005482950073201209	RuleLoader 2^10	0.003879	1.413	0.005051	1.086	same,same	Host | Host
+golly-3.2/Blocks_and_Walls/Omniperiodicity.rle	4096	Blocks_and_Walls	0.0012107000220566988	RuleLoader 2^12	0.000629	1.925	0.000616	1.965	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon5-auto-retract.rle	1048576	Nobili32	0.19383250013925135	JvN 2^20	0.093407	2.075	0.101038	1.918	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\small-JvN-self-replicator.rle	4096	JvN29	0.3165315499645658	JvN 2^10	0.122693	2.580	0.013181	24.014	same,same	HostCells | GpuSharedTile
+golly-3.2/particles/memory.mc	4096	CompParticles	0.020194699987769127	RuleLoader 2^10	0.017373	1.162	0.018802	1.074	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\coders-demo.rle	1048576	Codd	0.0006641499930992723	RuleLoader 2^20	0.000409	1.624	0.000405	1.640	same,same	Host | Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Hutton-replicator.rle	4096	Hutton32	0.11140450008679181	JvN 2^12	0.044268	2.517	0.018791	5.929	same,same	HostCells | GpuSharedTile
+component-basis.rle	4096	Hutton32b	0.034334899857640266	RuleLoader 2^12	0.012347	2.781	0.009531	3.602	same,same	Host | GpuSharedTile
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder3.rle	4096	WWEJ3	0.013131999992765486	RuleLoader 2^10	0.011084	1.185	0.01454	0.903	same,same	Host | Host
+C:\git\rust\hutton32-gpu\research\out\bench-xl\HashLife\Constructions\triple-Snark-wick-extruder.rle	4096	B3/S23	0.6482257499010302	HashLife 2^10	0.554291	1.169	0.015001	43.212	same,same	HostCells | GpuSharedTile

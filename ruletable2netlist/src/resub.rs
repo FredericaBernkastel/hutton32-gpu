@@ -5,8 +5,11 @@
 //! its value is free. If a constant, another node, or one or two new gates over other nodes agree
 //! with the target where it matters, the target is replaced, and the nodes only it used go away.
 //! A replacement is kept only if the network gets smaller and still equals the table on every
-//! neighbourhood of the checker; a neighbourhood that shows a difference joins the sample.
+//! neighbourhood of the checker; a neighbourhood that shows a difference joins the sample. Where
+//! the checker holds a sample, a `bdd::Prover` checks the network on all of them as the last stage
+//! of that check (`sweep`).
 
+use crate::bdd::{Proof, Prover};
 use crate::check::{Checker, Nb, Rng, Space};
 use crate::net::{mask, node, FxMap, Kind, Lit, Net, FALSE, TRUE};
 use ca_rule::table::{Case, StateSet};
@@ -21,6 +24,10 @@ pub struct Stats {
   pub checks: usize,
   /// checks that found a difference
   pub refuted: usize,
+  /// checks on every neighbourhood by decision diagrams (`bdd::Prover`), and those that found a
+  /// difference
+  pub proofs: usize,
+  pub disproved: usize,
 }
 
 impl Stats {
@@ -29,6 +36,8 @@ impl Stats {
     self.accepted += o.accepted;
     self.checks += o.checks;
     self.refuted += o.refuted;
+    self.proofs += o.proofs;
+    self.disproved += o.disproved;
   }
 }
 
@@ -698,13 +707,34 @@ impl Engine {
 }
 
 /// One sweep over every node. Whether it ran to the end.
+///
+/// Replacements are checked in batches (one at first, doubling up to 64 while they hold); a batch
+/// that the checker refutes is undone, back to the last network that held, and the neighbourhoods
+/// that refuted it join the sample. Where the checker holds only a sample of the neighbourhoods, a
+/// `prover` then checks the network on all of them, as the last stage of a batch's check: a
+/// difference anywhere refutes the batch the same way, and up to 256 neighbourhoods drawn from
+/// those where it shows join the sample and the checker. The proofs are spaced so that they take
+/// at most about a quarter of the time (a batch that passes the checker meanwhile counts as held,
+/// but the network to go back to stays the last one proven), and the sweep does not end on a
+/// network that is not proven. If the diagrams outgrow their store, the sweep goes back to the
+/// last network proven and ends as if cut short.
 #[allow(clippy::too_many_arguments)]
-fn sweep(e: &mut Engine, sample: &mut Sample, checker: &Checker, quick: &Option<Checker>, deadline: Instant, stats: &mut Stats, effort: u32, forward: bool, skip: &mut dyn FnMut() -> bool) -> bool {
+fn sweep(e: &mut Engine, sample: &mut Sample, checker: &mut Checker, quick: &Option<Checker>, deadline: Instant, stats: &mut Stats, effort: u32, forward: bool, skip: &mut dyn FnMut() -> bool, prover: &mut Option<&mut Prover>, log: &(dyn Fn(String) + Sync)) -> bool {
   e.done = vec![false; e.net.len()];
   let mut snap = (e.net.clone(), e.done.clone());
   let (mut pending, mut batch) = (0usize, 1usize);
   let mut cursor: Option<usize> = None;
   let mut timed_out = false;
+  // changes since the last proof, and what the last proof cost
+  let mut unproven = false;
+  let (mut proof_cost, mut last_proof) = (0.0f64, Instant::now());
+  let back = |e: &mut Engine, snap: &(Net, Vec<bool>)| {
+    e.net = snap.0.clone();
+    e.done = snap.1.clone();
+    if e.gate_aware {
+      e.gate_cost = crate::map::quick_cost(&e.net);
+    }
+  };
   loop {
     let n = e.net.len();
     let first = e.net.inputs + 1;
@@ -716,6 +746,7 @@ fn sweep(e: &mut Engine, sample: &mut Sample, checker: &Checker, quick: &Option<
       (first..cursor.map_or(n, |c| c.min(n))).rev().find(|&i| !e.done[i])
     };
     let mut verify = false;
+    let mut force = false;
     match t {
       Some(t) => {
         e.done[t] = true;
@@ -737,28 +768,59 @@ fn sweep(e: &mut Engine, sample: &mut Sample, checker: &Checker, quick: &Option<
         timed_out = Instant::now() >= deadline;
       }
       None => {
-        if pending == 0 || sample.exact {
+        if (pending == 0 && !unproven) || sample.exact {
           break;
         }
         verify = true;
+        force = true;
       }
     }
     if verify {
-      stats.checks += 1;
-      let mut bad = match quick {
-        Some(q) => q.check(&e.net, 16),
-        None => Vec::new(),
-      };
-      if bad.is_empty() {
-        bad = checker.check(&e.net, 16);
+      let mut bad = Vec::new();
+      if pending > 0 {
+        stats.checks += 1;
+        bad = match quick {
+          Some(q) => q.check(&e.net, 16),
+          None => Vec::new(),
+        };
+        if bad.is_empty() {
+          bad = checker.check(&e.net, 16);
+        }
       }
       if bad.is_empty() {
-        snap = (e.net.clone(), e.done.clone());
+        if let Some(p) = prover.as_deref_mut() {
+          unproven |= pending > 0;
+          if unproven && (force || last_proof.elapsed().as_secs_f64() >= 3.0 * proof_cost) {
+            let t0 = Instant::now();
+            stats.proofs += 1;
+            match p.prove(&e.net, 256) {
+              Proof::Equal => unproven = false,
+              Proof::Differs(pts) => {
+                stats.disproved += 1;
+                checker.add(&pts);
+                bad = pts;
+              }
+              Proof::Unknown => {
+                log("the decision diagrams outgrew their store: back to the last network proven".to_string());
+                back(e, &snap);
+                e.resim();
+                return false;
+              }
+            }
+            proof_cost = t0.elapsed().as_secs_f64();
+            last_proof = Instant::now();
+          }
+        }
+      }
+      if bad.is_empty() {
+        if !unproven {
+          snap = (e.net.clone(), e.done.clone());
+        }
         batch = (batch * 2).min(64);
       } else {
         stats.refuted += 1;
-        e.net = snap.0.clone();
-        e.done = snap.1.clone();
+        back(e, &snap);
+        unproven = false;
         sample.add(&bad);
         e.reload(sample);
         batch = 1;
@@ -791,11 +853,11 @@ fn restructure(e: &mut Engine, checker: &Checker, rng: &mut Rng, log: &(dyn Fn(S
 /// it without making it larger (replacements of equal size at a part of the nodes) and sweep again, keeping the
 /// smallest network seen. Gives up early after many changes in a row that led nowhere.
 #[allow(clippy::too_many_arguments)]
-fn walk(net: Net, sample: &mut Sample, checker: &Checker, quick: &Option<Checker>, until: Instant, stats: &mut Stats, seed: u64, sideways: bool, log: &(dyn Fn(String) + Sync)) -> Net {
+fn walk(net: Net, sample: &mut Sample, checker: &mut Checker, quick: &Option<Checker>, until: Instant, stats: &mut Stats, seed: u64, sideways: bool, prover: &mut Option<&mut Prover>, log: &(dyn Fn(String) + Sync)) -> Net {
   // the second half of the time, or what is left when the nodes stop going down, counts the
-  // inverters too
+  // inverters too; a network too large for that has all of the time for its nodes
   let end = until;
-  let until = if sideways { until - until.saturating_duration_since(Instant::now()) / 2 } else { until };
+  let until = if sideways && net.len() - 1 - net.inputs <= GATE_AWARE_MAX { until - until.saturating_duration_since(Instant::now()) / 2 } else { until };
   let mut e = Engine::new(net, sample);
   let effort = |gates: usize| if gates > 6000 { 1 } else if gates > 1500 { 2 } else { 3 };
   let size = |n: &Net| n.len() - 1 - n.inputs;
@@ -812,7 +874,7 @@ fn walk(net: Net, sample: &mut Sample, checker: &Checker, quick: &Option<Checker
       n += 1;
       stats.sweeps += 1;
       let before = e.gates();
-      complete = sweep(&mut e, sample, checker, quick, until, stats, effort(before), n % 2 == 1, &mut || false);
+      complete = sweep(&mut e, sample, checker, quick, until, stats, effort(before), n % 2 == 1, &mut || false, prover, log);
       log(format!("sweep {n} (effort {}): {before} -> {} nodes, sample {}", effort(before), e.gates(), sample.pts.len()));
       if !complete || e.gates() >= before {
         break;
@@ -825,7 +887,7 @@ fn walk(net: Net, sample: &mut Sample, checker: &Checker, quick: &Option<Checker
       e.net = best.clone();
       e.resim();
     }
-    if !complete || !sideways || e.gates() > 3000 || stale >= if recut > 0 { 600 } else { 60 } {
+    if !complete || !sideways || e.gates() > SIDEWAYS_MAX || stale >= if recut > 0 { 600 } else { 60 } {
       break;
     }
     // sideways, or the whole network derived again from a cover by cuts
@@ -835,7 +897,7 @@ fn walk(net: Net, sample: &mut Sample, checker: &Checker, quick: &Option<Checker
       continue;
     }
     e.sideways = true;
-    complete = sweep(&mut e, sample, checker, quick, until, stats, 2, true, &mut || rng.below(3) != 0);
+    complete = sweep(&mut e, sample, checker, quick, until, stats, 2, true, &mut || rng.below(3) != 0, prover, log);
     e.sideways = false;
     if !complete {
       break;
@@ -844,7 +906,7 @@ fn walk(net: Net, sample: &mut Sample, checker: &Checker, quick: &Option<Checker
   if e.gates() < size(&best) {
     best = e.net.clone();
   }
-  if sideways && size(&best) <= 3000 && best.keep.is_empty() {
+  if sideways && size(&best) <= GATE_AWARE_MAX && best.keep.is_empty() {
     // Fewest nodes is not fewest gates: a node read in both polarities costs an inverter. Sweeps
     // that keep a replacement only if nodes plus inverters go down, while they find any.
     // Then, as for the nodes: change the network at equal size, bring the nodes down again,
@@ -863,7 +925,7 @@ fn walk(net: Net, sample: &mut Sample, checker: &Checker, quick: &Option<Checker
       loop {
         let before = e.gate_cost;
         n += 1;
-        complete = sweep(&mut e, sample, checker, quick, end, stats, 3, n % 2 == 1, &mut || false);
+        complete = sweep(&mut e, sample, checker, quick, end, stats, 3, n % 2 == 1, &mut || false, prover, log);
         if !complete || e.gate_cost >= before {
           break;
         }
@@ -893,13 +955,13 @@ fn walk(net: Net, sample: &mut Sample, checker: &Checker, quick: &Option<Checker
         complete = true;
       } else {
         e.sideways = true;
-        complete = sweep(&mut e, sample, checker, quick, end, stats, 2, true, &mut || rng.below(3) != 0);
+        complete = sweep(&mut e, sample, checker, quick, end, stats, 2, true, &mut || rng.below(3) != 0, prover, log);
         e.sideways = false;
       }
       while complete {
         let before = e.gates();
         n += 1;
-        complete = sweep(&mut e, sample, checker, quick, end, stats, 3, n % 2 == 1, &mut || false);
+        complete = sweep(&mut e, sample, checker, quick, end, stats, 3, n % 2 == 1, &mut || false, prover, log);
         if e.gates() >= before {
           break;
         }
@@ -913,6 +975,12 @@ fn walk(net: Net, sample: &mut Sample, checker: &Checker, quick: &Option<Checker
   best
 }
 
+/// Networks of more nodes than this are not changed at equal size (`walk`).
+const SIDEWAYS_MAX: usize = 20_000;
+/// Networks of more nodes than this do not count their inverters (`walk`): every replacement
+/// costs a pass over the whole network there.
+const GATE_AWARE_MAX: usize = 3000;
+
 /// Of a hundred changes, how many are restructurings (`Options::restructure`).
 pub static RECUT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(60);
 
@@ -921,12 +989,14 @@ pub static SEED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::ne
 
 /// Optimise until `deadline`: down to a network no sweep makes smaller, and with `sideways` on
 /// from there by changes of equal size. The network returned equals the table on every
-/// neighbourhood of `checker`. One thread searches; the checks use them all, and they are most of
+/// neighbourhood of `checker`, and with a `prover` (where `checker` holds a sample) on every
+/// neighbourhood of the rule. One thread searches; the checks use them all, and they are most of
 /// the work on a rule with many neighbourhoods, so searching on several threads gains nothing.
-pub fn optimise(net: Net, sample: &mut Sample, checker: &Checker, deadline: Instant, sideways: bool, stats: &mut Stats, log: &(dyn Fn(String) + Sync)) -> Net {
+#[allow(clippy::too_many_arguments)]
+pub fn optimise(net: Net, sample: &mut Sample, checker: &mut Checker, deadline: Instant, sideways: bool, stats: &mut Stats, mut prover: Option<&mut Prover>, log: &(dyn Fn(String) + Sync)) -> Net {
   // a quick check that catches most differences before the full one
   let quick = if sample.exact || checker.points() <= 1 << 18 { None } else { Some(checker.subsample(1 << 18, 0x5eed)) };
   let net = net.compact();
   let seed = 0x5a17 ^ net.len() as u64 ^ SEED.load(std::sync::atomic::Ordering::Relaxed).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-  walk(net, sample, checker, &quick, deadline, stats, seed, sideways, log)
+  walk(net, sample, checker, &quick, deadline, stats, seed, sideways, &mut prover, log)
 }

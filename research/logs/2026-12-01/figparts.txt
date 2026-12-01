@@ -1,0 +1,21 @@
+footprint counter (presets/hutton32b_8bit_counter.rle), 199x205 wrapped, 64 generations: 2907 entries, 1298 lines, 433 pages
+footprint counter (presets/hutton32b_8bit_counter.rle), 199x205 wrapped, 16 generations: 2600 entries, 1111 lines, 359 pages
+footprint counter (presets/hutton32b_8bit_counter.rle), 199x205 wrapped, 1024 generations: 5527 entries, 2652 lines, 792 pages
+footprint counter-gpu (advanced counter v2.rle), 199x205 wrapped, 64 generations: 2531 entries, 1071 lines, 349 pages
+footprint chaotic (misc/chaotic.rle), 159x140 wrapped, 64 generations: 1230 entries, 711 lines, 277 pages
+footprint rom (misc/extra/lotr1.ANSI-1M.rle), 3103x3067 wrapped, 64 generations: 2417 entries, 810 lines, 191 pages
+footprint random 16384x16384: 33542955 entries, 524288 lines, 8192 pages
+footprint random 512x512: 261194 entries, 206096 lines, 8192 pages
+footprint random 4096x4096: 13202496 entries, 524288 lines, 8192 pages
+soup at generation 4: 35 tiles held, 32 stepped, 400 strips stepped, 332 changed, population 15904
+soup at generation 16: 36 tiles held, 35 stepped, 415 strips stepped, 324 changed, population 12176
+soup at generation 64: 36 tiles held, 33 stepped, 415 strips stepped, 312 changed, population 7156
+soup at generation 256: 36 tiles held, 30 stepped, 431 strips stepped, 264 changed, population 5060
+soup at generation 1024: 75 tiles held, 36 stepped, 396 strips stepped, 220 changed, population 5009
+soup at generation 4096: 364 tiles held, 18 stepped, 78 strips stepped, 31 changed, population 3142
+soup at generation 16384: 1756 tiles held, 17 stepped, 72 strips stepped, 27 changed, population 3167
+soup at generation 32768: 3612 tiles held, 17 stepped, 72 strips stepped, 27 changed, population 3167
+soup at generation 65536: 7324 tiles held, 17 stepped, 72 strips stepped, 27 changed, population 3167
+squares at generation 20480: 72 tiles held, 46 stepped, 584 strips stepped, 389 changed, population 94849
+events: Highway2074575.rle under AbsoluteTurmite_1N10S11S30N21W01N11S20E1, 65536 generations, 524285 cells evaluated in all, grid 217x217, population 2875
+written to C:\git\rust\hutton32-gpu\ghl\..\research/out/figparts

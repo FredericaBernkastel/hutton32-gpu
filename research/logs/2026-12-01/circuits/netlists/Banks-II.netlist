@@ -1,0 +1,49 @@
+# Banks-II (3 states, vonNeumann, 17 transitions) as a bit-sliced gate network, the netlist from.netlist optimised by ruletable2netlist.
+# Checked against the table on 243 neighbourhoods (all of them).
+# 43 gates (AND 13, OR 13, XOR 14, NOT 3), depth 17
+INPUT c0 c1 n0 n1 e0 e1 s0 s1 w0 w1
+t0 = XOR e1 w1
+t1 = AND n1 s1
+t2 = OR n1 s1
+t3 = XOR n0 s0
+t4 = XOR e0 w0
+t5 = AND t2 t4
+t6 = OR t3 t5
+t7 = NOT t1
+t8 = AND w1 t7
+t9 = OR t0 t8
+t10 = XOR n1 s1
+t11 = XOR t0 t10
+t12 = AND e0 w0
+t13 = AND n0 s0
+t14 = OR t12 t13
+t15 = XOR t2 t9
+t16 = OR t14 t15
+t17 = OR t11 t16
+t18 = NOT t9
+t19 = OR t18 t17
+t20 = AND t11 t14
+t21 = XOR c1 t20
+t22 = XOR t3 t4
+t23 = OR c1 t22
+t24 = XOR t17 t22
+t25 = AND t23 t24
+t26 = OR e1 t5
+t27 = AND t18 t26
+t28 = XOR t9 t21
+t29 = AND t6 t28
+t30 = OR t27 t29
+t31 = XOR c0 t24
+t32 = XOR t23 t31
+t33 = AND t30 t32
+t34 = OR t25 t33
+t35 = AND t19 t34
+t36 = XOR t16 t32
+t37 = OR t6 t19
+t38 = XOR t35 t37
+t39 = AND t36 t38
+t40 = OR t21 t35
+t41 = NOT t39
+t42 = AND t41 t40
+OUTPUT o0 t39
+OUTPUT o1 t42

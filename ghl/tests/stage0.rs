@@ -318,3 +318,40 @@ fn cycles_are_skipped_exactly() {
   g.step(4_000_000);
   assert_eq!(g.bounding_box(), Some(Rect::new(1_000_000, 1_000_000, 3, 3)));
 }
+
+#[test]
+fn a_memory_limit_too_small_for_a_step_only_shortens_it() {
+  // The recursion holds at most the memory limit: a step whose tables would grow past it is given
+  // up, reclaimed and taken in shorter steps (it used to grow until an allocation failed and the
+  // process aborted). With a limit far below what 2^16 generations of the counter create (50 MB), the
+  // result is the same cell for cell, and memory stays near the limit.
+  let (pat, rule) = load("presets/hutton32b_8bit_counter.rle");
+  let run = |limit: u64| {
+    let mut u = Universe::new(rule.clone(), Config { regime: Some(Regime::HostRecursion), host_memory_limit: limit, ..Config::cpu() }).unwrap();
+    u.load(&Pattern::Cells(pat.clone()), (0, 0)).unwrap();
+    u.step(1 << 16);
+    (u.fingerprint(), u.stats())
+  };
+  let (free, s0) = run(8 << 30);
+  let limit = 8 << 20;
+  assert!(s0.memory.host > 4 * limit, "the run needs more than the limit ({} bytes)", s0.memory.host);
+  let (tight, s1) = run(limit);
+  assert_eq!(tight, free, "a step taken in shorter steps ends in the same state");
+  assert!(s1.reclaims > s0.reclaims && s1.memory.host <= limit, "the small limit made the recursion reclaim ({} against {} times; {} bytes held)", s1.reclaims, s0.reclaims, s1.memory.host);
+}
+
+#[test]
+fn the_engine_gives_up_a_step_that_outgrows_its_memory_limit() {
+  let (pat, rule) = load("presets/hutton32b_8bit_counter.rle");
+  let mut e = Engine::new(&rule, 3, 12);
+  let (id, level) = e.from_grid(&pat);
+  let (x, y) = (0i64, 0i64);
+  e.set_memory_limit(e.memory_bytes() + (1 << 20));
+  assert!(e.step_root_fast(id, level, x, y, 0).is_none(), "a step of 4,096 generations needs more than 1 MiB more");
+  assert!(e.memory_short());
+  let (map, _) = ghl::cpu::reclaim(&mut e, &[(level, id)], true);
+  assert!(!e.memory_short(), "a reclaim makes room again");
+  e.set_memory_limit(u64::MAX);
+  let root = map.node(level, id);
+  assert!(e.step_root_fast(root, level, x, y, 0).is_some());
+}

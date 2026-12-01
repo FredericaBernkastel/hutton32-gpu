@@ -13,12 +13,15 @@
 //! function below, a transliteration of the harness's `rule.rs`, which equals both files on all
 //! 2^25 neighbourhoods; a test parses the embedded files with the `@TABLE` loader and compares.
 //! The tables of Nobili32 and JvN29 are built from their files. Every rule carries a gate network
-//! that `ruletable2netlist` made and checked on every neighbourhood: 318 gates for Hutton32b (its
-//! hand-made 367-gate circuit, optimised), 344 for Hutton32, 186 for Nobili32 and 129 for
+//! that `ruletable2netlist` made and checked on every neighbourhood: 317 gates for Hutton32b (its
+//! hand-made 367-gate circuit, optimised), 342 for Hutton32, 176 for Nobili32 and 128 for
 //! JvN29 (compiled from the tables); a test checks each again. `generated/emit.py` turns the netlists into the Rust of
 //! `generated/circuits_generic.rs`, which the host's kernels compile.
 //!
-//! A rule file whose table is one of the four gets the circuit as well ([`embedded_network`]).
+//! A rule file whose table is one of the four gets the circuit as well ([`embedded_network`]). So
+//! does the file of any other table whose network is embedded (`generated/tables/`, 33 tables of
+//! Golly's rule files, each network proven equal to its table by `ruletable2netlist`): it is found by
+//! the text of the `@TABLE` section ([`table_network`]) and interpreted gate by gate.
 
 use std::sync::{Arc, OnceLock};
 
@@ -145,6 +148,89 @@ pub(crate) fn embedded_network(nbhd: Neighbourhood, states: u32, table: &[u8]) -
   // the hash decides; where assertions are on the tables are compared as well
   debug_assert!(canonical.0.table.as_deref() == Some(table));
   canonical.0.network.clone()
+}
+
+/// The key of a `@TABLE` section's text, by which [`table_network`] finds a table's network: FNV-1a
+/// (64 bits) over its lines with comments cut off, surrounding white space trimmed, runs of white
+/// space made one space and empty lines dropped, joined by `\n` (`generated/emit_tables.py` computes
+/// the same).
+pub(crate) fn table_key(body: &str) -> u64 {
+  let mut h = 0xCBF2_9CE4_8422_2325u64;
+  let mut first = true;
+  for line in body.lines() {
+    let line = line.split('#').next().unwrap_or("").trim();
+    if line.is_empty() {
+      continue;
+    }
+    if !first {
+      h = (h ^ b'\n' as u64).wrapping_mul(0x100_0000_01B3);
+    }
+    first = false;
+    let mut space = false;
+    for &b in line.as_bytes() {
+      if b.is_ascii_whitespace() {
+        space = true;
+        continue;
+      }
+      if space {
+        h = (h ^ b' ' as u64).wrapping_mul(0x100_0000_01B3);
+        space = false;
+      }
+      h = (h ^ b as u64).wrapping_mul(0x100_0000_01B3);
+    }
+  }
+  h
+}
+
+/// The embedded network of a rule table other than the canonical four ([`super::tables`]: the
+/// networks `ruletable2netlist` made and proved equal to the tables of Golly's rule files), found by
+/// the [`table_key`] of the rule file's `@TABLE` section. Before it is used it is compared with
+/// `rule` itself on random neighbourhoods; a network that differs, or has the wrong number of
+/// planes, is not used.
+pub(crate) fn table_network(body: &str, rule: &Rule) -> Option<Arc<Network>> {
+  let key = table_key(body);
+  let &(name, _, text) = super::tables::TABLE_CIRCUITS.iter().find(|e| e.1 == key)?;
+  let net = Network::parse(text).ok()?;
+  if net.bits() != rule.planes() || !agrees(&net, rule, 64) {
+    debug_assert!(false, "the embedded network of {name} differs from {}", rule.name());
+    return None;
+  }
+  Some(Arc::new(net))
+}
+
+/// Whether `net` computes `rule` on `words` × 64 random neighbourhoods of valid states.
+pub(crate) fn agrees(net: &Network, rule: &Rule, words: usize) -> bool {
+  let fields = rule.neighbourhood().fields();
+  let states = rule.states() as u64;
+  let mut seed = 0x2545_F491_4F6C_DD1Du64;
+  let mut rnd = move || {
+    seed ^= seed << 13;
+    seed ^= seed >> 7;
+    seed ^= seed << 17;
+    seed
+  };
+  let mut scratch = Vec::new();
+  let mut out = vec![0u64; net.bits() as usize];
+  let mut cells = vec![vec![0u8; fields.len()]; 64];
+  for _ in 0..words {
+    for lane in cells.iter_mut() {
+      for c in lane.iter_mut() {
+        *c = (rnd() % states) as u8;
+      }
+    }
+    let input = |p: super::Pos, b: u32| -> u64 {
+      let Some(f) = fields.iter().position(|&q| q == p) else { return 0 };
+      cells.iter().enumerate().fold(0u64, |w, (i, lane)| w | ((((lane[f] >> b) & 1) as u64) << i))
+    };
+    net.eval64(&input, &mut scratch, &mut out);
+    for (i, lane) in cells.iter().enumerate() {
+      let got = out.iter().enumerate().fold(0u32, |s, (k, w)| s | (((w >> i) & 1) as u32) << k);
+      if got != rule.next(lane) as u32 {
+        return false;
+      }
+    }
+  }
+  true
 }
 
 #[inline] fn is_ots(c: u32) -> bool { (9..=16).contains(&c) }
