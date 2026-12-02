@@ -1,6 +1,9 @@
 """The drawing of the main window in ui/spec.html, made of the kit's pieces from the engines' own data.
 
     python ui/tools/mock_main.py            # rewrites the section `main` of ui/spec.html
+    python ui/tools/mock_main.py swatches PATH/TO/ui-spec-artifact/scripts/hdr_swatch.py
+                                            # first makes ui/mock/light again: the lit colour of each state a
+                                            # changed cell is in (the script refuses to draw while it is stale)
 
 One state is drawn: `squares.rle` under Hutton32 at generation 20,480, at full speed on the CPU alone, in a
 window of 2560 x 1440. The window is HTML in the kit's classes (ui/tools/kit.py writes them into the
@@ -75,6 +78,10 @@ PANEL = ("panel.undock", "panel.min", "panel.max", "panel.close")
 # the keys shown while Alt is held: those of the viewport, where the focus is
 KEYS = ("run.play", "run.step", "run.faster", "run.rewind", "view.cursor", "view.fit", "probe.race", "light.glow",
         "vis.find", "probe.hud", "light.hdr", "keys.palette")
+# how a cell glows in the frame it changed, before it falls back to once over the frames after: five times its colour's
+# light at paper white, or as many as the display's peak lets that colour have without paling it (kit.glow_times)
+GLOW = kit.GLOW_MAX
+MOCK_LIGHT = os.path.join(ROOT, "ui", "mock", "light")
 
 
 # ---- data ------------------------------------------------------------------------------------------
@@ -170,9 +177,9 @@ def seg(cx, cy, r0, r1, a):
     return f"M{x0:.1f},{y0:.1f}L{x1:.1f},{y1:.1f}"
 
 
-def mask_uri(shapes):
-    m = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">' + shapes + "</svg>"
-    return "data:image/svg+xml," + urllib.parse.quote(m, safe=" =/:,.-")
+def glow_lights(pal, states):
+    """The lit colour of every state a changed cell is in: {name: {colour, times}}, for ui/mock/light."""
+    return {f"s{s}": {"colour": "#%02X%02X%02X" % pal[s], "times": kit.glow_times("#%02X%02X%02X" % pal[s], GLOW)} for s in sorted(states)}
 
 
 KEEP = []    # the boxes of the instruments, which the lattice keeps out of
@@ -554,8 +561,13 @@ def main():
     over = (f'<path class="o-line" style="stroke-opacity:.22" d="{d_held}"/><path class="o-fill" style="fill-opacity:.085" d="{d_strip}"/>'
             f'<path class="o-line" style="stroke-opacity:.55" d="{d_step}"/><path class="o-fill" d="{d_chg}"/>')
 
-    # what changed in the last two generations: white over the cell, and at the peak where the display has it
-    d_lit, chg, changed, per_tile = "", [], 0, {}
+    # what changed in the last two generations changed in this frame, and glows as in the frame of a change: in a rule
+    # of more than two states, as this one is, each cell in its state's own colour, GLOW times as bright as that colour
+    # at paper white, where the display has the light; a cell that died has the ground's colour and nothing to glow in.
+    # Cells that changed in the frames before, falling back, are not in the data and not drawn. Without the light the
+    # cells are drawn as they are.
+    assert len(pal) > 2, "a rule of two states glows white"
+    by_state, chg, changed, per_tile = {}, [], 0, {}
     for y in range(bh):
         x = 0
         while x < bw:
@@ -565,13 +577,24 @@ def main():
             n = 1
             while x + n < bw and cell(x + n, y) != cell(x + n, y, before):
                 n += 1
-            d_lit += f"M{px(x)},{py(y)}h{PX * n}v{PX}h{-PX * n}z"
+            for i in range(n):
+                s_ = cell(x + i, y)
+                if s_:
+                    by_state[s_] = by_state.get(s_, "") + f"M{x + i},{y}h1v1h-1z"
             changed += n
-            chg += [(x + i, y) for i in range(n)]
+            chg += [(x + i, y) for i in range(n) if cell(x + i, y)]
             per_tile[(x // TILE, y // TILE)] = per_tile.get((x // TILE, y // TILE), 0) + n
             x += n
-    uni.append(f'<svg class="lay" viewBox="0 0 {W} {H}">{over}<path class="o-new" d="{d_lit}"/></svg>')
-    uni.append(f"""<i class="k-light" style="--lit:var(--k-peak);--k-m:url('{mask_uri(f'<path fill="#fff" fill-opacity=".45" d="{d_lit}"/>')}')"></i>""")
+    uni.append(f'<svg class="lay" viewBox="0 0 {W} {H}">{over}</svg>')
+    glow = glow_lights(pal, by_state)
+    if SWATCH:
+        kit.make_lights(SWATCH, MOCK_LIGHT, glow)
+    if kit.stale_lights(MOCK_LIGHT, glow):
+        raise SystemExit("ui/mock/light is not of the changed cells' colours and glow. Make it again:\n"
+                         "  python ui/tools/mock_main.py swatches PATH/TO/ui-spec-artifact/scripts/hdr_swatch.py")
+    for s_, d in sorted(by_state.items()):
+        m = urllib.parse.quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {bw} {bh}"><path fill="#fff" d="{d}"/></svg>', safe=" =/:,.-")
+        uni.append(f"""<i class="k-light glow" style="left:{UX}px;top:{UY}px;width:{bw * PX}px;height:{bh * PX}px;--lit:url(mock/light/s{s_}.jpg);--k-m:url('data:image/svg+xml,{m}')"></i>""")
     for (x, y) in chg[::max(1, len(chg) // 130)]:
         sk = (sk * 1103515245 + 12345) & 0x7FFFFFFF
         uni.append(f'<i class="k-spark sp" style="left:{px(x)}px;top:{py(y)}px;animation-delay:-{(sk % 2400) / 1000:.2f}s"></i>')
@@ -812,7 +835,7 @@ window. Hold <kbd>Alt</kbd> down, here or there, and the keys of the place the f
 <li><span class="cl">10</span><span>The rule's network in full, every wire and gate lit by how many of the 32 cells of the word give a one there; at the left the word's bit-planes and its neighbours', at the right the next generation's. Above them the word itself, three times enlarged and joined to the universe, and the word it becomes.</span></li>
 <li><span class="cl">11</span><span>Not in the window until <kbd>Alt</kbd> is held down, and gone when it is let go: the keys of the place the focus is in, each with its icon and its name, all three from the key table. It lies over the drawer while it is there.</span></li>
 <li><span class="cl">12</span><span>The boards, by their digits: the third is the one shown.</span></li>
-<li><span class="cl">13</span><span>Light what changed: the {changed:,} cells that are not what they were two generations ago are white at the peak for a tenth of a second, and a few give off sparks.</span></li>
+<li><span class="cl">13</span><span>Light what changed: the {changed:,} cells that are not what they were two generations ago changed in this frame, and glow as a cell does in the frame it changed. Hutton32 has {len(pal)} states, so each glows in its state's own colour, {GLOW:g} times as bright as that colour is at paper white, which for a colour with a full primary is the peak; a rule of two states would glow white. Over the next tenth of a second they fall back to their own light. The {changed - len(chg)} that died have the ground's colour and nothing to glow in. A few give off sparks. On a display without the light they are drawn as they are.</span></li>
 <li><span class="cl">14</span><span>The main menu: a menu for each group of the key table, and every action of the group a row in it.</span></li>
 <li><span class="cl">15</span><span>The tools, for a person with a pointer: the run, editing, the view, and a few switches, {len(flat)} in all. A switch that is on is warm, a tool that cannot run now is faint: nothing is selected and nothing has been drawn, so there is nothing to copy, paste, undo or redo. The pointer rests on one, and its tip gives the action's name, its key and where it stands; rest the pointer on any control of this drawing and the page does the same.</span></li>
 <li><span class="cl">16</span><span>The drawer of patterns: the project's folder as it is on disk, {n_own} patterns, with the open pattern marked and each file's rule at the right, and Golly's collection under it; typing narrows the list. The grip at its edge puts the drawer away and brings it back, as its key does.</span></li>
@@ -845,7 +868,7 @@ STYLE = '''<style>
 .win .dust circle{fill:var(--k-chrome2)} .win .dust .d1{opacity:.5;animation:m-drift 27s ease-in-out infinite alternate}
 .win .dust .d2{opacity:.3;animation:m-drift 43s ease-in-out infinite alternate-reverse}
 @keyframes m-drift{to{translate:16px -10px}}
-.win .o-line{fill:none;stroke:var(--c-eng-tiles)} .win .o-fill{fill:var(--c-eng-tiles)} .win .o-new{fill:#fff;fill-opacity:.4}
+.win .o-line{fill:none;stroke:var(--c-eng-tiles)} .win .o-fill{fill:var(--c-eng-tiles)}
 .win .sp{width:3px;height:3px;animation:m-spark 2.4s linear infinite}
 @keyframes m-spark{from{translate:0 0;opacity:.95}to{translate:5px -44px;opacity:0}}
 @media (prefers-reduced-motion:reduce){.win .dust g,.win .sp{animation:none}}
@@ -909,7 +932,7 @@ figure.mock.whole::backdrop{background:#000}
 
 # The two things the drawing answers. Alt: the keys of the focused place are in the window while it is held (the
 # browser's own use of the key is kept from it only while the drawing is on screen). The button: the figure over
-# the whole screen, or, where the browser will not, at the size of its window.
+# the whole screen, or, where the browser will not, at the size of its window; the page's tips go with it.
 SCRIPT = '''<script>
 (() => {
   const fig = document.getElementById("mock-main"), win = fig && fig.querySelector(".win");
@@ -928,6 +951,17 @@ SCRIPT = '''<script>
     if (p && p.catch) p.catch(windowed);
     setTimeout(windowed, 800);    // a browser that neither grants the screen nor refuses it
   });
+  // The page's tip lies in its body, and over the whole screen the browser draws the figure alone: the tip goes into
+  // the figure while it has the screen, and back when it gives it up.
+  const carry = () => {
+    const tip = document.querySelector('.tip[role="tooltip"]');
+    if (!tip) return;
+    const full = (document.fullscreenElement || document.webkitFullscreenElement) === fig;
+    tip.classList.remove("on");
+    (full ? fig : document.body).append(tip);
+  };
+  document.addEventListener("fullscreenchange", carry);
+  document.addEventListener("webkitfullscreenchange", carry);
 })();
 </script>'''
 
@@ -972,11 +1006,13 @@ series of a chart and the cells themselves at paper white. Lit, where the displa
 circuit's plate, which is the instrument in use, since it computes the word under the cursor; the reticle and its marks on
 the rulers and in the enlarged tile, which are the focus; the dashed lines and the outline of the tile; the needle of the
 dial; the newest bar of each meter; the wires of the network that carry a one for more than three quarters of the word;
-the fibre of the tile under the cursor among the fans. At the peak: the cells that changed, and their sparks; and the
-lamps of what is on, each in its own colour as bright as the peak lets that colour be, which for no colour but white is
-the peak's full 1000 nits (<a href="#kit">the kit</a> gives each colour's figure). A lamp that is off keeps half its
-colour and four fifths of its light. Each of these has a second sign, a colour or a shape or a place, and a display
-without the light shows that: a lamp that is on has all its colour and a bar under it.</p>
+the fibre of the tile under the cursor among the fans. Up to the peak: the cells that changed, each in its own state's
+colour five times as bright as at paper white, as in the frame of a change (each colour a picture of its own,
+<code>ui/mock/light</code>), and their sparks; and the lamps of what is on, each in its own colour as bright as the peak lets that colour be, which for no
+colour but white is the peak's full 1000 nits (<a href="#kit">the kit</a> gives each colour's figure). A lamp that is
+off keeps half its colour and four fifths of its light. Each of these has a second sign, a colour or a shape or a
+place, and a display without the light shows that: a lamp that is on has all its colour and a bar under it. A changed
+cell's second sign is the overlay of changed cells, which is off in this drawing.</p>
 
 <h3>What in it is measured, and what is only drawn</h3>
 <p>The drawing is made by <code>ui/tools/mock_main.py</code> from the engines' own dumps and logs, and the script
@@ -986,7 +1022,7 @@ cells of the tiles at work add up to the population, the lamps that are lit are 
 window shows, and no instrument lies over a live cell.</p>
 <div class="tw"><table>
 <tr><th>In the drawing</th><th>Where it is from</th></tr>
-<tr><td>The cells; the cells lit as changed (__CHG__ of them, in the last two generations)</td><td>The CPU tiles' run of the paper's Fig. 4, at generation __GEN__ and two generations before</td></tr>
+<tr><td>The cells; the cells that glow as changed (__CHG__ of them changed in the last two generations), each in its state's colour</td><td>The CPU tiles' run of the paper's Fig. 4, at generation __GEN__ and two generations before</td></tr>
 <tr><td>Tiles held and stepped, strips stepped and changed; the meter of strips</td><td>The same run: the engine's own report, generation by generation</td></tr>
 <tr><td>The network, the word's bit-planes, every wire's and gate's light, the next generation</td><td><code>hutton32.netlist</code>, the network the engine runs, evaluated on the 32 cells under the cursor</td></tr>
 <tr><td>__RATE__ and __RATE1__ generations a second, __FPS__ frames a second, the 99th percentile and the worst frame, the races counted</td><td>The session's own bench on this pattern with the CPU alone, 2026-12-02: the rate after a rewind and on the first run</td></tr>
@@ -1042,6 +1078,10 @@ def splice(figure, st):
     print("spec.html", len(s), "bytes; the section", len(sec))
 
 
+SWATCH = None                # the path of hdr_swatch.py, when the lit colours of the changed cells are to be made again
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["swatches"]:
+        SWATCH = sys.argv[2]
     fig, st = main()
     splice(fig, st)

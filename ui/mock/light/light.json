@@ -1,0 +1,94 @@
+{
+ "s1": {
+  "colour": "#FF0000",
+  "times": 5.0
+ },
+ "s2": {
+  "colour": "#FF7D00",
+  "times": 5.0
+ },
+ "s4": {
+  "colour": "#FFAF32",
+  "times": 5.0
+ },
+ "s9": {
+  "colour": "#5959FF",
+  "times": 5.0
+ },
+ "s10": {
+  "colour": "#6A6AFF",
+  "times": 5.0
+ },
+ "s11": {
+  "colour": "#7A7AFF",
+  "times": 5.0
+ },
+ "s12": {
+  "colour": "#8B8BFF",
+  "times": 5.0
+ },
+ "s13": {
+  "colour": "#1BB01B",
+  "times": 5.0
+ },
+ "s14": {
+  "colour": "#24C824",
+  "times": 5.0
+ },
+ "s15": {
+  "colour": "#49FF49",
+  "times": 5.0
+ },
+ "s16": {
+  "colour": "#6AFF6A",
+  "times": 5.0
+ },
+ "s17": {
+  "colour": "#EB2424",
+  "times": 5.0
+ },
+ "s18": {
+  "colour": "#FF3838",
+  "times": 5.0
+ },
+ "s20": {
+  "colour": "#FF5959",
+  "times": 5.0
+ },
+ "s21": {
+  "colour": "#B938FF",
+  "times": 5.0
+ },
+ "s24": {
+  "colour": "#CB6AFF",
+  "times": 5.0
+ },
+ "s25": {
+  "colour": "#00FF80",
+  "times": 5.0
+ },
+ "s26": {
+  "colour": "#FF8040",
+  "times": 5.0
+ },
+ "s27": {
+  "colour": "#FFFF80",
+  "times": 5.0
+ },
+ "s28": {
+  "colour": "#21D7D7",
+  "times": 5.0
+ },
+ "s29": {
+  "colour": "#1BB0B0",
+  "times": 5.0
+ },
+ "s30": {
+  "colour": "#189C9C",
+  "times": 5.0
+ },
+ "s31": {
+  "colour": "#158989",
+  "times": 5.0
+ }
+}

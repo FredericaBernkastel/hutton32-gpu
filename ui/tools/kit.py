@@ -48,7 +48,12 @@ LEVELS = (("chrome", "Chrome"), ("paper", "Paper white"), ("lit", "Lit"), ("peak
 # A lit colour is a picture of itself with a gain map: the file's name, the colour, the level. The first four are
 # the kit's own, named in kit.css; the rest light specimens of the page.
 LIGHTS = (("hot", "--c-hot", "lit"), ("focus", "--c-accent", "lit"), ("glow", "--c-glow", "lit"), ("peak", "#FFFFFF", "peak"),
-          ("white-lit", "#FFFFFF", "lit"), ("hot-peak", "--c-hot", "peak"), ("state", "#00FF80", "lit"))
+          ("white-lit", "#FFFFFF", "lit"), ("hot-peak", "--c-hot", "peak"), ("state", "#00FF80", "glow"), ("state-9", "#5959FF", "glow"))
+# A cell that has just changed glows (the specification's Light): white in a rule of two states, its state's own colour
+# in a rule of more, GLOW_MAX times as bright as that colour is at paper white in the frame it changed, and never so
+# bright that the display would have to pale it; then it falls back to once over the frames after. The pictures here
+# are of the glow in the frame of the change.
+GLOW_MAX = 5.0
 # A lamp that is on stands at the top of the display's range: its colour as bright as the peak lets that colour be,
 # which is where its strongest primary reaches the peak. One picture a family of lamps (ui/tools/pictos.py).
 LIGHTS += tuple(("lamp-" + tok[4:], tok, "top") for _, tok in pictos.FAMILIES)
@@ -85,28 +90,44 @@ def top_nits(c):
     return luminance(c) * top_times(c) * NITS["paper"]
 
 
+def glow_times(c, times=GLOW_MAX):
+    """How many times its own light a state's colour has in the frame its cell changed: `times`, or, where the
+    display's peak is too low for that, as many as bring its strongest primary to the peak. Past that the other two
+    primaries alone could rise, and the colour would pale."""
+    return min(float(times), top_times(c))
+
+
 def lights():
-    return {n: {"colour": colour(c), "times": top_times(c) if lv == "top" else TIMES[lv]} for n, c, lv in LIGHTS}
+    return {n: {"colour": colour(c), "times": top_times(c) if lv == "top" else glow_times(c) if lv == "glow" else TIMES[lv]} for n, c, lv in LIGHTS}
+
+
+def make_lights(script, directory, want):
+    """Write a directory of lit colours, {name: {colour, times}}, with the specification skill's hdr_swatch.py."""
+    spec = importlib.util.spec_from_file_location("hdr_swatch", script)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    os.makedirs(directory, exist_ok=True)
+    for name, w in want.items():
+        open(os.path.join(directory, name + ".jpg"), "wb").write(mod.swatch(w["colour"], w["times"]))
+    json.dump(want, open(os.path.join(directory, "light.json"), "w", encoding="utf-8", newline="\n"), indent=1)
+    print(os.path.relpath(directory, os.path.join(HERE, "..")).replace(os.sep, "/") + ":", ", ".join(f"{n} {w['colour']} x{w['times']:g}" for n, w in want.items()))
+
+
+def stale_lights(directory, want):
+    """Whether a directory of lit colours is not of the colours and the multiples wanted now."""
+    path = os.path.join(directory, "light.json")
+    have = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
+    return have != want or any(not os.path.exists(os.path.join(directory, n + ".jpg")) for n in want)
 
 
 def swatches(script):
     """Make ui/kit/light again with the specification skill's hdr_swatch.py, whose path is given."""
-    spec = importlib.util.spec_from_file_location("hdr_swatch", script)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    os.makedirs(LIGHT, exist_ok=True)
-    want = lights()
-    for name, w in want.items():
-        open(os.path.join(LIGHT, name + ".jpg"), "wb").write(mod.swatch(w["colour"], w["times"]))
-    json.dump(want, open(os.path.join(LIGHT, "light.json"), "w", encoding="utf-8", newline="\n"), indent=1)
-    print("light:", ", ".join(f"{n} {w['colour']} x{w['times']:g}" for n, w in want.items()))
+    make_lights(script, LIGHT, lights())
 
 
 def check_lights():
     """The pictures are of the colours and the levels the tokens give now, or the kit is not written."""
-    path = os.path.join(LIGHT, "light.json")
-    have = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
-    if have != lights() or any(not os.path.exists(os.path.join(LIGHT, n + ".jpg")) for n in lights()):
+    if stale_lights(LIGHT, lights()):
         raise SystemExit("ui/kit/light is not of the tokens' colours and levels. Make it again:\n"
                          "  python ui/tools/kit.py swatches PATH/TO/ui-spec-artifact/scripts/hdr_swatch.py")
 
@@ -295,8 +316,10 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
      chrome       line work and plates: the hologram's two colours at that level, --k-chrome and --k-chrome2
      paper white  every word, number, icon and state; every fill, the warm one of the thing in use among them
      lit          lines and points only: the bar of the instrument in use, a leader, a wire that carries, the newest
-                  sample, how far work has come, the focus, a state chosen to glow
-     peak         a spark; a thing in the tenth of a second after it changed
+                  sample, how far work has come, the focus
+     peak         a spark; and the most a cell glows in the tenth of a second after it changed: white in a rule of
+                  two states, its state's own colour in a rule of more, 5 times as bright in the frame it changed,
+                  falling back to once over --k-fall
    A style sheet cannot write a colour above paper white, so each lit colour is a picture of itself: one colour with a
    gain map (light/*.jpg, made by ui/tools/kit.py), which a display with the headroom shows at its level and any other
    shows as the plain colour. A fill takes the picture as its background, at exactly its own size and with square
@@ -306,7 +329,9 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
   --k-lit-hot:url("light/hot.jpg");--k-lit-focus:url("light/focus.jpg");--k-lit-glow:url("light/glow.jpg");--k-peak:url("light/peak.jpg")}
 .k-lit{background:var(--lit-c,var(--c-hot))} .k-lit.is-focus{--lit-c:var(--c-accent);--lit:var(--k-lit-focus)} .k-lit.is-glow{--lit-c:var(--c-glow);--lit:var(--k-lit-glow)}
 .k-peak{background:#fff} .k-spark{display:inline-block;width:var(--k-dot);height:var(--k-dot);background:#fff}
+/* a cell that has just changed: white in a rule of two states; in a rule of more (.is-own) its state's own colour, lit by that colour's picture in --st-lit */
 .k-changed{position:relative} .k-changed::after{content:"";position:absolute;inset:0;pointer-events:none;background:#fff;animation:k-fall var(--k-fall) linear both}
+.k-changed.is-own::after{background:var(--st,#000)}
 .k-stage{position:relative;flex:none} .k-stage>svg{display:block;width:100%;height:100%}
 .k-light{display:none;position:absolute;inset:0;pointer-events:none;background:var(--lit,var(--k-lit-hot)) 0 0/100% 100% no-repeat;
   -webkit-mask:var(--k-m) 0 0/100% 100% no-repeat;mask:var(--k-m) 0 0/100% 100% no-repeat}
@@ -318,6 +343,7 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 @media (dynamic-range:high){
   .k-lit{background:var(--lit,var(--k-lit-hot)) 0 0/100% 100% no-repeat}
   .k-peak,.k-spark,.k-changed::after{background:var(--k-peak) 0 0/100% 100% no-repeat}
+  .k-changed.is-own::after{background:var(--st-lit,var(--st,#000)) 0 0/100% 100% no-repeat}
   .k-light{display:block}
   .k-focus::after{background:var(--k-lit-focus) 0 0/100% 100% no-repeat}
   .k-bar-hot.k-bar-l::before,.k-bar-hot.k-bar-r::after{background:var(--k-lit-hot) 0 0/100% 100% no-repeat}
@@ -645,9 +671,10 @@ def page(tokens):
         "paper": ("Every word, number and icon; a state's square; a series of a chart and the arc of a gauge; the fill of the thing in use, which is warm. "
                   "No fill of the kit is brighter than this.", "Not lit."),
         "lit": ("Lines and points only: the warm bar of the instrument in use; a leader; a wire that carries; a gauge's warm arc; the newest sample of a meter and how far work "
-                "has come; the focus; a state chosen to glow.",
-                "Its colour: warm, pale, or the focus's, among blue. The focus is a hairline in any light; a state that glows keeps its colour and gains an outline."),
-        "peak": ("A spark; a thing in the tenth of a second after it changed (<code>.k-changed</code>, which falls back over <code>--k-fall</code>); "
+                "has come; the focus.",
+                "Its colour: warm, pale, or the focus's, among blue. The focus is a hairline in any light."),
+        "peak": ("A spark; the most a cell glows in the tenth of a second after it changed (<code>.k-changed</code>, which falls back over <code>--k-fall</code>): white in a rule of two "
+                 f"states, its state's own colour in a rule of more (<code>.is-own</code>), {GLOW_MAX:g} times as bright as at paper white in the frame it changed and falling back to once; "
                  "the pictogram of a lamp that is on, in its own colour as bright as the peak lets that colour be.",
                  "A changed cell is in the changed-cells overlay too; a spark is dressing and says nothing; a lamp that is on has all its colour and a bar under it.")}
     level_rows = "".join(
@@ -669,8 +696,9 @@ and at the peak {100 * NITS["mean"] / NITS["peak"]:.0f} %; the widest thing the 
 <div class="spec k-ground" style="margin-top:14px;align-items:center">
 <div class="k-plate k-s2 k-cut-tr k-bar-l k-bar-hot k-panel" style="width:214px"><p class="k-label" style="margin:0">The instrument in use</p><p class="k-body" style="margin:4px 0 0">its bar is lit; its words are not</p></div>
 <div class="cap2"><span class="k-field k-focus">64 gen/s</span><small>the focus</small></div>
-<div class="cap2"><span class="k-state is-lit" style="--st:#00FF80;--st-lit:url(light/state.jpg)"><i></i>25</span><small>a state chosen to glow</small></div>
-<div class="cap2"><span class="k-state" style="--st:#5959FF"><i class="k-changed d-fall"></i>9</span><small>changed: the peak, then back</small></div>
+<div class="cap2"><span class="k-state is-lit" style="--st:#00FF80;--st-lit:url(light/state.jpg)"><i></i>25</span><small>a state whose cells glow, where that is chosen</small></div>
+<div class="cap2"><span class="k-state" style="--st:#5959FF;--st-lit:url(light/state-9.jpg)"><i class="k-changed is-own d-fall"></i>9</span><small>changed, 32 states: its own colour, {GLOW_MAX:g} ×, then back</small></div>
+<div class="cap2"><span class="k-state" style="--st:#FFFFFF"><i class="k-changed d-fall"></i>1</span><small>changed, two states: white, {GLOW_MAX:g} ×, then back</small></div>
 <div class="cap2"><span style="display:inline-flex;gap:9px;height:24px;align-items:center"><i class="k-spark"></i><i class="k-spark"></i><i class="k-spark"></i></span><small>sparks, at the peak</small></div>
 <div class="cap2"><div class="k-prog" style="--v:62%;width:170px;margin:9px 0"><i><i></i></i></div><small>how far work has come</small></div>
 </div>
@@ -829,13 +857,15 @@ themselves from their far end in the same second. Rings turn slowly, five degree
         "field", "Field, key and state", "A value in a row of values; a key with its brackets; a cell's state with its colour.",
         '''<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="k-field k-focus">64 gen/s</span><span class="k-field">2 px a cell</span><span class="k-field is-strong">Hutton32 · 32 states</span></div>
 <div style="display:grid;gap:9px">''' + key_line("run.play") + key_line("overlay.tiles") + key_line("keys.palette") + '''</div>
-<div style="display:flex;gap:22px"><span class="k-state is-lit" style="--st:#00FF80;--st-lit:url(light/state.jpg)"><i></i>25</span><span class="k-state" style="--st:#5959FF"><i class="k-changed d-fall"></i>9</span><span class="k-state"><i></i>0</span></div>''',
+<div style="display:flex;gap:22px"><span class="k-state is-lit" style="--st:#00FF80;--st-lit:url(light/state.jpg)"><i></i>25</span><span class="k-state" style="--st:#5959FF;--st-lit:url(light/state-9.jpg)"><i class="k-changed is-own d-fall"></i>9</span><span class="k-state" style="--st:#FFFFFF"><i class="k-changed d-fall"></i>1</span><span class="k-state"><i></i>0</span></div>''',
         (("Field", "<code>.k-field</code> 23 high at 15 %, top right corner cut 6, Medium 12; <code>.is-strong</code> 30 %", "73 × 23 at 15 %, 206 × 23 at 30 %, Medium 12"),
          ("Key", "<code>.k-key</code>: the key between brackets, Semibold 12, then the action's icon and its name", "labels between brackets, Medium 15: <code>[N]</code>, <code>[M]</code>"),
          ("State", "<code>.k-state</code>: a square of 13 in the state's colour, the number Light 24", "ours: the reference has no cells"),
          ("Focus", "<code>.k-focus</code> on any piece: a hairline in the focus colour inside the piece's own edge, lit", "ours: the specification's lit"),
-         ("A state that glows, one that changed", "<code>.k-state.is-lit</code>, lit by its colour's picture in <code>--st-lit</code>, with an outline; <code>.k-changed</code> on the square: white at the peak, gone after <code>--k-fall</code>",
-          "ours: lit and peak"))) + comp(
+         ("A state that glows, a cell that changed", "<code>.k-state.is-lit</code>, where the states that glow are chosen: the square lit by its colour's picture in <code>--st-lit</code>, with an outline. "
+          f"<code>.k-changed</code> on a square, a cell in the frame it changed: white in a rule of two states; with <code>.is-own</code>, in a rule of more, the state's own colour from the same picture; "
+          f"either {GLOW_MAX:g} times as bright as at paper white, falling back to once over <code>--k-fall</code>",
+          "ours: the specification's glow"))) + comp(
         "readout", "Readout", "One number a person looks for, with its name under it in the warm colour and a line of smaller words. Four dots mark its corners.",
         '''<div class="k-readout k-large"><b>20,480</b><span>generation</span><small>full speed · second run, after a rewind</small></div>
 <div class="k-readout"><b>44,491</b><span>generations a second</span><small>CPU tiles</small></div>
@@ -1050,8 +1080,8 @@ what is happening now. Every lit thing has a second sign, since most displays wi
 <tr><th>Level</th><th>Of paper white</th><th>What of the kit stands at it</th></tr>
 <tr><td>Chrome</td><td>__XC__</td><td>Plates and every fill at a strength; hairlines, rings, ticks, grids and marks; the plain bar of a plate. Drawn in <code>--k-chrome</code> and <code>--k-chrome2</code>, the hologram's two colours at this level</td></tr>
 <tr><td>Paper white</td><td>1</td><td>Words, numbers and icons; a state's square; a chart's series and a gauge's arc; the warm fill of the thing in use</td></tr>
-<tr><td>Lit</td><td>__XL__</td><td>The warm bar of the instrument in use (<code>.k-bar-hot</code>); a leader; a wire that carries; a gauge's warm arc; the newest sample of a meter (<code>.is-now</code>) and the head of a progress bar; the focus (<code>.k-focus</code>); a state chosen to glow (<code>.k-state.is-lit</code>)</td></tr>
-<tr><td>Peak</td><td>__XP__</td><td>A spark (<code>.k-spark</code>); a thing that has just changed (<code>.k-changed</code>), which falls back over <code>--k-fall</code>; the pictogram of a lamp that is on (<code>.k-lamp.is-on</code>), in its own colour as bright as the peak lets that colour be</td></tr>
+<tr><td>Lit</td><td>__XL__</td><td>The warm bar of the instrument in use (<code>.k-bar-hot</code>); a leader; a wire that carries; a gauge's warm arc; the newest sample of a meter (<code>.is-now</code>) and the head of a progress bar; the focus (<code>.k-focus</code>)</td></tr>
+<tr><td>Peak</td><td>__XP__</td><td>A spark (<code>.k-spark</code>); a cell in the frame it changed (<code>.k-changed</code>: white in a rule of two states, its state's own colour, <code>.is-own</code>, in a rule of more, five times as bright as at paper white), which falls back to once over <code>--k-fall</code>; the pictogram of a lamp that is on (<code>.k-lamp.is-on</code>), in its own colour as bright as the peak lets that colour be</td></tr>
 </table></div>
 <p>A style sheet cannot write a colour above paper white, so in <code>ui/kit/kit.css</code> each lit colour is a picture of
 itself with a gain map (<code>ui/kit/light</code>, written by <code>kit.py swatches</code> with the script that makes this

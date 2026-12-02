@@ -208,8 +208,10 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
      chrome       line work and plates: the hologram's two colours at that level, --k-chrome and --k-chrome2
      paper white  every word, number, icon and state; every fill, the warm one of the thing in use among them
      lit          lines and points only: the bar of the instrument in use, a leader, a wire that carries, the newest
-                  sample, how far work has come, the focus, a state chosen to glow
-     peak         a spark; a thing in the tenth of a second after it changed
+                  sample, how far work has come, the focus
+     peak         a spark; and the most a cell glows in the tenth of a second after it changed: white in a rule of
+                  two states, its state's own colour in a rule of more, 5 times as bright in the frame it changed,
+                  falling back to once over --k-fall
    A style sheet cannot write a colour above paper white, so each lit colour is a picture of itself: one colour with a
    gain map (light/*.jpg, made by ui/tools/kit.py), which a display with the headroom shows at its level and any other
    shows as the plain colour. A fill takes the picture as its background, at exactly its own size and with square
@@ -219,7 +221,9 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
   --k-lit-hot:url("light/hot.jpg");--k-lit-focus:url("light/focus.jpg");--k-lit-glow:url("light/glow.jpg");--k-peak:url("light/peak.jpg")}
 .k-lit{background:var(--lit-c,var(--c-hot))} .k-lit.is-focus{--lit-c:var(--c-accent);--lit:var(--k-lit-focus)} .k-lit.is-glow{--lit-c:var(--c-glow);--lit:var(--k-lit-glow)}
 .k-peak{background:#fff} .k-spark{display:inline-block;width:var(--k-dot);height:var(--k-dot);background:#fff}
+/* a cell that has just changed: white in a rule of two states; in a rule of more (.is-own) its state's own colour, lit by that colour's picture in --st-lit */
 .k-changed{position:relative} .k-changed::after{content:"";position:absolute;inset:0;pointer-events:none;background:#fff;animation:k-fall var(--k-fall) linear both}
+.k-changed.is-own::after{background:var(--st,#000)}
 .k-stage{position:relative;flex:none} .k-stage>svg{display:block;width:100%;height:100%}
 .k-light{display:none;position:absolute;inset:0;pointer-events:none;background:var(--lit,var(--k-lit-hot)) 0 0/100% 100% no-repeat;
   -webkit-mask:var(--k-m) 0 0/100% 100% no-repeat;mask:var(--k-m) 0 0/100% 100% no-repeat}
@@ -231,6 +235,7 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 @media (dynamic-range:high){
   .k-lit{background:var(--lit,var(--k-lit-hot)) 0 0/100% 100% no-repeat}
   .k-peak,.k-spark,.k-changed::after{background:var(--k-peak) 0 0/100% 100% no-repeat}
+  .k-changed.is-own::after{background:var(--st-lit,var(--st,#000)) 0 0/100% 100% no-repeat}
   .k-light{display:block}
   .k-focus::after{background:var(--k-lit-focus) 0 0/100% 100% no-repeat}
   .k-bar-hot.k-bar-l::before,.k-bar-hot.k-bar-r::after{background:var(--k-lit-hot) 0 0/100% 100% no-repeat}
