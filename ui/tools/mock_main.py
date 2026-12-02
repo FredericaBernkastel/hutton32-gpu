@@ -14,17 +14,25 @@ overlay of tiles, the rule's network. What it is drawn from:
                                         each of 65,536 generations
     ghl/src/rule/generated/hutton32.netlist
                                         the rule's gate network, evaluated here on 32 cells of the pattern
+    research/patterns/                  the project's folder of patterns, as it is on disk: the drawer lists it
     research/logs/2026-12-01/bench-xl.tsv
-                                        the paper's benchmark of every known pattern, with the GPU in the race
+                                        the paper's benchmark of every known pattern: the rule each file of the
+                                        drawer is run under, and how many patterns of Golly's collection it ran
     research/logs/2026-12-02/uibench-cpu.tsv
                                         the session's own numbers on this pattern: rates, frames, races
+    ui/tools/pictos.py                  the lamps: a pictogram for every visual and overlay of the registry
 
 The script checks what it draws: two steps of the network from the cells of generation 20,478 give the cells
-of generation 20,480, and the strips drawn as stepped and as changed are as many as the engine reported.
+of generation 20,480, the strips drawn as stepped and as changed are as many as the engine reported, the lamps
+that are lit are those of the visuals and overlays the window shows, and no instrument lies over a live cell.
 The layout of the network is research/tools/ddgraph.py, as in the paper's figures.
+
+The drawing answers two things, because its reader asked for them: while Alt is held down the keys of the
+focused place are shown, and a button under it opens it over the whole screen.
 """
 import base64
 import csv
+import html
 import json
 import math
 import os
@@ -42,6 +50,7 @@ sys.path.insert(0, os.path.join(ROOT, "research", "tools"))
 from ddgraph import layered  # noqa: E402
 import icons  # noqa: E402
 import kit  # noqa: E402
+import pictos  # noqa: E402
 from kit import arc, ic, polar, stage  # noqa: E402
 
 W, H = 2560, 1440            # the window: a display of 2560 x 1440, one unit of the drawing a device pixel
@@ -49,7 +58,23 @@ UX, UY, PX = 320, 100, 3     # the universe's cell (0, 0) in the window, and the
 TILE, STRIP = 64, 4          # the CPU's tiles: 64 x 64 cells, in strips of 4 rows
 TZ = 4                       # the pixels of a cell in the enlarged tile
 RY = 44                      # where the rulers begin, under the top strip
-OWN = "misc/squares.rle"     # this pattern's case in bench-xl
+OWN = "misc/squares.rle"     # the pattern that is open, in the project's folder of patterns
+BENCH = os.path.join(ROOT, "research", "logs", "2026-12-01", "bench-xl.tsv")
+# the menus: a group of the key table each, in the order a person looks for them
+MENUS = ("File", "Edit", "View", "Run", "Overlays", "Visuals", "Light", "Instruments", "Panel", "Window", "Palette and focus")
+# the tools, by kind: an action, how it stands (on: its switch is on; off: it cannot run now), another icon
+TOOLS = ((("run.rewind",), ("run.play", "is-on", "pause"), ("run.step",), ("run.slower",), ("run.faster",), ("run.max", "is-on")),
+         (("edit.draw",), ("edit.select",), ("edit.copy", "is-off"), ("edit.paste", "is-off"), ("edit.undo", "is-off"), ("edit.redo", "is-off")),
+         (("view.zoom-out",), ("view.zoom-in",), ("view.fit",), ("view.cursor", "is-on")),
+         (("overlay.tiles", "is-on"), ("light.activity", "is-on"), ("full.toggle",), ("own.shot",)))
+TIP = "run.max"              # the tool the pointer rests on
+WORK_H = 236                 # the height of the chart of the tiles at work
+# the lamps that are lit: the visuals and overlays the window shows (checked against what it draws)
+LIT = {"overlay.tiles", "visrule.word", "visrule.cells", "visrule.planes", "viseng.tile", "viseng.strips", "viseng.work", "viseng.holder"}
+PANEL = ("panel.undock", "panel.min", "panel.max", "panel.close")
+# the keys shown while Alt is held: those of the viewport, where the focus is
+KEYS = ("run.play", "run.step", "run.faster", "run.rewind", "view.cursor", "view.fit", "probe.race", "light.glow",
+        "vis.find", "probe.hud", "light.hdr", "keys.palette")
 
 
 # ---- data ------------------------------------------------------------------------------------------
@@ -153,11 +178,15 @@ def mask_uri(shapes):
 KEEP = []    # the boxes of the instruments, which the lattice keeps out of
 
 
-def at(x, y, w=None, h=None, inner="", item=None, n=None, cls="", more="", box=None):
+def at(x, y, w=None, h=None, inner="", item=None, n=None, cls="", more="", box=None, keep=True):
     """A thing at its place in the window; with `item` it is bound to the registry, with `n` it wears a callout.
-    `box`: its size where the markup does not give one."""
+    `box`: its size where the markup does not give one. A thing that holds panel buttons is a panel (`.k-pane`):
+    the buttons are in it while the pointer is over it. `keep=False`: a part of another thing, placed inside it."""
     bw_, bh_ = box or (w, h)
-    KEEP.append((x - 8, y - 8, x + bw_ + 8, y + bh_ + 8))
+    if keep:
+        KEEP.append((x - 8, y - 8, x + bw_ + 8, y + bh_ + 8))
+    if 'class="k-ctl' in inner and not re.search(r'k-pane[ "]', inner):
+        cls = (cls + " k-pane").strip()
     b = f' data-item="{item}"' if item else ""
     cl = f'<span class="cl">{n}</span>' if n else ""
     size = (f"width:{w}px;" if w is not None else "") + (f"height:{h}px;" if h is not None else "")
@@ -167,6 +196,100 @@ def at(x, y, w=None, h=None, inner="", item=None, n=None, cls="", more="", box=N
 def named(act):
     """An action's name and its key, both taken by the page from the key table."""
     return f'<span class="nm" data-act="{act}"></span><i class="k-key"><b class="ky" data-act="{act}"></b></i>'
+
+
+def ctl(cls="", n=None):
+    """The four small buttons of a panel: into a window of its own, down to its head, as large as the window, away.
+    They are drawn only while the pointer is over their panel, so a callout stands on their place, not on them."""
+    b = (f'<span class="k-ctl{" " + cls if cls else ""}">'
+         + "".join(f'<i data-act="{a}">{ic(icons.of_action(a))}</i>' for a in PANEL) + "</span>")
+    return f'<span class="ctlw" data-item="frame.panel-hover"><span class="cl">{n}</span>{b}</span>' if n else b
+
+
+def head(icon, name, n=None, tag=False):
+    """A panel's head: its icon and its name, and its buttons at the right. `tag`: the small head of a thing that
+    has no plate."""
+    if tag:
+        return f'<div class="hd"><div class="k-tag th">{ic(icon, "k-small")}{name}</div>{ctl(n=n)}</div>'
+    return f'<div class="hd"><div class="k-head">{ic(icon)}{name}</div>{ctl(n=n)}</div>'
+
+
+def library():
+    """The drawer's rows: the project's folder of patterns as it is on disk, with the open pattern's folder open; a
+    folder's count is the patterns in it, a file's detail the rule bench-xl ran it under. Then Golly's collection,
+    closed, with the count of its patterns that bench-xl ran. A row: (kind, depth, name, detail, open or chosen)."""
+    root = os.path.join(ROOT, "research", "patterns")
+    rule, golly, home = {}, set(), None
+    for r in tsv(BENCH):
+        p = r["pattern"].replace("\\", "/")
+        m = re.match(r"[A-Za-z]:/.*/([^/]+)/Patterns/", p)
+        if m:
+            golly.add(p)
+            home = m.group(1)
+        elif not re.match(r"[A-Za-z]:/", p):
+            rule[p] = r["rule"]
+
+    def pattern(n):
+        return n.lower().endswith((".rle", ".mc"))
+
+    def count(d):
+        return sum(1 for _, _, fs in os.walk(d) for f in fs if pattern(f))
+
+    def listing(d, rel, depth, opened):
+        names = sorted(os.listdir(d), key=str.lower)
+        out = []
+        for n in names:
+            if os.path.isdir(os.path.join(d, n)):
+                is_open = rel + n in opened
+                out.append(("dir", depth, n, count(os.path.join(d, n)), is_open))
+                if is_open:
+                    out += listing(os.path.join(d, n), rel + n + "/", depth + 1, opened)
+        for n in names:
+            if pattern(n) and os.path.isfile(os.path.join(d, n)):
+                out.append(("file", depth, n, rule[rel + n], rel + n == OWN))
+        return out
+    rows = [("dir", 0, os.path.basename(root), count(root), True)] + listing(root, "", 1, {os.path.dirname(OWN)})
+    assert sum(1 for r in rows if r[0] == "file" and r[4]) == 1 and home and golly
+    return rows + [("dir", 0, home, len(golly), False)], count(root), len(golly)
+
+
+def work(w, h, tiles, cur, empty):
+    """Every tile plain cells hold as a point: its live cells across, the strips of it the last generation stepped
+    up, joined to the root of the stepped tiles or of the sleeping ones. `tiles`: (live cells, strips stepped,
+    stepped or not) of each; `cur`: the one under the cursor; `empty`: the tiles held with no live cell, asleep."""
+    x0, x1, y0, y1, root_y = 30, w - 12, 24, h - 48, h - 16
+    full, every = 3200, TILE // STRIP
+    assert max(t[0] for t in tiles) <= full and max(t[1] for t in tiles) <= every
+
+    def bx(p):
+        return x0 + (x1 - x0) * p / full
+
+    def by(k):
+        return y1 - (y1 - y0) * k / every
+
+    def fibre(rx, x, y):
+        return f"M{rx:.1f},{root_y}C{rx:.1f},{root_y - 0.62 * (root_y - y):.1f} {x:.1f},{y + 0.3 * (root_y - y):.1f} {x:.1f},{y:.1f}"
+    o = ['<path class="k-c-grid" d="' + "".join(f"M{x0 - 6},{by(k):.1f}H{x1}" for k in (0, every // 2, every)) + '"/>']
+    for k in (0, every // 2, every):
+        o.append(T(x0 - 10, by(k) + 3.5, str(k), 10, 600, "--c-ink3", "end"))
+    o.append('<path class="k-g-tick" d="' + "".join(f"M{bx(p):.1f},{y0 - 5}v5" for p in range(0, full, 1000)) + '"/>')
+    for p in range(0, full, 1000):
+        o.append(T(bx(p), y0 - 9, f"{p:,}", 10, 600, "--c-ink3", "middle"))
+    roots = {}
+    for k, (colour, name, ink) in enumerate((("--c-eng-tiles", "stepped", "--c-eng-tiles"), ("--k-chrome2", "asleep", "--c-ink2"))):
+        rx = x0 + (x1 - x0) * (0.3, 0.76)[k]
+        roots[k == 0] = rx
+        mine = [t for t in tiles if t[2] == (k == 0)] + ([(0, 0, False)] if k and empty else [])
+        fib = "".join(fibre(rx, bx(p), by(q)) for p, q, _ in mine)
+        pts = "".join(f"M{bx(p) - 1.3:.1f},{by(q):.1f}a1.3,1.3 0 1,0 2.6,0a1.3,1.3 0 1,0 -2.6,0" for p, q, _ in mine)
+        n = sum(1 for t in tiles if t[2] == (k == 0)) + (empty if k else 0)
+        o.append(f'<g style="--e:var({colour})"><path class="k-c-fib" d="{fib}"/><path class="k-c-pt" d="{pts}"/>'
+                 f'<circle class="k-g-ring" cx="{rx:.1f}" cy="{root_y}" r="9"/><circle class="k-c-dot" cx="{rx:.1f}" cy="{root_y}" r="2.4"/></g>'
+                 + T(rx - 16, root_y + 4, f'{name} <tspan style="font-size:10px;fill:var(--c-ink3)">{n}</tspan>', 12, 600, ink, "end"))
+    p, q, st = cur
+    x, y = bx(p), by(q)
+    o.append(f'<path class="k-c-now" data-lit="hot" d="{fibre(roots[st], x, y)}"/><circle class="k-c-now" data-lit="hot" cx="{x:.1f}" cy="{y:.1f}" r="4.5"/>')
+    return "".join(o)
 
 
 def dial(rate, rate_first, fps):
@@ -300,7 +423,8 @@ def circuit(net, val, ones, word, nxt, pal, w, h, row_x):
         for i, c in enumerate(row):
             col = pal[c]
             o.append(f'<rect x="{row_x + i * rq}" y="{y}" width="{rq - 1}" height="{rq - 1}" style="fill:#{col[0]:02x}{col[1]:02x}{col[2]:02x};stroke:var(--k-chrome);stroke-width:.5"/>')
-    lx = 468
+    lx = 530
+    assert lx + 52 * 3 + 40 < row_x - 40, "the gates' names end before the word's rows begin"
     for op in ("AND", "OR", "XOR", "NOT"):
         o.append(gate(op, lx, 30, 4, 1.4) + T(lx + 10, 34.5, op.lower(), 12, 600, "--c-ink2"))
         lx += 52
@@ -354,6 +478,14 @@ def main():
     assert sum(bin(m).count("1") for m, _ in stepped.values()) == snap["strips"]
     assert sum(bin(c).count("1") for _, c in stepped.values()) == snap["changed"]
     held |= set(stepped)
+    # every tile at work: its live cells, the strips of it stepped, whether it was stepped at all; and the tiles the
+    # engine holds that have no live cell and were not stepped
+    at_work = {}
+    for (tx, ty) in held:
+        pop = sum(TILE - cells[(ty * TILE + r) * fw + tx * TILE:(ty * TILE + r) * fw + (tx + 1) * TILE].count(0) for r in range(TILE))
+        at_work[(tx, ty)] = (pop, bin(stepped.get((tx, ty), (0, 0))[0]).count("1"), (tx, ty) in stepped)
+    empty = snap["held"] - len(at_work)
+    assert empty >= 0 and sum(t[0] for t in at_work.values()) == snap["population"]
 
     # the word under the cursor: of the words of 32 cells in the lower array, the first with the most states
     best = None
@@ -380,9 +512,6 @@ def main():
     races = (int(ub["races_held"]), int(ub["races_changed"]), int(ub["races_not_held"]))
     series = struct.unpack(f"<{S['gens'] * 4}I", open(os.path.join(DATA, S["series"]), "rb").read())
     assert series[2::4][gen - 1] == snap["strips"]
-    bench = [r for r in tsv(os.path.join(ROOT, "research", "logs", "2026-12-01", "bench-xl.tsv")) if r["golly_s"] and r["ghl_gpu_s"]]
-    own = next(r for r in bench if r["pattern"].replace("\\", "/").endswith(OWN))
-    own_times = float(own["golly_s"]) / float(own["ghl_gpu_s"])
 
     def px(x):
         return UX + PX * x
@@ -487,59 +616,104 @@ def main():
              f'<rect data-lit="focus" x="{rx - 3.5}" y="{ry - 3.5}" width="7" height="7" style="fill:none;stroke:var(--c-accent);stroke-width:1.5"/>')
     fxl.append(stage(W, H, "".join(g), ";position:absolute;left:0;top:0;pointer-events:none"))
 
-    # ---- the top strip: the program and the file, the way to every command, Windows' three buttons --------
+    # ---- the top strip: the program, the menus, the tools, the way to every command, the file, Windows' buttons ----
+    key_of = {k["action"]: k for k in icons.keys()}
+    groups = list(dict.fromkeys(re.sub(r" \(.*\)$", "", k["group"]) for k in key_of.values()))
+    assert sorted(groups) == sorted(MENUS), ("the menus are the groups of the key table", groups)
+    icon_names = {n for _, n, _, _, _ in icons.rows()}
+
+    def tool(act, state_="", icon=None):
+        assert act in key_of and (icon is None or icon in icon_names), act
+        return f'<span class="k-tool{" " + state_ if state_ else ""}" data-act="{act}">{ic(icon or icons.of_action(act))}</span>'
+    tools = '<i class="k-sep"></i>'.join("".join(tool(*t) for t in kind) for kind in TOOLS)
+    flat = [(t[0], k) for k, kind in enumerate(TOOLS) for t in kind]
+    bar_w = len(flat) * 32 + (len(flat) - 1) * 4 + (len(TOOLS) - 1) * 19     # a tool 32, 4 apart; a hairline with its room 19
     btn = "".join(f'<path d="M{20 + 44 * i + .5},{(22 if i == 0 else 14) + .5}{d}"/>' for i, d in enumerate(("h11", "h10v10h-10z", "l10,10m0,-10l-10,10")))
     fxl.append(at(0, 0, W, RY, cls="top", inner=(
-        '<span class="k-label brand">GHL</span><span class="k-file">squares.rle</span>'
-        f'<span class="k-field is-strong pal" data-act="keys.palette">{ic("search", "k-small")}{named("keys.palette")}</span>'
+        '<span class="k-label brand">GHL</span>'
+        '<span class="menuw" data-item="frame.menu"><span class="cl">14</span><span class="k-menu">' + "".join(f"<span>{m}</span>" for m in MENUS) + "</span></span>"
+        f'<span class="barw" data-item="frame.toolbar" style="width:{bar_w}px"><span class="cl">15</span><span class="k-tools">{tools}</span></span>'
+        f'<span class="right"><span class="k-field is-strong pal" data-act="keys.palette">{ic("search", "k-small")}{named("keys.palette")}</span>'
+        '<span class="k-file">squares.rle</span></span>'
         f'<svg class="winbtn" viewBox="0 0 140 {RY}" width="140" height="{RY}">{btn}</svg>')))
-    for cls, x, y in (("tr", W - 20, RY + 8), ("br", W - 20, H - 20), ("bl", 20, H - 20)):
-        fxl.append(f'<i class="k-corner {cls}" style="left:{x - (0 if cls == "bl" else 12)}px;top:{y - (0 if cls == "tr" else 12)}px"></i>')
+    # the corners of the screen; the lower left one is the console's, which has no plate to stand on a mark
+    for cls, x, y in (("tr", W - 20, RY + 8), ("br", W - 20, H - 20)):
+        fxl.append(f'<i class="k-corner {cls}" style="left:{x - 12}px;top:{y - (0 if cls == "tr" else 12)}px"></i>')
+    # the pointer rests on a tool, and the tip says what the tool does, its key, and where its switch stands
+    ti = next(i for i, (a, _) in enumerate(flat) if a == TIP)
+    tool_x = (W - bar_w) // 2 + ti * 36 + flat[ti][1] * 19
+    digits, e10 = sci(rate)
+    fxl.append(at(tool_x + 8, RY, item="keys.tip", cls="tipw", box=(330, 56), inner=(
+        f'<div class="k-tip"><b>{named(TIP)}</b><span>on · 2<sup>20</sup> generations a second asked, {digits} × 10<sup>{e10}</sup> had</span></div>')))
+    fxl.append(f'<svg class="ptr" viewBox="0 0 16 22" style="left:{tool_x + 18}px;top:22px"><path d="M1.5,1.5v15.5l4,-3.6l2.8,6.6l2.6,-1.1l-2.8,-6.5h5.4z"/></svg>')
 
-    # ---- top left: the generation, the pattern, who holds the state, the dial ----------------------------
+    # ---- top left: the generation, the pattern, the dial ---------------------------------------------------
     fxl.append(at(24, 68, item="frame.status", n=4, box=(330, 156), inner=(
-        f'<div class="k-readout k-large"><b>{gen:,}</b><span>generation</span><small>full speed · second run, after a rewind</small></div>')))
+        f'<div class="k-readout k-large"><b>{gen:,}</b><span>generation</span><small>full speed · second run, after a rewind</small></div>' + ctl("corner"))))
     fxl.append(at(28, 238, 300, box=(300, 54), cls="about", inner=(
         f'<span class="k-file">squares.rle</span><span class="k-body">{bw} × {bh} cells · Hutton32, 32 states</span>'
         f'<span class="k-cap k-dim">population {snap["population"]:,} · {PX} pixels a cell</span>')))
-    eng = (("--c-eng-tiles", "CPU tiles", f"holds the state · {snap['stepped']} of {snap['held']} tiles stepped"),
+    fxl.append(at(420, 58, 320, 320, item="run.speed", n=5, inner=stage(320, 320, dial(rate, rate_first, fps)) + ctl("corner")))
+
+    # ---- left: the tiles at work, the drawer of patterns with its grip, the console of lamps -------------------
+    plate = '<div class="k-plate k-float k-s2 k-cut-tl k-cut-br k-bar-r k-panel fill">'
+    fxl.append(at(16, 296, 288, 98 + WORK_H, item="viseng.work", n=7, inner=(
+        plate + head("chart-scatter", "Tiles")
+        + f'<div class="k-cap" style="margin-top:8px">live cells across · strips stepped up, of {TILE // STRIP}</div>'
+        f'<div class="k-cap k-warm">the ring: tile {tcx}, {tcy}, under the cursor</div>'
+        + stage(252, WORK_H, work(252, WORK_H, list(at_work.values()), at_work[(tcx + 1, tcy + 1)], empty)) + "</div>")))
+    tree, n_own, n_golly = library()
+    tree_rows = ""
+    for kind, depth, name, detail, on in tree:
+        if kind == "dir":
+            tree_rows += (f'<div style="--d:{depth}">{ic("chevron-down" if on else "chevron-right")}{ic("folder")}'
+                          f'<span>{html.escape(name)}</span><small>{detail:,}</small></div>')
+        else:
+            tree_rows += (f'<div style="--d:{depth}"' + (' class="is-on"' if on else "") + f'><i></i>{ic("file")}'
+                          f'<span class="k-file">{html.escape(name)}</span><small>{html.escape(detail)}</small></div>')
+    dy, dh = 296 + 98 + WORK_H + 10, 14 + 30 + 8 + 23 + 8 + 24 * len(tree) + 14
+    fxl.append(at(16, dy, 288, dh, item="file.library", n=16, inner=(
+        '<div class="k-plate k-float k-s2 k-cut-tl k-cut-br k-bar-r fill drawer">' + head("library", "Patterns")
+        + f'<div class="k-field filter">{ic("list-filter", "k-small")}<span class="k-dim">type to narrow</span></div>'
+        f'<div class="k-tree">{tree_rows}</div></div>')))
+    fxl.append(at(304, dy + 46, 14, 56, inner=f'<span class="k-grip" data-act="frame.left">{ic("panel-left")}</span>'))
+    all_lamps, areas = pictos.lamps()
+    hive, hive_w, hive_h = pictos.hive(LIT)
+    ch = 10 + 30 + 12 + hive_h + 12
+    assert hive_w <= 296 - 12 and dy + dh + 10 <= H - 12 - ch, "the console has its room under the drawer"
+    # the console has no plate and a lamp no ground: nothing lies behind them but the window's own ground
+    console = at(16, H - 12 - ch, 296, ch, item="vis.lamps", n=17, inner=(
+        '<div class="fill lamps">' + head("layers", "Overlays") + hive + "</div>"))
+    # the keys of the place the focus is in, over the drawer: in the window only while Alt is held down
+    fxl.append(at(16, dy, 288, item="keys.help", n=11, cls="alt-only", box=(288, 520), inner=(
+        '<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel keysp">'
+        f'<div class="k-head">{ic("keyboard")}Keys</div><div class="k-rows keys">' + "".join(
+            f'<div class="k-row k-act" data-act="{a}">{ic(icons.of_action(a))}{named(a)}</div>' for a in KEYS) + "</div></div>")))
+
+    # ---- right: every frame's time, the boards, who holds the state, the probe's readings, the tile under the cursor
+    fxl.append(at(W - 12 - 256, 68, 256, 190, item="probe.frames", n=8, inner=(
+        plate + head("activity", "Frames", n=18)
+        + f'<div class="k-cap" style="margin-top:8px">99 % within {gap99:.2f} ms · worst {gapmax:.2f} ms</div>'
+        + stage(220, 104, frames(220, 104, fps, gap99, gapmax)) + "</div>")))
+    fxl.append(at(W - 12 - 256, 300, 256, item="vis.boards", n=12, box=(256, 140), inner=(
+        head("layout-dashboard", "Boards", tag=True) + '<div class="boards">' + "".join(
+            f'<span class="k-tile k-small{" is-on" if i == 2 else " is-off" if i >= 6 else ""}">{i + 1}</span>' for i in range(9)) + "</div>")))
+    eng = (("--c-eng-tiles", "CPU tiles", "holds the state"),
            ("--c-eng-recursion", "Recursion", f"raced {races[0]}×, took the state {'once' if races[1] == 1 else str(races[1]) + '×'}"),
            ("--c-eng-gpu", "GPU", "off: the CPU alone"))
-    fxl.append(at(20, 300, 292, item="viseng.holder", box=(292, 92), inner='<div class="k-rows" style="gap:2px">' + "".join(
-        f'<div class="k-row k-eng" style="--e:var({e})"><b>{name}</b><span>{what}</span></div>' for e, name, what in eng) + "</div>"))
-    fxl.append(at(420, 58, 320, 320, item="run.speed", n=5, inner=stage(320, 320, dial(rate, rate_first, fps))))
-
-    # ---- left: bench-xl as fans, and the keys of the place the focus is in --------------------------------
-    fan_svg, n_cases, _ = kit.fans(252, 314, OWN)
-    fxl.append(at(16, 404, 288, 434, item="visres.xl-ratio", n=7, inner=(
-        '<div class="k-plate k-float k-s2 k-cut-tl k-cut-br k-bar-r k-panel fill">'
-        f'<div class="k-head">{ic("chart-network")}bench-xl</div>'
-        f'<div class="k-cap" style="margin-top:8px">{n_cases} cases, the GPU in the race</div>'
-        '<div class="k-cap">how many times faster than Golly, by Golly’s time</div><div class="k-cap k-dim">the paper’s log, 2026-12-01</div>'
-        + stage(252, 314, fan_svg) + "</div>")))
-    acts = ("run.play", "run.step", "run.faster", "run.rewind", "view.cursor", "view.fit", "probe.race", "light.glow",
-            "vis.find", "probe.hud", "light.hdr", "keys.help")
-    fxl.append(at(16, 856, 288, item="keys.help", n=11, box=(288, 510), inner=(
-        f'<div class="k-head">{ic("keyboard")}Keys</div><div class="k-rows keys">' + "".join(
-            f'<div class="k-row k-act" data-act="{a}">{ic(icons.of_action(a))}{named(a)}</div>' for a in acts) + "</div>")))
-
-    # ---- right: every frame's time, the boards, the probe's readings, the tile under the cursor ------------
-    fxl.append(at(W - 12 - 256, 68, 256, 190, item="probe.frames", n=8, inner=(
-        '<div class="k-plate k-float k-s2 k-cut-tl k-cut-br k-bar-r k-panel fill">'
-        f'<div class="k-head">{ic("activity")}Frames</div>'
-        f'<div class="k-cap" style="margin-top:8px">99 % within {gap99:.2f} ms · worst {gapmax:.2f} ms</div>'
-        + stage(220, 104, frames(220, 104, fps, gap99, gapmax)) + "</div>")))
-    fxl.append(at(W - 12 - 256, 300, item="vis.boards", n=12, box=(148, 140), inner=(
-        f'<div class="k-tag boards-h">{ic("layout-dashboard", "k-small")}Boards</div><div class="boards">' + "".join(
-            f'<span class="k-tile k-small{" is-on" if i == 2 else " is-off" if i >= 6 else ""}">{i + 1}</span>' for i in range(9)) + "</div>")))
+    fxl.append(at(W - 12 - 256, 456, 256, item="viseng.holder", box=(256, 112), inner=(
+        head("cpu", "Engines", tag=True) + '<div class="k-rows engs">' + "".join(
+            f'<div class="k-row k-eng" style="--e:var({e})"><b>{name}</b><span>{what}</span></div>' for e, name, what in eng) + "</div>")))
     ms_, mc_ = stepped.get((tcx + 1, tcy + 1), (0, 0))
     state = cell(cx, cy)
-    fxl.append(at(ex, ey - 190, item="probe.cell", cls="probe", box=(256, 64), inner=(
+    under = at(0, 26, item="probe.cell", cls="probe", box=(256, 64), keep=False, inner=(
         f'<div class="k-readout k-small"><b>{cx}, {cy}</b><span>cursor</span></div>'
-        f'<div class="k-readout k-small"><b><span class="k-state"><i style="--st:{rgb(state)}"></i>{state}</span></b><span>state</span></div>')))
-    fxl.append(at(ex, ey - 116, item="probe.tile", box=(256, 110), inner=(
+        f'<div class="k-readout k-small"><b><span class="k-state"><i style="--st:{rgb(state)}"></i>{state}</span></b><span>state</span></div>'))
+    under += at(0, 100, item="probe.tile", box=(256, 110), keep=False, inner=(
         f'<div class="k-readout k-small"><b>{tcx}, {tcy}</b><span>tile</span>'
-        f'<small>{bin(ms_).count("1")} of {TILE // STRIP} strips stepped · {bin(mc_).count("1")} changed</small></div>')))
+        f'<small>{bin(ms_).count("1")} of {TILE // STRIP} strips stepped · {bin(mc_).count("1")} changed</small></div>'))
+    # the head and the readings are one panel: the pointer over any of them brings the head's buttons
+    fxl.append(at(ex, ey - 216, 256, 210, inner=head("crosshair-2-dot", "Under the cursor", tag=True) + under))
     trow = [bytes(cell(tcx * TILE + x, tcy * TILE + y) for x in range(TILE)) for y in range(TILE)]
     d_s = d_c = d_l = ""
     for i in range(TILE // STRIP):
@@ -554,7 +728,7 @@ def main():
                 f'<rect class="k-g-tick" x="9.5" y="-.5" width="{es + 1}" height="{es + 1}"/>'
                 f'<rect data-lit="focus" x="{wxx - .5}" y="{wyy - 1.5}" width="{32 * TZ + 1}" height="{TZ + 3}" style="fill:none;stroke:var(--c-accent)"/>')
     fxl.append(at(ex - 10, ey, es + 10, es, item="viseng.tile", n=9, cls="tile", inner=(
-        f'<div class="k-cap tile-h">{ic("grid-lines", "k-small")}Tile {tcx}, {tcy} · {TZ} pixels a cell</div>'
+        f'<div class="hd tile-hd"><div class="k-cap tile-h">{ic("grid-lines", "k-small")}Tile {tcx}, {tcy} · {TZ} pixels a cell</div>{ctl()}</div>'
         f'<img class="cells" alt="" src="{uri(png_indexed(trow, pal))}" style="left:10px;top:0;width:{es}px;height:{es}px">'
         + stage(es + 10, es, tile_svg, ";position:absolute;left:0;top:0;overflow:visible")
         + '<div class="k-tag tile-k"><i class="o-k1"></i>stepped<i class="o-k2"></i>changed</div>')))
@@ -571,14 +745,13 @@ def main():
         + stage(cpw, cph, net_svg, ";position:absolute;left:0;top:0")
         + f'<div class="k-head circuit-h">{ic("circuit-board")}Circuit</div>'
         f'<div class="circuit-c"><span class="k-cap">Hutton32 · {len(net.order)} gates · depth {net.depth()}</span>'
-        '<span class="k-cap k-dim">lit by how many of the 32 cells give a one</span></div></div>'
+        '<span class="k-cap k-dim">lit by how many of the 32 cells give a one</span></div>' + ctl("circuit-b") + "</div>"
         + zone("visrule.word", where["graph"], 10) + zone("visrule.planes", where["planes"]) + zone("visrule.cells", where["rows"]))))
     meter_svg, m_gen, m_every = kit.meter(316, 132, caption=False)
     assert m_gen == gen
     fxl.append(at(W - 12 - 352, cpy, 352, cph, item="viseng.strips", n=6, inner=(
-        '<div class="k-plate k-float k-s2 k-cut-tr k-cut-bl k-bar-r k-panel fill">'
-        f'<div class="k-head">{ic("rows-3")}Strips</div>'
-        f'<div class="strips-n"><b class="k-big">{snap["strips"]:,}</b><span class="k-cap">stepped in this generation, of {snap["held"] * TILE // STRIP:,}<br>{snap["changed"]} of them changed</span></div>'
+        plate + head("rows-3", "Strips")
+        + f'<div class="strips-n"><b class="k-big">{snap["strips"]:,}</b><span class="k-cap">stepped in this generation, of {snap["held"] * TILE // STRIP:,}<br>{snap["changed"]} of them changed</span></div>'
         + stage(316, 132, meter_svg)
         + f'<div class="k-cap k-dim">a bar a generation · every {m_every}th, from {gen - 63 * m_every:,} to {gen:,}</div></div>')))
 
@@ -588,6 +761,11 @@ def main():
     fxl.append(zone("overlay.tiles", (px(64), py(128), px(192), py(192)), 2))
     fxl.append(zone("view.cursor", (b0 - 8, ry - 16, b1 + 8, ry + 16), 3))
     fxl.append(zone("light.activity", (px(busy[0] * TILE), py(busy[1] * TILE), px(busy[0] * TILE + TILE), py(busy[1] * TILE + TILE)), 13))
+    # the console, checked: a lamp is lit when the window shows its visual or its overlay, and only then
+    lamp_ids = {o[1] for o in all_lamps}
+    shown = set(re.findall(r'data-(?:item|act)="([a-z]+\.[a-z0-9-]+)"', "".join(fxl))) & lamp_ids
+    assert shown == LIT, ("the lamps lit are not what the window shows", sorted(shown ^ LIT))
+    fxl.append(console)
 
     # the lattice: a cross at every corner of a tile, across the whole window, but not under an instrument
     lattice = []
@@ -615,30 +793,37 @@ def main():
 </div>
 </div>
 <a class="whole-close" href="#main">Back to the document</a>
+<button type="button" class="tool" data-whole>Open the drawing fullscreen</button>
 <figcaption><b>The main window on a display of {W}×{H}, one unit of the drawing a device pixel.</b> <code>squares.rle</code> at generation
-{gen:,}, at full speed on the CPU alone, in its second run after a rewind; the overlay of tiles and strips is on, and the cursor is on a
-word of 32 cells in the lower array. <a href="#mock-main">See it at the size of the window</a>: on a display of {W}×{H} with the browser
-in fullscreen it is then at its true size.</figcaption>
+{gen:,}, at full speed on the CPU alone, in its second run after a rewind; the overlay of tiles and strips is on, the cursor is on a
+word of 32 cells in the lower array, and the pointer rests on a tool. The button opens the drawing over the whole screen, where on a
+display of {W}×{H} it is at its true size, and Esc leaves; <a href="#mock-main">this link</a> shows it at the size of the browser's
+window. Hold <kbd>Alt</kbd> down, here or there, and the keys of the place the focus is in are shown for as long as it is held.</figcaption>
 <ul class="clkey">
 <li><span class="cl">1</span><span>The universe, edge to edge: there is no frame around it, and every instrument floats over it. {snap["population"]:,} live cells at {PX} pixels a cell; the rulers along the window's top and left edges are in cells.</span></li>
 <li><span class="cl">2</span><span>The overlay of the CPU's tiles: {snap["held"]} tiles held, {snap["stepped"]} stepped in the last generation, {snap["strips"]} strips of them, a mark at the left of each of the {snap["changed"]} that changed.</span></li>
 <li><span class="cl">3</span><span>The cursor: a cell and the word of 32 cells it lies in, in the focus colour, with a mark on each ruler. This is the one focus mark on screen.</span></li>
-<li><span class="cl">4</span><span>The generation, the largest thing on screen; under it the pattern, and who holds the state.</span></li>
+<li><span class="cl">4</span><span>The generation, the largest thing on screen; under it the pattern.</span></li>
 <li><span class="cl">5</span><span>The dial: the scale is the ladder of speeds from 1 to 2<sup>20</sup> generations a second, the band is the speed had, in the colour of the engine that gives it, with a needle at its end and a notch where the first run stood; the inner ring is who held the state over the last minute.</span></li>
 <li><span class="cl">6</span><span>The strips stepped in every {m_every}th generation up to this one, the engine's own count, the newest lit.</span></li>
-<li><span class="cl">7</span><span>The paper's bench-xl as fans: a fibre a case, from the engine that finished first up to the case's place, Golly's time across and how many times faster GHL was up. Printed data, dated; this pattern's own case in the warm colour, {own_times:.1f} times.</span></li>
+<li><span class="cl">7</span><span>The tiles at work, a visual that moves with every generation: each of the {snap["held"]} tiles the CPU holds is a point, its live cells across and the strips of it stepped in the last generation up, on a fibre from the root of the {snap["stepped"]} stepped or of the {snap["held"] - snap["stepped"]} asleep ({empty} of those hold no live cell and share one point). The tile under the cursor is in the warm colour.</span></li>
 <li><span class="cl">8</span><span>A bar a frame, the newest lit.</span></li>
 <li><span class="cl">9</span><span>The tile under the cursor at {TZ} pixels a cell, joined to its place in the universe by two dashed lines, with its strips at its left edge; above it the probe's readings.</span></li>
 <li><span class="cl">10</span><span>The rule's network in full, every wire and gate lit by how many of the 32 cells of the word give a one there; at the left the word's bit-planes and its neighbours', at the right the next generation's. Above them the word itself, three times enlarged and joined to the universe, and the word it becomes.</span></li>
-<li><span class="cl">11</span><span>The keys of the place the focus is in, each with its icon and its name, all three from the key table.</span></li>
+<li><span class="cl">11</span><span>Not in the window until <kbd>Alt</kbd> is held down, and gone when it is let go: the keys of the place the focus is in, each with its icon and its name, all three from the key table. It lies over the drawer while it is there.</span></li>
 <li><span class="cl">12</span><span>The boards, by their digits: the third is the one shown.</span></li>
 <li><span class="cl">13</span><span>Light what changed: the {changed:,} cells that are not what they were two generations ago are white at the peak for a tenth of a second, and a few give off sparks.</span></li>
+<li><span class="cl">14</span><span>The main menu: a menu for each group of the key table, and every action of the group a row in it.</span></li>
+<li><span class="cl">15</span><span>The tools, for a person with a pointer: the run, editing, the view, and a few switches, {len(flat)} in all. A switch that is on is warm, a tool that cannot run now is faint: nothing is selected and nothing has been drawn, so there is nothing to copy, paste, undo or redo. The pointer rests on one, and its tip gives the action's name, its key and where it stands; rest the pointer on any control of this drawing and the page does the same.</span></li>
+<li><span class="cl">16</span><span>The drawer of patterns: the project's folder as it is on disk, {n_own} patterns, with the open pattern marked and each file's rule at the right, and Golly's collection under it; typing narrows the list. The grip at its edge puts the drawer away and brings it back, as its key does.</span></li>
+<li><span class="cl">17</span><span>The console: a lamp for every visual and every overlay, {len(all_lamps)} of them under the head Overlays, packed as a honeycomb with no cell empty: an area is a region of touching cells with its name, one word, in cells of its own, and each region is an island with a hairline round it, {pictos.GAP} pixels from the next. Each lamp is a pictogram in the colour of what it reads, on no plate and no ground of its own: the window's ground is behind them. The {len(LIT)} that are on are lit at the top of the display's range, with a bar under each; the others keep half their colour. A click on a lamp turns its thing on or off.</span></li>
+<li><span class="cl">18</span><span>Where a panel's four small buttons come while the pointer is over the panel, and only then: into a window of its own, down to its head, as large as the window, and away. In this drawing the pointer rests on a tool, so no panel shows them; rest the pointer on any panel here and they come. A panel with a head has them at the head's right; the generation and the dial, which have none, in their corner.</span></li>
 </ul>
 </figure>'''
     stats = dict(gen=gen, bw=bw, bh=bh, pop=snap["population"], held=snap["held"], stepped=snap["stepped"], strips=snap["strips"], changed_strips=snap["changed"],
                  changed_cells=changed, gates=len(net.order), depth=net.depth(), rate=rate, rate_first=rate_first, fps=fps, gap99=gap99, gapmax=gapmax,
-                 races=races, cursor=(cx, cy), word=(wx0, wy), wires=where["wires"], crossings=where["crossings"], cases=n_cases, own_times=round(own_times, 2),
-                 busy=busy, figure_bytes=len(figure))
+                 races=races, cursor=(cx, cy), word=(wx0, wy), wires=where["wires"], crossings=where["crossings"], tools=len(flat), lamps=len(all_lamps),
+                 tree=len(tree), patterns=(n_own, n_golly), empty=empty, tool_x=tool_x, ey=ey, rows=where["rows"], busy=busy, figure_bytes=len(figure))
     print(stats)
     return figure, stats
 
@@ -664,24 +849,43 @@ STYLE = '''<style>
 .win .sp{width:3px;height:3px;animation:m-spark 2.4s linear infinite}
 @keyframes m-spark{from{translate:0 0;opacity:.95}to{translate:5px -44px;opacity:0}}
 @media (prefers-reduced-motion:reduce){.win .dust g,.win .sp{animation:none}}
-/* the top strip and the corners of the screen */
+/* the top strip: the menus at the left, the tools in the middle, the way to every command and the file at the right */
 .win .top{display:flex;align-items:center;gap:14px;padding:0 0 0 24px}
 .win .top .brand{font-weight:700;letter-spacing:.16em}
-.win .top .pal{position:absolute;left:50%;top:10px;translate:-50% 0;gap:10px}
+.win .top .menuw{position:relative;display:inline-flex}
+.win .top .barw{position:absolute;left:50%;top:6px;translate:-50% 0;display:flex}
+.win .top .right{position:absolute;right:158px;top:0;height:100%;display:flex;align-items:center;gap:20px}
+.win .top .pal{gap:10px}
 .win .top .winbtn{position:absolute;right:0;top:0;fill:none;stroke:var(--k-chrome2)}
-.win .k-corner.tr{rotate:90deg} .win .k-corner.br{rotate:180deg} .win .k-corner.bl{rotate:270deg}
+.win .k-corner.tr{rotate:90deg} .win .k-corner.br{rotate:180deg}
+.win .ptr{position:absolute;width:16px;height:22px;overflow:visible;fill:var(--c-ink);stroke:var(--c-bg);stroke-width:1;stroke-linejoin:round;pointer-events:none}
+/* a panel's head with its four buttons; the buttons of a thing without a head, in its corner */
+.win .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.win .hd>.k-ctl{flex:none}
+.win .th{display:flex;align-items:center;gap:8px}
+.win .at>.k-ctl.corner{position:absolute;right:0;top:0}
+.win .ctlw{position:relative;display:inline-flex;flex:none}
+.win .circuit-b{position:absolute;left:424px;top:16px}
 /* placing inside the pieces */
 .win .about{display:grid;gap:3px}
 .win .k-plate>.k-stage{margin-top:8px}
+.win .drawer{padding:14px 4px 14px 0} .win .drawer>.hd{padding:0 12px 0 20px}
+.win .drawer .filter{display:flex;gap:8px;margin:8px 12px 8px 20px}
+.win .lamps{padding:10px 6px} .win .lamps>.k-hive{margin:12px 0 0 4px}
 .win .keys{margin-top:12px;gap:6px}
-.win .boards-h,.win .tile-h{display:flex;align-items:center;gap:8px}
+.win .keysp{background:linear-gradient(color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent) 0 0),var(--c-bg)}
+.win .tile-h{display:flex;align-items:center;gap:8px}
 .win .boards{display:grid;grid-template-columns:repeat(3,44px);gap:8px;margin-top:10px}
+.win .engs{gap:2px;margin-top:8px}
 .win .probe{display:flex;gap:8px}
 .win .tile{background:linear-gradient(var(--c-sunk),var(--c-sunk)) 10px 0/256px 256px no-repeat}
-.win .tile-h{position:absolute;left:10px;top:-26px;white-space:nowrap} .win .tile-k{position:absolute;left:10px;top:262px;display:flex;align-items:center;gap:6px}
+.win .tile-hd{position:absolute;left:10px;right:0;top:-28px;align-items:center;padding-bottom:10px} .win .tile-h{white-space:nowrap}
+.win .tile-k{position:absolute;left:10px;top:262px;display:flex;align-items:center;gap:6px}
 .win .o-k1,.win .o-k2{width:4px;height:10px;background:var(--c-eng-tiles)} .win .o-k1{opacity:.45} .win .o-k2{width:3px;margin-left:12px}
 .win .circuit-h{position:absolute;left:22px;top:16px} .win .circuit-c{position:absolute;left:176px;top:17px;display:grid;gap:3px}
 .win .strips-n{display:flex;align-items:flex-end;gap:12px;margin-top:10px}
+/* the keys of the focused place: in the window only while Alt is held down (the script under the drawing) */
+.win .alt-only{display:none} .win.alt .alt-only{display:block}
 /* a control's name and its key come from the key table, through the page */
 .hero .nm::before{content:attr(data-tip)} .hero .ky{font:inherit} .hero .ky::before{content:attr(data-key)}
 .app.hero [data-b]{opacity:1}
@@ -694,7 +898,38 @@ figure.mock.whole:target{position:fixed;inset:0;z-index:70;margin:0;background:#
 figure.mock.whole:target .hero{width:min(100vw,177.78vh);border:0}
 figure.mock.whole:target figcaption,figure.mock.whole:target .clkey,figure.mock.whole:target .cl{display:none}
 figure.mock.whole:target .whole-close{display:block;position:fixed;right:10px;bottom:8px;font:11px var(--body);color:#8BA9B6;opacity:.6}
+figure.mock.whole:target>button.tool{display:none}
+/* and over the whole screen, from the button under it */
+figure.mock.whole:fullscreen{margin:0;padding:0;border:0;border-radius:0;max-width:none;width:100vw;height:100vh;background:#000;display:grid;place-items:center}
+figure.mock.whole:fullscreen .hero{width:min(100vw,177.78vh);border:0}
+figure.mock.whole:fullscreen figcaption,figure.mock.whole:fullscreen .clkey,figure.mock.whole:fullscreen .cl,
+figure.mock.whole:fullscreen>button.tool,figure.mock.whole:fullscreen .whole-close{display:none}
+figure.mock.whole::backdrop{background:#000}
 </style>'''
+
+# The two things the drawing answers. Alt: the keys of the focused place are in the window while it is held (the
+# browser's own use of the key is kept from it only while the drawing is on screen). The button: the figure over
+# the whole screen, or, where the browser will not, at the size of its window.
+SCRIPT = '''<script>
+(() => {
+  const fig = document.getElementById("mock-main"), win = fig && fig.querySelector(".win");
+  if (!win) return;
+  const seen = () => { const r = fig.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  const hold = (on) => win.classList.toggle("alt", on);
+  addEventListener("keydown", (e) => { if (e.key !== "Alt" || !seen()) return; e.preventDefault(); hold(true); });
+  addEventListener("keyup", (e) => { if (e.key !== "Alt") return; if (win.classList.contains("alt")) e.preventDefault(); hold(false); });
+  addEventListener("blur", () => hold(false));
+  const btn = fig.querySelector("button[data-whole]");
+  btn.addEventListener("click", () => {
+    const ask = fig.requestFullscreen || fig.webkitRequestFullscreen;
+    const windowed = () => { if (document.fullscreenElement !== fig) location.hash = "mock-main"; };
+    if (!ask) return windowed();
+    const p = ask.call(fig);
+    if (p && p.catch) p.catch(windowed);
+    setTimeout(windowed, 800);    // a browser that neither grants the screen nor refuses it
+  });
+})();
+</script>'''
 
 
 SECTION = '''<section id="main" data-icon="d-anatomy" data-group="Front matter" data-title="The main window, drawn">
@@ -702,12 +937,16 @@ SECTION = '''<section id="main" data-icon="d-anatomy" data-group="Front matter" 
 <p>One drawing of the whole window, in <a href="#look">the look</a> and made of <a href="#kit">the kit</a>'s pieces. It is
 flat: the universe is face-on and fills the window, a cell three pixels, untouched by glow; every instrument floats over
 it, placed where the pattern leaves room, and a thing shown twice is joined to its enlargement by two dashed lines. It
-does not follow <a href="#anatomy">Anatomy of the window</a>: there are no docks and no status line in it. The window is
+is <a href="#anatomy">Anatomy of the window</a> as a picture: no docks and no status line, and along the top a menu and
+a row of tools, for a person with a pointer. Every instrument is a panel, and a panel's four small buttons are in it
+only while the pointer is over it; the drawer of patterns at the left is a panel too, and can be put away. The window is
 drawn for a display of 2560×1440, one unit a device pixel; a board for a smaller display, down to 1920×1080, holds fewer
 instruments, and is not drawn here. The drawing moves a little, as the program would: rings turn about the cursor and the
-dial, sparks leave the cells that changed, dust drifts.</p>
+dial, sparks leave the cells that changed, dust drifts. And it answers two things: a button under it opens it over the
+whole screen, and the keys of the focused place are in it only while <kbd>Alt</kbd> is held down.</p>
 __STYLE__
 __FIGURE__
+__SCRIPT__
 
 <h3>What of the kit it is made of</h3>
 <p>Nothing in the window has a look of its own: each instrument is a piece of the kit, in the kit's measures, and the
@@ -716,11 +955,15 @@ chrome: the cells, the overlay of tiles in the colour of the engine whose tiles 
 <div class="tw"><table>
 <tr><th>In the window</th><th>The kit's piece</th></tr>
 <tr><td>The generation; the cursor, the state and the tile under it</td><td>Readouts: the large one, and three small ones, the state with its square</td></tr>
-<tr><td>bench-xl, the frames, the strips, the circuit</td><td>Plates at a tenth strength with two corners cut, a head of an icon and a name, a bar at an edge</td></tr>
-<tr><td>Who holds the state; the keys</td><td>Rows: an engine a row with a bar in its colour; a command a row with its icon, its name and its key in brackets</td></tr>
+<tr><td>The tiles at work, the drawer, the frames, the strips, the circuit</td><td>Plates at a tenth strength with two corners cut, a head of an icon and a name, a bar at an edge</td></tr>
+<tr><td>The menus, the tools, the tip under the pointer</td><td>The menu, the tools with their hairlines between kinds, and the tip: for the pointer</td></tr>
+<tr><td>The four buttons of a panel, there while the pointer is over it</td><td>Panel buttons, at the right of a head or in a corner</td></tr>
+<tr><td>The drawer of patterns</td><td>A tree, a row a folder or a file, the open file with a warm bar; a field to narrow it; a grip at its edge</td></tr>
+<tr><td>The console</td><td>Overlays: a lamp for each visual and overlay, a pictogram in its family's colour, lit when its thing is on; the lamps are a honeycomb (<code>.k-hive</code>) on no plate, under a plate's head, an island of it an area under a name of one word</td></tr>
+<tr><td>Who holds the state; the keys, while Alt is held</td><td>Rows: an engine a row with a bar in its colour; a command a row with its icon, its name and its key in brackets</td></tr>
 <tr><td>The way to every command; the boards</td><td>A field with a key; numbered tiles, the one in use warm, the empty ones faint</td></tr>
 <tr><td>The dial, the reticle</td><td>The dial and the reticle as the kit draws them, the dial half as large again</td></tr>
-<tr><td>bench-xl, the network, the two meters</td><td>The graphs: fans from three roots, links with a node a gate, a bar a sample</td></tr>
+<tr><td>The tiles at work, the network, the two meters</td><td>The graphs: fans from two roots, links with a node a gate, a bar a sample</td></tr>
 <tr><td>The lines from the tile and from the word to their enlargements</td><td>Dashed leaders, in the warm colour</td></tr>
 <tr><td>The crosses at the corners of tiles, the corners of the screen, the rulers</td><td>Marks: crosses, corners, and ticks</td></tr>
 </table></div>
@@ -729,21 +972,30 @@ series of a chart and the cells themselves at paper white. Lit, where the displa
 circuit's plate, which is the instrument in use, since it computes the word under the cursor; the reticle and its marks on
 the rulers and in the enlarged tile, which are the focus; the dashed lines and the outline of the tile; the needle of the
 dial; the newest bar of each meter; the wires of the network that carry a one for more than three quarters of the word;
-this pattern's fibre among the fans. At the peak: the cells that changed, and their sparks. Each of these has a second
-sign, a colour or a shape or a place, and a display without the light shows that.</p>
+the fibre of the tile under the cursor among the fans. At the peak: the cells that changed, and their sparks; and the
+lamps of what is on, each in its own colour as bright as the peak lets that colour be, which for no colour but white is
+the peak's full 1000 nits (<a href="#kit">the kit</a> gives each colour's figure). A lamp that is off keeps half its
+colour and four fifths of its light. Each of these has a second sign, a colour or a shape or a place, and a display
+without the light shows that: a lamp that is on has all its colour and a bar under it.</p>
 
 <h3>What in it is measured, and what is only drawn</h3>
 <p>The drawing is made by <code>ui/tools/mock_main.py</code> from the engines' own dumps and logs, and the script
 checks what it draws: two steps of the rule's network from the cells of generation __G2__ give the cells of generation
-__GEN__ on the whole frame, and the strips drawn as stepped and as changed are as many as the engine reported.</p>
+__GEN__ on the whole frame, the strips drawn as stepped and as changed are as many as the engine reported, the live
+cells of the tiles at work add up to the population, the lamps that are lit are those of the visuals and overlays the
+window shows, and no instrument lies over a live cell.</p>
 <div class="tw"><table>
 <tr><th>In the drawing</th><th>Where it is from</th></tr>
 <tr><td>The cells; the cells lit as changed (__CHG__ of them, in the last two generations)</td><td>The CPU tiles' run of the paper's Fig. 4, at generation __GEN__ and two generations before</td></tr>
 <tr><td>Tiles held and stepped, strips stepped and changed; the meter of strips</td><td>The same run: the engine's own report, generation by generation</td></tr>
 <tr><td>The network, the word's bit-planes, every wire's and gate's light, the next generation</td><td><code>hutton32.netlist</code>, the network the engine runs, evaluated on the 32 cells under the cursor</td></tr>
 <tr><td>__RATE__ and __RATE1__ generations a second, __FPS__ frames a second, the 99th percentile and the worst frame, the races counted</td><td>The session's own bench on this pattern with the CPU alone, 2026-12-02: the rate after a rewind and on the first run</td></tr>
-<tr><td>The fans: every case of bench-xl that both programs finished</td><td>The paper's log of 2026-12-01, with the GPU in the race</td></tr>
+<tr><td>The tiles at work: each tile's live cells and the strips of it stepped</td><td>The same run: the cells of generation __GEN__ counted tile by tile, and the engine's report of the strips it stepped in each</td></tr>
+<tr><td>The drawer: the folders, the files of the open one, the counts</td><td>The project's folder of patterns as it is on disk; each file's rule, and the count beside Golly's collection, from the paper's log of every known pattern, 2026-12-01</td></tr>
+<tr><td>The console: which lamps there are, and which are lit</td><td>The registry of this document: a lamp for every visual of the catalogue and every overlay; lit, the ones this window shows</td></tr>
+<tr><td>The menus and the tools</td><td>The key table: a menu a group, a tool an action with its icon; which tools are on or cannot run follows from the state drawn</td></tr>
 <tr><td>The heights of the frame meter's other bars, and which minute-marks of the dial's inner ring are the recursion's</td><td>Drawn: the bench kept the percentiles and the count of races, not every frame and not the moment of each race</td></tr>
+<tr><td>A lamp's pictogram</td><td>Drawn: a small picture of what its visual shows, not a reading (<code>ui/tools/pictos.py</code>); an overlay's is its action's icon</td></tr>
 </table></div>
 
 <h3>What was taken from the films' interfaces</h3>
@@ -760,22 +1012,11 @@ reference library of <a href="#look">the look</a>, which the kit was then cut fr
 <tr><td>The subject twice, whole and enlarged, side by side</td><td>The tile under the cursor at four pixels a cell, with its strips; the word at nine</td></tr>
 <tr><td>Rows of small charts in one ink, with hardly a word</td><td>Strips and frames: two meters, labels of a few words</td></tr>
 <tr><td>Line art in one colour on black; a wall of small lit parts</td><td>The rule's network: every gate, lit by the cells</td></tr>
-<tr><td>A numbered strip to choose from; a row of named keys</td><td>The boards by digit; the keys of the focused place, with their names</td></tr>
+<tr><td>A numbered strip to choose from; a row of named keys</td><td>The boards by digit; the keys of the focused place, with their names, while Alt is held</td></tr>
+<tr><td>A console of small lit signs, one for each system of the ship, the working ones bright</td><td>The lamps: every visual and overlay a pictogram, the ones that are on lit</td></tr>
 </table></div>
 <p>The cross at every corner of a tile, the bands across the tiles and the rulers look like dressing and are each a
 reading; the dust is dressing and nothing else.</p>
-
-<h3>What this drawing changes</h3>
-<p>Until it is accepted or redrawn, this section is a proposal, and <a href="#anatomy">Anatomy of the window</a>
-still says what the regions are. Accepted, it replaces these parts of it:</p>
-<div class="tw"><table>
-<tr><th>Anatomy says</th><th>The drawing has</th></tr>
-<tr><td>Three panels at the left, right and lower edge, which open, close and give way</td><td>Instruments, each placed and sized by itself, over the universe; a board is a set of them with their places</td></tr>
-<tr><td>A status line along the bottom</td><td>No line: the generation at the top left, the rate in the dial, the cursor's readings beside its tile, the pattern's name under the generation</td></tr>
-<tr><td>The viewport is what the panels leave</td><td>The universe is the whole window; a fitted pattern is placed so that its own empty regions and the margins hold the instruments</td></tr>
-<tr><td>Windows' own title bar</td><td>The universe runs under the top edge: the name at the left, the way to every command in the middle, Windows' three buttons at the right</td></tr>
-<tr><td>A key strip only while a group is open</td><td>The keys of the focused place as rows, which a person can put away</td></tr>
-</table></div>
 </section>'''
 
 
@@ -786,7 +1027,7 @@ def splice(figure, st):
         s = s.replace("\r\n", "\n")
     digits, e = sci(st["rate"])
     d1, e1 = sci(st["rate_first"])
-    sec = (SECTION.replace("__STYLE__", STYLE).replace("__FIGURE__", figure)
+    sec = (SECTION.replace("__STYLE__", STYLE).replace("__FIGURE__", figure).replace("__SCRIPT__", SCRIPT)
            .replace("__GEN__", f"{st['gen']:,}").replace("__G2__", f"{st['gen'] - 2:,}").replace("__CHG__", f"{st['changed_cells']:,}")
            .replace("__RATE__", f"{digits} × 10<sup>{e}</sup>").replace("__RATE1__", f"{d1} × 10<sup>{e1}</sup>").replace("__FPS__", f"{st['fps']:.0f}"))
     m = re.search(r'<section id="main"[^>]*>.*?</section>\n', s, flags=re.S)

@@ -26,6 +26,7 @@ import sys
 import urllib.parse
 
 import icons
+import pictos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -48,6 +49,9 @@ LEVELS = (("chrome", "Chrome"), ("paper", "Paper white"), ("lit", "Lit"), ("peak
 # the kit's own, named in kit.css; the rest light specimens of the page.
 LIGHTS = (("hot", "--c-hot", "lit"), ("focus", "--c-accent", "lit"), ("glow", "--c-glow", "lit"), ("peak", "#FFFFFF", "peak"),
           ("white-lit", "#FFFFFF", "lit"), ("hot-peak", "--c-hot", "peak"), ("state", "#00FF80", "lit"))
+# A lamp that is on stands at the top of the display's range: its colour as bright as the peak lets that colour be,
+# which is where its strongest primary reaches the peak. One picture a family of lamps (ui/tools/pictos.py).
+LIGHTS += tuple(("lamp-" + tok[4:], tok, "top") for _, tok in pictos.FAMILIES)
 LIGHT = os.path.join(KIT, "light")
 LIT_GLOW = ' data-lit="glow"'
 
@@ -69,8 +73,20 @@ def nits(c, level):
     return luminance(c) * NITS[level]
 
 
+def top_times(c):
+    """How many times its own light a colour has when its strongest primary stands at the peak."""
+    h = colour(c)
+    lin = [u / 12.92 if u <= 0.04045 else ((u + 0.055) / 1.055) ** 2.4 for u in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))]
+    return round(TIMES["peak"] / max(lin), 2)
+
+
+def top_nits(c):
+    """What a colour comes to at the top of the display's range."""
+    return luminance(c) * top_times(c) * NITS["paper"]
+
+
 def lights():
-    return {n: {"colour": colour(c), "times": TIMES[lv]} for n, c, lv in LIGHTS}
+    return {n: {"colour": colour(c), "times": top_times(c) if lv == "top" else TIMES[lv]} for n, c, lv in LIGHTS}
 
 
 def swatches(script):
@@ -133,6 +149,49 @@ __ICON_CSS__
 .k-tool{display:inline-grid;place-items:center;width:32px;height:32px;--ctr:8px;color:var(--c-glow);
   background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent);clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%)}
 .k-tool.is-on{background:var(--c-hot);color:var(--c-bg)} .k-tool.is-off{background:color-mix(in srgb,var(--k-chrome) var(--k-s1),transparent);color:var(--c-ink3)}
+
+/* ---- for the pointer: the menu, the tools with a tip, and the four small buttons every panel has -------------------- */
+.k-menu{display:inline-flex;align-items:center}
+.k-menu>span{display:inline-flex;align-items:center;height:28px;padding:0 10px;font:500 var(--k-t-label)/1 var(--c-font);color:var(--c-ink);white-space:nowrap}
+.k-menu>span.is-on{background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent);color:var(--c-glow)}
+.k-tools{display:inline-flex;align-items:center;gap:4px}
+.k-sep{flex:none;width:1px;height:20px;margin:0 7px;background:var(--k-chrome2);opacity:.7}
+.k-tip{position:relative;display:inline-grid;gap:5px;padding:9px 14px 10px 12px;background:linear-gradient(color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent) 0 0),var(--c-bg)}
+.k-tip::before{content:"";position:absolute;left:0;top:0;right:0;height:1px;background:var(--c-glow)}
+.k-tip>b{display:flex;align-items:baseline;gap:12px;font:600 var(--k-t-label)/1.1 var(--c-font);color:var(--c-ink);white-space:nowrap}
+.k-tip>span{font:500 var(--k-t-body)/1.25 var(--c-font);color:var(--c-ink2);white-space:nowrap}
+.k-ctl{display:inline-flex;gap:2px;opacity:0;visibility:hidden;transition:opacity var(--k-step) linear .3s,visibility 0s linear calc(.3s + var(--k-step))}
+:is(.k-pane:hover,.k-pane.is-over) .k-ctl{opacity:1;visibility:visible;transition-delay:0s}
+.k-ctl>i{display:grid;place-items:center;width:18px;height:18px;color:var(--c-ink3);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
+.k-ctl>i>.k-icon{width:12px;height:12px}
+
+/* ---- the tree: folders and what is in them, a row a thing; the grip that puts a drawer away ---------------------------- */
+.k-tree{display:grid}
+.k-tree>div{position:relative;display:grid;grid-template-columns:12px 16px minmax(0,1fr) auto;gap:6px;align-items:center;height:24px;padding:0 10px 0 calc(8px + var(--d,0)*14px)}
+.k-tree>div>.k-icon{width:16px;height:16px;color:var(--c-holo2)} .k-tree>div>.k-icon:first-child{width:12px;height:12px;color:var(--c-ink3)}
+.k-tree>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 var(--k-t-body)/1 var(--c-font);color:var(--c-ink)}
+.k-tree>div>span.k-file{font:400 11.5px/1 var(--c-mono);color:var(--c-holo2)}
+.k-tree>div>small{font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3);white-space:nowrap}
+.k-tree>div.is-on{background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent)} .k-tree>div.is-on>span.k-file{color:var(--c-ink)}
+.k-tree>div.is-on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c-hot)}
+.k-grip{display:grid;place-items:center;width:14px;height:56px;color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent);
+  clip-path:polygon(0 0,100% 8px,100% calc(100% - 8px),0 100%)}
+.k-grip>.k-icon{width:12px;height:12px}
+
+/* ---- the lamp: a pictogram that says whether its thing is on. Off, it has half its colour and is a little dimmer; on,
+   it has all of it, a bar under it, and where the display has the light it stands at the top of the display's range --- */
+.k-hive{position:relative;margin:4px 0}
+.k-hive>svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.k-hive>svg>path{fill:none;stroke:var(--k-chrome);stroke-opacity:.5;stroke-width:1}
+.k-hive>.k-lamp{position:absolute}
+.k-hive>.k-lamp.is-on::after{left:5px;right:5px;bottom:1px}
+.k-hive>.k-tag{position:absolute;height:20px;display:grid;place-items:center;white-space:nowrap}
+.k-lamp{position:relative;display:inline-block;flex:none;width:20px;height:20px}
+.k-lamp::before{content:"";position:absolute;inset:2px;background:var(--e,var(--c-glow));-webkit-mask:var(--p) 0 0/100% 100% no-repeat;mask:var(--p) 0 0/100% 100% no-repeat;
+  filter:saturate(.5) brightness(.8)}
+.k-lamp.is-on::before{filter:none}
+.k-lamp.is-on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--e,var(--c-glow))}
+__LAMP_CSS__
 
 /* ---- the plate: a fill at one of six strengths, with cut corners and a bar at an edge; the warm bar is lit --- */
 .k-plate{position:relative;background:color-mix(in srgb,var(--k-chrome) var(--s,var(--k-s2)),transparent);
@@ -264,6 +323,7 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
   .k-bar-hot.k-bar-l::before,.k-bar-hot.k-bar-r::after{background:var(--k-lit-hot) 0 0/100% 100% no-repeat}
   .k-prog>i>i::after{background:var(--k-lit-glow) 0 0/100% 100% no-repeat}
   .k-state.is-lit>i{background:var(--st-lit,var(--st,#000)) 0 0/100% 100% no-repeat}
+  .k-lamp.is-on::before,.k-lamp.is-on::after{background:var(--lamp,var(--k-peak)) 0 0/100% 100% no-repeat}
 }
 /* a person's own limit, on any element and all it holds: nothing past white; or the browser's softer share of the headroom */
 .k-light-off{dynamic-range-limit:standard} .k-light-soft{dynamic-range-limit:constrained}
@@ -286,8 +346,10 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 @media (prefers-reduced-motion:reduce){[class*="k-in"],.k-turn,.k-pulse{animation:none!important} .k-changed::after{animation:none!important;opacity:0}}
 '''
 
+CSS = CSS.replace("__LAMP_CSS__", " ".join(
+    f'.k-lamp.is-{fam}{{--e:var({tok});--lamp:url("light/lamp-{tok[4:]}.jpg")}}' for fam, tok in pictos.FAMILIES))
 # in the specification the icons' rules stand in their own block, and the pictures of light lie one directory down
-SPEC_CSS = CSS.replace("__ICON_CSS__\n", "").replace('url("light/', 'url("kit/light/')
+SPEC_CSS =CSS.replace("__ICON_CSS__\n", "").replace('url("light/', 'url("kit/light/')
 CSS = CSS.replace("__ICON_CSS__", icons.CSS)
 
 
@@ -585,8 +647,9 @@ def page(tokens):
         "lit": ("Lines and points only: the warm bar of the instrument in use; a leader; a wire that carries; a gauge's warm arc; the newest sample of a meter and how far work "
                 "has come; the focus; a state chosen to glow.",
                 "Its colour: warm, pale, or the focus's, among blue. The focus is a hairline in any light; a state that glows keeps its colour and gains an outline."),
-        "peak": ("A spark; a thing in the tenth of a second after it changed (<code>.k-changed</code>, which falls back over <code>--k-fall</code>).",
-                 "A changed cell is in the changed-cells overlay too; a spark is dressing and says nothing.")}
+        "peak": ("A spark; a thing in the tenth of a second after it changed (<code>.k-changed</code>, which falls back over <code>--k-fall</code>); "
+                 "the pictogram of a lamp that is on, in its own colour as bright as the peak lets that colour be.",
+                 "A changed cell is in the changed-cells overlay too; a spark is dressing and says nothing; a lamp that is on has all its colour and a bar under it.")}
     level_rows = "".join(
         f'<tr><td><b>{name}</b><br>{NITS[lv]:.0f} nits</td><td><code>--k-l-{lv}</code><br>{x[lv]} ×</td><td><div class="pt">{patch[lv]}</div>'
         f'<small>{n0(nits("#FFFFFF", lv))} and {n0(nits("--c-hot", lv))} nits</small></td><td>{stands[lv][0]}</td><td>{stands[lv][1]}</td></tr>' for lv, name in LEVELS)
@@ -834,6 +897,52 @@ themselves from their far end in the same second. Rings turn slowly, five degree
          ("Where it lands", "a ring of 12.6 with a point of 3", "exactly that, 9 on one callout"),
          ("Chip", "the label on a fill at 50 %, Semibold 12", "30 × 7 at 50 % with Semibold 7: enlarged here, since it is read"),
          ("Light", "the line is lit: the core of a glowing line; the ring and the chip are chrome", "ours: the specification's lit")))
+    # ---- the pieces a pointer uses, the tree, the lamps --------------------------------------------------
+    menus = list(dict.fromkeys(re.sub(r" \(.*\)$", "", k["group"]) for k in icons.keys()))
+
+    def tool(action, cls="", icon=None):
+        return f'<span class="k-tool{" " + cls if cls else ""}" title="{keys[action]["label"]}">{ic(icon or keys[action]["icon"])}</span>'
+    ctl = '<span class="k-ctl">' + "".join(f'<i title="{keys[a]["label"]}">{ic(keys[a]["icon"])}</i>' for a in ("panel.undock", "panel.min", "panel.max", "panel.close")) + "</span>"
+    all_lamps, areas = pictos.lamps()
+    titles = {i["id"]: i["title"] for i in pictos.registry()["items"]}
+    lit = {"overlay.tiles", "visrule.word", "visrule.cells", "visrule.planes", "viseng.tile", "viseng.strips", "viseng.work", "viseng.holder"}
+    lamp_rows, hive_w, hive_h = pictos.hive(lit, lambda item: f' title="{titles[item]}"')
+    hive_names = ", ".join(name for _, _, name, _ in pictos.GROUPS)
+    lamp_nits = ", ".join(f"{name} {top_nits(tok):.0f}" for name, tok in (("the rule's cyan", "--c-cool"), ("the recursion's pink", "--c-eng-recursion"), ("the tiles' orange", "--c-eng-tiles"),
+                                                                         ("the events' blue", "--c-eng-events"), ("the GPU's vermilion", "--c-eng-gpu"), ("the race's violet", "--c-holo"), ("the results' pale", "--c-glow")))
+    html += comp(
+        "pointer", "Menu, tools, tip and panel buttons", "What a person with a pointer uses. A menu a group of the key table; a tool an action, drawn on while its switch is on; a tip that names the tool under the pointer, with its key and where it stands; and at the head of a panel, while the pointer is over the panel, four small buttons: into a window of its own, down to its head, as large as the window, and away.",
+        '''<div style="display:grid;gap:14px;justify-items:start"><div class="k-menu">''' + "".join(f'<span{" class=is-on" if i == 3 else ""}>{g}</span>' for i, g in enumerate(menus[:7])) + '''</div>
+<div class="k-tools">''' + tool("run.rewind") + tool("run.play", "is-on", "pause") + tool("run.step") + tool("run.max", "is-on") + '<i class="k-sep"></i>' + tool("edit.draw") + tool("edit.select") + tool("edit.undo", "is-off") + '<i class="k-sep"></i>' + tool("view.fit") + tool("overlay.tiles", "is-on") + '''</div>
+<div class="k-tip"><b>''' + keys["run.max"]["label"] + '<i class="k-key">' + keys["run.max"]["key"] + '''</i></b><span>on · 2<sup>20</sup> generations a second asked, 4.45 × 10<sup>4</sup> had</span></div></div>
+<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane is-over" style="width:300px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><p class="k-head">''' + ic("activity") + "Frames</p>" + ctl + '''</div><p class="k-cap" style="margin:8px 0 0">the pointer over it: its four buttons</p></div>
+<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane" style="width:300px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><p class="k-head">''' + ic("rows-3") + "Strips</p>" + ctl + '''</div><p class="k-cap" style="margin:8px 0 0">at rest: none, until the pointer comes</p></div>''',
+        (("Menu", "<code>.k-menu</code>: titles in Medium 15, 28 high; the open one at 30 %", "ours, cut as the field is"),
+         ("Tools", "<code>.k-tools</code>: tools of 32, 4 apart; <code>.k-sep</code>, a hairline of 20, between kinds", "ours"),
+         ("Tip", "<code>.k-tip</code>: the action's label in Semibold 15 with its key between brackets, a line in Medium 12 under it, a pale hairline along its top; on the ground at 30 %, opaque", "ours, after the reference's chips"),
+         ("Panel buttons", "<code>.k-ctl</code> at the right of a head: four buttons of 18 at 10 %, icons of 12 in the third ink. They are in the panel only while the pointer is over it (<code>.k-pane</code>, the panel; <code>.is-over</code> holds them there, as on the first plate here), they take their room at all times so that nothing moves when they come, and they stay three tenths of a second after the pointer has left", "ours"),
+         ("Light", "all of it at chrome and paper white; a tool that is on is a warm fill, and a fill is not lit", "ours")), third="From") + comp(
+        "tree", "Tree and grip", "Folders and what is in them: the drawer of patterns. A row a thing, its depth by its indent; the thing that is open has a warm bar. The grip at a drawer's edge puts it away.",
+        '''<div class="k-plate k-s2 k-bar-r" style="width:300px;padding:8px 4px 8px 0"><div class="k-tree">
+<div style="--d:0">''' + ic("chevron-down") + ic("folder") + '''<span>misc</span><small>19</small></div>
+<div style="--d:1"><i></i>''' + ic("file") + '''<span class="k-file">golly-ticker.rle</span><small>B3/S23</small></div>
+<div style="--d:1" class="is-on"><i></i>''' + ic("file") + '''<span class="k-file">squares.rle</span><small>Hutton32</small></div>
+<div style="--d:1"><i></i>''' + ic("file") + '''<span class="k-file">hutton32b_8bit_counter_with_a_long_name.rle</span><small>Hutton32b</small></div>
+<div style="--d:0">''' + ic("chevron-right") + ic("folder") + '''<span>presets</span><small>7</small></div>
+</div></div><span class="k-grip">''' + ic("panel-left") + '''</span>''',
+        (("Row", "<code>.k-tree</code>: rows of 24; a folder's name in Medium 12, a file's in the mono face, a count or a rule at the right in Semibold 10", "ours, after the reference's rows"),
+         ("Depth", "<code>--d</code>: 14 in for each level; a chevron of 12 before a folder", "ours"),
+         ("Open", "<code>.is-on</code>: the row at 30 % with a warm bar of 3 at its left", "one bar of three in the warm colour"),
+         ("Grip", "<code>.k-grip</code>: 14 × 56 at 30 %, its two outer corners cut 8", "ours"),
+         ("Light", "chrome and paper white; the warm bar is a fill and is not lit", "ours")), third="From") + comp(
+        "lamp", "Lamp", f"A pictogram that says whether its thing is on, as on a console: here one for each of the {sum(1 for o in all_lamps if o[0] != 'overlay')} visuals and the {sum(1 for o in all_lamps if o[0] == 'overlay')} overlays, in the colour of what each reads. A click turns its thing on or off; its name is its tip.",
+        f'''<div style="width:290px">{lamp_rows}</div>''',
+        (("Lamp", "<code>.k-lamp</code> 20 square, 2 apart, with a pictogram of 16 and no ground of its own: what lies under the console shows between the strokes; its family gives its colour (<code>.is-rule</code>, <code>.is-memo</code>, <code>.is-tiles</code>, <code>.is-events</code>, <code>.is-gpu</code>, <code>.is-race</code>, <code>.is-results</code>)", "ours"),
+         ("Hive", f"<code>.k-hive</code>: the lamps as a honeycomb with no cell empty, {hive_w} × {hive_h}: a cell 22 across and 20 down, every other row half a cell in. A group is a region of touching cells with its name, one word, in cells of its own ({hive_names}), and an island: its own hairline round it, {pictos.GAP} from the next group's all along. A lit lamp's bar is 10 long here, to stay inside its cell", "ours: a console's lamps, packed"),
+         ("Pictogram", "an overlay's is its action's icon; a visual's is drawn by <code>ui/tools/pictos.py</code> in the icons' manner, a small picture of what the visual draws", "ours: the two sets have no icon for a memo table or a light cone"),
+         ("Off", "half its colour and eight tenths of its light", "ours"),
+         ("On", "<code>.is-on</code>: all its colour, and a bar of 2 under it", "ours"),
+         ("Light", f"on, the pictogram and its bar stand at the top of the display's range: the colour as bright as a peak of {NITS['peak']:.0f} nits lets that colour be, which is {lamp_nits} nits. Only white comes to the peak itself", "ours: the specification's peak")), third="From")
     html += '''
 <h2>What is not in the kit</h2>
 <p>The reference's own icons, which are few and its author's: the kit's are Lucide's. Its particle renders, maps and
@@ -920,6 +1029,10 @@ to the measures in the table.</p>
 <tr><td>Numbered tile, label bar</td><td><code>.k-tile</code>, <code>.k-labelbar</code></td><td>Boards, kept views, overlay sets: whatever a digit chooses</td><td>87 × 56 at 50 % with the number cut out; 32 high at 75 %</td></tr>
 <tr><td>Field, key, state</td><td><code>.k-field</code>, <code>.k-key</code>, <code>.k-state</code></td><td>A value among values; a key between brackets; a cell's state with its colour</td><td>23 high at 15 or 30 %, one corner cut</td></tr>
 <tr><td>Icon, tool, command</td><td><code>.k-icon</code>, <code>.k-tool</code>, <code>.k-row.k-act</code></td><td>What stands before a word: at a plate's head, before a command in the palette, before a key's name; alone on a control too small for its name (<a href="#icons">Icons</a>)</td><td>Lucide and Lucide Lab on a grid of 24; the stroke one pixel at any size</td></tr>
+<tr><td>Menu, tools, tip</td><td><code>.k-menu</code>, <code>.k-tools</code>, <code>.k-tip</code></td><td>For the pointer: a menu a group of the key table; a tool an action; a tip that names the tool under the pointer, with its key and where it stands</td><td>Ours: titles in Medium 15; tools of 32, 4 apart</td></tr>
+<tr><td>Panel buttons</td><td><code>.k-ctl</code></td><td>At the head of a panel while the pointer is over it (<code>.k-pane</code>): into a window of its own, down to its head, as large as the window, away</td><td>Ours: four of 18 with icons of 12</td></tr>
+<tr><td>Tree, grip</td><td><code>.k-tree</code>, <code>.k-grip</code></td><td>The drawer of patterns: folders and files, a row a thing; the grip at its edge puts the drawer away</td><td>Ours: rows of 24, 14 in a level</td></tr>
+<tr><td>Lamp</td><td><code>.k-lamp</code></td><td>The console: a pictogram for every visual and every overlay, in the colour of what it reads, which says whether its thing is on</td><td>Ours: 20 square with a pictogram of 16, on no ground, packed as a honeycomb of islands, a group an island (<code>.k-hive</code>); off, half its colour</td></tr>
 <tr><td>Readout</td><td><code>.k-readout</code></td><td>The generation, the cursor, a rate: one number with its name under it in the warm colour</td><td>Light 50 over Semibold 15, on 5 %, a dot at each corner</td></tr>
 <tr><td>Rows</td><td><code>.k-row</code></td><td>The library, the recent patterns, the palette's matches, the engines</td><td>42 high at 10 %, 8 apart, a number in Semibold 20</td></tr>
 <tr><td>Progress</td><td><code>.k-prog</code></td><td>Work in flight</td><td>A tick of 1.4 every 5.8, 6 high, a cap at each end</td></tr>
@@ -938,7 +1051,7 @@ what is happening now. Every lit thing has a second sign, since most displays wi
 <tr><td>Chrome</td><td>__XC__</td><td>Plates and every fill at a strength; hairlines, rings, ticks, grids and marks; the plain bar of a plate. Drawn in <code>--k-chrome</code> and <code>--k-chrome2</code>, the hologram's two colours at this level</td></tr>
 <tr><td>Paper white</td><td>1</td><td>Words, numbers and icons; a state's square; a chart's series and a gauge's arc; the warm fill of the thing in use</td></tr>
 <tr><td>Lit</td><td>__XL__</td><td>The warm bar of the instrument in use (<code>.k-bar-hot</code>); a leader; a wire that carries; a gauge's warm arc; the newest sample of a meter (<code>.is-now</code>) and the head of a progress bar; the focus (<code>.k-focus</code>); a state chosen to glow (<code>.k-state.is-lit</code>)</td></tr>
-<tr><td>Peak</td><td>__XP__</td><td>A spark (<code>.k-spark</code>); a thing that has just changed (<code>.k-changed</code>), which falls back over <code>--k-fall</code></td></tr>
+<tr><td>Peak</td><td>__XP__</td><td>A spark (<code>.k-spark</code>); a thing that has just changed (<code>.k-changed</code>), which falls back over <code>--k-fall</code>; the pictogram of a lamp that is on (<code>.k-lamp.is-on</code>), in its own colour as bright as the peak lets that colour be</td></tr>
 </table></div>
 <p>A style sheet cannot write a colour above paper white, so in <code>ui/kit/kit.css</code> each lit colour is a picture of
 itself with a gain map (<code>ui/kit/light</code>, written by <code>kit.py swatches</code> with the script that makes this

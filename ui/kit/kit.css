@@ -63,6 +63,49 @@ symbol[id^="i-"] *{vector-effect:var(--i-fx,non-scaling-stroke)}
   background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent);clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%)}
 .k-tool.is-on{background:var(--c-hot);color:var(--c-bg)} .k-tool.is-off{background:color-mix(in srgb,var(--k-chrome) var(--k-s1),transparent);color:var(--c-ink3)}
 
+/* ---- for the pointer: the menu, the tools with a tip, and the four small buttons every panel has -------------------- */
+.k-menu{display:inline-flex;align-items:center}
+.k-menu>span{display:inline-flex;align-items:center;height:28px;padding:0 10px;font:500 var(--k-t-label)/1 var(--c-font);color:var(--c-ink);white-space:nowrap}
+.k-menu>span.is-on{background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent);color:var(--c-glow)}
+.k-tools{display:inline-flex;align-items:center;gap:4px}
+.k-sep{flex:none;width:1px;height:20px;margin:0 7px;background:var(--k-chrome2);opacity:.7}
+.k-tip{position:relative;display:inline-grid;gap:5px;padding:9px 14px 10px 12px;background:linear-gradient(color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent) 0 0),var(--c-bg)}
+.k-tip::before{content:"";position:absolute;left:0;top:0;right:0;height:1px;background:var(--c-glow)}
+.k-tip>b{display:flex;align-items:baseline;gap:12px;font:600 var(--k-t-label)/1.1 var(--c-font);color:var(--c-ink);white-space:nowrap}
+.k-tip>span{font:500 var(--k-t-body)/1.25 var(--c-font);color:var(--c-ink2);white-space:nowrap}
+.k-ctl{display:inline-flex;gap:2px;opacity:0;visibility:hidden;transition:opacity var(--k-step) linear .3s,visibility 0s linear calc(.3s + var(--k-step))}
+:is(.k-pane:hover,.k-pane.is-over) .k-ctl{opacity:1;visibility:visible;transition-delay:0s}
+.k-ctl>i{display:grid;place-items:center;width:18px;height:18px;color:var(--c-ink3);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
+.k-ctl>i>.k-icon{width:12px;height:12px}
+
+/* ---- the tree: folders and what is in them, a row a thing; the grip that puts a drawer away ---------------------------- */
+.k-tree{display:grid}
+.k-tree>div{position:relative;display:grid;grid-template-columns:12px 16px minmax(0,1fr) auto;gap:6px;align-items:center;height:24px;padding:0 10px 0 calc(8px + var(--d,0)*14px)}
+.k-tree>div>.k-icon{width:16px;height:16px;color:var(--c-holo2)} .k-tree>div>.k-icon:first-child{width:12px;height:12px;color:var(--c-ink3)}
+.k-tree>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 var(--k-t-body)/1 var(--c-font);color:var(--c-ink)}
+.k-tree>div>span.k-file{font:400 11.5px/1 var(--c-mono);color:var(--c-holo2)}
+.k-tree>div>small{font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3);white-space:nowrap}
+.k-tree>div.is-on{background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent)} .k-tree>div.is-on>span.k-file{color:var(--c-ink)}
+.k-tree>div.is-on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c-hot)}
+.k-grip{display:grid;place-items:center;width:14px;height:56px;color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent);
+  clip-path:polygon(0 0,100% 8px,100% calc(100% - 8px),0 100%)}
+.k-grip>.k-icon{width:12px;height:12px}
+
+/* ---- the lamp: a pictogram that says whether its thing is on. Off, it has half its colour and is a little dimmer; on,
+   it has all of it, a bar under it, and where the display has the light it stands at the top of the display's range --- */
+.k-hive{position:relative;margin:4px 0}
+.k-hive>svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.k-hive>svg>path{fill:none;stroke:var(--k-chrome);stroke-opacity:.5;stroke-width:1}
+.k-hive>.k-lamp{position:absolute}
+.k-hive>.k-lamp.is-on::after{left:5px;right:5px;bottom:1px}
+.k-hive>.k-tag{position:absolute;height:20px;display:grid;place-items:center;white-space:nowrap}
+.k-lamp{position:relative;display:inline-block;flex:none;width:20px;height:20px}
+.k-lamp::before{content:"";position:absolute;inset:2px;background:var(--e,var(--c-glow));-webkit-mask:var(--p) 0 0/100% 100% no-repeat;mask:var(--p) 0 0/100% 100% no-repeat;
+  filter:saturate(.5) brightness(.8)}
+.k-lamp.is-on::before{filter:none}
+.k-lamp.is-on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--e,var(--c-glow))}
+.k-lamp.is-rule{--e:var(--c-cool);--lamp:url("light/lamp-cool.jpg")} .k-lamp.is-memo{--e:var(--c-eng-recursion);--lamp:url("light/lamp-eng-recursion.jpg")} .k-lamp.is-tiles{--e:var(--c-eng-tiles);--lamp:url("light/lamp-eng-tiles.jpg")} .k-lamp.is-events{--e:var(--c-eng-events);--lamp:url("light/lamp-eng-events.jpg")} .k-lamp.is-gpu{--e:var(--c-eng-gpu);--lamp:url("light/lamp-eng-gpu.jpg")} .k-lamp.is-race{--e:var(--c-holo);--lamp:url("light/lamp-holo.jpg")} .k-lamp.is-results{--e:var(--c-glow);--lamp:url("light/lamp-glow.jpg")}
+
 /* ---- the plate: a fill at one of six strengths, with cut corners and a bar at an edge; the warm bar is lit --- */
 .k-plate{position:relative;background:color-mix(in srgb,var(--k-chrome) var(--s,var(--k-s2)),transparent);
   clip-path:polygon(var(--ctl,0px) 0,calc(100% - var(--ctr,0px)) 0,100% var(--ctr,0px),100% calc(100% - var(--cbr,0px)),calc(100% - var(--cbr,0px)) 100%,var(--cbl,0px) 100%,0 calc(100% - var(--cbl,0px)),0 var(--ctl,0px))}
@@ -193,6 +236,7 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
   .k-bar-hot.k-bar-l::before,.k-bar-hot.k-bar-r::after{background:var(--k-lit-hot) 0 0/100% 100% no-repeat}
   .k-prog>i>i::after{background:var(--k-lit-glow) 0 0/100% 100% no-repeat}
   .k-state.is-lit>i{background:var(--st-lit,var(--st,#000)) 0 0/100% 100% no-repeat}
+  .k-lamp.is-on::before,.k-lamp.is-on::after{background:var(--lamp,var(--k-peak)) 0 0/100% 100% no-repeat}
 }
 /* a person's own limit, on any element and all it holds: nothing past white; or the browser's softer share of the headroom */
 .k-light-off{dynamic-range-limit:standard} .k-light-soft{dynamic-range-limit:constrained}

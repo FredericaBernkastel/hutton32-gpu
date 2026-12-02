@@ -26,5 +26,33 @@
  "state": {
   "colour": "#00FF80",
   "times": 3.0
+ },
+ "lamp-cool": {
+  "colour": "#45BACB",
+  "times": 8.37
+ },
+ "lamp-eng-recursion": {
+  "colour": "#CC79A7",
+  "times": 8.28
+ },
+ "lamp-eng-tiles": {
+  "colour": "#E69F00",
+  "times": 6.32
+ },
+ "lamp-eng-events": {
+  "colour": "#56B4E9",
+  "times": 6.14
+ },
+ "lamp-eng-gpu": {
+  "colour": "#D55E00",
+  "times": 7.51
+ },
+ "lamp-holo": {
+  "colour": "#6C8DE0",
+  "times": 6.71
+ },
+ "lamp-glow": {
+  "colour": "#C6DBE0",
+  "times": 6.71
  }
 }

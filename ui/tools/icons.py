@@ -73,8 +73,6 @@ ICONS = (
     )),
     ("Window", (
         ("panel-left", L, ("frame.left",), None),
-        ("panel-right", L, ("frame.right",), None),
-        ("panel-bottom", L, ("frame.below",), None),
         ("fullscreen", L, ("full.toggle",), None),
         ("planet", B, ("full.clean",), None),
         ("monitor-play", L, ("full.saver",), None),
@@ -109,7 +107,13 @@ ICONS = (
         ("snowflake", L, ("vis.hold",), None),
         ("file-chart-column", L, ("vis.paper",), None),
         ("focus", L, ("vis.middle",), None),
-        ("x", L, ("vis.none",), None),
+        ("list-x", L, ("vis.none",), None),
+    )),
+    ("Panel", (
+        ("minus", L, ("panel.min",), "Minimize a panel to its head"),
+        ("square", L, ("panel.max",), "Maximize a panel"),
+        ("external-link", L, ("panel.undock",), "Undock a panel into a window of its own"),
+        ("x", L, ("panel.close",), None),
     )),
     ("Light", (
         ("sun", L, ("light.hdr",), "HDR output"),
@@ -149,6 +153,12 @@ ICONS = (
         ("database", L, (), "The memo"),
         ("binary", L, (), "A row of cells as a word"),
         ("triangle-exclamation-point", L, (), "Something was refused, or lost"),
+        ("folder", L, (), "A folder of patterns"),
+        ("file", L, (), "A pattern file"),
+        ("chevron-right", L, (), "A folder, closed"),
+        ("chevron-down", L, (), "A folder, open"),
+        ("list-filter", L, (), "Narrow a list by typing"),
+        ("chart-scatter", L, (), "The tiles at work"),
     )),
 )
 
