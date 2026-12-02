@@ -59,6 +59,10 @@ GLOW_MAX = 5.0
 LIGHTS += tuple(("lamp-" + tok[4:], tok, "top") for _, tok in pictos.FAMILIES)
 LIGHT = os.path.join(KIT, "light")
 LIT_GLOW = ' data-lit="glow"'
+# A panel's small buttons, in their order from the left: its settings (the gear), into a window of its own, down to its
+# head, as large as the window, away. The settings window, which is where the gear leads, has the last four only.
+PANEL_BUTTONS = ("panel.settings", "panel.undock", "panel.min", "panel.max", "panel.close")
+SNAP = 10        # the pixels within which a dragged edge snaps to an edge it faces, and an end lines up with an end
 
 
 def colour(c):
@@ -185,6 +189,18 @@ __ICON_CSS__
 :is(.k-pane:hover,.k-pane.is-over) .k-ctl{opacity:1;visibility:visible;transition-delay:0s}
 .k-ctl>i{display:grid;place-items:center;width:18px;height:18px;color:var(--c-ink3);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
 .k-ctl>i>.k-icon{width:12px;height:12px}
+/* the chain on the seam of two snapped panels: a panel button in size and look, on the middle of the stretch the two
+   share. Unlinked, it is there while the pointer is over either panel (.k-pair, the two and their chain; .is-over holds
+   it there); linked (.is-on), it is warm and there at all times. The line two edges will meet on while a panel is
+   dragged: one pixel of the focus colour (.k-snap.k-lit.is-focus), across or down (.is-h, .is-v). */
+.k-pair{position:relative}
+.k-link{position:absolute;z-index:2;display:grid;place-items:center;width:18px;height:18px;translate:-50% -50%;color:var(--c-ink3);
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent);opacity:0;visibility:hidden;
+  transition:opacity var(--k-step) linear .3s,visibility 0s linear calc(.3s + var(--k-step))}
+.k-link>.k-icon{width:12px;height:12px}
+:is(.k-pair:has(.k-pane:hover),.k-pair.is-over) .k-link,.k-link.is-on{opacity:1;visibility:visible;transition-delay:0s}
+.k-link.is-on{background:var(--c-hot);color:var(--c-bg)}
+.k-snap{position:absolute;z-index:2;pointer-events:none} .k-snap.is-h{height:1px} .k-snap.is-v{width:1px}
 
 /* ---- the tree: folders and what is in them, a row a thing; the grip that puts a drawer away ---------------------------- */
 .k-tree{display:grid}
@@ -611,7 +627,7 @@ def page(tokens):
         + f'"/><path class="k-g-arc" style="stroke:var(--c-eng-tiles);stroke-width:6" d="{arc(100, 100, 63, 135, 135 + 270 * math.log2(44491) / 20)}"/>'
         '<text x="100" y="92" text-anchor="middle" style="font:700 12px var(--c-font);fill:var(--c-eng-tiles)">CPU tiles</text>'
         '<text x="100" y="124" text-anchor="middle" style="font:300 34px var(--c-font);fill:var(--c-ink)">4.45</text>'
-        '<text x="100" y="140" text-anchor="middle" style="font:600 10px var(--c-font);fill:var(--c-ink3)">× 10⁴ gen/s</text>'.replace("⁴", '<tspan dy="-4" style="font-size:7px">4</tspan>'))
+        '<text x="100" y="140" text-anchor="middle" style="font:600 10px var(--c-font);fill:var(--c-ink3)">× 10⁴ gen/s</text>'.replace("⁴ gen/s", '<tspan dy="-4" style="font-size:7px">4</tspan><tspan dy="4"> gen/s</tspan>'))
     reticle = (f'<g class="k-turn"><circle cx="70" cy="70" r="24" style="fill:none;stroke:var(--c-accent);stroke-dasharray:2 6"/></g>'
                f'<g class="k-turn is-back" style="--k-turn:40s"><path class="k-lead" style="stroke-width:2" d="{arc(70, 70, 38, 20, 80)}{arc(70, 70, 38, 200, 250)}"/>'
                f'<circle cx="70" cy="70" r="46" style="fill:none;stroke:var(--c-holo);stroke-opacity:.6;stroke-dasharray:1 9"/></g>'
@@ -731,11 +747,11 @@ main{{max-width:1180px;margin:0 auto;padding:44px 28px 120px}}
 h1{{font:300 64px/1 var(--c-font);color:var(--c-glow);margin:0 0 6px}}
 h2{{font:500 30px/1 var(--c-font);color:var(--c-glow);margin:64px 0 10px;padding-top:18px;border-top:1px solid var(--c-line)}}
 h3{{font:600 20px/1.1 var(--c-font);color:var(--c-ink);margin:0 0 4px}}
-p{{max-width:76ch;margin:0 0 12px}} code{{font:11.5px var(--c-mono);color:var(--c-holo2)}} a{{color:var(--c-holo2)}}
+p{{max-width:76ch;margin:0 0 12px}} code{{font:11.5px var(--c-mono);color:var(--c-holo2)}} td code{{white-space:nowrap}} a{{color:var(--c-holo2)}}
 table{{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0 0}} th,td{{text-align:left;padding:5px 14px 5px 0;border-bottom:1px solid var(--c-line);vertical-align:top}}
 th{{font:600 10px var(--c-font);letter-spacing:.06em;text-transform:uppercase;color:var(--c-ink3)}}
 .lede{{font-size:17px;color:var(--c-ink2)}}
-.kc{{margin:34px 0 0}} .spec{{padding:26px 28px;display:flex;flex-wrap:wrap;gap:22px 34px;align-items:flex-start;border:1px solid var(--c-line)}}
+.kc{{margin:34px 0 0}} .kc th:first-child{{width:13%}} .kc th:last-child{{width:24%}} .spec{{padding:26px 28px;display:flex;flex-wrap:wrap;gap:22px 34px;align-items:flex-start;border:1px solid var(--c-line)}}
 .spec.col{{flex-direction:column}} .spec svg:not(.k-icon){{display:block;overflow:visible}}
 .sws{{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px 22px;margin-top:14px}}
 .sw{{display:grid;grid-template-columns:22px 1fr;gap:0 10px}} .sw i{{grid-row:span 3;width:22px;height:22px;border:1px solid var(--c-line)}} .sw b{{color:var(--c-ink);font-weight:600}} .sw span{{font-size:12px;color:var(--c-ink3)}}
@@ -920,9 +936,9 @@ themselves from their far end in the same second. Rings turn slowly, five degree
          ("Meter", "<code>.k-c-bar</code> a sample; <code>.is-now</code>, the newest, pale and lit", "ours: the specification's lit"),
          ("Light", "grids, stems, fibres and idle links at chrome; a series at paper white in its engine's colour; a wire that carries (<code>.k-c-link.is-on</code>) is lit", "ours"))) + comp(
         "callout", "Leader and callout", "What joins an instrument to the thing it reads: a line with one elbow in the warm colour, a ring with a point where it lands, and a chip that says what is there.",
-        stage(420, 130, '''<path class="k-lead" data-lit="hot" d="M30,100H150L190,40H300"/><circle cx="30" cy="100" r="6.3" style="fill:none;stroke:var(--c-holo2)"/><circle class="k-g-dot" cx="30" cy="100" r="1.5"/>
+        stage(420, 160, '''<path class="k-lead" data-lit="hot" d="M30,100H150L190,40H300"/><circle cx="30" cy="100" r="6.3" style="fill:none;stroke:var(--c-holo2)"/><circle class="k-g-dot" cx="30" cy="100" r="1.5"/>
 <rect x="300" y="28" width="104" height="24" style="fill:var(--c-holo);fill-opacity:.5"/><text x="310" y="44" style="font:600 12px var(--c-font);fill:var(--c-bg)">word 544–575</text>
-<path class="k-lead is-dash" data-lit="hot" d="M30,20L120,20"/><text class="k-tag" x="128" y="23" style="font:600 10px var(--c-font)">dashed: a thing and its enlargement</text>'''),
+<path class="k-lead is-dash" data-lit="hot" d="M30,146L120,146"/><text class="k-tag" x="128" y="149" style="font:600 10px var(--c-font)">dashed: a thing and its enlargement</text>'''),
         (("Line", "<code>.k-lead</code>, a hairline in the warm colour with one elbow; <code>.is-dash</code>", "polylines of three segments, 0.25 and 1 wide (Callout_01)"),
          ("Where it lands", "a ring of 12.6 with a point of 3", "exactly that, 9 on one callout"),
          ("Chip", "the label on a fill at 50 %, Semibold 12", "30 × 7 at 50 % with Semibold 7: enlarged here, since it is read"),
@@ -932,7 +948,15 @@ themselves from their far end in the same second. Rings turn slowly, five degree
 
     def tool(action, cls="", icon=None):
         return f'<span class="k-tool{" " + cls if cls else ""}" title="{keys[action]["label"]}">{ic(icon or keys[action]["icon"])}</span>'
-    ctl = '<span class="k-ctl">' + "".join(f'<i title="{keys[a]["label"]}">{ic(keys[a]["icon"])}</i>' for a in ("panel.undock", "panel.min", "panel.max", "panel.close")) + "</span>"
+    ctl = '<span class="k-ctl">' + "".join(f'<i title="{keys[a]["label"]}">{ic(keys[a]["icon"])}</i>' for a in PANEL_BUTTONS) + "</span>"
+    chain = ic(keys["panel.link"]["icon"])
+
+    def mini(icon, name, line, w, h, cut, more=""):
+        """A small plate for the specimens of snapping: `w` × `h` with its padding inside, one corner cut, a small head
+        and a line under it."""
+        return (f'<div class="k-plate k-s2 {cut} k-pane" style="position:absolute;box-sizing:border-box;{more}width:{w}px;height:{h}px;padding:12px 14px">'
+                f'<p class="k-tag" style="margin:0;display:flex;align-items:center;gap:8px">{ic(icon, "k-small")}{name}</p>'
+                f'<p class="k-cap" style="margin:8px 0 0">{line}</p></div>')
     all_lamps, areas = pictos.lamps()
     titles = {i["id"]: i["title"] for i in pictos.registry()["items"]}
     lit = {"overlay.tiles", "visrule.word", "visrule.cells", "visrule.planes", "viseng.tile", "viseng.strips", "viseng.work", "viseng.holder"}
@@ -941,25 +965,41 @@ themselves from their far end in the same second. Rings turn slowly, five degree
     lamp_nits = ", ".join(f"{name} {top_nits(tok):.0f}" for name, tok in (("the rule's cyan", "--c-cool"), ("the recursion's pink", "--c-eng-recursion"), ("the tiles' orange", "--c-eng-tiles"),
                                                                          ("the events' blue", "--c-eng-events"), ("the GPU's vermilion", "--c-eng-gpu"), ("the race's violet", "--c-holo"), ("the results' pale", "--c-glow")))
     html += comp(
-        "pointer", "Menu, tools, tip and panel buttons", "What a person with a pointer uses. A menu a group of the key table; a tool an action, drawn on while its switch is on; a tip that names the tool under the pointer, with its key and where it stands; and at the head of a panel, while the pointer is over the panel, four small buttons: into a window of its own, down to its head, as large as the window, and away.",
+        "pointer", "Menu, tools, tip and panel buttons", "What a person with a pointer uses. A menu a group of the key table; a tool an action, drawn on while its switch is on; a tip that names the tool under the pointer, with its key and where it stands; and at the head of a panel, while the pointer is over the panel, five small buttons: its settings (the gear), into a window of its own, down to its head, as large as the window, and away.",
         '''<div style="display:grid;gap:14px;justify-items:start"><div class="k-menu">''' + "".join(f'<span{" class=is-on" if i == 3 else ""}>{g}</span>' for i, g in enumerate(menus[:7])) + '''</div>
 <div class="k-tools">''' + tool("run.rewind") + tool("run.play", "is-on", "pause") + tool("run.step") + tool("run.max", "is-on") + '<i class="k-sep"></i>' + tool("edit.draw") + tool("edit.select") + tool("edit.undo", "is-off") + '<i class="k-sep"></i>' + tool("view.fit") + tool("overlay.tiles", "is-on") + '''</div>
 <div class="k-tip"><b>''' + keys["run.max"]["label"] + '<i class="k-key">' + keys["run.max"]["key"] + '''</i></b><span>on · 2<sup>20</sup> generations a second asked, 4.45 × 10<sup>4</sup> had</span></div></div>
-<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane is-over" style="width:300px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><p class="k-head">''' + ic("activity") + "Frames</p>" + ctl + '''</div><p class="k-cap" style="margin:8px 0 0">the pointer over it: its four buttons</p></div>
-<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane" style="width:300px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><p class="k-head">''' + ic("rows-3") + "Strips</p>" + ctl + '''</div><p class="k-cap" style="margin:8px 0 0">at rest: none, until the pointer comes</p></div>''',
+<div style="display:grid;gap:14px"><div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane is-over" style="width:300px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><p class="k-head">''' + ic("activity") + "Frames</p>" + ctl + '''</div><p class="k-cap" style="margin:8px 0 0">the pointer over it: its five buttons</p></div>
+<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane" style="width:300px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><p class="k-head">''' + ic("rows-3") + "Strips</p>" + ctl + '''</div><p class="k-cap" style="margin:8px 0 0">at rest: none, until the pointer comes</p></div></div>''',
         (("Menu", "<code>.k-menu</code>: titles in Medium 15, 28 high; the open one at 30 %", "ours, cut as the field is"),
          ("Tools", "<code>.k-tools</code>: tools of 32, 4 apart; <code>.k-sep</code>, a hairline of 20, between kinds", "ours"),
          ("Tip", "<code>.k-tip</code>: the action's label in Semibold 15 with its key between brackets, a line in Medium 12 under it, a pale hairline along its top; on the ground at 30 %, opaque", "ours, after the reference's chips"),
-         ("Panel buttons", "<code>.k-ctl</code> at the right of a head: four buttons of 18 at 10 %, icons of 12 in the third ink. They are in the panel only while the pointer is over it (<code>.k-pane</code>, the panel; <code>.is-over</code> holds them there, as on the first plate here), they take their room at all times so that nothing moves when they come, and they stay three tenths of a second after the pointer has left", "ours"),
+         ("Panel buttons", "<code>.k-ctl</code> at the right of a head: five buttons of 18 at 10 %, 2 apart, icons of 12 in the third ink, the gear first. They are in the panel only while the pointer is over it (<code>.k-pane</code>, the panel; <code>.is-over</code> holds them there, as on the first plate here), they take their room at all times so that nothing moves when they come, and they stay three tenths of a second after the pointer has left", "ours"),
          ("Light", "all of it at chrome and paper white; a tool that is on is a warm fill, and a fill is not lit", "ours")), third="From") + comp(
+        "snap", "Seam, chain and snap line", f"Panels snap while they are dragged: an edge that comes within {SNAP} pixels of an edge it faces jumps onto it, and the two touch. On the seam of two snapped panels lies a chain; a click on it links them, and a linked pair moves as one. While a panel is held, the edges it will meet are drawn as one line in the focus colour.",
+        '<div style="display:flex;flex-wrap:wrap;gap:26px 48px;align-items:flex-start">'
+        '<div><div class="k-pair is-over" style="width:360px;height:76px">' + mini("activity", "Frames", "a bar a frame", 180, 76, "k-cut-tl")
+        + mini("rows-3", "Strips", "a bar a generation", 180, 76, "k-cut-br", "left:180px;") + f'<i class="k-link" style="left:180px;top:52px">{chain}</i></div>'
+        '<p class="k-cap" style="margin:10px 0 0">snapped, the pointer over them: the chain, unlit</p></div>'
+        '<div><div class="k-pair" style="width:180px;height:152px">' + mini("chart-scatter", "Tiles", "a point a tile", 180, 76, "k-cut-tl")
+        + mini("library", "Patterns", "the folders", 180, 76, "k-cut-br", "top:76px;") + f'<i class="k-link is-on" style="left:90px;top:76px">{chain}</i></div>'
+        '<p class="k-cap" style="margin:10px 0 0">linked: lit, and there at all times</p></div>'
+        '<div><div class="k-pair" style="width:340px;height:76px">' + mini("cpu", "Engines", "who holds the state", 180, 76, "k-cut-tl")
+        + mini("layout-dashboard", "Boards", "1 to 9", 160, 60, "k-cut-br", "left:180px;top:0;")
+        + '<i class="k-snap is-v k-lit is-focus" style="left:180px;top:0;height:60px"></i></div>'
+        '<p class="k-cap" style="margin:10px 0 0">held: where it will land, the seam they share lit</p></div></div>',
+        (("Seam", f"two snapped panels touch, edge on edge; an edge within {SNAP} of an edge it faces, along a stretch the two share, jumps onto it, and then an end within {SNAP} of the other's end lines up with it", "ours"),
+         ("Chain", "<code>.k-link</code> on the middle of the stretch the two share: a panel button, 18 at 30 %, its icon of 12. In a <code>.k-pair</code> it is there while the pointer is over either panel (<code>.is-over</code> holds it, as on the first pair); linked, <code>.is-on</code>, it is warm and there at all times", "ours"),
+         ("Snap line", "<code>.k-snap</code> (<code>.is-v</code>, <code>.is-h</code>) with <code>.k-lit.is-focus</code>: one pixel of the focus colour along the stretch the edges share, while the panel is held", "ours"),
+         ("Light", "the chain at chrome and paper white, and a warm fill when linked, which is not lit; the snap line lit, as the focus is", "ours")), third="From") + comp(
         "tree", "Tree and grip", "Folders and what is in them: the drawer of patterns. A row a thing, its depth by its indent; the thing that is open has a warm bar. The grip at a drawer's edge puts it away.",
-        '''<div class="k-plate k-s2 k-bar-r" style="width:300px;padding:8px 4px 8px 0"><div class="k-tree">
+        '''<div style="display:flex;align-items:flex-start"><div class="k-plate k-s2 k-bar-r" style="width:300px;padding:8px 4px 8px 0"><div class="k-tree">
 <div style="--d:0">''' + ic("chevron-down") + ic("folder") + '''<span>misc</span><small>19</small></div>
 <div style="--d:1"><i></i>''' + ic("file") + '''<span class="k-file">golly-ticker.rle</span><small>B3/S23</small></div>
 <div style="--d:1" class="is-on"><i></i>''' + ic("file") + '''<span class="k-file">squares.rle</span><small>Hutton32</small></div>
 <div style="--d:1"><i></i>''' + ic("file") + '''<span class="k-file">hutton32b_8bit_counter_with_a_long_name.rle</span><small>Hutton32b</small></div>
 <div style="--d:0">''' + ic("chevron-right") + ic("folder") + '''<span>presets</span><small>7</small></div>
-</div></div><span class="k-grip">''' + ic("panel-left") + '''</span>''',
+</div></div><span class="k-grip" style="margin-top:30px">''' + ic("panel-left") + '''</span></div>''',
         (("Row", "<code>.k-tree</code>: rows of 24; a folder's name in Medium 12, a file's in the mono face, a count or a rule at the right in Semibold 10", "ours, after the reference's rows"),
          ("Depth", "<code>--d</code>: 14 in for each level; a chevron of 12 before a folder", "ours"),
          ("Open", "<code>.is-on</code>: the row at 30 % with a warm bar of 3 at its left", "one bar of three in the warm colour"),
@@ -1060,7 +1100,8 @@ to the measures in the table.</p>
 <tr><td>Field, key, state</td><td><code>.k-field</code>, <code>.k-key</code>, <code>.k-state</code></td><td>A value among values; a key between brackets; a cell's state with its colour</td><td>23 high at 15 or 30 %, one corner cut</td></tr>
 <tr><td>Icon, tool, command</td><td><code>.k-icon</code>, <code>.k-tool</code>, <code>.k-row.k-act</code></td><td>What stands before a word: at a plate's head, before a command in the palette, before a key's name; alone on a control too small for its name (<a href="#icons">Icons</a>)</td><td>Lucide and Lucide Lab on a grid of 24; the stroke one pixel at any size</td></tr>
 <tr><td>Menu, tools, tip</td><td><code>.k-menu</code>, <code>.k-tools</code>, <code>.k-tip</code></td><td>For the pointer: a menu a group of the key table; a tool an action; a tip that names the tool under the pointer, with its key and where it stands</td><td>Ours: titles in Medium 15; tools of 32, 4 apart</td></tr>
-<tr><td>Panel buttons</td><td><code>.k-ctl</code></td><td>At the head of a panel while the pointer is over it (<code>.k-pane</code>): into a window of its own, down to its head, as large as the window, away</td><td>Ours: four of 18 with icons of 12</td></tr>
+<tr><td>Panel buttons</td><td><code>.k-ctl</code></td><td>At the head of a panel while the pointer is over it (<code>.k-pane</code>): its settings, into a window of its own, down to its head, as large as the window, away</td><td>Ours: five of 18 with icons of 12</td></tr>
+<tr><td>Chain, snap line</td><td><code>.k-link</code>, <code>.k-snap</code></td><td>On the seam of two snapped panels, the chain that links them; while a panel is dragged, the line its edge will meet</td><td>Ours: the chain a panel button; the line one pixel, lit</td></tr>
 <tr><td>Tree, grip</td><td><code>.k-tree</code>, <code>.k-grip</code></td><td>The drawer of patterns: folders and files, a row a thing; the grip at its edge puts the drawer away</td><td>Ours: rows of 24, 14 in a level</td></tr>
 <tr><td>Lamp</td><td><code>.k-lamp</code></td><td>The console: a pictogram for every visual and every overlay, in the colour of what it reads, which says whether its thing is on</td><td>Ours: 20 square with a pictogram of 16, on no ground, packed as a honeycomb of islands, a group an island (<code>.k-hive</code>); off, half its colour</td></tr>
 <tr><td>Readout</td><td><code>.k-readout</code></td><td>The generation, the cursor, a rate: one number with its name under it in the warm colour</td><td>Light 50 over Semibold 15, on 5 %, a dot at each corner</td></tr>

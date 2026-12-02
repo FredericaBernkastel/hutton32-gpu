@@ -79,6 +79,7 @@ ICONS = (
         ("power", L, ("frame.quit",), None),
         ("wand-sparkles", L, ("own.dressing",), None),
         ("camera", L, ("own.shot",), None),
+        ("sliders-horizontal", L, ("own.window",), "The settings"),
     )),
     ("File", (
         ("folder-open", L, ("file.open",), None),
@@ -114,6 +115,9 @@ ICONS = (
         ("square", L, ("panel.max",), "Maximize a panel"),
         ("external-link", L, ("panel.undock",), "Undock a panel into a window of its own"),
         ("x", L, ("panel.close",), None),
+        ("settings", L, ("panel.settings",), "A panel's settings: its gear"),
+        ("link", L, ("panel.link",), "Link two snapped panels, or unlink them"),
+        ("scaling", L, ("panel.move",), "Move and size a panel by keys"),
     )),
     ("Light", (
         ("sun", L, ("light.hdr",), "HDR output"),

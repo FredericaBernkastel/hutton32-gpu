@@ -77,6 +77,18 @@ symbol[id^="i-"] *{vector-effect:var(--i-fx,non-scaling-stroke)}
 :is(.k-pane:hover,.k-pane.is-over) .k-ctl{opacity:1;visibility:visible;transition-delay:0s}
 .k-ctl>i{display:grid;place-items:center;width:18px;height:18px;color:var(--c-ink3);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
 .k-ctl>i>.k-icon{width:12px;height:12px}
+/* the chain on the seam of two snapped panels: a panel button in size and look, on the middle of the stretch the two
+   share. Unlinked, it is there while the pointer is over either panel (.k-pair, the two and their chain; .is-over holds
+   it there); linked (.is-on), it is warm and there at all times. The line two edges will meet on while a panel is
+   dragged: one pixel of the focus colour (.k-snap.k-lit.is-focus), across or down (.is-h, .is-v). */
+.k-pair{position:relative}
+.k-link{position:absolute;z-index:2;display:grid;place-items:center;width:18px;height:18px;translate:-50% -50%;color:var(--c-ink3);
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent);opacity:0;visibility:hidden;
+  transition:opacity var(--k-step) linear .3s,visibility 0s linear calc(.3s + var(--k-step))}
+.k-link>.k-icon{width:12px;height:12px}
+:is(.k-pair:has(.k-pane:hover),.k-pair.is-over) .k-link,.k-link.is-on{opacity:1;visibility:visible;transition-delay:0s}
+.k-link.is-on{background:var(--c-hot);color:var(--c-bg)}
+.k-snap{position:absolute;z-index:2;pointer-events:none} .k-snap.is-h{height:1px} .k-snap.is-v{width:1px}
 
 /* ---- the tree: folders and what is in them, a row a thing; the grip that puts a drawer away ---------------------------- */
 .k-tree{display:grid}

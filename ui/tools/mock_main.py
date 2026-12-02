@@ -72,9 +72,11 @@ TOOLS = ((("run.rewind",), ("run.play", "is-on", "pause"), ("run.step",), ("run.
          (("overlay.tiles", "is-on"), ("light.activity", "is-on"), ("full.toggle",), ("own.shot",)))
 TIP = "run.max"              # the tool the pointer rests on
 WORK_H = 236                 # the height of the chart of the tiles at work
+TY = 302                     # the top of the left column: 16 under the readout's lines about the pattern
+GAP = 16                     # the least room between two panels that are not snapped (more than the snap's 10)
 # the lamps that are lit: the visuals and overlays the window shows (checked against what it draws)
 LIT = {"overlay.tiles", "visrule.word", "visrule.cells", "visrule.planes", "viseng.tile", "viseng.strips", "viseng.work", "viseng.holder"}
-PANEL = ("panel.undock", "panel.min", "panel.max", "panel.close")
+PANEL = kit.PANEL_BUTTONS
 # the keys shown while Alt is held: those of the viewport, where the focus is
 KEYS = ("run.play", "run.step", "run.faster", "run.rewind", "view.cursor", "view.fit", "probe.race", "light.glow",
         "vis.find", "probe.hud", "light.hdr", "keys.palette")
@@ -185,11 +187,15 @@ def glow_lights(pal, states):
 KEEP = []    # the boxes of the instruments, which the lattice keeps out of
 
 
-def at(x, y, w=None, h=None, inner="", item=None, n=None, cls="", more="", box=None, keep=True):
+def at(x, y, w=None, h=None, inner="", item=None, n=None, cls="", more="", box=None, keep=True, right=None):
     """A thing at its place in the window; with `item` it is bound to the registry, with `n` it wears a callout.
     `box`: its size where the markup does not give one. A thing that holds panel buttons is a panel (`.k-pane`):
-    the buttons are in it while the pointer is over it. `keep=False`: a part of another thing, placed inside it."""
+    the buttons are in it while the pointer is over it. `keep=False`: a part of another thing, placed inside it.
+    `right`: the thing stands that far from the window's right edge and is as wide as what it holds; `x` is then
+    ignored and `box` gives the width it is reckoned at."""
     bw_, bh_ = box or (w, h)
+    if right is not None:
+        x = W - right - bw_
     if keep:
         KEEP.append((x - 8, y - 8, x + bw_ + 8, y + bh_ + 8))
     if 'class="k-ctl' in inner and not re.search(r'k-pane[ "]', inner):
@@ -197,7 +203,8 @@ def at(x, y, w=None, h=None, inner="", item=None, n=None, cls="", more="", box=N
     b = f' data-item="{item}"' if item else ""
     cl = f'<span class="cl">{n}</span>' if n else ""
     size = (f"width:{w}px;" if w is not None else "") + (f"height:{h}px;" if h is not None else "")
-    return f'<div class="at{" " + cls if cls else ""}"{b}{more} style="left:{x}px;top:{y}px;{size}">{cl}{inner}</div>'
+    side = f"right:{right}px" if right is not None else f"left:{x}px"
+    return f'<div class="at{" " + cls if cls else ""}"{b}{more} style="{side};top:{y}px;{size}">{cl}{inner}</div>'
 
 
 def named(act):
@@ -206,7 +213,8 @@ def named(act):
 
 
 def ctl(cls="", n=None):
-    """The four small buttons of a panel: into a window of its own, down to its head, as large as the window, away.
+    """The five small buttons of a panel: its settings, into a window of its own, down to its head, as large as the
+    window, away.
     They are drawn only while the pointer is over their panel, so a callout stands on their place, not on them."""
     b = (f'<span class="k-ctl{" " + cls if cls else ""}">'
          + "".join(f'<i data-act="{a}">{ic(icons.of_action(a))}</i>' for a in PANEL) + "</span>")
@@ -605,9 +613,9 @@ def main():
     rx, ry = px(cx) + PX / 2, py(cy) + PX / 2
     b0, b1 = px(wx0) - 4, px(wx0 + 32) + 4
     t0x, t0y, ts = px(tcx * TILE), py(tcy * TILE), TILE * PX
-    ex, es = W - 12 - TILE * TZ, TILE * TZ                  # the enlarged tile, at the right edge
+    ex, es = W - TILE * TZ, TILE * TZ                       # the enlarged tile, on the right edge
     ey = t0y + ts - es
-    cpx, cpy, cpw, cph = 988, 1128, 1192, 300              # the circuit's plate
+    cpx, cpy, cpw, cph = 988, 1128, 1204, 300              # the circuit's plate, 16 short of the strips'
     row_x = (b0 + b1) // 2 - 144 - cpx                      # its word lies under the word in the universe
 
     # ---- over the universe: the rulers, the reticle, the lines that join a thing to its enlargement ------
@@ -660,8 +668,8 @@ def main():
         '<span class="k-file">squares.rle</span></span>'
         f'<svg class="winbtn" viewBox="0 0 140 {RY}" width="140" height="{RY}">{btn}</svg>')))
     # the corners of the screen; the lower left one is the console's, which has no plate to stand on a mark
-    for cls, x, y in (("tr", W - 20, RY + 8), ("br", W - 20, H - 20)):
-        fxl.append(f'<i class="k-corner {cls}" style="left:{x - 12}px;top:{y - (0 if cls == "tr" else 12)}px"></i>')
+    for cls, x, y in (("tr", W - 12, RY + 2), ("br", W - 12, H - 12)):
+        fxl.append(f'<i class="k-corner {cls}" style="left:{x}px;top:{y}px"></i>')
     # the pointer rests on a tool, and the tip says what the tool does, its key, and where its switch stands
     ti = next(i for i, (a, _) in enumerate(flat) if a == TIP)
     tool_x = (W - bar_w) // 2 + ti * 36 + flat[ti][1] * 19
@@ -672,19 +680,14 @@ def main():
 
     # ---- top left: the generation, the pattern, the dial ---------------------------------------------------
     fxl.append(at(24, 68, item="frame.status", n=4, box=(330, 156), inner=(
-        f'<div class="k-readout k-large"><b>{gen:,}</b><span>generation</span><small>full speed · second run, after a rewind</small></div>' + ctl("corner"))))
-    fxl.append(at(28, 238, 300, box=(300, 54), cls="about", inner=(
+        f'<div class="k-readout k-large"><b>{gen:,}</b><span>generation</span><small>full speed · second run, after a rewind</small></div>' + ctl("corner-b"))))
+    fxl.append(at(28, 232, 300, box=(300, 54), cls="about", inner=(
         f'<span class="k-file">squares.rle</span><span class="k-body">{bw} × {bh} cells · Hutton32, 32 states</span>'
         f'<span class="k-cap k-dim">population {snap["population"]:,} · {PX} pixels a cell</span>')))
     fxl.append(at(420, 58, 320, 320, item="run.speed", n=5, inner=stage(320, 320, dial(rate, rate_first, fps)) + ctl("corner")))
 
-    # ---- left: the tiles at work, the drawer of patterns with its grip, the console of lamps -------------------
+    # ---- left: the drawer of patterns with its grip, the tiles at work on its lower edge, the console of lamps ----
     plate = '<div class="k-plate k-float k-s2 k-cut-tl k-cut-br k-bar-r k-panel fill">'
-    fxl.append(at(16, 296, 288, 98 + WORK_H, item="viseng.work", n=7, inner=(
-        plate + head("chart-scatter", "Tiles")
-        + f'<div class="k-cap" style="margin-top:8px">live cells across · strips stepped up, of {TILE // STRIP}</div>'
-        f'<div class="k-cap k-warm">the ring: tile {tcx}, {tcy}, under the cursor</div>'
-        + stage(252, WORK_H, work(252, WORK_H, list(at_work.values()), at_work[(tcx + 1, tcy + 1)], empty)) + "</div>")))
     tree, n_own, n_golly = library()
     tree_rows = ""
     for kind, depth, name, detail, on in tree:
@@ -694,49 +697,69 @@ def main():
         else:
             tree_rows += (f'<div style="--d:{depth}"' + (' class="is-on"' if on else "") + f'><i></i>{ic("file")}'
                           f'<span class="k-file">{html.escape(name)}</span><small>{html.escape(detail)}</small></div>')
-    dy, dh = 296 + 98 + WORK_H + 10, 14 + 30 + 8 + 23 + 8 + 24 * len(tree) + 14
-    fxl.append(at(16, dy, 288, dh, item="file.library", n=16, inner=(
+    dy, dh = TY, 14 + 30 + 8 + 23 + 8 + 24 * len(tree) + 14
+    wy, wh = dy + dh, 98 + WORK_H                       # the tiles at work, on the drawer's lower edge: snapped
+    fxl.append(at(0, dy, 288, dh, item="file.library", n=16, cls="cl-r", inner=(
         '<div class="k-plate k-float k-s2 k-cut-tl k-cut-br k-bar-r fill drawer">' + head("library", "Patterns")
         + f'<div class="k-field filter">{ic("list-filter", "k-small")}<span class="k-dim">type to narrow</span></div>'
         f'<div class="k-tree">{tree_rows}</div></div>')))
-    fxl.append(at(304, dy + 46, 14, 56, inner=f'<span class="k-grip" data-act="frame.left">{ic("panel-left")}</span>'))
+    fxl.append(at(288, dy + 46, 14, 56, inner=f'<span class="k-grip" data-act="frame.left">{ic("panel-left")}</span>'))
+    fxl.append(at(0, wy, 288, wh, item="viseng.work", n=7, cls="cl-r", inner=(
+        plate + head("chart-scatter", "Tiles")
+        + f'<div class="k-cap" style="margin-top:8px">live cells across · strips stepped up, of {TILE // STRIP}</div>'
+        f'<div class="k-cap k-warm">the ring: tile {tcx}, {tcy}, under the cursor</div>'
+        + stage(252, WORK_H, work(252, WORK_H, list(at_work.values()), at_work[(tcx + 1, tcy + 1)], empty)) + "</div>")))
+    # the chain on their seam, lit: the two are linked, and move as one. It lies on the middle of the stretch they share.
+    # The callout stands 30 to the chain's right, so that it does not cover it.
+    fxl.append(at(288 // 2 + 30, wy, 1, 1, item="frame.panel-link", n=19, keep=False, inner=(
+        f'<i class="k-link is-on" data-act="panel.link" style="left:-30px;top:0">{ic(icons.of_action("panel.link"))}</i>')))
     all_lamps, areas = pictos.lamps()
     hive, hive_w, hive_h = pictos.hive(LIT)
     ch = 10 + 30 + 12 + hive_h + 12
-    assert hive_w <= 296 - 12 and dy + dh + 10 <= H - 12 - ch, "the console has its room under the drawer"
+    assert hive_w <= 296 - 12 and wy + wh + GAP <= H - 12 - ch, "the console has its room under the tiles at work"
     # the console has no plate and a lamp no ground: nothing lies behind them but the window's own ground
-    console = at(16, H - 12 - ch, 296, ch, item="vis.lamps", n=17, inner=(
+    console = at(0, H - 12 - ch, 296, ch, item="vis.lamps", n=17, cls="cl-r", inner=(
         '<div class="fill lamps">' + head("layers", "Overlays") + hive + "</div>"))
     # the keys of the place the focus is in, over the drawer: in the window only while Alt is held down
-    fxl.append(at(16, dy, 288, item="keys.help", n=11, cls="alt-only", box=(288, 520), inner=(
+    fxl.append(at(0, dy, 288, item="keys.help", n=11, cls="alt-only cl-r", box=(288, 520), inner=(
         '<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel keysp">'
         f'<div class="k-head">{ic("keyboard")}Keys</div><div class="k-rows keys">' + "".join(
             f'<div class="k-row k-act" data-act="{a}">{ic(icons.of_action(a))}{named(a)}</div>' for a in KEYS) + "</div></div>")))
 
     # ---- right: every frame's time, the boards, who holds the state, the probe's readings, the tile under the cursor
-    fxl.append(at(W - 12 - 256, 68, 256, 190, item="probe.frames", n=8, inner=(
+    fxl.append(at(W - 256, 68, 256, 190, item="probe.frames", n=8, inner=(
         plate + head("activity", "Frames", n=18)
         + f'<div class="k-cap" style="margin-top:8px">99 % within {gap99:.2f} ms · worst {gapmax:.2f} ms</div>'
         + stage(220, 104, frames(220, 104, fps, gap99, gapmax)) + "</div>")))
-    fxl.append(at(W - 12 - 256, 300, 256, item="vis.boards", n=12, box=(256, 140), inner=(
+    # Under the cursor stands on the tile's head, snapped to it; the boards and the engines share the room above it evenly.
+    uy = ey - 28 - 210
+    BH, EH = 134, 114
+    gap = (uy - 258 - BH - EH) // 3
+    assert gap >= GAP, ("the right column has no room", gap)
+    by_, ey_ = 258 + gap, 258 + 2 * gap + BH
+    BW, EW, UW = 167, 243, 219
+    fxl.append(at(0, by_, item="vis.boards", n=12, cls="cl-out", box=(BW, BH), right=0, inner=(
         head("layout-dashboard", "Boards", tag=True) + '<div class="boards">' + "".join(
             f'<span class="k-tile k-small{" is-on" if i == 2 else " is-off" if i >= 6 else ""}">{i + 1}</span>' for i in range(9)) + "</div>")))
     eng = (("--c-eng-tiles", "CPU tiles", "holds the state"),
            ("--c-eng-recursion", "Recursion", f"raced {races[0]}×, took the state {'once' if races[1] == 1 else str(races[1]) + '×'}"),
            ("--c-eng-gpu", "GPU", "off: the CPU alone"))
-    fxl.append(at(W - 12 - 256, 456, 256, item="viseng.holder", box=(256, 112), inner=(
+    fxl.append(at(0, ey_, item="viseng.holder", box=(EW, EH), right=0, inner=(
         head("cpu", "Engines", tag=True) + '<div class="k-rows engs">' + "".join(
             f'<div class="k-row k-eng" style="--e:var({e})"><b>{name}</b><span>{what}</span></div>' for e, name, what in eng) + "</div>")))
     ms_, mc_ = stepped.get((tcx + 1, tcy + 1), (0, 0))
     state = cell(cx, cy)
-    under = at(0, 26, item="probe.cell", cls="probe", box=(256, 64), keep=False, inner=(
+    under = at(0, 26, item="probe.cell", cls="probe fullw", box=(UW, 64), keep=False, inner=(
         f'<div class="k-readout k-small"><b>{cx}, {cy}</b><span>cursor</span></div>'
         f'<div class="k-readout k-small"><b><span class="k-state"><i style="--st:{rgb(state)}"></i>{state}</span></b><span>state</span></div>'))
-    under += at(0, 100, item="probe.tile", box=(256, 110), keep=False, inner=(
+    under += at(0, 100, item="probe.tile", cls="fullw", box=(UW, 110), keep=False, inner=(
         f'<div class="k-readout k-small"><b>{tcx}, {tcy}</b><span>tile</span>'
         f'<small>{bin(ms_).count("1")} of {TILE // STRIP} strips stepped · {bin(mc_).count("1")} changed</small></div>'))
     # the head and the readings are one panel: the pointer over any of them brings the head's buttons
-    fxl.append(at(ex, ey - 216, 256, 210, inner=head("crosshair-2-dot", "Under the cursor", tag=True) + under))
+    fxl.append(at(0, uy, None, 210, more=' data-pair="probe"', box=(UW, 210), right=0, inner=head("crosshair-2-dot", "Under the cursor", tag=True) + under))
+    # the two are snapped and not linked: their chain is there only while the pointer is over one of them
+    fxl.append(f'<i class="k-link" data-pair="probe" data-act="panel.link" style="left:{(W - UW + ex + es) // 2}px;top:{ey - 28}px">{ic(icons.of_action("panel.link"))}</i>')
+    KEEP.append((ex - 18, ey - 36, ex + es + 8, ey + 8))     # the tile's head, over its box
     trow = [bytes(cell(tcx * TILE + x, tcy * TILE + y) for x in range(TILE)) for y in range(TILE)]
     d_s = d_c = d_l = ""
     for i in range(TILE // STRIP):
@@ -750,7 +773,7 @@ def main():
     tile_svg = (f'<path class="o-line" style="stroke-opacity:.2" d="{d_l}"/><path class="o-fill" style="fill-opacity:.45" d="{d_s}"/><path class="o-fill" d="{d_c}"/>'
                 f'<rect class="k-g-tick" x="9.5" y="-.5" width="{es + 1}" height="{es + 1}"/>'
                 f'<rect data-lit="focus" x="{wxx - .5}" y="{wyy - 1.5}" width="{32 * TZ + 1}" height="{TZ + 3}" style="fill:none;stroke:var(--c-accent)"/>')
-    fxl.append(at(ex - 10, ey, es + 10, es, item="viseng.tile", n=9, cls="tile", inner=(
+    fxl.append(at(ex - 10, ey, es + 10, es, item="viseng.tile", n=9, cls="tile", more=' data-pair="probe"', inner=(
         f'<div class="hd tile-hd"><div class="k-cap tile-h">{ic("grid-lines", "k-small")}Tile {tcx}, {tcy} · {TZ} pixels a cell</div>{ctl()}</div>'
         f'<img class="cells" alt="" src="{uri(png_indexed(trow, pal))}" style="left:10px;top:0;width:{es}px;height:{es}px">'
         + stage(es + 10, es, tile_svg, ";position:absolute;left:0;top:0;overflow:visible")
@@ -772,7 +795,7 @@ def main():
         + zone("visrule.word", where["graph"], 10) + zone("visrule.planes", where["planes"]) + zone("visrule.cells", where["rows"]))))
     meter_svg, m_gen, m_every = kit.meter(316, 132, caption=False)
     assert m_gen == gen
-    fxl.append(at(W - 12 - 352, cpy, 352, cph, item="viseng.strips", n=6, inner=(
+    fxl.append(at(W - 352, cpy, 352, cph, item="viseng.strips", n=6, inner=(
         plate + head("rows-3", "Strips")
         + f'<div class="strips-n"><b class="k-big">{snap["strips"]:,}</b><span class="k-cap">stepped in this generation, of {snap["held"] * TILE // STRIP:,}<br>{snap["changed"]} of them changed</span></div>'
         + stage(316, 132, meter_svg)
@@ -840,7 +863,8 @@ window. Hold <kbd>Alt</kbd> down, here or there, and the keys of the place the f
 <li><span class="cl">15</span><span>The tools, for a person with a pointer: the run, editing, the view, and a few switches, {len(flat)} in all. A switch that is on is warm, a tool that cannot run now is faint: nothing is selected and nothing has been drawn, so there is nothing to copy, paste, undo or redo. The pointer rests on one, and its tip gives the action's name, its key and where it stands; rest the pointer on any control of this drawing and the page does the same.</span></li>
 <li><span class="cl">16</span><span>The drawer of patterns: the project's folder as it is on disk, {n_own} patterns, with the open pattern marked and each file's rule at the right, and Golly's collection under it; typing narrows the list. The grip at its edge puts the drawer away and brings it back, as its key does.</span></li>
 <li><span class="cl">17</span><span>The console: a lamp for every visual and every overlay, {len(all_lamps)} of them under the head Overlays, packed as a honeycomb with no cell empty: an area is a region of touching cells with its name, one word, in cells of its own, and each region is an island with a hairline round it, {pictos.GAP} pixels from the next. Each lamp is a pictogram in the colour of what it reads, on no plate and no ground of its own: the window's ground is behind them. The {len(LIT)} that are on are lit at the top of the display's range, with a bar under each; the others keep half their colour. A click on a lamp turns its thing on or off.</span></li>
-<li><span class="cl">18</span><span>Where a panel's four small buttons come while the pointer is over the panel, and only then: into a window of its own, down to its head, as large as the window, and away. In this drawing the pointer rests on a tool, so no panel shows them; rest the pointer on any panel here and they come. A panel with a head has them at the head's right; the generation and the dial, which have none, in their corner.</span></li>
+<li><span class="cl">18</span><span>Where a panel's five small buttons come while the pointer is over the panel, and only then: its settings (the gear, which opens the settings window at the panel's section), into a window of its own, down to its head, as large as the window, and away. In this drawing the pointer rests on a tool, so no panel shows them; rest the pointer on any panel here and they come. A panel with a head has them at the head's right; the generation and the dial, which have none, in their corner.</span></li>
+<li><span class="cl">19</span><span>The drawer of patterns and the tiles at work under it are snapped, edge on edge, and linked: the chain on their seam is lit, and dragging either moves both. Between snapped panels that are not linked the chain is not lit, and is there only while the pointer is over one of them.</span></li>
 </ul>
 </figure>'''
     stats = dict(gen=gen, bw=bw, bh=bh, pop=snap["population"], held=snap["held"], stepped=snap["stepped"], strips=snap["strips"], changed_strips=snap["changed"],
@@ -886,8 +910,16 @@ STYLE = '''<style>
 .win .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .win .hd>.k-ctl{flex:none}
 .win .th{display:flex;align-items:center;gap:8px}
-.win .at>.k-ctl.corner{position:absolute;right:0;top:0}
-.win .ctlw{position:relative;display:inline-flex;flex:none}
+.win .at>.k-ctl.corner{position:absolute;right:0;top:0} .win .at>.k-ctl.corner-b{position:absolute;right:8px;bottom:8px}
+.win .ctlw{position:relative;display:inline-flex;flex:none} .hero .ctlw>.cl{left:calc(100% + 18px);top:9px}
+/* a thing with no plate has its icon at its corner: its callout stands to the left of the corner, not on it */
+.hero .cl-out>.cl{translate:calc(-16px / var(--z)) calc(-7px / var(--z))}
+/* a thing on the window's left edge has no room left of its corner: its callout is on its upper right corner */
+.hero .cl-r>.cl{left:100%}
+/* the menu's and the tools' callouts hang under the top strip, off the words and the tools they mark */
+.hero :is(.menuw,.barw)>.cl{top:calc(100% + 14px)}
+/* a pair snapped and not linked: the chain on their seam comes with the pointer over either */
+.win:has([data-pair="probe"]:hover) .k-link[data-pair="probe"]{opacity:1;visibility:visible;transition-delay:0s}
 .win .circuit-b{position:absolute;left:424px;top:16px}
 /* placing inside the pieces */
 .win .about{display:grid;gap:3px}
@@ -898,9 +930,9 @@ STYLE = '''<style>
 .win .keys{margin-top:12px;gap:6px}
 .win .keysp{background:linear-gradient(color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent) 0 0),var(--c-bg)}
 .win .tile-h{display:flex;align-items:center;gap:8px}
-.win .boards{display:grid;grid-template-columns:repeat(3,44px);gap:8px;margin-top:10px}
+.win .boards{display:grid;grid-template-columns:repeat(3,44px);justify-content:space-between;gap:8px;margin-top:10px}
 .win .engs{gap:2px;margin-top:8px}
-.win .probe{display:flex;gap:8px}
+.win .probe{display:flex;gap:8px} .win .at.fullw{right:0} .win .fullw .k-readout{flex:1 1 auto} .win .fullw>.k-readout{display:grid}
 .win .tile{background:linear-gradient(var(--c-sunk),var(--c-sunk)) 10px 0/256px 256px no-repeat}
 .win .tile-hd{position:absolute;left:10px;right:0;top:-28px;align-items:center;padding-bottom:10px} .win .tile-h{white-space:nowrap}
 .win .tile-k{position:absolute;left:10px;top:262px;display:flex;align-items:center;gap:6px}
@@ -914,7 +946,7 @@ STYLE = '''<style>
 .app.hero [data-b]{opacity:1}
 html.marks .app.hero .nm,html.marks .app.hero .ky{outline:0}
 /* a callout is the page's, so it keeps the page's size however small the window is drawn */
-.hero .cl{position:absolute;left:0;top:0;z-index:3;transform-origin:0 0;scale:calc(1 / var(--z));translate:-8px -8px}
+.hero .cl{position:absolute;left:0;top:0;z-index:3;transform-origin:0 0;scale:calc(1 / var(--z));translate:calc(-7px / var(--z)) calc(-7px / var(--z))}
 /* the drawing at the size of the window: the figure taken out of the page while it is the link's target */
 figure.mock.whole .whole-close{display:none}
 figure.mock.whole:target{position:fixed;inset:0;z-index:70;margin:0;background:#000;display:grid;place-items:center}
@@ -972,8 +1004,9 @@ SECTION = '''<section id="main" data-icon="d-anatomy" data-group="Front matter" 
 flat: the universe is face-on and fills the window, a cell three pixels, untouched by glow; every instrument floats over
 it, placed where the pattern leaves room, and a thing shown twice is joined to its enlargement by two dashed lines. It
 is <a href="#anatomy">Anatomy of the window</a> as a picture: no docks and no status line, and along the top a menu and
-a row of tools, for a person with a pointer. Every instrument is a panel, and a panel's four small buttons are in it
-only while the pointer is over it; the drawer of patterns at the left is a panel too, and can be put away. The window is
+a row of tools, for a person with a pointer. Every instrument is a panel, moved, sized and snapped as a person likes,
+and a panel's five small buttons, the gear first, are in it only while the pointer is over it; the drawer of patterns at
+the left is a panel too, linked to the tiles at work under it, and can be put away. The window is
 drawn for a display of 2560×1440, one unit a device pixel; a board for a smaller display, down to 1920×1080, holds fewer
 instruments, and is not drawn here. The drawing moves a little, as the program would: rings turn about the cursor and the
 dial, sparks leave the cells that changed, dust drifts. And it answers two things: a button under it opens it over the
@@ -991,7 +1024,7 @@ chrome: the cells, the overlay of tiles in the colour of the engine whose tiles 
 <tr><td>The generation; the cursor, the state and the tile under it</td><td>Readouts: the large one, and three small ones, the state with its square</td></tr>
 <tr><td>The tiles at work, the drawer, the frames, the strips, the circuit</td><td>Plates at a tenth strength with two corners cut, a head of an icon and a name, a bar at an edge</td></tr>
 <tr><td>The menus, the tools, the tip under the pointer</td><td>The menu, the tools with their hairlines between kinds, and the tip: for the pointer</td></tr>
-<tr><td>The four buttons of a panel, there while the pointer is over it</td><td>Panel buttons, at the right of a head or in a corner</td></tr>
+<tr><td>The five buttons of a panel, there while the pointer is over it; the chain on the seam of the tiles and the drawer, lit since the two are linked</td><td>Panel buttons, at the right of a head or in a corner; the chain, a panel button on a seam, warm</td></tr>
 <tr><td>The drawer of patterns</td><td>A tree, a row a folder or a file, the open file with a warm bar; a field to narrow it; a grip at its edge</td></tr>
 <tr><td>The console</td><td>Overlays: a lamp for each visual and overlay, a pictogram in its family's colour, lit when its thing is on; the lamps are a honeycomb (<code>.k-hive</code>) on no plate, under a plate's head, an island of it an area under a name of one word</td></tr>
 <tr><td>Who holds the state; the keys, while Alt is held</td><td>Rows: an engine a row with a bar in its colour; a command a row with its icon, its name and its key in brackets</td></tr>
