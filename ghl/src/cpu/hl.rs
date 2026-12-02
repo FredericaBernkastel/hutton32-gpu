@@ -80,26 +80,67 @@ impl LevelStats {
 /// A node: its four children, its memoized RESULT (`NONE` until computed) and its population,
 /// counted on first use. Half a cache line, so that a node's children and its result come with one
 /// miss.
+///
+/// A node has two results, of which the recursion uses one at a time: the full one (its centre
+/// `2^(l-2)` generations on, the same under every step) and the slow one (its centre one step on,
+/// where the step is shorter than that). `res` holds the full one and `slow` the slow one, with the
+/// step it is for ([`slow_pack`]); a level up to `k + 2` asks for the first and a level above for
+/// the second, so that a change of the step ([`Engine::set_step`]), a single generation between
+/// two long runs for one, drops no full result and goes over no node.
 #[repr(C)]
 #[derive(Debug)]
 pub struct Node {
   pub ch: [u32; 4],
+  /// the full result (a level up to `k + 2`'s own natural step), whatever the engine's step is
   pub res: u32,
-  _pad: u32,
+  /// the slow result, for the one step it carries in its top bits ([`slow_pack`]): a level above
+  /// `k + 2` asks for results of the step `2^k` only
+  pub slow: u32,
   pop: AtomicU64,
 }
 
 const POP_UNKNOWN: u64 = u64::MAX;
 
+/// Bits of a slow result's word that hold the result's ID; the six above hold the step's log2
+/// plus one, so that a change of step invalidates every level's slow results without a look at
+/// them. (A result node whose ID does not fit is not memoized as a slow result: it is made again.)
+pub(super) const SLOW_ID_BITS: u32 = 26;
+pub(super) const SLOW_ID_MASK: u32 = (1 << SLOW_ID_BITS) - 1;
+
+/// The word that memoizes the slow result `id` of the step `2^k`: `NONE` when it does not fit.
+#[inline(always)]
+pub(super) fn slow_pack(k: usize, id: u32) -> u32 {
+  // (the last two values of the ID's range are not used: with the largest step they would be
+  // `NONE` and the parallel recursion's busy mark)
+  if id < SLOW_ID_MASK - 1 {
+    (k as u32 + 1) << SLOW_ID_BITS | id
+  } else {
+    NONE
+  }
+}
+
+/// The slow result a word holds for the step `2^k`, `NONE` if it holds none or one of another step.
+#[inline(always)]
+pub(super) fn slow_unpack(w: u32, k: usize) -> u32 {
+  // (`NONE` and the parallel recursion's busy mark have the largest step's tag and the two largest
+  // IDs of the range, which no memoized result has)
+  let d = w ^ ((k as u32 + 1) << SLOW_ID_BITS);
+  if d < SLOW_ID_MASK - 1 {
+    d
+  } else {
+    NONE
+  }
+}
+
 impl Node {
   pub(super) fn new(ch: [u32; 4]) -> Node {
-    Node { ch, res: NONE, _pad: 0, pop: AtomicU64::new(POP_UNKNOWN) }
+    Node { ch, res: NONE, slow: NONE, pop: AtomicU64::new(POP_UNKNOWN) }
   }
 }
 
 impl Clone for Node {
   fn clone(&self) -> Node {
-    Node { ch: self.ch, res: self.res, _pad: 0, pop: AtomicU64::new(self.pop.load(Ordering::Relaxed)) }
+    Node { ch: self.ch, res: self.res, slow: self.slow, pop: AtomicU64::new(self.pop.load(Ordering::Relaxed)) }
   }
 }
 
@@ -158,14 +199,24 @@ impl Level {
   pub fn is_empty(&self) -> bool {
     self.nodes.is_empty()
   }
-  /// Nodes with a memoized RESULT.
+  /// Nodes with a memoized full RESULT.
   pub fn results(&self) -> usize {
     self.nodes.iter().filter(|n| n.res != NONE).count()
   }
+  /// Nodes with a memoized slow RESULT of the step `2^k`.
+  pub fn slow_results(&self, k: usize) -> usize {
+    self.nodes.iter().filter(|n| slow_unpack(n.slow, k) != NONE).count()
+  }
+  /// Drop the results of both kinds.
   pub fn clear_results(&mut self) {
     for n in self.nodes.iter_mut() {
       n.res = NONE;
+      n.slow = NONE;
     }
+  }
+  /// Nodes with a slow result of any step.
+  pub fn resting(&self) -> usize {
+    self.nodes.iter().filter(|n| n.slow != NONE).count()
   }
   pub fn memory_bytes(&self) -> u64 {
     (self.nodes.capacity() * std::mem::size_of::<Node>() + self.slots.len() * 8) as u64
@@ -179,6 +230,15 @@ impl Level {
     self.slots.iter().enumerate().map(|(i, &s)| if s as u32 == NONE { None } else { Some(((i + n - home(s as u32)) & (n - 1)) as u32) }).collect()
   }
 
+  /// The node an entry of the table names.
+  #[inline(always)]
+  fn named(&self, id: u32) -> &Node {
+    debug_assert!((id as usize) < self.nodes.len());
+    // SAFETY: the table holds no ID but those of this level's nodes: an entry is written when its
+    // node is pushed, and the table is rebuilt whenever nodes are removed or renumbered
+    unsafe { self.nodes.get_unchecked(id as usize) }
+  }
+
   /// The node with these children, if it exists.
   #[inline]
   pub fn find(&self, ch: [u32; 4]) -> Option<u32> {
@@ -190,12 +250,12 @@ impl Level {
     let tag = slot_tag(hash);
     let mut h = (hash >> self.shift) as usize;
     loop {
-      // SAFETY: `h <= mask`, and every ID in the table indexes `nodes`
-      let s = unsafe { *self.slots.get_unchecked(h) };
+      // (`h & mask` lies in a table that is not empty, which the compiler sees: no check is left)
+      let s = self.slots[h & mask];
       if s as u32 == NONE {
         return None;
       }
-      if s & !0xFFFF_FFFF == tag && unsafe { self.nodes.get_unchecked(s as u32 as usize) }.ch == ch {
+      if s & !0xFFFF_FFFF == tag && self.named(s as u32).ch == ch {
         return Some(s as u32);
       }
       h = (h + 1) & mask;
@@ -212,10 +272,9 @@ impl Level {
   #[inline(always)]
   fn prefetch_hash(&self, hash: u64) -> u64 {
     #[cfg(target_arch = "x86_64")]
-    if !self.slots.is_empty() {
-      let h = (hash >> self.shift) as usize;
-      // SAFETY: `h` is inside the table; a prefetch reads nothing
-      unsafe { std::arch::x86_64::_mm_prefetch(self.slots.as_ptr().add(h) as *const i8, std::arch::x86_64::_MM_HINT_T0) };
+    if let Some(slot) = self.slots.get((hash >> self.shift) as usize) {
+      // SAFETY: every x86-64 CPU has SSE, which is all the instruction asks for; it reads nothing
+      unsafe { std::arch::x86_64::_mm_prefetch(slot as *const u64 as *const i8, std::arch::x86_64::_MM_HINT_T0) };
     }
     hash
   }
@@ -234,12 +293,12 @@ impl Level {
       let tag = slot_tag(hash);
       let mut h = (hash >> self.shift) as usize;
       loop {
-        // SAFETY: as in `find`
-        let s = unsafe { *self.slots.get_unchecked(h) };
+        // (as in `find`)
+        let s = self.slots[h & mask];
         if s as u32 == NONE {
           break;
         }
-        if s & !0xFFFF_FFFF == tag && unsafe { self.nodes.get_unchecked(s as u32 as usize) }.ch == ch {
+        if s & !0xFFFF_FFFF == tag && self.named(s as u32).ch == ch {
           return (s as u32, false);
         }
         h = (h + 1) & mask;
@@ -247,8 +306,7 @@ impl Level {
       if (self.nodes.len() + 1) * 2 <= self.slots.len() && self.nodes.len() < self.nodes.capacity() {
         let id = self.nodes.len() as u32;
         self.nodes.push(Node::new(ch));
-        // SAFETY: `h <= mask`
-        unsafe { *self.slots.get_unchecked_mut(h) = tag | id as u64 };
+        self.slots[h & mask] = tag | id as u64;
         return (id, true);
       }
     }
@@ -477,6 +535,8 @@ pub struct Engine {
   pub prof_ns: [u64; 4],
   /// nodes created since the engine or its last reclaim
   node_count: u64,
+  /// the reclaims the engine has had: what a reclaim in parts began with is stale after another
+  reclaims: u64,
   /// the depth-first recursion gives up a step once `node_count` passes this ([`Engine::set_node_budget`])
   node_budget: u64,
   /// bytes the engine may hold ([`Engine::set_memory_limit`])
@@ -529,6 +589,7 @@ impl Engine {
       atlas_tmp: PlaneGrid::new(rule.planes() as usize, 64, 1),
       prof_ns: [0; 4],
       node_count: 0,
+      reclaims: 0,
       node_budget: u64::MAX,
       mem_limit: u64::MAX,
       short: false,
@@ -555,16 +616,20 @@ impl Engine {
   pub fn step_log2(&self) -> usize {
     self.step_log2
   }
-  /// Change the step to `2^k` generations. Results whose meaning changes (levels above
-  /// `min(old, new) + 2`) are dropped; the others stay valid.
+  /// How many times the engine has reclaimed: the IDs of before are not those of after.
+  pub fn reclaim_epoch(&self) -> u64 {
+    self.reclaims
+  }
+  pub(crate) fn count_reclaim(&mut self) {
+    self.reclaims += 1;
+  }
+  /// Change the step to `2^k` generations. A level up to `k + 2` asks for full results, a level
+  /// above for slow ones, which are results of this step only: a slow result is memoized with the
+  /// step it is for ([`slow_pack`]), so that the change of step is no more than this assignment,
+  /// whatever the memo holds. Full results are never dropped, and a slow result comes back into
+  /// use when its step is the step again: a universe run in long steps, stepped a generation at a
+  /// time and run on finds what it learned, and so does one that alternates between two steps.
   pub fn set_step(&mut self, k: usize) {
-    if k == self.step_log2 {
-      return;
-    }
-    let m = k.min(self.step_log2);
-    for l in (m + 3).max(self.a + 1)..self.levels.len() {
-      self.levels[l].clear_results();
-    }
     self.step_log2 = k;
   }
   pub fn floor(&self) -> usize {
@@ -760,11 +825,6 @@ impl Engine {
   pub(crate) fn into_tile_parts(self) -> (Vec<u32>, Vec<u32>, Vec<u32>) {
     (self.tiles, self.tile_pop, self.tile_slots)
   }
-  pub(crate) fn set_tile_parts(&mut self, tiles: Vec<u32>, pop: Vec<u32>, slots: Vec<u32>) {
-    self.tiles = tiles;
-    self.tile_pop = pop;
-    self.tile_slots = slots;
-  }
   pub(crate) fn remap_empty(&mut self, levels: &[Vec<u32>]) {
     for l in self.a + 1..self.empty.len() {
       self.empty[l] = levels[l][self.empty[l] as usize];
@@ -785,16 +845,58 @@ impl Engine {
   pub fn ch(&self, l: usize, id: u32) -> [u32; 4] {
     self.levels[l].nodes[id as usize].ch
   }
+  /// The node `(l, id)` for the recursion's own IDs: the one place the recursion reads a node
+  /// without a check.
+  #[inline(always)]
+  fn node_fast(&self, l: usize, id: u32) -> &Node {
+    debug_assert!(l < self.levels.len() && (id as usize) < self.levels[l].nodes.len());
+    // SAFETY: the recursion follows IDs it read from nodes of the level above or got from
+    // interning at this level, and no node is removed while it runs; the IDs it is entered with
+    // are checked where it is entered ([`Engine::result_fast`])
+    unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize) }
+  }
   /// [`Engine::ch`] for the recursion's own IDs.
   #[inline(always)]
   fn ch_fast(&self, l: usize, id: u32) -> [u32; 4] {
-    debug_assert!(l < self.levels.len() && (id as usize) < self.levels[l].nodes.len());
-    // SAFETY: the ID comes from interning at this level
-    unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize).ch }
+    self.node_fast(l, id).ch
+  }
+  /// Level `l` for the recursion's own levels, to write to (a function of the levels alone, so
+  /// that the engine's other fields stay free beside it).
+  #[inline(always)]
+  fn level_fast(levels: &mut [Level], l: usize) -> &mut Level {
+    debug_assert!(l < levels.len());
+    // SAFETY: the recursion interns and memoizes between the base level and the level of the
+    // root it was entered with, which exists ([`Engine::result_fast`] checks it)
+    unsafe { levels.get_unchecked_mut(l) }
   }
   #[inline]
   pub fn result(&self, l: usize, id: u32) -> u32 {
-    self.levels[l].nodes[id as usize].res
+    self.node_result(l, &self.levels[l].nodes[id as usize])
+  }
+  /// The memoized RESULT of the level-`l` node `n` for the step: the full one where the level asks
+  /// for full results, the slow one of this step above.
+  #[inline(always)]
+  pub fn node_result(&self, l: usize, n: &Node) -> u32 {
+    if l - 2 <= self.step_log2 {
+      n.res
+    } else {
+      slow_unpack(n.slow, self.step_log2)
+    }
+  }
+  /// Memoize `r` as the RESULT of node `(l, id)` for the step.
+  #[inline(always)]
+  fn memoize(&mut self, l: usize, id: u32, r: u32) {
+    let (full, k) = (l - 2 <= self.step_log2, self.step_log2);
+    let n = &mut self.levels[l].nodes[id as usize];
+    if full {
+      n.res = r;
+    } else {
+      n.slow = slow_pack(k, r);
+    }
+  }
+  /// Nodes of level `l` with a memoized RESULT for the step.
+  pub fn results_at(&self, l: usize) -> usize {
+    self.levels[l].nodes.iter().filter(|n| self.node_result(l, n) != NONE).count()
   }
   /// Live cells of node `id` at level `l` (a tile at `l == a`); counted on first use and kept.
   pub fn population(&self, l: usize, id: u32) -> u64 {
@@ -923,7 +1025,7 @@ impl Engine {
       return;
     }
     self.levels[l].stats.windows += asked;
-    let miss: Vec<u32> = q.iter().copied().filter(|&id| self.levels[l].nodes[id as usize].res == NONE).collect();
+    let miss: Vec<u32> = q.iter().copied().filter(|&id| self.result(l, id) == NONE).collect();
     {
       let st = &mut self.levels[l].stats;
       st.waves += 1;
@@ -953,7 +1055,7 @@ impl Engine {
       }
       let r = self.brute_windows(l, &miss);
       for (&m, &r) in miss.iter().zip(&r) {
-        self.levels[l].nodes[m as usize].res = r;
+        self.memoize(l, m, r);
       }
       self.wave_parent = parent;
       return;
@@ -990,7 +1092,7 @@ impl Engine {
         let f = four[i];
         let r = [self.result(l - 1, f[0]), self.result(l - 1, f[1]), self.result(l - 1, f[2]), self.result(l - 1, f[3])];
         let id = self.intern(l - 1, r);
-        self.levels[l].nodes[m as usize].res = id;
+        self.memoize(l, m, id);
       }
     } else {
       // the step is shorter than this level's natural step: nine centres (no time advance), then
@@ -1007,7 +1109,7 @@ impl Engine {
         let f = four[i];
         let r = [self.result(l - 1, f[0]), self.result(l - 1, f[1]), self.result(l - 1, f[2]), self.result(l - 1, f[3])];
         let id = self.intern(l - 1, r);
-        self.levels[l].nodes[m as usize].res = id;
+        self.memoize(l, m, id);
       }
     }
     self.wave_parent = parent;
@@ -1019,8 +1121,7 @@ impl Engine {
   fn intern_hashed(&mut self, l: usize, ch: [u32; 4], hash: u64) -> u32 {
     debug_assert!(l > self.a && l < self.levels.len());
     phase!(3);
-    // SAFETY: the level exists: its nodes were made before their parents'
-    let lv = unsafe { self.levels.get_unchecked_mut(l) };
+    let lv = Self::level_fast(&mut self.levels, l);
     let (id, new) = lv.find_or_insert_hashed(ch, hash);
     phase!(0);
     if new {
@@ -1088,19 +1189,48 @@ impl Engine {
   /// Build a node covering `g` placed at the origin of a `2^level` square (zero padded).
   /// Returns `(id, level)` with `level >= a + 1`.
   pub fn from_grid(&mut self, g: &Grid) -> (u32, usize) {
+    self.from_grid_until(g, None).expect("no time limit")
+  }
+
+  /// [`Engine::from_grid`] that gives up when `until` passes (`None`; the nodes made by then stay
+  /// in the tables, of no harm, until the next reclaim).
+  pub fn from_grid_until(&mut self, g: &Grid, until: Option<std::time::Instant>) -> Option<(u32, usize)> {
     let mut level = self.a + 1;
     while (1usize << level) < g.w.max(g.h) {
       level += 1;
     }
     let mut cells = Vec::new();
-    let id = self.build_from_grid(g, 0, 0, level, &mut cells);
-    (id, level)
+    // the rectangle of the live cells: a block outside it is the empty node, without a visit to
+    // its cells (a small pattern padded to a lattice of 1,024 cells is mostly such blocks)
+    let live = g.bbox().unwrap_or((0, 0, 0, 0));
+    let mut stop = (until, false);
+    let id = self.build_from_grid(g, 0, 0, level, live, &mut cells, &mut stop);
+    (!stop.1).then_some((id, level))
   }
 
-  fn build_from_grid(&mut self, g: &Grid, x0: usize, y0: usize, l: usize, cells: &mut Vec<u8>) -> u32 {
+  #[allow(clippy::too_many_arguments)]
+  fn build_from_grid(&mut self, g: &Grid, x0: usize, y0: usize, l: usize, live: (usize, usize, usize, usize), cells: &mut Vec<u8>, stop: &mut (Option<std::time::Instant>, bool)) -> u32 {
     let side = 1usize << l;
-    if x0 >= g.w || y0 >= g.h {
+    if stop.1 {
+      return 0;
+    }
+    if x0 >= live.2 || y0 >= live.3 || x0 + side <= live.0 || y0 + side <= live.1 {
+      // the same node, made at the same moment, as the walk through an empty block would make
       return self.empty(l);
+    }
+    // a block of 64×64 cells without a live one is the empty node as well: the box of a trail or
+    // of a thin gas is mostly such blocks, and a look at a block's rows costs a hundredth of the
+    // walk through its cells
+    if l == 6 && l > self.a {
+      let (x1, y1) = ((x0 + side).min(g.w), (y0 + side).min(g.h));
+      if (y0..y1).all(|y| g.cells[y * g.w + x0..y * g.w + x1].iter().all(|&c| c == 0)) {
+        return self.empty(l);
+      }
+    }
+    // (the clock is read once per block of 32×32 cells that holds live ones)
+    if l == 5.max(self.a + 1) && stop.0.is_some_and(|t| std::time::Instant::now() >= t) {
+      stop.1 = true;
+      return 0;
     }
     if l == self.a {
       cells.clear();
@@ -1113,11 +1243,14 @@ impl Engine {
     }
     let h = side / 2;
     let ch = [
-      self.build_from_grid(g, x0, y0, l - 1, cells),
-      self.build_from_grid(g, x0 + h, y0, l - 1, cells),
-      self.build_from_grid(g, x0, y0 + h, l - 1, cells),
-      self.build_from_grid(g, x0 + h, y0 + h, l - 1, cells),
+      self.build_from_grid(g, x0, y0, l - 1, live, cells, stop),
+      self.build_from_grid(g, x0 + h, y0, l - 1, live, cells, stop),
+      self.build_from_grid(g, x0, y0 + h, l - 1, live, cells, stop),
+      self.build_from_grid(g, x0 + h, y0 + h, l - 1, live, cells, stop),
     ];
+    if stop.1 {
+      return 0;
+    }
     self.intern(l, ch)
   }
 
@@ -1400,6 +1533,40 @@ impl Engine {
     self.rows_node(rows, 0, 0, 6, &mut words)
   }
 
+  /// The node over nodes of 64×64 cells, each given with its place on the lattice of 64 cells:
+  /// the smallest square that holds them all with its corner on the lattice of `2^align` cells
+  /// (of 64 at the least). Returns the node, its level and the cell of its corner; without nodes,
+  /// the empty base tile at the origin.
+  pub fn root_from_blocks(&mut self, nodes: Vec<((i32, i32), u32)>, align: usize) -> (u32, usize, i64, i64) {
+    if nodes.is_empty() {
+      return (0, self.a, 0, 0);
+    }
+    let a = self.a;
+    let al = align.max(6) - 6;
+    let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+    for &((x, y), _) in &nodes {
+      x0 = x0.min(x);
+      y0 = y0.min(y);
+      x1 = x1.max(x);
+      y1 = y1.max(y);
+    }
+    let (ox, oy) = ((x0 >> al) << al, (y0 >> al) << al);
+    let n = (x1 - ox + 1).max(y1 - oy + 1) as u32;
+    let levels = n.next_power_of_two().trailing_zeros() as usize;
+    let mut cur: FxHashMap<(i32, i32), u32> = nodes.into_iter().map(|((x, y), id)| ((x - ox, y - oy), id)).collect();
+    let mut l = 6;
+    for _ in 0..levels {
+      let z = if l == a { 0 } else { self.empty(l) };
+      let mut next: FxHashMap<(i32, i32), [u32; 4]> = Default::default();
+      for (&(x, y), &id) in &cur {
+        next.entry((x >> 1, y >> 1)).or_insert([z; 4])[((y & 1) * 2 + (x & 1)) as usize] = id;
+      }
+      l += 1;
+      cur = next.into_iter().map(|(k, ch)| (k, self.intern(l, ch))).collect();
+    }
+    (cur[&(0, 0)], l, (ox as i64) << 6, (oy as i64) << 6)
+  }
+
   fn rows_node(&mut self, rows: &[u64], x: usize, y: usize, l: usize, words: &mut [u32]) -> u32 {
     let side = 1usize << l;
     let low = if side == 64 { !0u64 } else { (1u64 << side) - 1 };
@@ -1489,8 +1656,7 @@ impl Engine {
     let l = self.a + 1;
     let gens = 1usize << (l - 2).min(self.step_log2);
     let w = self.geom.words();
-    // SAFETY: the ID comes from interning at this level
-    let ch = unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize).ch };
+    let ch = self.ch_fast(l, id);
     let mut out = std::mem::take(&mut self.out_tile);
     let mut done = false;
     {
@@ -1596,9 +1762,7 @@ impl Engine {
   /// The memoized RESULT of `(l, id)`, or [`Engine::result_fast`]: a hit costs no call.
   #[inline(always)]
   fn result_of(&mut self, l: usize, id: u32) -> u32 {
-    debug_assert!(l < self.levels.len() && (id as usize) < self.levels[l].nodes.len());
-    // SAFETY: IDs come from interning at this level
-    let r = unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize).res };
+    let r = self.node_result(l, self.node_fast(l, id));
     if r != NONE {
       r
     } else {
@@ -1612,9 +1776,9 @@ impl Engine {
   /// the way up, and what was computed below stays valid.
   pub fn result_fast(&mut self, l: usize, id: u32) -> u32 {
     phase!(1);
-    debug_assert!(l < self.levels.len() && (id as usize) < self.levels[l].nodes.len());
-    // SAFETY: IDs come from interning at this level
-    let r = unsafe { self.levels.get_unchecked(l).nodes.get_unchecked(id as usize).res };
+    // (checked: this is where callers enter with a root of theirs, and where a miss lands, which
+    // costs far more than the check; an ID of before a reclaim is refused here, not read)
+    let r = self.node_result(l, &self.levels[l].nodes[id as usize]);
     phase!(0);
     if r != NONE {
       return r;
@@ -1667,10 +1831,15 @@ impl Engine {
       }
       self.intern_hashed(l - 1, s, node_hash(s))
     };
-    // SAFETY: as above; interning never removes a node
-    let lv = unsafe { self.levels.get_unchecked_mut(l) };
+    let (full, k) = (l - 2 <= self.step_log2, self.step_log2);
+    let lv = Self::level_fast(&mut self.levels, l);
     lv.stats.misses += 1;
-    unsafe { lv.nodes.get_unchecked_mut(id as usize).res = res };
+    let n = &mut lv.nodes[id as usize];
+    if full {
+      n.res = res;
+    } else {
+      n.slow = slow_pack(k, res);
+    }
     res
   }
 
@@ -1710,7 +1879,7 @@ impl Engine {
     let half = 1i64 << (l - 1);
     let (cx, cy) = (x0 + half, y0 + half);
     self.levels[l].stats.requests += 1;
-    let r = self.levels[l].nodes[id as usize].res;
+    let r = self.result(l, id);
     if r != NONE {
       pol.record(cx, cy, l, Outcome::Hit);
       pol.record_node(l, id, cx, cy, Outcome::Hit);
@@ -1737,7 +1906,7 @@ impl Engine {
       self.stats.block_windows += 1;
       pol.record(cx, cy, l, Outcome::Brute);
       pol.record_node(l, id, cx, cy, Outcome::Brute);
-      self.levels[l].nodes[id as usize].res = r;
+      self.memoize(l, id, r);
       return r;
     }
     let f = pol.floor(cx, cy, l);
@@ -1778,7 +1947,7 @@ impl Engine {
       }
       self.intern(l - 1, s)
     };
-    self.levels[l].nodes[id as usize].res = res;
+    self.memoize(l, id, res);
     res
   }
 
@@ -1894,20 +2063,30 @@ impl Engine {
       return;
     }
     if l == self.a {
-      let s = self.geom.side as i64;
+      // a row of the tile at a time: its planes' bits as bytes, eight cells per lookup
+      let s = self.geom.side;
+      let planes = self.geom.planes as usize;
       let words = self.tile_words(id);
+      let (xa, xb) = (x0.max(nx), (x0 + w as i64).min(nx + s as i64));
+      let mut row = [0u8; 64];
       for yy in 0..s {
-        let ay = ny + yy;
+        let ay = ny + yy as i64;
         if ay < y0 || ay >= y0 + h as i64 {
           continue;
         }
-        for xx in 0..s {
-          let ax = nx + xx;
-          if ax < x0 || ax >= x0 + w as i64 {
-            continue;
-          }
-          out[(ay - y0) as usize * w + (ax - x0) as usize] = self.geom.cell(words, xx as usize, yy as usize);
+        let mut p = [0u64; 8];
+        for (k, pk) in p.iter_mut().enumerate().take(planes) {
+          *pk = self.geom.row(words, k, yy);
         }
+        for j in 0..s.div_ceil(8) {
+          let mut v = 0u64;
+          for (k, pk) in p.iter().enumerate().take(planes) {
+            v |= crate::tile::SPREAD[(pk >> (8 * j)) as usize & 0xFF] << k;
+          }
+          row[8 * j..8 * j + 8].copy_from_slice(&v.to_le_bytes());
+        }
+        let at = (ay - y0) as usize * w + (xa - x0) as usize;
+        out[at..at + (xb - xa) as usize].copy_from_slice(&row[(xa - nx) as usize..(xb - nx) as usize]);
       }
       return;
     }
@@ -1917,6 +2096,56 @@ impl Engine {
     self.read_rect(c[1], l - 1, nx + hs, ny, x0, y0, w, h, out);
     self.read_rect(c[2], l - 1, nx, ny + hs, x0, y0, w, h, out);
     self.read_rect(c[3], l - 1, nx + hs, ny + hs, x0, y0, w, h, out);
+  }
+
+  /// Live cells per block of `2^lb` cells a side under the node `id` of level `l` at `(nx, ny)`:
+  /// block `(i, j)` of `w × h`, row-major in `out`, starts at cell `((bx0 + i) << lb, (by0 + j) << lb)`.
+  /// A block that a node covers is that node's population, which nodes keep once counted; blocks
+  /// below the base tile are counted in its cells.
+  #[allow(clippy::too_many_arguments)]
+  pub fn coverage(&self, id: u32, l: usize, nx: i64, ny: i64, bx0: i64, by0: i64, lb: usize, w: usize, h: usize, out: &mut [u32]) {
+    out[..w * h].fill(0);
+    if w == 0 || h == 0 {
+      return;
+    }
+    self.coverage_at(id, l, nx, ny, bx0, by0, lb, w, h, out);
+  }
+
+  #[allow(clippy::too_many_arguments)]
+  fn coverage_at(&self, id: u32, l: usize, nx: i64, ny: i64, bx0: i64, by0: i64, lb: usize, w: usize, h: usize, out: &mut [u32]) {
+    if self.is_empty(l, id) {
+      return;
+    }
+    // the node against the blocks in view, in cells (128 bits: blocks may be 2^60 cells a side)
+    let side = 1i128 << l;
+    let (vx0, vy0) = ((bx0 as i128) << lb, (by0 as i128) << lb);
+    let (vx1, vy1) = (vx0 + ((w as i128) << lb), vy0 + ((h as i128) << lb));
+    if nx as i128 >= vx1 || ny as i128 >= vy1 || nx as i128 + side <= vx0 || ny as i128 + side <= vy0 {
+      return;
+    }
+    if l <= lb {
+      // the node lies within one block
+      let (i, j) = (((nx as i128 - vx0) >> lb) as usize, ((ny as i128 - vy0) >> lb) as usize);
+      let p = self.population(l, id).min(u32::MAX as u64) as u32;
+      out[j * w + i] = out[j * w + i].saturating_add(p);
+      return;
+    }
+    if l == self.a {
+      // blocks smaller than the base tile: its cells
+      self.for_each_tile_cell(id, nx, ny, &mut |x, y, _| {
+        let (i, j) = ((x as i128 - vx0) >> lb, (y as i128 - vy0) >> lb);
+        if i >= 0 && j >= 0 && (i as usize) < w && (j as usize) < h {
+          out[j as usize * w + i as usize] += 1;
+        }
+      });
+      return;
+    }
+    let ch = self.ch(l, id);
+    let hs = 1i64 << (l - 1);
+    self.coverage_at(ch[0], l - 1, nx, ny, bx0, by0, lb, w, h, out);
+    self.coverage_at(ch[1], l - 1, nx + hs, ny, bx0, by0, lb, w, h, out);
+    self.coverage_at(ch[2], l - 1, nx, ny + hs, bx0, by0, lb, w, h, out);
+    self.coverage_at(ch[3], l - 1, nx + hs, ny + hs, bx0, by0, lb, w, h, out);
   }
 
   /// Bounding box of the live cells of `(id, l)` with its corner at `(x, y)`: `(x0, y0, x1, y1)`,
@@ -2237,6 +2466,62 @@ impl Engine {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  /// A slow result is read back for its own step and for no other, whatever the step.
+  #[test]
+  fn a_slow_result_belongs_to_its_step() {
+    for k in 0..=62usize {
+      for id in [0u32, 1, 12345, SLOW_ID_MASK - 2] {
+        let w = slow_pack(k, id);
+        assert_eq!(slow_unpack(w, k), id, "step {k}, ID {id}");
+        for other in [0usize, 1, 17, 61, 62] {
+          if other != k {
+            assert_eq!(slow_unpack(w, other), NONE, "a result of step {k} read for step {other}");
+          }
+        }
+      }
+      // no room for the ID, nothing memoized; and "none" is none for every step
+      assert_eq!(slow_pack(k, SLOW_ID_MASK - 1), NONE);
+      assert_eq!(slow_pack(k, NONE), NONE);
+      assert_eq!(slow_unpack(NONE, k), NONE);
+      assert_eq!(slow_unpack(NONE - 1, k), NONE, "the parallel recursion's busy mark");
+    }
+  }
+
+  /// The step changes without a look at the memo, and the results of a step are there again when
+  /// the step is.
+  #[test]
+  fn results_follow_the_step_without_a_pass() {
+    let rule = Rule::named("B3/S23").unwrap();
+    let mut g = Grid::new(64, 64);
+    let mut s = 0x9E37_79B9u64;
+    for c in g.cells.iter_mut() {
+      s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+      *c = ((s >> 33) % 3 == 0) as u8;
+    }
+    let mut e = Engine::new(&rule, 3, 3);
+    let (id, level) = e.from_grid(&g);
+    let at = |e: &mut Engine, k: usize| {
+      e.set_step(k);
+      let (r, l, x, y) = e.step_root_fast(id, level, 0, 0, 0).expect("no node budget");
+      (e.expand(r, l).cells, x, y)
+    };
+    let misses = |e: &Engine| e.levels.iter().map(|l| l.stats.misses).sum::<u64>();
+    let first = at(&mut e, 4);
+    // a step for which every level up to the root asks for full results: it leaves the slow
+    // results of step 4 where they are
+    let long = at(&mut e, 10);
+    let before = misses(&e);
+    assert_eq!(at(&mut e, 4), first);
+    assert_eq!(misses(&e), before, "the slow results of step 4 were kept");
+    // steps that write slow results of their own, in any order, give the same cells
+    let short = at(&mut e, 2);
+    assert_eq!(at(&mut e, 5), at(&mut e, 5));
+    assert_eq!(at(&mut e, 4), first);
+    assert_eq!(at(&mut e, 10), long);
+    assert_eq!(at(&mut e, 2), short);
+    assert_ne!(first, long);
+  }
 
   #[test]
   fn bbox_equals_the_cells() {

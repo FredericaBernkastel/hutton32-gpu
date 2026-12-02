@@ -215,3 +215,19 @@ mod tests {
     }
   }
 }
+
+/// Byte `i` of `SPREAD[b]` is bit `i` of `b`: eight cells of a bit-plane as eight bytes, for
+/// reading cells out of planes eight at a time.
+pub(crate) const SPREAD: [u64; 256] = {
+  let mut t = [0u64; 256];
+  let mut b = 0;
+  while b < 256 {
+    let mut i = 0;
+    while i < 8 {
+      t[b] |= (((b >> i) & 1) as u64) << (8 * i);
+      i += 1;
+    }
+    b += 1;
+  }
+  t
+};

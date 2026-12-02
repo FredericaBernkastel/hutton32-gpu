@@ -40,6 +40,112 @@ wgpu's `WGPU_BACKEND` variable (`vulkan`, `dx12`, `metal`) restricts the backend
 backend whose driver or layers fail while the instance is created takes the process with it, and this
 is how to avoid it.
 
+## Driving it from a front end
+
+A front end does not call `step` in a loop: it plays, pauses, steps by a key, draws cells, rewinds,
+changes the speed while the universe runs, and wants a frame of its viewport for every refresh of
+the display. `ghl::live::Session` is a universe on a thread of its own that does exactly this:
+
+```rust
+use ghl::live::{Overlay, Session, SessionConfig, Speed, View};
+
+let s = Session::new(universe, SessionConfig {
+    view: View::cells(-256, -256, 512, 512),          // level 0: a pixel is a cell
+    frame_interval: std::time::Duration::from_millis(2), // a 500 Hz display
+    ..Default::default()
+});
+s.attach_gpu(None);                    // kernels compile on their own thread; play on meanwhile
+s.set_speed(Speed::PerSecond(60.0));   // or Speed::Stride(10): 2^10 generations a frame; or Speed::Max
+s.play();
+let frame = s.frame();                 // the newest frame: generation, cells of the view, overlays
+s.pause();                             // interrupts the stride in progress
+s.step(1);                             // a keypress
+s.edit(vec![((3, 4), 1)]);             // shows at once
+s.rewind();                            // the state it was started with; the memo stays
+s.set_view(View { x: -8, y: -8, w: 512, h: 512, level: 3 }); // zoomed out: live cells per 8×8 block
+s.set_overlays(vec![Overlay::CellTiles, Overlay::Nodes { level: 6 }]);
+let u = s.close();                     // the universe back
+```
+
+Every call queues a command and returns at once. What the session promises, and what keeps each
+promise:
+
+* **A key, a stroke, a pause and a rewind are answered within a frame.** They interrupt the stride
+  in progress (`Universe::interrupt`): the recursion gives its step up and keeps what it memoized
+  and the whole steps it had made (a run that its memory limit cut into shorter steps stops
+  between two of them), plain cells stop after the generation they are in. A rewind sets the root
+  back to a kept one (`Universe::snapshot`, `restore`), which costs nothing and drops nothing.
+* **Nothing is carried between engines for a frame.** A frame is cut from whatever holds the state
+  (the quadtree, the tiles of plain cells, the GPU's grid) at the cost of the cells in view
+  (`read_region`, `coverage`). An edit is made where the state is. Strides stay with the engine
+  that won the last duel (`Universe::advance`).
+* **The engine follows the content.** A pattern changes while it runs, and with it the engine
+  that runs it fastest, so whoever is stayed with is raced again: when its time is over (a second
+  at first, twice as long each time the same engine wins again, sixteen seconds at most), at once
+  when its pace changed (four strides in a row twice as fast or half as fast as strides of their
+  length had been), and when the front end changes the speed. Every engine starts such a race
+  from the same state, one generation's, and takes it from whoever holds it, without a detour:
+  where the GPU holds it, a kernel gathers the grid's live blocks of 64×64 cells (a copy as large
+  as the content, not as the box around it); where plain cells hold it, their live tiles' rows;
+  where the quadtree holds it, its nodes of 64×64 cells.
+* **A race holds no frame up.** It is a chase, in the background (`Universe::advance`): the
+  engine stayed with goes on with every stride and every frame while the copy is made (plain
+  cells' rows at memory speed, the GPU's blocks by a read-back that nobody waits for, the
+  quadtree in slices of a millisecond between strides, `ghl::CHASE_SLICE`), and each challenger
+  takes it into its own structures on a thread of its own, at a lower priority, and runs from that
+  generation after the engine stayed with, up to the end of the stride in progress and no further.
+  One that stands at the generation a stride ended at takes the engine's place if a generation
+  took it a quarter less time (the same state, by exactness, so nothing is carried over); one that
+  is done with a stride the engine stayed with is still running ends that stride, a quarter more
+  of its time later, and takes it over, as the first to finish a duel would; one that is not
+  faster, falls behind or has not caught up within two seconds is dropped. The recursion shows
+  its pace in long strides only, which plain cells and the GPU never reach by themselves, so it
+  chases them more often (a quarter of a second after one of them was chosen, then twice as long
+  after each chase it did not win, four seconds at most) and leaps ahead of them there: sixteen
+  times their stride from the copied generation, four times as far again while it is not
+  faster, and once more as far where it landed faster, which has to be faster as well and take
+  no more than eight frames' time (a step of the recursion on content new to it gives up at a
+  deadline only now and then, and its strides would be of that length); then the next stride is
+  made to end where it stands, and it ends that stride at once and takes it over. A state of
+  any size is raced, up to 2^28 cells of live blocks from the quadtree: the ROM of 9.5 million
+  cells as well as a table rule's state whose quadtree costs 60 ns a cell. What a race does on
+  the universe's thread is cut into slices of `CHASE_SLICE`, but for the copy of plain cells,
+  which is one copy at memory speed into a buffer written beforehand on another thread: their
+  live tiles' rows (6 MB in 1 to 3 ms for that ROM), or the events' live blocks of 64×64 cells (not their grid,
+  which a mover grows by half again at every border it nears: 31 MB for Langton's ant). An edit or
+  a rewind ends a chase at once (the challengers' engines come back holding nothing), and so does
+  a read of the quadtree while the recursion chases. `Status::races` counts the races held, those
+  held in the background, those another engine won, and the longest a race's own work held a
+  stride up. `Universe::race_again` asks for a duel in the stride, whatever it takes; the first
+  duel after a start, an edit or a rewind takes the time it takes. The GPU's grid costs what its
+  box is, not what lives in it: beyond 16 MiB a buffer (content that spreads) the GPU gives the
+  state back.
+* **What was learned stays learned.** A node keeps two results, the full one and the one of the
+  current step, so that a generation by key between two long runs, or a change of speed, drops no
+  full result; a rewind keeps the whole memo.
+* **A pace is kept to the generation.** `Speed::PerSecond(r)` runs single generations up to the
+  frame rate and strides of a power of two above it, timed by short sleeps and a spun last stretch
+  (a wait with a timeout wakes a timer tick late on Windows). `Speed::Max` fills each frame's time
+  with strides that adapt (`Universe::step_for`); a stride that is still running when the frame is
+  over by half is interrupted by a watch.
+* **A relaunch loads its kernels.** The driver's pipeline cache is written to a file per adapter
+  (`GpuContext::kernel_cache`; `GHL_KERNEL_CACHE` names another directory or `off`). The largest
+  network here (4,210 gates) takes the driver 58 s to compile and 1 s to load. A session that
+  starts without a GPU gets one when its kernels are ready (`Session::attach_gpu`,
+  `Universe::attach_gpu`), so that nothing waits for a compiler.
+* **The engines show themselves.** `Overlay` puts into every frame, for the cells in view: the
+  tiles of plain cells with the strips the last generation stepped, the cells the events evaluate
+  next, the quadtree's nodes by ID, the GPU's grid with the flags of its active tiles, the
+  bounding box, or anything a closure computes on the session's thread (`Overlay::Custom`).
+  `Status` carries the pace, the engine of the last stride, what holds the state, the population.
+
+A front end that owns the thread itself uses the same pieces on `Universe`: `step` for a few
+generations, `advance` for a stride, `step_for` for a frame's time, `interrupt`, `set_cells`,
+`snapshot` and `restore`, `read_region`, `coverage`, `holder`.
+
+`cargo run --release -p ghl --example uibench -- <pattern>` times all of this for a pattern the way
+a front end would see it; `examples/kernels.rs` times a rule's kernels with and without the cache.
+
 Features: `gpu` (default; wgpu 30), `png` (the archived application's palette PNG), `compile`
 (`Rule::load_compiled`: a `@TABLE` rule compiled into a gate network by the workspace's
 `ruletable2netlist`).
@@ -63,6 +169,9 @@ python ghl/tests/fixtures/vs_golly.py              # speed and final states agai
 cargo test -p ghl --release                        # everything below except the long Golly runs
 cargo test -p ghl --release --test golly -- --ignored   # final states of 2^20..2^24 generations against Golly 5.1
 cargo test -p ghl --release --test controller -- --ignored --nocapture   # the controller's gates (model times)
+cargo test -p ghl --release --test latency -- --ignored --test-threads=1 --nocapture   # what a front end waits for (idle machine)
+cargo run  -p ghl --release --example uibench -- soup:512 <pattern> ...  # the same measures for any pattern (--config gpu)
+cargo run  -p ghl --release --example kernels -- Hutton32          # a rule's GPU kernels with and without the kernel cache
 cargo run  -p ghl --release --example overview     # the overview figure's data through the public API
 python ghl/tests/fixtures/compare_overview.py      # ... key by key against the harness's overview.json
 cargo bench -p ghl --bench stages                  # the stages' throughput targets (idle machine)
@@ -84,6 +193,29 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   every region's two prices per step to `research/out/controller_traces/`, on which
   `fixtures/controller_sim.py` simulates the rule for other constants; `GHL_CONTROLLER_CONFIGS`
   selects configurations.
+* `tests/interactive.rs`: scripts of a front end's calls (single generations, strides, time
+  budgets, edits, reads) on every kind of rule against the recursion's plain run, cell for cell
+  after every call, with and without the GPU; live cells per block from every holder of the
+  state; kept states through reclaims; the memo after a rewind and after single generations;
+  interrupts; the engine stayed with raced again, the GPU from its own grid; plain cells and the
+  GPU racing without the quadtree, in long strides and in single generations; chases that end in
+  the plain run's state, stride by stride, whoever takes over (the recursion taking over a gun
+  from plain cells, and the counter by its leaps, nobody taking over soups, the GPU's grid read back while it runs on), and
+  chases cut short by an edit, a rewind, a read of the quadtree and a `step`.
+* `tests/session.rs`: a `Session` played, paused, stepped, edited, rewound and run at changing
+  speeds, every frame against the recursion at the frame's generation; a stride that never ends
+  cut short by a pause and by a new view; overlays; the GPU attached while the session plays.
+* `tests/latency.rs` (ignored by default; an idle machine): keys and strokes within a frame of a
+  500 Hz display, a frame every 2 ms at full speed (every other frame from any engine; the late
+  ones within 12 ms one in a hundred and 60 ms at the worst from plain cells, the GPU and the
+  recursion alike: its step changes without a pass over its memo, and its memo is reclaimed in
+  parts between strides, which a second test plays with a memory limit far below what the strides
+  create), races of the
+  engines while it plays, with and without the GPU, none holding a stride up beyond two slices
+  of `CHASE_SLICE`, paces kept to 3 %, a change of speed in force
+  within 40 ms, a pause within 60 ms whatever the stride, a rewind within 10 ms and the run after
+  it twice as fast as the first, a moved view within 15 ms, kernels from the cache four times as
+  fast as compiled.
 * `tests/gpu.rs`: every rule class's kernels, the memo engine with the host learning and with the
   GPU's miss path, sparse universes on active blocks, sharded tables and grids, cycles, racing; all
   against the host recursion.

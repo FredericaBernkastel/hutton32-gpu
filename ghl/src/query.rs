@@ -105,6 +105,31 @@ impl EngineKind {
   }
 }
 
+/// The races a run of strides held among the engines after its first duel
+/// ([`crate::Universe::advance`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Races {
+  /// races held: the engine stayed with against the others, all from one state
+  pub held: u64,
+  /// of those, the ones held in the background while the engine stayed with ran on (a chase:
+  /// [`crate::Universe::advance`])
+  pub chased: u64,
+  /// of those, the ones the GPU ran from its own grid while the host ran from a copy of it
+  pub from_gpu: u64,
+  /// of those, the ones another engine won
+  pub changed: u64,
+  /// of those, the ones the recursion won by a leap ahead of the engine stayed with, in a chase
+  /// for its long strides
+  pub leapt: u64,
+  /// races that were due and not held: no other engine could take the state (and, of a race held
+  /// in a stride, the state did not reach the others within the pause it may take,
+  /// [`crate::Universe::set_race_pause`])
+  pub not_held: u64,
+  /// the longest a chase's own work held a stride up on the universe's thread (its copy of the
+  /// state, a slice of the quadtree's way to the others, a hand-over)
+  pub longest_hold: std::time::Duration,
+}
+
 /// The work of one engine within a call to `step`.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub struct EngineTime {
@@ -124,6 +149,8 @@ pub struct StepReport {
   pub wall: std::time::Duration,
   pub epochs: u32,
   pub by_engine: Vec<(EngineKind, EngineTime)>,
+  /// the call ended before it had run what it was asked for, on an [`crate::Interrupt`]
+  pub interrupted: bool,
 }
 
 impl StepReport {
@@ -178,6 +205,9 @@ pub struct Stats {
   pub memory: Memory,
   pub overflows: u64,
   pub reclaims: u64,
+  /// the reclaims that were done in parts, in the time between the strides of a run within a time
+  /// budget ([`Universe::step_for`]); the others are included in `reclaims` all the same
+  pub reclaims_in_parts: u64,
   /// the step in generations and the base tile's side
   pub step: u64,
   pub base_tile: u32,

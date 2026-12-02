@@ -3,7 +3,14 @@
 //! A UI can hand in its own `Device` and `Queue` ([`GpuContext::from_device`]) so that it draws from
 //! the engine's buffers in place.
 
-use std::{sync::Arc, time::Instant};
+use std::{
+  path::PathBuf,
+  sync::{
+    atomic::{AtomicBool, AtomicU64, Ordering},
+    Arc,
+  },
+  time::Instant,
+};
 
 use crate::{Error, Result};
 
@@ -18,6 +25,93 @@ pub struct GpuContext {
   /// bounding (18 % on the Life shared-tile kernel)
   pub trusted: bool,
   scope: Arc<()>,
+  /// the kernels compiled in earlier runs, where the backend keeps them
+  kernels: Option<Arc<Kernels>>,
+}
+
+/// Compiled kernels kept from run to run: the driver's pipeline cache as wgpu hands it out
+/// (Vulkan), in a file per adapter. A rule's kernels are compiled by the driver once (a network of
+/// a few thousand gates has taken it over a minute) and loaded from here ever after, whatever the
+/// driver's own cache keeps.
+struct Kernels {
+  cache: wgpu::PipelineCache,
+  path: PathBuf,
+  /// pipelines were made since the file was written
+  dirty: AtomicBool,
+  /// bytes read from the file when the context was made
+  loaded: u64,
+  /// nanoseconds spent making pipelines, and how many were made
+  nanos: AtomicU64,
+  made: AtomicU64,
+}
+
+/// What a context knows of its kernel cache ([`GpuContext::kernel_cache`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct KernelCache {
+  pub path: PathBuf,
+  /// bytes loaded from the file when the context was made (0: there was none, or it was another
+  /// driver's)
+  pub loaded: u64,
+  /// pipelines made on this context and the time they took, shader translation included
+  pub pipelines: u64,
+  pub seconds: f64,
+}
+
+/// Where the kernels are kept: `GHL_KERNEL_CACHE` (a directory; `off` or empty: nowhere), else the
+/// user's cache directory.
+fn kernel_dir() -> Option<PathBuf> {
+  if let Ok(v) = std::env::var("GHL_KERNEL_CACHE") {
+    return (!v.is_empty() && v != "off").then(|| PathBuf::from(v));
+  }
+  let base = if cfg!(windows) {
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+  } else if cfg!(target_os = "macos") {
+    std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Caches"))
+  } else {
+    std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
+  };
+  base.map(|b| b.join("ghl").join("kernels"))
+}
+
+impl Kernels {
+  /// The cache of this adapter, with what its file holds; `None` where the device has no pipeline
+  /// caches or there is no place for the file.
+  fn open(device: &wgpu::Device, info: &wgpu::AdapterInfo) -> Option<Arc<Kernels>> {
+    if !device.features().contains(wgpu::Features::PIPELINE_CACHE) {
+      return None;
+    }
+    let path = kernel_dir()?.join(format!("{}.bin", wgpu::util::pipeline_cache_key(info)?));
+    let data = std::fs::read(&path).ok();
+    // SAFETY: the data, if any, was written by `save` from `PipelineCache::get_data` of this
+    // adapter's key; wgpu checks its header against the adapter and driver and starts empty
+    // (`fallback`) when it is another's or damaged
+    let cache = unsafe { device.create_pipeline_cache(&wgpu::PipelineCacheDescriptor { label: Some("ghl kernels"), data: data.as_deref(), fallback: true }) };
+    Some(Arc::new(Kernels { cache, path, dirty: AtomicBool::new(false), loaded: data.map_or(0, |d| d.len() as u64), nanos: AtomicU64::new(0), made: AtomicU64::new(0) }))
+  }
+
+  /// Write the cache to its file if pipelines were made since: to a file beside it first, then
+  /// renamed, so that a run that ends here leaves the old file or the new one.
+  fn save(&self) -> Result<u64> {
+    if !self.dirty.swap(false, Ordering::SeqCst) {
+      return Ok(0);
+    }
+    let Some(data) = self.cache.get_data() else { return Ok(0) };
+    if let Some(dir) = self.path.parent() {
+      std::fs::create_dir_all(dir)?;
+    }
+    let tmp = self.path.with_extension(format!("tmp{}", std::process::id()));
+    std::fs::write(&tmp, &data)?;
+    std::fs::rename(&tmp, &self.path).inspect_err(|_| {
+      let _ = std::fs::remove_file(&tmp);
+    })?;
+    Ok(data.len() as u64)
+  }
+}
+
+impl Drop for Kernels {
+  fn drop(&mut self) {
+    let _ = self.save();
+  }
 }
 
 impl std::fmt::Debug for GpuContext {
@@ -45,18 +139,37 @@ impl GpuContext {
       return Err(Error::Gpu(format!("only a software adapter: {}", info.name)));
     }
     let limits = adapter.limits();
-    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("ghl"), required_features: wgpu::Features::empty(), required_limits: limits.clone(), ..Default::default() }))
+    // the pipeline cache, where the backend has one: compiled kernels are kept from run to run
+    let required_features = adapter.features() & wgpu::Features::PIPELINE_CACHE;
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("ghl"), required_features, required_limits: limits.clone(), ..Default::default() }))
       .map_err(|e| Error::Gpu(format!("request_device failed: {e}")))?;
     // a lost device (a driver reset, or a submission past the operating system's timeout) is said
     // once; the next read-back then fails
     device.set_device_lost_callback(|reason, msg| eprintln!("ghl: the GPU device was lost ({reason:?}): {msg}"));
-    Ok(GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()) })
+    let kernels = Kernels::open(&device, &info);
+    Ok(GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()), kernels })
   }
 
-  /// A context on a device the caller owns (shared with a UI).
+  /// A context on a device the caller owns (shared with a UI). Kernels are kept from run to run
+  /// if the device was made with `wgpu::Features::PIPELINE_CACHE` (where the adapter has it).
   pub fn from_device(device: wgpu::Device, queue: wgpu::Queue, info: wgpu::AdapterInfo) -> GpuContext {
     let limits = device.limits();
-    GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()) }
+    let kernels = Kernels::open(&device, &info);
+    GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()), kernels }
+  }
+
+  /// The file of compiled kernels and what this context made of it; `None` where the backend
+  /// keeps no pipeline cache (the driver's own cache is all there is then) or `GHL_KERNEL_CACHE`
+  /// is `off`.
+  pub fn kernel_cache(&self) -> Option<KernelCache> {
+    self.kernels.as_ref().map(|k| KernelCache { path: k.path.clone(), loaded: k.loaded, pipelines: k.made.load(Ordering::Relaxed), seconds: k.nanos.load(Ordering::Relaxed) as f64 * 1e-9 })
+  }
+
+  /// Write the kernels compiled since the last call to their file; the bytes written (0: nothing
+  /// was compiled since). Called when a rule's kernels are ready and when the last context of a
+  /// device goes; a front end may call it at any other time.
+  pub fn save_kernels(&self) -> Result<u64> {
+    self.kernels.as_ref().map_or(Ok(0), |k| k.save())
   }
 
   pub fn describe(&self) -> String {
@@ -134,6 +247,20 @@ impl GpuContext {
     data
   }
 
+  /// A shader module. `trusted` drops naga's runtime checks, where this context allows it
+  /// ([`GpuContext::trusted`]): only for the library's own kernels, whose every index is bounded
+  /// by the capacities they are generated for and checked against the CPU by the cell-exact tests.
+  /// The one place of the library that hands the driver a module without those checks.
+  pub(crate) fn module(&self, label: &str, wgsl: &str, trusted: bool) -> wgpu::ShaderModule {
+    let desc = wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(wgsl.into()) };
+    if trusted && self.trusted {
+      // SAFETY: the callers' kernels keep every index in bounds, as this function's contract says
+      unsafe { self.device.create_shader_module_trusted(desc, wgpu::ShaderRuntimeChecks::unchecked()) }
+    } else {
+      self.device.create_shader_module(desc)
+    }
+  }
+
   /// A compute pipeline; `trusted` drops naga's runtime checks (only for kernels whose indices are
   /// checked against the CPU).
   pub fn pipeline(&self, label: &str, wgsl: &str, entry: &str, trusted: bool) -> Result<wgpu::ComputePipeline> {
@@ -146,17 +273,20 @@ impl GpuContext {
     let oom = self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
     let internal = self.device.push_error_scope(wgpu::ErrorFilter::Internal);
     let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let desc = wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(wgsl.into()) };
-    let module = if trusted && self.trusted {
-      // SAFETY: the library's own kernels, whose every index is checked by the cell-exact tests
-      unsafe { self.device.create_shader_module_trusted(desc, wgpu::ShaderRuntimeChecks::unchecked()) }
-    } else {
-      self.device.create_shader_module(desc)
-    };
-    let p = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(label), layout, module: &module, entry_point: Some(entry), compilation_options: wgpu::PipelineCompilationOptions { zero_initialize_workgroup_memory: !(trusted && self.trusted) || std::env::var("GHL_ZERO_INIT").is_ok(), ..Default::default() }, cache: None });
+    let module = self.module(label, wgsl, trusted);
+    let t = Instant::now();
+    let p = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(label), layout, module: &module, entry_point: Some(entry), compilation_options: wgpu::PipelineCompilationOptions { zero_initialize_workgroup_memory: !(trusted && self.trusted) || std::env::var("GHL_ZERO_INIT").is_ok(), ..Default::default() }, cache: self.kernels.as_ref().map(|k| &k.cache) });
     let errors = [pollster::block_on(scope.pop()), pollster::block_on(internal.pop()), pollster::block_on(oom.pop())];
     if let Some(e) = errors.into_iter().flatten().next() {
       return Err(Error::Gpu(format!("kernel {label}: {e:?}")));
+    }
+    if let Some(k) = self.kernels.as_ref() {
+      k.dirty.store(true, Ordering::SeqCst);
+      k.nanos.fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+      k.made.fetch_add(1, Ordering::Relaxed);
+    }
+    if std::env::var("GHL_GPU_TRACE").is_ok() {
+      eprintln!("gpu: kernel {label}: {:.1} ms", t.elapsed().as_secs_f64() * 1e3);
     }
     Ok(p)
   }

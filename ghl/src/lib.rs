@@ -30,6 +30,7 @@ pub mod cpu;
 pub mod gpu;
 pub mod inspect;
 pub mod io;
+pub mod live;
 pub mod query;
 pub mod rule;
 pub mod sched;
@@ -41,11 +42,11 @@ mod universe;
 pub use error::{Error, Result};
 pub use inspect::{Observer, Pending, Sample, StepTrace, Taps};
 pub use io::{Format, Grid, Loaded, Macrocell, Pattern};
-pub use query::{EngineKind, Fingerprint, Memory, Rect, Stats, StepReport, TileSummary};
+pub use query::{EngineKind, Fingerprint, Memory, Races, Rect, Stats, StepReport, TileSummary};
 pub use rule::{Neighbourhood, Network, Pos, Rule};
 pub use sched::{Controller, Regime};
 pub use tile::{TileId, NONE};
-pub use universe::{Config, Core, Engines, Root, Universe};
+pub use universe::{Config, Core, Engines, Interrupt, Root, Snapshot, Universe, CHASE_SLICE};
 
 #[cfg(feature = "gpu")]
-pub use gpu::{GpuContext, GpuView};
+pub use gpu::{GpuContext, GpuCore, GpuView, KernelCache};

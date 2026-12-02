@@ -31,6 +31,8 @@ pub struct DenseKernels {
   pub blit: wgpu::ComputePipeline,
   /// base tiles into an empty grid (`kernels::scatter_tiles`)
   pub scatter: wgpu::ComputePipeline,
+  /// a grid's live blocks into a buffer as large as they are (`kernels::gather_blocks`)
+  pub gather: wgpu::ComputePipeline,
   pub extra: Option<wgpu::Buffer>,
   /// the active-tile kernel's bindings: its uniform is one record of many, chosen per dispatch
   tile_layout: wgpu::BindGroupLayout,
@@ -140,8 +142,9 @@ impl DenseKernels {
     let bound = ctx.pipeline("bound", &kernels::bound(b), "main", true)?;
     let blit = ctx.pipeline("blit", &kernels::blit(b), "main", true)?;
     let scatter = ctx.pipeline("scatter", &kernels::scatter_tiles(), "main", true)?;
+    let gather = ctx.pipeline("gather", &kernels::gather_blocks(), "main", true)?;
     let extra = src.extra.as_ref().map(|w| ctx.storage_init("rule", w));
-    Ok(DenseKernels { src, plain, tiles, tile_ks, plain_region, plain_layout, tile_shape, census, bound, blit, scatter, extra, tile_layout, scan, scan_layout })
+    Ok(DenseKernels { src, plain, tiles, tile_ks, plain_region, plain_layout, tile_shape, census, bound, blit, scatter, gather, extra, tile_layout, scan, scan_layout })
   }
   pub fn name(&self) -> String {
     self.src.name.clone()
@@ -192,6 +195,59 @@ pub struct Activity {
 }
 
 /// A dense grid of bit-planes on the GPU.
+/// The buffers of [`DenseGrid::gather_blocks`], kept from one gather to the next: room for `cap`
+/// blocks of `planes` planes.
+pub struct Gather {
+  cap: u32,
+  planes: u32,
+  head: wgpu::Buffer,
+  out: wgpu::Buffer,
+}
+
+/// A gather in flight ([`DenseGrid::gather_submit`]).
+pub struct PendingGather {
+  staging: wgpu::Buffer,
+  /// 0 while the GPU works, 1 mapped, 2 failed
+  done: std::sync::Arc<std::sync::atomic::AtomicU8>,
+  cap: u64,
+  block_words: u64,
+  bx0: i64,
+  by0: i64,
+  nbx: u64,
+}
+
+impl PendingGather {
+  /// Without waiting: `None` while the GPU is not done; then each live block's place on the
+  /// lattice of 64 cells and its words, or `Err` with the number of live blocks where they were
+  /// more than the copy held (0: the mapping failed).
+  #[allow(clippy::type_complexity)]
+  pub fn poll(&self, ctx: &GpuContext) -> Option<std::result::Result<(Vec<(i32, i32)>, Vec<u32>), u64>> {
+    let _ = ctx.device.poll(wgpu::PollType::Poll);
+    match self.done.load(std::sync::atomic::Ordering::Acquire) {
+      0 => return None,
+      2 => return Some(Err(0)),
+      _ => {}
+    }
+    let (count, ids, words) = {
+      let data = self.staging.slice(..).get_mapped_range().expect("mapped");
+      let all: &[u32] = bytemuck::cast_slice(&data);
+      let count = all[0] as u64;
+      if count > self.cap {
+        (count, Vec::new(), Vec::new())
+      } else {
+        let at = (1 + self.cap) as usize;
+        (count, all[1..1 + count as usize].to_vec(), all[at..at + (count * self.block_words) as usize].to_vec())
+      }
+    };
+    self.staging.unmap();
+    if count > self.cap {
+      return Some(Err(count));
+    }
+    let pos = ids.iter().map(|&i| ((self.bx0 + (i as u64 % self.nbx) as i64) as i32, (self.by0 + (i as u64 / self.nbx) as i64) as i32)).collect();
+    Some(Ok((pos, words)))
+  }
+}
+
 pub struct DenseGrid {
   /// groups per row and rows, the ring included
   pub ww: u32,
@@ -269,6 +325,12 @@ impl DenseGrid {
   }
   pub fn bytes(&self) -> u64 {
     2 * self.ww as u64 * self.h as u64 * self.b as u64 * 4
+  }
+  /// The tiles' flags beside the current cells, a word per tile, row by row (a read-back): bit 0,
+  /// the tile changed in the dispatch that wrote the cells; bit 1, it holds a live cell; bits 2 to
+  /// 5, it changed along its top, bottom, left or right edge.
+  pub fn tile_flags(&self, ctx: &GpuContext) -> Vec<u32> {
+    ctx.read_u32(&self.flags[self.cur], 0, self.ntx as u64 * self.nty as u64)
   }
   /// The active tile in cells: width and height.
   pub fn tile_cells(&self) -> (u64, u64) {
@@ -779,36 +841,177 @@ impl DenseGrid {
       return;
     }
     let b = self.b as usize;
+    let rows = inner.h as usize;
+    let (words, stride, gx0, gw) = self.read_groups(ctx, &inner);
+    // a group of 32 cells at a time: its planes' bits as bytes, eight cells per lookup
+    let (x_in, x_end) = ((inner.x - self.x0) as usize, (inner.x1() - self.x0) as usize);
+    let mut cells = vec![0u8; gw * 32];
+    for r in 0..rows {
+      let row = &words[r * stride..r * stride + gw * b];
+      for (gi, planes) in row.chunks_exact(b).enumerate() {
+        if planes.iter().all(|&p| p == 0) {
+          cells[gi * 32..gi * 32 + 32].fill(0);
+          continue;
+        }
+        for j in 0..4 {
+          let mut v = 0u64;
+          for (k, &pk) in planes.iter().enumerate() {
+            v |= crate::tile::SPREAD[(pk >> (8 * j)) as usize & 0xFF] << k;
+          }
+          cells[gi * 32 + 8 * j..gi * 32 + 8 * j + 8].copy_from_slice(&v.to_le_bytes());
+        }
+      }
+      let at = ((inner.y + r as i64 - rect.y) as u64 * rect.w + (inner.x - rect.x) as u64) as usize;
+      let from = x_in - gx0 as usize * 32;
+      out[at..at + (x_end - x_in)].copy_from_slice(&cells[from..from + (x_end - x_in)]);
+    }
+  }
+
+  /// The live blocks of 64×64 cells on the lattice of 64 cells that meet `inner`, a rectangle
+  /// within the grid (whose first cell lies on a multiple of 32): each block's place on the
+  /// lattice, and its words, 64 rows of two groups of `b` planes. One dispatch finds the blocks
+  /// and copies them ([`kernels::gather_blocks`]), and what is read back is as large as they are:
+  /// a glider that left for the horizon makes the box around the content large, not the content.
+  /// `Err` with the number of live blocks where they are more than `most` (nothing is read
+  /// then), or more than one binding holds. `bufs` keeps the buffers from call to call.
+  pub fn gather_blocks(&self, ctx: &GpuContext, k: &DenseKernels, bufs: &mut Option<Gather>, inner: &Rect, most: usize) -> std::result::Result<(Vec<(i32, i32)>, Vec<u32>), usize> {
+    let b = self.b as u64;
+    let (bx0, bx1) = (inner.x.div_euclid(64), (inner.x1() - 1).div_euclid(64) + 1);
+    let (by0, by1) = (inner.y.div_euclid(64), (inner.y1() - 1).div_euclid(64) + 1);
+    let (nbx, nby) = ((bx1 - bx0) as u64, (by1 - by0) as u64);
+    let n = nbx * nby;
+    let block_words = 128 * b;
+    // blocks one binding holds
+    let room = (ctx.max_binding() / 4 / block_words).min(u32::MAX as u64 - 1);
+    if n > u32::MAX as u64 {
+      return Err(n as usize);
+    }
+    let (cw, ch) = self.cells();
+    let (g0, r0) = (((bx0 * 64 - self.x0).div_euclid(32)) as i32, (by0 * 64 - self.y0) as i32);
+    let groups = n.div_ceil(64);
+    let across = groups.min(65_535) as u32;
+    let down = groups.div_ceil(across as u64) as u32;
+    // the first so many blocks come back with the count, in one round trip
+    const FIRST: u64 = 256;
+    let mut cap = bufs.as_ref().map_or(1024, |g| g.cap as u64).max(1024).min(n.max(1)).min(room);
+    loop {
+      if bufs.as_ref().is_none_or(|g| (g.cap as u64) < cap || g.planes != self.b) {
+        *bufs = Some(Gather { cap: cap as u32, planes: self.b, head: ctx.storage("gathered blocks", (1 + cap) * 4), out: ctx.storage("gathered words", cap * block_words * 4) });
+      }
+      let g = bufs.as_ref().expect("the buffers");
+      let cap_now = g.cap as u64;
+      ctx.write(&g.head, 0, &[0]);
+      let q = ctx.uniform("gather", &[self.ww, self.b, nbx as u32, nby as u32, g.cap, across, g0 as u32, r0 as u32, (cw / 32) as u32, ch as u32, 0, 0]);
+      let bg = ctx.bind(&k.gather, &[&q, &self.bufs[self.cur], &g.head, &g.out]);
+      let first = FIRST.min(cap_now);
+      let staging = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("gathered"), size: (1 + first + first * block_words) * 4, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+      let mut enc = ctx.device.create_command_encoder(&Default::default());
+      {
+        let mut pass = enc.begin_compute_pass(&Default::default());
+        pass.set_pipeline(&k.gather);
+        pass.set_bind_group(0, &bg, &[]);
+        pass.dispatch_workgroups(across, down, 1);
+      }
+      enc.copy_buffer_to_buffer(&g.head, 0, &staging, 0, (1 + first) * 4);
+      enc.copy_buffer_to_buffer(&g.out, 0, &staging, (1 + first) * 4, first * block_words * 4);
+      ctx.queue.submit(Some(enc.finish()));
+      let slice = staging.slice(..);
+      slice.map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
+      ctx.wait();
+      let both: Vec<u32> = bytemuck::pod_collect_to_vec(&slice.get_mapped_range().expect("mapped"));
+      staging.unmap();
+      let count = both[0] as u64;
+      if count > most as u64 || count > room {
+        return Err(count as usize);
+      }
+      if count > cap_now {
+        // more live blocks than the buffers held: once more, with room for them
+        cap = (count + count / 4).min(n).min(room);
+        continue;
+      }
+      let mut ids = both[1..1 + count.min(first) as usize].to_vec();
+      let mut words = both[1 + first as usize..1 + first as usize + (count.min(first) * block_words) as usize].to_vec();
+      if count > first {
+        ids.extend(ctx.read_u32(&g.head, 1 + first, count - first));
+        words.extend(ctx.read_u32(&g.out, first * block_words, (count - first) * block_words));
+      }
+      let pos = ids.iter().map(|&i| ((bx0 + (i as u64 % nbx) as i64) as i32, (by0 + (i as u64 / nbx) as i64) as i32)).collect();
+      return Ok((pos, words));
+    }
+  }
+
+  /// [`DenseGrid::gather_blocks`] without the wait: the gather and the copy of its first `cap`
+  /// blocks into a buffer the host can map are submitted, and the buffer is mapped when the GPU
+  /// is done ([`PendingGather::poll`]). What it gathers is the grid as it is now: whatever is
+  /// submitted after it (the next epochs) comes after it on the queue.
+  pub fn gather_submit(&self, ctx: &GpuContext, k: &DenseKernels, bufs: &mut Option<Gather>, inner: &Rect, cap: u64) -> PendingGather {
+    let b = self.b as u64;
+    let (bx0, bx1) = (inner.x.div_euclid(64), (inner.x1() - 1).div_euclid(64) + 1);
+    let (by0, by1) = (inner.y.div_euclid(64), (inner.y1() - 1).div_euclid(64) + 1);
+    let (nbx, nby) = ((bx1 - bx0) as u64, (by1 - by0) as u64);
+    let n = nbx * nby;
+    let block_words = 128 * b;
+    let room = (ctx.max_binding() / 4 / block_words).min(u32::MAX as u64 - 1);
+    let cap = cap.max(1).min(n.max(1)).min(room);
+    if bufs.as_ref().is_none_or(|g| (g.cap as u64) < cap || g.planes != self.b) {
+      *bufs = Some(Gather { cap: cap as u32, planes: self.b, head: ctx.storage("gathered blocks", (1 + cap) * 4), out: ctx.storage("gathered words", cap * block_words * 4) });
+    }
+    let g = bufs.as_ref().expect("the buffers");
+    let (cw, ch) = self.cells();
+    let (g0, r0) = (((bx0 * 64 - self.x0).div_euclid(32)) as i32, (by0 * 64 - self.y0) as i32);
+    let groups = n.div_ceil(64);
+    let across = groups.min(65_535) as u32;
+    let down = groups.div_ceil(across as u64) as u32;
+    ctx.write(&g.head, 0, &[0]);
+    let q = ctx.uniform("gather", &[self.ww, self.b, nbx as u32, nby as u32, g.cap, across, g0 as u32, r0 as u32, (cw / 32) as u32, ch as u32, 0, 0]);
+    let bg = ctx.bind(&k.gather, &[&q, &self.bufs[self.cur], &g.head, &g.out]);
+    let staging = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("gathered, mapped later"), size: (1 + cap + cap * block_words) * 4, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let mut enc = ctx.device.create_command_encoder(&Default::default());
+    {
+      let mut pass = enc.begin_compute_pass(&Default::default());
+      pass.set_pipeline(&k.gather);
+      pass.set_bind_group(0, &bg, &[]);
+      pass.dispatch_workgroups(across, down, 1);
+    }
+    enc.copy_buffer_to_buffer(&g.head, 0, &staging, 0, (1 + cap) * 4);
+    enc.copy_buffer_to_buffer(&g.out, 0, &staging, (1 + cap) * 4, cap * block_words * 4);
+    ctx.queue.submit(Some(enc.finish()));
+    let done = std::sync::Arc::new(std::sync::atomic::AtomicU8::new(0));
+    let flag = done.clone();
+    staging.slice(..).map_async(wgpu::MapMode::Read, move |r| flag.store(if r.is_ok() { 1 } else { 2 }, std::sync::atomic::Ordering::Release));
+    PendingGather { staging, done, cap, block_words, bx0, by0, nbx }
+  }
+
+  /// The words of the groups that hold `inner`, a rectangle within the grid, row after row as the
+  /// buffer has them (a group of 32 cells is a word per plane): the words, the words from one row
+  /// to the next, the first group and the groups of a row.
+  pub fn read_groups(&self, ctx: &GpuContext, inner: &Rect) -> (Vec<u32>, usize, u64, usize) {
+    let b = self.b as usize;
     let gx0 = (inner.x - self.x0) as u64 / 32;
     let gx1 = ((inner.x1() - 1 - self.x0) as u64) / 32 + 1;
     let gw = (gx1 - gx0) as usize;
-    let mut enc = ctx.device.create_command_encoder(&Default::default());
     let rows = inner.h as usize;
-    let staging = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("read rect"), size: (rows * gw * b * 4) as u64, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-    for r in 0..rows {
-      let y = (inner.y - self.y0) as u64 + r as u64 + 1;
-      let off = (y * self.ww as u64 + 1 + gx0) * b as u64 * 4;
-      enc.copy_buffer_to_buffer(&self.bufs[self.cur], off, &staging, (r * gw * b * 4) as u64, (gw * b * 4) as u64);
-    }
-    ctx.queue.submit(Some(enc.finish()));
-    let slice = staging.slice(..);
-    slice.map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
-    ctx.wait();
-    let words: Vec<u32> = bytemuck::pod_collect_to_vec(&slice.get_mapped_range().expect("mapped"));
-    staging.unmap();
-    for r in 0..rows {
-      let ay = inner.y + r as i64;
-      for ax in inner.x..inner.x1() {
-        let cx = (ax - self.x0) as u64;
-        let gi = (cx / 32 - gx0) as usize;
-        let bit = cx % 32;
-        let base = (r * gw + gi) * b;
-        let mut c = 0u8;
-        for kk in 0..b {
-          c |= (((words[base + kk] >> bit) & 1) as u8) << kk;
-        }
-        out[((ay - rect.y) as u64 * rect.w + (ax - rect.x) as u64) as usize] = c;
+    let row_words = self.ww as usize * b;
+    let first = ((inner.y - self.y0) as u64 + 1) * row_words as u64 + (1 + gx0) * b as u64;
+    // the rows whole, in one copy, unless the grid is much wider than the rectangle (a copy per
+    // row is a command each: five hundred of them cost more than the megabyte they spare)
+    let whole = (rows - 1) * row_words + gw * b;
+    let one_copy = whole <= 8 * rows * gw * b || whole <= 1 << 20;
+    if one_copy {
+      (ctx.read_u32(&self.bufs[self.cur], first, whole as u64), row_words, gx0, gw)
+    } else {
+      let mut enc = ctx.device.create_command_encoder(&Default::default());
+      let staging = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("read rect"), size: (rows * gw * b * 4) as u64, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+      for r in 0..rows {
+        enc.copy_buffer_to_buffer(&self.bufs[self.cur], (first + (r * row_words) as u64) * 4, &staging, (r * gw * b * 4) as u64, (gw * b * 4) as u64);
       }
+      ctx.queue.submit(Some(enc.finish()));
+      let slice = staging.slice(..);
+      slice.map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
+      ctx.wait();
+      let words: Vec<u32> = bytemuck::pod_collect_to_vec(&slice.get_mapped_range().expect("mapped"));
+      staging.unmap();
+      (words, gw * b, gx0, gw)
     }
   }
 

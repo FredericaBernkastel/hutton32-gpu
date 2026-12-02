@@ -15,7 +15,7 @@ pub mod sweep;
 
 use std::time::{Duration, Instant};
 
-pub use context::GpuContext;
+pub use context::{GpuContext, KernelCache};
 use rustc_hash::FxHashMap;
 
 use crate::{
@@ -50,6 +50,20 @@ pub struct GpuCore {
   a: u32,
   kernels: DenseKernels,
   pub(crate) state: State,
+  /// the dense grid is a twin of the state the host holds at this generation ([`GpuCore::lend`])
+  lent: Option<u64>,
+  /// the buffers the grid's live blocks are gathered into, and the seconds a block cost on its
+  /// way into the quadtree in the copies so far
+  gather: Option<brute::Gather>,
+  copy_per_block: f64,
+  /// a copy of the grid's live blocks on its way to the host without anybody waiting for it
+  /// ([`GpuCore::snap_start`]), and the blocks the next one makes room for
+  snap: Option<Snap>,
+  snap_cap: u64,
+  /// generations a dense grid is given room for beyond the run it is made for: a run of strides
+  /// goes on after each of them, and a grid with room for one stride only is made anew, larger,
+  /// every other stride of content that spreads
+  horizon: u64,
   memo: Option<Memo>,
   miss: Option<miss::MissPath>,
   /// generations per dense epoch, adapted to the epoch's time
@@ -106,10 +120,15 @@ pub enum GpuView {
 /// short run or for a few epochs of `gens` generations, within 256 MiB a buffer (and one
 /// binding), and 64 cells at the least. A tile that nothing reaches is never dispatched, so room
 /// costs memory and its clearing, not steps.
-fn dense_room(left: u64, gens: u64, bw: u64, bh: u64, planes: u64, max_binding: u64) -> i64 {
+///
+/// `least`: room to leave whatever the run (while memory allows). A run of strides goes on
+/// after each of them, and a grid of spreading content that is made larger by a thousand cells
+/// at a time is made larger every few strides, at the cost of its whole area each time (13 ms
+/// for 7×10^8 cells): there the room is a share of the box's side.
+fn dense_room(left: u64, gens: u64, bw: u64, bh: u64, planes: u64, max_binding: u64, least: u64) -> i64 {
   let budget = max_binding.min(256 << 20);
   // the last epoch of a run needs room for itself only
-  let mut room = if left <= gens { left + 32 } else { left.clamp(256, (2 * gens).max(1024)) + gens };
+  let mut room = if left <= gens { left + 32 } else { left.clamp(256, (2 * gens).max(1024)) + gens }.max(least);
   while room > 64 && ((bw + 2 * room).div_ceil(32) + 2) * (bh + 2 * room + 2) * planes * 4 > budget {
     room = (room / 2).max(64);
   }
@@ -140,6 +159,12 @@ impl GpuCore {
       a: 3,
       kernels,
       state: State::None,
+      lent: None,
+      gather: None,
+      copy_per_block: 10e-6,
+      snap: None,
+      snap_cap: 1024,
+      horizon: 0,
       memo: None,
       miss: None,
       dense_gens: 1024,
@@ -164,7 +189,19 @@ impl GpuCore {
       expanding: true,
     };
     core.self_test()?;
+    // what the driver compiled is kept for the next run from here on (a run that ends without
+    // dropping its universe would lose it otherwise)
+    if let Err(e) = core.ctx.save_kernels() {
+      eprintln!("ghl: the compiled kernels were not saved: {e}");
+    }
     Ok(core)
+  }
+
+  /// The kernels of `rule` on a GPU of their own: [`GpuContext::new`] and [`GpuCore::new`]. Slow
+  /// the first time a rule is seen (the driver compiles its network), so a front end runs this on
+  /// a thread and gives the result to [`crate::Universe::attach_gpu`].
+  pub fn compile(rule: &Rule, config: &Config) -> Result<GpuCore> {
+    GpuCore::new(GpuContext::new()?, rule, config)
   }
 
   /// The plain and shared-tile kernels against `cpu::leaf` on a random grid, from both parities.
@@ -257,11 +294,166 @@ impl GpuCore {
     self.a = a;
   }
   pub fn holds_state(&self) -> bool {
-    !matches!(self.state, State::None)
+    !matches!(self.state, State::None) && self.lent.is_none()
   }
+  /// Room in the dense grids made from here on for so many generations beyond the run asked for
+  /// (see `horizon`).
+  pub(crate) fn set_horizon(&mut self, generations: u64) {
+    self.horizon = generations;
+  }
+  /// The dense grid has grown beyond what a run of strides keeps on the GPU ([`STRIDE_WORDS`]).
+  pub(crate) fn outgrown(&self) -> bool {
+    match &self.state {
+      State::Dense(d) => self.horizon > 0 && d.ww as u64 * d.h as u64 * d.b as u64 > STRIDE_WORDS,
+      _ => false,
+    }
+  }
+  /// Whether the GPU holds the universe as one dense grid (what the winner of a duel leaves).
+  pub fn holds_dense(&self) -> bool {
+    matches!(self.state, State::Dense(_)) && self.lent.is_none()
+  }
+  /// The dense grid's live blocks of 64×64 cells, for the host to take, the grid staying as it
+  /// is: from here on the host holds the state of `generation` (in whatever it makes of the
+  /// blocks: plain cells' tiles, the quadtree by [`GpuCore::lend_root`]), and the grid is its
+  /// twin, of which nobody reads, until [`GpuCore::take_back`] makes the GPU the holder again
+  /// (nothing changed the state meanwhile) or anything drops it.
+  ///
+  /// With a `pause`, the blocks come down within it or not at all: they are gathered on the GPU
+  /// and counted first, and more of them than plain cells take in the time left (two
+  /// microseconds a block or so) are not read back.
+  pub(crate) fn lend(&mut self, host: &Engine, generation: u64, pause: Option<Duration>) -> Lent {
+    if self.lent.is_some() {
+      return Lent::No;
+    }
+    let State::Dense(d) = &self.state else { return Lent::No };
+    if !gathers(d, host) {
+      return Lent::No;
+    }
+    let t0 = Instant::now();
+    // a round trip to the GPU comes first whatever the content
+    let most = pause.map_or(usize::MAX, |p| (p.saturating_sub(Duration::from_micros(400)).as_secs_f64() / 2e-6) as usize);
+    match dense_blocks(&self.ctx, &self.kernels, &mut self.gather, d, most) {
+      Ok(blocks) => {
+        if std::env::var("GHL_GPU_TRACE").is_ok() {
+          eprintln!("gpu: grid lent to the host: {} live blocks of 64x64 gathered in {:.3} ms", blocks.len(), t0.elapsed().as_secs_f64() * 1e3);
+        }
+        self.lent = Some(generation);
+        Lent::Yes(blocks)
+      }
+      Err(n) => Lent::TooLarge(n),
+    }
+  }
+  /// The quadtree over the blocks of a grid that was lent, where its nodes are made by `until`
+  /// (by what a block cost in the copies before, and then by the clock).
+  pub(crate) fn lend_root(&mut self, host: &mut Engine, blocks: &Blocks, align: usize, until: Option<Instant>) -> Option<Root> {
+    let t = Instant::now();
+    if until.is_some_and(|u| t + Duration::from_secs_f64(blocks.len() as f64 * self.copy_per_block) > u) {
+      return None;
+    }
+    let root = blocks_root(host, blocks, align, until);
+    if root.is_none() {
+      // slower than the copies before: the next one counts with that
+      self.copy_per_block *= 2.0;
+    } else if blocks.len() >= 16 {
+      self.copy_per_block = 0.5 * (self.copy_per_block + t.elapsed().as_secs_f64() / blocks.len() as f64);
+    }
+    root
+  }
+  /// Whether the grid is the twin of the host's state of `generation`.
+  pub(crate) fn lent_at(&self, generation: u64) -> bool {
+    self.lent == Some(generation) && matches!(self.state, State::Dense(_))
+  }
+  pub(crate) fn is_lent(&self) -> bool {
+    self.lent.is_some()
+  }
+  /// The GPU holds the state again, in the grid it lent.
+  pub(crate) fn take_back(&mut self) {
+    self.lent = None;
+  }
+  /// One epoch of the active tiles on the dense grid the GPU holds, with nobody racing it: the
+  /// generations run, the cell-updates they stand for and the time.
+  pub(crate) fn dense_epoch_alone(&mut self, left: u64, gen0: u64) -> Result<(u64, f64, Duration)> {
+    let (ran, b0, b1, wall) = self.dense_advance(left, gen0, None)?.expect("an epoch without a cancel");
+    let area = b0.or(b1).map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
+    Ok((ran, area * ran as f64, wall))
+  }
+  /// The state of the dense grid the GPU holds, on its way to the host without anybody waiting
+  /// for it: the live blocks of 64×64 cells are gathered and copied into a buffer that is mapped
+  /// when the GPU is done ([`GpuCore::snap_poll`]), and the epochs submitted after it step the grid
+  /// on meanwhile, the queue keeping them in order. `false` where the GPU holds no dense grid the
+  /// host can take block by block.
+  pub(crate) fn snap_start(&mut self) -> bool {
+    self.snap = None;
+    if self.lent.is_some() {
+      return false;
+    }
+    let State::Dense(d) = &self.state else { return false };
+    if !(self.a <= 6 && d.x0.rem_euclid(32) == 0) {
+      return false;
+    }
+    let (cw, ch) = d.cells();
+    let inner = d.live_box().map(|(x0, y0, x1, y1)| Rect::new(d.x0, d.y0, cw, ch).intersect(&Rect::from_corners(x0, y0, x1, y1)));
+    self.snap = Some(match inner {
+      Some(inner) if !inner.is_empty() => Snap::Gathering(d.gather_submit(&self.ctx, &self.kernels, &mut self.gather, &inner, self.snap_cap)),
+      _ => Snap::Empty,
+    });
+    true
+  }
+  /// What became of [`GpuCore::snap_start`], without a wait.
+  pub(crate) fn snap_poll(&mut self) -> Snapped {
+    let planes = self.rule.planes() as usize;
+    let out = match &self.snap {
+      None => Snapped::Failed,
+      Some(Snap::Empty) => Snapped::Ready(Blocks { planes, pos: Vec::new(), words: Vec::new() }),
+      Some(Snap::Gathering(p)) => match p.poll(&self.ctx) {
+        None => return Snapped::Waiting,
+        Some(Ok((pos, words))) => Snapped::Ready(Blocks { planes, pos, words }),
+        Some(Err(0)) => Snapped::Failed,
+        Some(Err(n)) => {
+          // more live blocks than the copy had room for: the next one has room for them
+          self.snap_cap = n + n / 4;
+          Snapped::Again
+        }
+      },
+    };
+    self.snap = None;
+    out
+  }
+  /// A dense grid of the blocks of 64×64 cells given as rows (block `s` at `pos[s]` on the
+  /// lattice of 64 cells, its rows at `rows[s * planes * 64..]`, 64 per plane, bit `x` of a row
+  /// the cell at `x`), as the state of `generation`: the GPU holds it from here on. `false` where
+  /// the grid would not fit what a run of strides keeps on the GPU.
+  pub(crate) fn load_rows(&mut self, pos: &[(i32, i32)], rows: &[u64], generation: u64) -> Result<bool> {
+    let mut bbox = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
+    for &(bx, by) in pos {
+      bbox = (bbox.0.min(bx as i64 * 64), bbox.1.min(by as i64 * 64), bbox.2.max(bx as i64 * 64 + 64), bbox.3.max(by as i64 * 64 + 64));
+    }
+    if pos.is_empty() {
+      bbox = (0, 0, 64, 64);
+    }
+    let ok = self.feed_dense(bbox, 4096, generation, None, &mut |data, ww, planes, gx0| {
+      for (s, &(bx, by)) in pos.iter().enumerate() {
+        let (cx, cy) = (bx as i64 * 64, by as i64 * 64);
+        let group = 1 + ((cx - gx0) / 32) as usize;
+        for k in 0..planes {
+          for (y, &v) in rows[(s * planes + k) * 64..(s * planes + k + 1) * 64].iter().enumerate() {
+            if v != 0 {
+              let at = (((cy - bbox.1) as usize + y) * ww + group) * planes + k;
+              data[at] = v as u32;
+              data[at + planes] = (v >> 32) as u32;
+            }
+          }
+        }
+      }
+    })?;
+    self.lent = None;
+    Ok(ok)
+  }
+
   /// The host's state is the truth again (an edit): forget the GPU's grid, keep the memo.
   pub fn invalidate(&mut self) {
     self.state = State::None;
+    self.lent = None;
     self.cycle_grids.clear();
   }
   /// The host renumbered its nodes: the translation is stale (the GPU's tables stay valid).
@@ -362,7 +554,8 @@ impl GpuCore {
     if d.margin() <= grow_at as i64 {
       let side = |a: i64, b: i64| (b - a).max(1) as u64;
       let (bw, bh) = d.live_box().map(|b| (side(b.0, b.2), side(b.1, b.3))).unwrap_or((64, 64));
-      let room = dense_room(left, gens, bw, bh, d.b as u64, self.ctx.max_binding());
+      let least = if self.horizon > 0 { bw.max(bh) / 4 } else { 0 };
+      let room = dense_room(left.max(self.horizon), gens, bw, bh, d.b as u64, self.ctx.max_binding(), least);
       let t = Instant::now();
       let nd = d.grown(&self.ctx, &self.kernels, room)?;
       *d = nd;
@@ -438,12 +631,18 @@ impl GpuCore {
 
   /// The host's root as a dense grid for a run of `gens` generations on the active tiles: `false`
   /// where it would not fit one binding (the GPU then sits the run out, holding nothing).
-  pub(crate) fn prepare_dense(&mut self, host: &Engine, root: Root, gens: u64) -> Result<bool> {
+  ///
+  /// With `until`, also where the grid would not be made by then (a few nanoseconds a word of the
+  /// box: a grid is cleared whatever it holds).
+  pub(crate) fn prepare_dense(&mut self, host: &Engine, root: Root, gens: u64, until: Option<Instant>) -> Result<bool> {
     // a universe beyond one binding is not taken (its upload alone would cost more than the host's
     // run)
     let Some((x0, y0, x1, y1)) = host.bbox(root.id, root.level, root.x, root.y) else { return Ok(false) };
     let words = (((x1 - x0) as u64 + 128).div_ceil(32) + 2) * ((y1 - y0) as u64 + 130) * self.rule.planes() as u64;
     if words * 4 > self.ctx.max_binding().min(256 << 20) {
+      return Ok(false);
+    }
+    if until.is_some_and(|t| Instant::now() + Duration::from_secs_f64(words as f64 * 4e-9) > t) || (self.horizon > 0 && words > STRIDE_WORDS) {
       return Ok(false);
     }
     // the first epochs are not long: an epoch's light cone grows with it, and trials of the
@@ -459,17 +658,58 @@ impl GpuCore {
     Ok(false)
   }
 
+  /// A dense grid for a run of `gens` generations from rows the caller writes, without the
+  /// quadtree's part: what plain cells hold goes to the GPU as they hold it. `bbox` is the box of
+  /// the live cells; `fill(data, ww, planes, gx0)` sets the words of its rows `bbox.1..bbox.3`,
+  /// row after row of `ww` groups of `planes` words, the cell at `x` in group `1 + (x - gx0) / 32`
+  /// at bit `(x - gx0) % 32` (`gx0` a multiple of 32, 64 cells or more left of the box). The grid
+  /// is then the twin of the state of `generation`, as a grid that was lent is
+  /// ([`GpuCore::lend`]): a duel takes it from there. `false` where the grid would not fit one
+  /// binding, or its words would not be written by `until`.
+  pub(crate) fn feed_dense(&mut self, bbox: (i64, i64, i64, i64), gens: u64, generation: u64, until: Option<Instant>, fill: &mut dyn FnMut(&mut [u32], usize, usize, i64)) -> Result<bool> {
+    let (x0, y0, x1, y1) = bbox;
+    let planes = self.rule.planes() as usize;
+    let (bw, bh) = ((x1 - x0) as u64, (y1 - y0) as u64);
+    let least = ((bw + 128).div_ceil(32) + 2) * (bh + 130) * planes as u64;
+    if least * 4 > self.ctx.max_binding().min(256 << 20) {
+      return Ok(false);
+    }
+    // a few nanoseconds a word: the rows made, written and cleared around
+    if until.is_some_and(|t| Instant::now() + Duration::from_secs_f64(least as f64 * 4e-9) > t) || (self.horizon > 0 && least > STRIDE_WORDS) {
+      return Ok(false);
+    }
+    let kk = self.kernels.tile_shape.2 as u64;
+    self.dense_gens = 32 * kk;
+    (self.variant_best, self.variant_per_gen, self.since_trial, self.trial_gap, self.trials, self.changed_share, self.expanding) = (0, f64::INFINITY, 0, 2, 0, 0.0, true);
+    let room = dense_room(gens.max(self.horizon), self.dense_gens.min(gens).max(1), bw, bh, planes as u64, self.ctx.max_binding(), 0);
+    let (gx0, gy0) = ((x0 - room).div_euclid(32) * 32, y0 - room);
+    let (w, h) = ((x1 + room - gx0) as u64, (y1 + room - gy0) as u64);
+    let mut d = DenseGrid::new(&self.ctx, &self.kernels, w, h, gx0, gy0, None)?;
+    let ww = d.ww as usize;
+    let mut data = vec![0u32; bh as usize * ww * planes];
+    fill(&mut data, ww, planes, gx0);
+    d.write_rows(&self.ctx, (y0 - gy0) as u32 + 1, &data, Some((x0, y0, x1, y1)));
+    self.last_active = (bw * bh) as f64;
+    self.state = State::Dense(d);
+    self.lent = Some(generation);
+    Ok(true)
+  }
+
   /// `gens` generations from generation `gen0` on the active tiles of the grid that
   /// [`GpuCore::prepare_dense`] made, epoch by epoch, until they are done (`true`) or `cancel` is
-  /// set between two epochs.
-  pub(crate) fn dense_side(&mut self, gens: u64, gen0: u64, cancel: &std::sync::atomic::AtomicBool) -> Result<bool> {
+  /// set: between two epochs, where the grid keeps the state of the generations in `ran`, or
+  /// within one, where it holds none any more.
+  pub(crate) fn dense_side(&mut self, gens: u64, gen0: u64, cancel: &std::sync::atomic::AtomicBool, ran: &std::sync::atomic::AtomicU64) -> Result<bool> {
     let mut done = 0u64;
     while done < gens {
       if cancel.load(std::sync::atomic::Ordering::Relaxed) {
         return Ok(false);
       }
       match self.dense_advance(gens - done, gen0 + done, Some(cancel))? {
-        Some((ran, _, _, _)) => done += ran,
+        Some((r, _, _, _)) => {
+          done += r;
+          ran.store(done, std::sync::atomic::Ordering::SeqCst);
+        }
         None => return Ok(false),
       }
     }
@@ -483,6 +723,7 @@ impl GpuCore {
   /// from the host's base tiles as the bit-planes they are; a grid beyond one binding goes in
   /// shards, from cells.
   fn upload_dense(&mut self, host: &Engine, root: Root, left: u64, gens: u64) -> Result<()> {
+    self.lent = None;
     let trace = std::env::var("GHL_GPU_TRACE").is_ok();
     let t0 = Instant::now();
     let (x0, y0, x1, y1) = host.bbox(root.id, root.level, root.x, root.y).unwrap_or((root.x, root.y, root.x + 1, root.y + 1));
@@ -505,7 +746,7 @@ impl GpuCore {
       self.state = State::Sharded(s);
       return Ok(());
     }
-    let room = dense_room(left, gens, bw, bh, planes as u64, self.ctx.max_binding());
+    let room = dense_room(left.max(self.horizon), gens, bw, bh, planes as u64, self.ctx.max_binding(), 0);
     // the box's left edge on a group boundary
     // the grid's first group on a multiple of 32 cells: a base tile of up to 32 cells, which lies
     // on a multiple of its side, then never straddles two groups
@@ -621,7 +862,7 @@ impl GpuCore {
     let state = std::mem::replace(&mut self.state, State::None);
     match state {
       State::None => Root { id: host.empty(align + 2), level: align + 2, x: 0, y: 0 },
-      State::Dense(d) => dense_to_host(&self.ctx, &d, host, align),
+      State::Dense(d) => dense_to_host(&self.ctx, &self.kernels, &mut self.gather, &d, host, align),
       State::Sharded(s) => sharded_to_host(&self.ctx, &s, host, align),
       State::Ids(g) => {
         let memo = self.memo.as_mut().expect("an ID grid has tables");
@@ -637,7 +878,7 @@ impl GpuCore {
   pub fn download_copy(&self, e: &mut Engine, align: usize) -> Root {
     match &self.state {
       State::None => Root { id: e.empty(align + 2), level: align + 2, x: 0, y: 0 },
-      State::Dense(d) => dense_to_host(&self.ctx, d, e, align),
+      State::Dense(d) => dense_to_host(&self.ctx, &self.kernels, &mut None, d, e, align),
       State::Sharded(s) => sharded_to_host(&self.ctx, s, e, align),
       State::Ids(g) => {
         let memo = self.memo.as_ref().expect("an ID grid has tables");
@@ -842,6 +1083,27 @@ impl GpuCore {
     Some(None)
   }
 
+  /// The dense grid's tiles with their flags, for introspection (a read-back of a word per tile).
+  pub fn tiles(&self) -> Option<crate::inspect::GpuTiles> {
+    let State::Dense(d) = &self.state else { return None };
+    let (w, h) = d.cells();
+    let (tw, th) = d.tile_cells();
+    Some(crate::inspect::GpuTiles {
+      x: d.x0,
+      y: d.y0,
+      w,
+      h,
+      tile: (tw as u32, th as u32),
+      k: self.kernels.tile_shape.2,
+      nx: d.ntx,
+      ny: d.nty,
+      flags: d.tile_flags(&self.ctx),
+      dispatched: d.region(),
+      live: d.live_box(),
+      kernel: self.kernels.variant_name(d.variant()).to_string(),
+    })
+  }
+
   pub fn view(&self) -> Option<GpuView> {
     match &self.state {
       State::Dense(d) => Some(GpuView::Cells { buffer: d.bufs[d.cur].clone(), ww: d.ww, h: d.h, planes: d.b, x0: d.x0, y0: d.y0 }),
@@ -864,12 +1126,190 @@ fn sharded_to_host(ctx: &GpuContext, s: &shard::ShardedGrid, host: &mut Engine, 
   Root { id, level, x: ax, y: ay }
 }
 
-fn dense_to_host(ctx: &GpuContext, d: &DenseGrid, host: &mut Engine, align: usize) -> Root {
-  let g = d.download(ctx);
+/// Words of a dense grid's buffer up to which the GPU takes part in a run of strides (16 MiB: a
+/// box of 11,000 cells a side under Life, of 5,000 under a rule of five planes). A grid is made,
+/// cleared and made larger at the cost of its box, whatever lives in it: beyond this size that
+/// alone takes longer than a frame of a fast display, and content that spreads (a soup's
+/// gliders) makes the box as large as it has had time to.
+const STRIDE_WORDS: u64 = 4 << 20;
+
+/// The live blocks of 64×64 cells of a dense grid, as the host takes them: each one's place on
+/// the lattice of 64 cells and its words, 64 rows of two groups of `planes` planes.
+pub(crate) struct Blocks {
+  pub planes: usize,
+  pub pos: Vec<(i32, i32)>,
+  pub words: Vec<u32>,
+}
+
+impl Blocks {
+  pub fn len(&self) -> usize {
+    self.pos.len()
+  }
+  /// The rows of block `s`: 64 rows per plane, plane after plane, bit `x` of a row the cell at
+  /// `x` (what the tiles of plain cells hold, and what [`Engine::node_from_rows`] takes).
+  pub fn rows(&self, s: usize, rows: &mut [u64]) {
+    let b = self.planes;
+    let w = &self.words[s * 128 * b..(s + 1) * 128 * b];
+    for y in 0..64 {
+      for k in 0..b {
+        rows[k * 64 + y] = w[y * 2 * b + k] as u64 | (w[(y * 2 + 1) * b + k] as u64) << 32;
+      }
+    }
+  }
+}
+
+/// Whether a dense grid's blocks can be gathered for this host: base tiles within a block, and
+/// the grid's groups on the lattice.
+fn gathers(d: &DenseGrid, host: &Engine) -> bool {
+  host.a <= 6 && d.x0.rem_euclid(32) == 0
+}
+
+/// The live blocks of a dense grid ([`DenseGrid::gather_blocks`]), row by row of the lattice;
+/// `Err` with their number where they are more than `most`.
+fn dense_blocks(ctx: &GpuContext, k: &DenseKernels, bufs: &mut Option<brute::Gather>, d: &DenseGrid, most: usize) -> std::result::Result<Blocks, usize> {
+  let planes = d.b as usize;
+  let none = Blocks { planes, pos: Vec::new(), words: Vec::new() };
+  let Some((x0, y0, x1, y1)) = d.live_box() else { return Ok(none) };
+  let (cw, ch) = d.cells();
+  let inner = Rect::new(d.x0, d.y0, cw, ch).intersect(&Rect::from_corners(x0, y0, x1, y1));
+  if inner.is_empty() {
+    return Ok(none);
+  }
+  let (pos, words) = d.gather_blocks(ctx, k, bufs, &inner, most)?;
+  // the slots are taken in the order the GPU's threads came by: sorted, the host's nodes are
+  // made in the same order on every run
+  let mut order: Vec<usize> = (0..pos.len()).collect();
+  order.sort_unstable_by_key(|&s| (pos[s].1, pos[s].0));
+  let bw = 128 * planes;
+  let mut sorted = Vec::with_capacity(words.len());
+  for &s in &order {
+    sorted.extend_from_slice(&words[s * bw..(s + 1) * bw]);
+  }
+  Ok(Blocks { planes, pos: order.iter().map(|&s| pos[s]).collect(), words: sorted })
+}
+
+/// The quadtree over blocks: `None` when `until` passes meanwhile (the nodes made stay in the
+/// tables, of no harm, until the next reclaim).
+fn blocks_root(host: &mut Engine, blocks: &Blocks, align: usize, until: Option<Instant>) -> Option<Root> {
+  if blocks.len() == 0 {
+    return Some(Root { id: host.empty(align + 2), level: align + 2, x: 0, y: 0 });
+  }
+  let mut rows = vec![0u64; blocks.planes * 64];
+  let mut nodes: Vec<((i32, i32), u32)> = Vec::with_capacity(blocks.len());
+  for (s, &p) in blocks.pos.iter().enumerate() {
+    if s % 32 == 0 && until.is_some_and(|t| Instant::now() >= t) {
+      return None;
+    }
+    blocks.rows(s, &mut rows);
+    nodes.push((p, host.node_from_rows(&rows)));
+  }
+  let (id, level, x, y) = host.root_from_blocks(nodes, align);
+  Some(Root { id, level, x, y })
+}
+
+/// A copy of the GPU's grid on its way ([`GpuCore::snap_start`]).
+enum Snap {
+  Gathering(brute::PendingGather),
+  /// the grid held no live cell
+  Empty,
+}
+
+/// What became of a copy of the GPU's grid ([`GpuCore::snap_poll`]).
+pub(crate) enum Snapped {
+  /// the GPU is not done yet
+  Waiting,
+  Ready(Blocks),
+  /// the live blocks were more than the copy had room for: another copy has room for them
+  Again,
+  Failed,
+}
+
+/// What [`GpuCore::lend`] came to.
+pub(crate) enum Lent {
+  /// the blocks the state came down as
+  Yes(Blocks),
+  /// the copy would not have been made within the time given (so many live blocks)
+  TooLarge(usize),
+  /// the GPU holds no dense grid, or one the host cannot take block by block
+  No,
+}
+
+fn dense_to_host(ctx: &GpuContext, k: &DenseKernels, bufs: &mut Option<brute::Gather>, d: &DenseGrid, host: &mut Engine, align: usize) -> Root {
+  // the rectangle where cells may be live, not the grid with the room around it
+  let Some((x0, y0, x1, y1)) = d.live_box() else {
+    return Root { id: host.empty(align + 2), level: align + 2, x: 0, y: 0 };
+  };
+  if gathers(d, host) {
+    let t0 = Instant::now();
+    if let Ok(blocks) = dense_blocks(ctx, k, bufs, d, usize::MAX) {
+      let t1 = Instant::now();
+      let root = blocks_root(host, &blocks, align, None).expect("no time limit");
+      if std::env::var("GHL_GPU_TRACE").is_ok() {
+        eprintln!("gpu: grid to the host: {} live blocks of 64x64 gathered in {:.3} ms, their nodes in {:.3} ms", blocks.len(), (t1 - t0).as_secs_f64() * 1e3, t1.elapsed().as_secs_f64() * 1e3);
+      }
+      return root;
+    }
+  }
+  if host.a <= 6 && d.x0.rem_euclid(32) == 0 {
+    // the planes' words as the grid has them, cut into nodes of 64×64 cells: no cell is taken
+    // apart on the way (a grid of 10^7 cells in the time its words take to come back)
+    let (gw_cells, gh_cells) = d.cells();
+    let inner = Rect::new(d.x0, d.y0, gw_cells, gh_cells).intersect(&Rect::from_corners(x0, y0, x1, y1));
+    if inner.is_empty() {
+      return Root { id: host.empty(align + 2), level: align + 2, x: 0, y: 0 };
+    }
+    let t0 = Instant::now();
+    let (words, stride, gx0, gw) = d.read_groups(ctx, &inner);
+    let t1 = Instant::now();
+    let b = d.b as usize;
+    let (bx0, bx1) = (inner.x.div_euclid(64), (inner.x1() - 1).div_euclid(64) + 1);
+    let (by0, by1) = (inner.y.div_euclid(64), (inner.y1() - 1).div_euclid(64) + 1);
+    let mut rows = vec![0u64; b * 64];
+    let mut nodes: Vec<((i32, i32), u32)> = Vec::new();
+    for by in by0..by1 {
+      for bx in bx0..bx1 {
+        // the block's two groups among those read (one may lie beyond them: no live cell there)
+        let gl = (bx * 64 - d.x0).div_euclid(32) - gx0 as i64;
+        let lo = (gl >= 0 && (gl as usize) < gw).then_some(gl as usize * b);
+        let hi = (gl + 1 >= 0 && ((gl + 1) as usize) < gw).then_some((gl + 1) as usize * b);
+        let mut any = 0u64;
+        for yy in 0..64usize {
+          let r = by * 64 + yy as i64 - inner.y;
+          if r < 0 || r >= inner.h as i64 {
+            for k in 0..b {
+              rows[k * 64 + yy] = 0;
+            }
+            continue;
+          }
+          let at = r as usize * stride;
+          for k in 0..b {
+            let v = lo.map_or(0, |g| words[at + g + k] as u64) | hi.map_or(0, |g| (words[at + g + k] as u64) << 32);
+            rows[k * 64 + yy] = v;
+            any |= v;
+          }
+        }
+        if any != 0 {
+          nodes.push(((bx as i32, by as i32), host.node_from_rows(&rows)));
+        }
+      }
+    }
+    if nodes.is_empty() {
+      return Root { id: host.empty(align + 2), level: align + 2, x: 0, y: 0 };
+    }
+    let (n, t2) = (nodes.len(), Instant::now());
+    let (id, level, x, y) = host.root_from_blocks(nodes, align);
+    if std::env::var("GHL_GPU_TRACE").is_ok() {
+      eprintln!("gpu: grid to the host: {} words read in {:.3} ms, {n} nodes of 64x64 in {:.3} ms, the root in {:.3} ms", words.len(), (t1 - t0).as_secs_f64() * 1e3, (t2 - t1).as_secs_f64() * 1e3, t2.elapsed().as_secs_f64() * 1e3);
+    }
+    return Root { id, level, x, y };
+  }
+  let (w, h) = ((x1 - x0) as usize, (y1 - y0) as usize);
+  let mut g = Grid::new(w, h);
+  d.read_rect(ctx, Rect::new(x0, y0, w as u64, h as u64), &mut g.cells);
   let al = 1i64 << align;
-  let (ax, ay) = (d.x0.div_euclid(al) * al, d.y0.div_euclid(al) * al);
-  let (px, py) = ((d.x0 - ax) as usize, (d.y0 - ay) as usize);
-  let padded = g.padded(px, py, g.w + px, g.h + py);
+  let (ax, ay) = (x0.div_euclid(al) * al, y0.div_euclid(al) * al);
+  let (px, py) = ((x0 - ax) as usize, (y0 - ay) as usize);
+  let padded = if px == 0 && py == 0 { g } else { g.padded(px, py, w + px, h + py) };
   let (id, level) = host.from_grid(&padded);
   Root { id, level, x: ax, y: ay }
 }
@@ -1143,6 +1583,7 @@ impl Core {
       let grid = IdGrid::new(&g.ctx, memo, lt as u32, nx as u32, ny as u32, gx0, gy0, &gpu_ids, empty)?;
       g.last_active = (nx * ny) as f64 * (s * s) as f64;
       g.state = State::Ids(grid);
+      g.lent = None;
     }
     // the miss path for this sweep level and the universe-wide floor
     {

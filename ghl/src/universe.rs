@@ -22,6 +22,11 @@ use crate::{
   Error, Result,
 };
 
+/// Races in the background ([`chase::Chases`]): a child of this module, for the engines' fields.
+#[path = "chase.rs"]
+mod chase;
+pub use chase::CHASE_SLICE;
+
 /// Which engines a universe may use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Engines {
@@ -144,6 +149,169 @@ pub struct Root {
   pub y: i64,
 }
 
+/// A state kept for a rewind: the root of its quadtree and its generation. The nodes under it are
+/// kept through every reclaim.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Mark {
+  root: Root,
+  generation: u64,
+  serial: u64,
+}
+
+/// A kept state of a universe ([`Universe::snapshot`]): a handle, cheap to copy. The state itself
+/// stays in the universe's quadtree, where it shares every node with the states around it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Snapshot {
+  slot: u32,
+  serial: u64,
+  /// the generation of the kept state
+  pub generation: u64,
+}
+
+/// Ends the step a universe is in from another thread ([`Universe::interrupt`]): the recursion
+/// gives up its step and the universe stays at the generation before it, plain cells stop after
+/// the generation they are in. What was memoized stays. The flag is taken down when the call
+/// returns, so raising it while nothing runs ends the next call at once.
+#[derive(Clone, Debug)]
+pub struct Interrupt(Arc<std::sync::atomic::AtomicBool>);
+
+impl Interrupt {
+  pub fn raise(&self) {
+    self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+  }
+  pub fn clear(&self) {
+    self.0.store(false, std::sync::atomic::Ordering::SeqCst);
+  }
+  pub fn is_raised(&self) -> bool {
+    self.0.load(std::sync::atomic::Ordering::SeqCst)
+  }
+}
+
+/// A thread that raises a universe's interrupt at a deadline: what keeps a run within a time
+/// budget when a stride turns out long. It sleeps in slices of a millisecond while a deadline is
+/// set and is parked otherwise.
+struct Watch {
+  /// the deadline, and whether it passed and the interrupt was raised for it
+  state: std::sync::Mutex<(Option<Instant>, bool)>,
+  quit: std::sync::atomic::AtomicBool,
+  thread: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
+}
+
+impl Watch {
+  fn new(flag: Arc<std::sync::atomic::AtomicBool>) -> Arc<Watch> {
+    use std::sync::atomic::Ordering::SeqCst;
+    let w = Arc::new(Watch { state: std::sync::Mutex::new((None, false)), quit: std::sync::atomic::AtomicBool::new(false), thread: std::sync::Mutex::new(None) });
+    let me = w.clone();
+    let handle = std::thread::Builder::new().name("ghl-watch".into()).spawn(move || loop {
+      if me.quit.load(SeqCst) {
+        return;
+      }
+      let wait = {
+        let mut st = me.state.lock().unwrap();
+        match st.0 {
+          None => None,
+          Some(d) => {
+            let now = Instant::now();
+            if now >= d {
+              flag.store(true, SeqCst);
+              *st = (None, true);
+              None
+            } else {
+              Some((d - now).min(Duration::from_millis(1)))
+            }
+          }
+        }
+      };
+      match wait {
+        Some(d) => std::thread::sleep(d),
+        None => std::thread::park(),
+      }
+    });
+    *w.thread.lock().unwrap() = handle.ok();
+    w
+  }
+  /// Raise the interrupt at `deadline`, unless [`Watch::disarm`] comes first.
+  fn arm(&self, deadline: Instant) {
+    *self.state.lock().unwrap() = (Some(deadline), false);
+    if let Some(t) = self.thread.lock().unwrap().as_ref() {
+      t.thread().unpark();
+    }
+  }
+  /// No deadline any more; `true` when the last one passed and the interrupt was raised for it.
+  fn disarm(&self) -> bool {
+    let mut st = self.state.lock().unwrap();
+    let fired = st.1;
+    *st = (None, false);
+    fired
+  }
+}
+
+impl Drop for Universe {
+  fn drop(&mut self) {
+    // the challengers of a chase stop, and their threads with them
+    if let Ok(mut c) = self.core.write() {
+      c.chase_end();
+    }
+    if let Some(w) = self.watch.take() {
+      w.quit.store(true, std::sync::atomic::Ordering::SeqCst);
+      if let Some(t) = w.thread.lock().unwrap().take() {
+        t.thread().unpark();
+        let _ = t.join();
+      }
+    }
+  }
+}
+
+/// `GHL_TRACE` is set: the strides of a run and the parts of a race say on stderr how long they took.
+pub(crate) fn tracing() -> bool {
+  static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+  *ON.get_or_init(|| std::env::var_os("GHL_TRACE").is_some())
+}
+
+/// The GPU's shortest stride (log2 of generations) in a run within a time budget: a stride has a
+/// dispatch's latency in it whatever its length, and 64 generations of a large grid take longer
+/// than a frame of a fast display.
+const GPU_PACE_LOG2: u32 = 4;
+
+/// Milliseconds since the first traced line, for the traces' lines.
+pub(crate) fn trace_ms() -> f64 {
+  static T0: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+  T0.get_or_init(Instant::now).elapsed().as_secs_f64() * 1e3
+}
+
+/// The longest stride (log2 of generations) a run within a time budget takes: a universe in which
+/// nothing happens any more would otherwise double its strides without end.
+const MAX_PACE_LOG2: u32 = 30;
+
+/// Strides in a row that ran twice as fast or half as fast as strides of their length had, after
+/// which the engine stayed with is raced again (one stride's time says little on a busy machine).
+const STRIKES: u32 = 4;
+
+/// The engine a run of many strides stays with ([`Universe::advance`]), so that the state is not
+/// carried from one engine's structures to another's between two strides.
+#[derive(Clone, Copy, Debug)]
+struct Pin {
+  engine: EngineKind,
+  /// the stride (log2) the engine was chosen at
+  k: u32,
+  /// when it was chosen, and for how long it stays without another duel
+  since: Instant,
+  hold: Duration,
+  /// its generations per second in strides of each length (log2): the first such stride's,
+  /// followed slowly since (0: none yet)
+  seen: [f32; 32],
+  /// strides in a row that ran twice as fast, or half as fast, as strides of their length had
+  /// ([`STRIKES`] of them: its pace changed)
+  strikes: u32,
+  /// the generations it ran since it was chosen and the time its strides took, the slow ones
+  /// with the others (a grid made larger, a step given up): what a race measures it against
+  ran: u64,
+  busy: Duration,
+  /// the fewest seconds a generation took it in a stride of its stay that was long enough to
+  /// time (infinite: none yet): what it can do, which a busy machine's moments do not change
+  best: f64,
+}
+
 /// The last host step, as recorded (waves and the windows of every brute-force wave).
 #[derive(Clone, Debug)]
 struct HostTrace {
@@ -152,6 +320,16 @@ struct HostTrace {
   waves: Vec<[u32; 4]>,
   brute: Vec<BruteWave>,
   inserts: Vec<u64>,
+}
+
+/// A reclaim of the host's memo done in parts, between the strides of a run within a time budget.
+struct ReclaimJob {
+  job: cpu::reclaim::Job,
+  /// the results of the nodes that are kept are kept as well (a second pass drops them)
+  keep_results: bool,
+  began: Instant,
+  spent: Duration,
+  turns: u32,
 }
 
 /// Everything behind the universe's lock.
@@ -194,6 +372,77 @@ pub struct Core {
   host_step_cap: u32,
   /// the bounding box's cells, for the cell-updates of the reports: `(root, level, epoch, cells)`
   bbox_cache: (u32, usize, u64, f64),
+  /// the states kept for a rewind, by the slot of their handle
+  marks: Vec<Option<Mark>>,
+  mark_serial: u64,
+  /// set from another thread to end the step in progress (the hub's flag)
+  interrupt: Arc<std::sync::atomic::AtomicBool>,
+  /// the engine a run of strides stays with, and the stride (log2) of a run within a time budget
+  pin: Option<Pin>,
+  pace_k: u32,
+  /// how long the last duel's winner stays chosen; doubles while the same engine wins again
+  pin_hold: Duration,
+  last_pin: Option<EngineKind>,
+  /// what the last duel of a stride cost before anybody ran (the state's way to the engines that
+  /// did not hold it), and when the stride that holds one began
+  race_cost: Duration,
+  race_began: Option<Instant>,
+  /// the next stride that can hold a duel holds one ([`Universe::race_again`])
+  race_now: bool,
+  /// the longest a race of the engine stayed with may hold a stride up before anybody runs
+  /// ([`Universe::set_race_pause`]); while such a race is prepared, when that time is over; and
+  /// whether the state's way to another engine was given up for it
+  race_pause: Duration,
+  race_until: Option<Instant>,
+  race_gave_up: bool,
+  /// the engines that ran in the last duel
+  race_sides: u32,
+  /// the engine a race in progress is held against ([`Core::stride`]), and the seconds the
+  /// race's stride takes at the pace of that engine's whole time (0: no such pace yet)
+  race_incumbent: Option<EngineKind>,
+  race_par: f64,
+  /// the size of plain cells' state ([`Core::plain_size`]) when its way to the quadtree was last
+  /// given up for the pause: no race is tried from a state as large
+  gave_up_at: Option<usize>,
+  /// the stride in progress is a look of a run within a time budget ([`Core::run_for`])
+  looking: bool,
+  /// the last race was the recursion's alone (the content is not for plain cells); since when
+  /// the recursion's strides end at their deadline with nothing run; and whether the next race
+  /// of a linear engine is held at sixteen times its stride ([`Core::run_for`])
+  host_alone: bool,
+  host_stalled: Option<Instant>,
+  /// when a linear engine is next raced at sixteen times its stride, how long that waits after
+  /// a long race the recursion did not win, and whether the stride in progress is such a race
+  long_at: Option<Instant>,
+  long_hold: Duration,
+  long_now: bool,
+  /// a stride is in progress ([`Core::stride`]), and the population its samples carry: the last
+  /// count and when it was made
+  striding: bool,
+  /// a run within a time budget is in progress ([`Core::run_for`]): the memo is reclaimed in parts
+  slicing: bool,
+  /// the reclaim in parts under way ([`Core::reclaim_turn`]), and the bytes the host held after
+  /// the last reclaim
+  reclaim_job: Option<ReclaimJob>,
+  held_after_reclaim: u64,
+  reclaims_in_parts: u64,
+  sample_pop: std::sync::Mutex<(u64, Option<Instant>)>,
+  races: crate::query::Races,
+  /// plain cells that ran alone stopped because they outgrew what they are for
+  plain_outgrown: bool,
+  /// seconds a generation took in the last strides of a run within a time budget (0: unknown)
+  pace_gen: f64,
+  /// when such a run next looks for a faster engine with a duel-sized stride (`None`: when no
+  /// engine is stayed with), and how long it waits after a look that found none
+  look_at: Option<Instant>,
+  look_hold: Duration,
+  /// the seconds a generation took before a look found the engine now stayed with (0: it was not
+  /// found by a look), and strides in a row in which it was no faster
+  look_base: f64,
+  look_strikes: u32,
+  /// the race in the background in progress, and the engines of its challengers that are still
+  /// on their way back ([`chase`])
+  chase: chase::Chases,
   #[cfg(feature = "gpu")]
   pub(crate) gpu: Option<crate::gpu::GpuCore>,
 }
@@ -202,6 +451,8 @@ pub struct Core {
 pub struct Universe {
   core: Arc<RwLock<Core>>,
   hub: Arc<Hub>,
+  /// the deadline of runs within a time budget, once one was made
+  watch: Option<Arc<Watch>>,
 }
 
 fn kernel_class(rule: &Rule) -> KernelClass {
@@ -345,12 +596,49 @@ impl Universe {
       census: (NONE, 0, false, 0),
       host_step_cap: 62,
       bbox_cache: (NONE, 0, 0, 0.0),
+      marks: Vec::new(),
+      mark_serial: 0,
+      interrupt: hub.interrupt.clone(),
+      pin: None,
+      pace_k: 0,
+      pin_hold: Duration::from_secs(1),
+      last_pin: None,
+      race_cost: Duration::ZERO,
+      race_began: None,
+      race_now: false,
+      race_pause: Duration::from_millis(8),
+      race_until: None,
+      race_gave_up: false,
+      race_sides: 0,
+      race_incumbent: None,
+      race_par: 0.0,
+      gave_up_at: None,
+      looking: false,
+      host_alone: false,
+      host_stalled: None,
+      long_at: None,
+      long_hold: Duration::from_millis(250),
+      long_now: false,
+      striding: false,
+      slicing: false,
+      reclaim_job: None,
+      held_after_reclaim: 0,
+      reclaims_in_parts: 0,
+      sample_pop: std::sync::Mutex::new((0, None)),
+      races: Default::default(),
+      plain_outgrown: false,
+      pace_gen: 0.0,
+      look_at: None,
+      look_hold: Duration::from_secs(1),
+      look_base: 0.0,
+      look_strikes: 0,
+      chase: Default::default(),
       #[cfg(feature = "gpu")]
       gpu: None,
     };
     #[cfg(target_arch = "x86_64")]
     let core = Core { sparse: if tiles.is_none() && (core.rule.network().is_none() || interpreted) { cpu::sparse::Sparse::new(&core.rule) } else { None }, tiles, ..core };
-    Ok(Universe { core: Arc::new(RwLock::new(core)), hub })
+    Ok(Universe { core: Arc::new(RwLock::new(core)), hub, watch: None })
   }
 
   /// The core to read from, its quadtree current: a state the tiles are ahead with is brought
@@ -369,20 +657,27 @@ impl Universe {
     self.core.write().unwrap()
   }
 
+  /// The core as it is, for what does not depend on where the state lies.
+  fn peek(&self) -> std::sync::RwLockReadGuard<'_, Core> {
+    self.core.read().unwrap()
+  }
+
   pub fn rule(&self) -> Rule {
-    self.core().rule.clone()
+    self.peek().rule.clone()
   }
   pub fn config(&self) -> Config {
-    self.core().config.clone()
+    self.peek().config.clone()
   }
   /// The base tile's side, log2.
   pub fn base_tile_log2(&self) -> u32 {
-    self.core().host.a as u32
+    self.peek().host.a as u32
   }
   pub fn has_gpu(&self) -> bool {
     #[cfg(feature = "gpu")]
     {
-      self.core().gpu.is_some()
+      // (its engines may be out on a chase)
+      let c = self.peek();
+      c.gpu.is_some() || c.gpu_out()
     }
     #[cfg(not(feature = "gpu"))]
     {
@@ -396,25 +691,35 @@ impl Universe {
   pub fn load(&mut self, pattern: &Pattern, origin: (i64, i64)) -> Result<()> {
     let hub = self.hub.clone();
     let mut c = self.core_mut();
+    c.chase_end();
     c.sync_host();
     c.load(pattern, origin)?;
     c.after_edit(&hub);
     Ok(())
   }
 
-  /// Set cells: `((x, y), state)`.
+  /// Set cells: `((x, y), state)`. An edit costs the cells it sets: where plain cells hold the
+  /// state it is made in their tiles (the ones around it are stepped in full for two generations,
+  /// no other), else in the quadtree, whose untouched nodes keep their IDs and their results.
   pub fn set_cells(&mut self, cells: &[((i64, i64), u8)]) {
     let hub = self.hub.clone();
     let mut c = self.core_mut();
-    c.sync_host();
-    c.set_cells(cells);
-    c.after_edit(&hub);
+    c.edit(cells, &hub);
+  }
+
+  /// Empty the rectangle.
+  pub fn clear_rect(&mut self, rect: Rect) {
+    let mut live = vec![0u8; rect.area() as usize];
+    self.read_region(rect, &mut live);
+    let cells: Vec<((i64, i64), u8)> = live.iter().enumerate().filter(|(_, &s)| s != 0).map(|(i, _)| ((rect.x + (i as u64 % rect.w) as i64, rect.y + (i as u64 / rect.w) as i64), 0)).collect();
+    self.set_cells(&cells);
   }
 
   /// Remove every cell and start again at generation 0.
   pub fn clear(&mut self) {
     let hub = self.hub.clone();
     let mut c = self.core_mut();
+    c.chase_end();
     c.sync_host();
     c.root = Root { id: 0, level: c.host.a, x: 0, y: 0 };
     c.generation = 0;
@@ -431,36 +736,268 @@ impl Universe {
 
   // ---- time -----------------------------------------------------------------------------------
 
-  /// Advance exactly `generations` generations.
+  /// Advance exactly `generations` generations, unless the universe's [`Interrupt`] is raised
+  /// meanwhile (the report then says how far it came).
   pub fn step(&mut self, generations: u64) -> StepReport {
     let hub = self.hub.clone();
     let mut c = self.core_mut();
-    c.run(generations, None, &hub)
+    // (a duel per call: every engine at home)
+    c.chase_end();
+    let mut rep = c.run(generations, None, &hub);
+    rep.interrupted = rep.generations < generations;
+    hub.interrupt.store(false, std::sync::atomic::Ordering::SeqCst);
+    rep
   }
 
-  /// Advance by whole epochs until `budget` is spent; returns the generation reached.
-  pub fn step_for(&mut self, budget: Duration) -> StepReport {
+  /// Advance `generations` generations as one stride of a run of many: a frame of a session, a
+  /// slice of a time budget. Unlike [`Universe::step`], which holds a duel of the engines on every
+  /// call of 64 generations and more, a stride goes to the engine that won the last duel, alone
+  /// and from the state it holds. Since content changes as it runs, that engine is raced again
+  /// when its time is over (a second at first, twice as long each time the same engine wins
+  /// again, sixteen seconds at most) and when its pace changed (four strides in a row twice as
+  /// fast or half as fast as strides of their length had been). Such a race holds no stride up:
+  /// it is a chase in the background, the engine stayed with running on while the state of one
+  /// generation goes to the others and they run after it on threads of their own, one of them
+  /// taking its place when it stands at the generation a stride ended at, faster
+  /// ([`CHASE_SLICE`] is the most a chase's own work takes of a stride). A power of two serves the
+  /// recursion best. The result is the same cell for cell; an [`Interrupt`] ends it early.
+  pub fn advance(&mut self, generations: u64) -> StepReport {
     let hub = self.hub.clone();
     let mut c = self.core_mut();
-    c.run(u64::MAX, Some(budget), &hub)
+    c.chase_tend();
+    let mut rep = StepReport::default();
+    let t0 = Instant::now();
+    let mut left = generations;
+    while left > 0 {
+      // powers of two, the largest first
+      let r = c.stride(1u64 << log2_floor(left), &hub);
+      for (e, et) in &r.by_engine {
+        rep.add(*e, et.generations, et.cell_updates, et.wall);
+      }
+      rep.epochs += r.epochs;
+      if r.interrupted || r.generations == 0 {
+        break;
+      }
+      left -= r.generations.min(left);
+    }
+    rep.wall = t0.elapsed();
+    rep.generation = c.generation;
+    rep.interrupted = rep.generations < generations;
+    hub.interrupt.store(false, std::sync::atomic::Ordering::SeqCst);
+    rep
+  }
+
+  /// Advance by strides until `budget` is spent; the report says how far. The strides are powers
+  /// of two of generations (2^30 at most) that adapt to the budget from call to call, and they
+  /// stay with the engine of the last duel as those of [`Universe::advance`] do; where the pace
+  /// is below a duel's 64 generations, a stride of 64 is run as a duel now and then all the same,
+  /// so that the recursion and the GPU are found where they are the faster. A stride still
+  /// running when the budget is over by half is interrupted: plain cells stop after the generation
+  /// they are in, the recursion gives its step up (what it memoized stays, and the next strides
+  /// are shorter); only a stride of a single generation always runs to its end, so that a universe
+  /// too large for the budget still advances. A cycle that was detected is not skipped here:
+  /// within a time budget it would be skipped without end.
+  pub fn step_for(&mut self, budget: Duration) -> StepReport {
+    self.step_within(budget, u64::MAX >> 2)
+  }
+
+  /// [`Universe::step_for`] that stops after `generations` at the latest: what a paced run that
+  /// fell behind uses to catch up, a frame's time at a time.
+  pub fn step_within(&mut self, budget: Duration, generations: u64) -> StepReport {
+    let hub = self.hub.clone();
+    let watch = self.watch.get_or_insert_with(|| Watch::new(hub.interrupt.clone())).clone();
+    let mut c = self.core.write().unwrap();
+    #[cfg(target_arch = "x86_64")]
+    let rep = if c.cpu_bulk() {
+      c.chase_tend();
+      c.run_for(budget, generations, &hub, &watch)
+    } else {
+      c.run(generations, Some(budget), &hub)
+    };
+    #[cfg(not(target_arch = "x86_64"))]
+    let rep = c.run(generations, Some(budget), &hub);
+    watch.disarm();
+    hub.interrupt.store(false, std::sync::atomic::Ordering::SeqCst);
+    rep
+  }
+
+  /// The longest a race held in a stride may hold it up before anybody runs (8 ms unless set; a
+  /// session sets a frame of its display, 8 ms at the least). The races of an engine stayed with
+  /// are chases, held in the background, and hold no stride up for longer than [`CHASE_SLICE`]
+  /// whatever this says; what is left for it is the state's way to the engines of a race held in
+  /// a stride with a fixed regime. `Duration::MAX`: no limit.
+  pub fn set_race_pause(&mut self, pause: Duration) {
+    let mut c = self.core_mut();
+    c.race_pause = pause.min(Duration::from_secs(3600));
+    c.gave_up_at = None;
+  }
+
+  /// Have the engine stayed with raced at the next stride, as if its time were over: in the
+  /// background, unlike [`Universe::race_again`] (once the last race rested as long as it took).
+  /// What a front end calls when the
+  /// strides' length changes at once (another speed): the engine for long strides is seldom the
+  /// one for single generations.
+  pub fn race_soon(&mut self) {
+    if let Some(p) = self.core_mut().pin.as_mut() {
+      p.hold = Duration::ZERO;
+    }
+  }
+
+  /// The races held so far among the engines of a run of strides.
+  pub fn races(&self) -> crate::query::Races {
+    self.peek().races
+  }
+
+  /// A race is being held in the background: the engine stayed with runs on while others chase it
+  /// ([`Universe::advance`]).
+  pub fn chasing(&self) -> bool {
+    self.peek().chasing()
+  }
+
+  /// Have the next stride of 64 generations or more hold a duel of the engines, whoever is
+  /// stayed with and however lately it won. Strides do so by themselves as the content changes
+  /// (see [`Universe::advance`]); this is for a front end that knows better, and for tests.
+  pub fn race_again(&mut self) {
+    self.core_mut().race_now = true;
+  }
+
+  /// Get ready for single generations: where the content is for plain cells, bring the state
+  /// into their tiles now, which the first small step would otherwise do (at the cost of the
+  /// universe, once). A front end calls this while nothing else is asked of the universe: after a
+  /// load, after a rewind.
+  pub fn warm(&mut self) {
+    #[cfg(target_arch = "x86_64")]
+    {
+      let mut c = self.core_mut();
+      if !c.cpu_bulk() || c.config.regime == Some(Regime::HostRecursion) || c.tiles_ahead {
+        return;
+      }
+      #[cfg(feature = "gpu")]
+      if c.gpu.as_ref().is_some_and(|g| g.holds_state()) {
+        return;
+      }
+      if c.root.level < c.min_level() {
+        let root = c.root;
+        c.root = c.normalise(root);
+      }
+      if c.tiles_eligible() {
+        c.tiles_load();
+      }
+    }
+  }
+
+  /// The handle that ends a step from another thread.
+  pub fn interrupt(&self) -> Interrupt {
+    Interrupt(self.hub.interrupt.clone())
+  }
+
+  // ---- kept states ----------------------------------------------------------------------------
+
+  /// Keep the current state for a later [`Universe::restore`]. The state stays in the quadtree,
+  /// sharing its nodes with what comes after it, and through every reclaim; what the engines
+  /// memoized is untouched by keeping and by restoring.
+  pub fn snapshot(&mut self) -> Snapshot {
+    let mut c = self.core_mut();
+    c.sync_host();
+    c.mark_serial += 1;
+    let mark = Mark { root: c.root, generation: c.generation, serial: c.mark_serial };
+    let slot = match c.marks.iter().position(|m| m.is_none()) {
+      Some(i) => {
+        c.marks[i] = Some(mark);
+        i
+      }
+      None => {
+        c.marks.push(Some(mark));
+        c.marks.len() - 1
+      }
+    };
+    Snapshot { slot: slot as u32, serial: mark.serial, generation: mark.generation }
+  }
+
+  /// Go back (or forward) to a kept state and its generation. The memo stays: a run from there
+  /// finds every result it learned before.
+  pub fn restore(&mut self, snapshot: &Snapshot) -> Result<()> {
+    let hub = self.hub.clone();
+    let mut c = self.core_mut();
+    // (the kept states go along with the recursion's engine when it chases)
+    if c.host_out() {
+      c.chase_end();
+    } else {
+      c.chase_stop();
+    }
+    let Some(mark) = c.marks.get(snapshot.slot as usize).copied().flatten().filter(|m| m.serial == snapshot.serial) else {
+      return Err(Error::Config("the snapshot was released, or is another universe's".into()));
+    };
+    // whatever holds a newer state drops it
+    c.tiles_ahead = false;
+    c.root = mark.root;
+    c.generation = mark.generation;
+    c.after_edit(&hub);
+    Ok(())
+  }
+
+  /// Let go of a kept state: its nodes are reclaimed with the next reclaim, unless the universe
+  /// still reaches them.
+  pub fn release(&mut self, snapshot: Snapshot) {
+    let mut c = self.core_mut();
+    if c.host_out() {
+      c.chase_end();
+    }
+    if c.marks.get(snapshot.slot as usize).copied().flatten().is_some_and(|m| m.serial == snapshot.serial) {
+      c.marks[snapshot.slot as usize] = None;
+    }
   }
 
   pub fn generation(&self) -> u64 {
-    self.core().generation
+    self.peek().generation
   }
 
   // ---- queries --------------------------------------------------------------------------------
 
   pub fn population(&self) -> u64 {
-    self.core().population()
+    self.core.read().unwrap().population()
   }
   /// The bounding box of the live cells, `None` for an empty universe.
   pub fn bounding_box(&self) -> Option<Rect> {
-    self.core().bounding_box()
+    self.core.read().unwrap().bounding_box()
   }
-  /// One state per cell of `rect`, row-major, into `out` (`rect.w * rect.h`).
+  /// One state per cell of `rect`, row-major, into `out` (`rect.w * rect.h`). Read from whatever
+  /// holds the state (the quadtree, the tiles of plain cells, the GPU's grid) at the cost of the
+  /// rectangle: nothing is carried over to the quadtree for it.
   pub fn read_region(&self, rect: Rect, out: &mut [u8]) {
-    self.core().read_region(rect, out)
+    self.core.read().unwrap().read_region(rect, out)
+  }
+  /// Live cells per block of `2^level` cells a side, for a zoomed-out view: block `(i, j)` of
+  /// `nx × ny`, row-major in `out`, starts at cell `((bx0 + i) << level, (by0 + j) << level)`.
+  /// From the tiles of plain cells while they hold the state (their counts are kept from frame to
+  /// frame), else from the quadtree, whose nodes know their populations.
+  pub fn coverage(&mut self, bx0: i64, by0: i64, level: u32, nx: usize, ny: usize, out: &mut [u32]) {
+    self.core_mut().coverage(bx0, by0, level, nx, ny, out)
+  }
+  /// [`Universe::population`] from the counts the tiles of plain cells keep, where they hold the
+  /// state: only what was stepped since the last call is counted again.
+  pub fn population_tracked(&mut self) -> u64 {
+    let mut c = self.core_mut();
+    #[cfg(target_arch = "x86_64")]
+    if c.tiles_ahead {
+      if let Some(t) = c.tiles.as_mut() {
+        return t.population_cached();
+      }
+    }
+    c.population()
+  }
+  /// What holds the state now: the engine whose structures a read comes from.
+  pub fn holder(&self) -> EngineKind {
+    let c = self.core.read().unwrap();
+    #[cfg(feature = "gpu")]
+    if c.gpu.as_ref().is_some_and(|g| g.holds_state()) {
+      return c.last_engine.filter(|e| e.on_gpu()).unwrap_or(EngineKind::GpuSharedTile);
+    }
+    if c.tiles_ahead {
+      EngineKind::HostCells
+    } else {
+      EngineKind::Host
+    }
   }
   /// A summary per tile of side `2^level` on the absolute lattice, row-major over
   /// [`Rect::tiles`].
@@ -475,6 +1012,70 @@ impl Universe {
   }
 
   // ---- introspection --------------------------------------------------------------------------
+
+  /// The tiles of plain cells that touch `rect`, as the host's engine keeps them: which exist,
+  /// which the last generation stepped (and how many of their strips), which the next one steps.
+  /// Empty while the recursion or the GPU holds the state alone.
+  pub fn cell_tiles(&self, rect: Rect) -> Vec<inspect::CellTile> {
+    let c = self.core.read().unwrap();
+    #[cfg(target_arch = "x86_64")]
+    if let (true, Some(t)) = (c.tiles_ahead || c.tiles_at == Some((c.root, c.generation)), c.tiles.as_ref()) {
+      let (tx0, ty0, nx, ny) = rect.tiles(6);
+      return t.tiles_in(tx0, ty0, tx0 + nx as i64, ty0 + ny as i64).into_iter().map(|(p, stepped, active)| inspect::CellTile { x: p.0 as i64 * 64, y: p.1 as i64 * 64, stepped, active }).collect();
+    }
+    let _ = (&c, rect);
+    Vec::new()
+  }
+
+  /// The cells in `rect` that the events evaluate in the next generation (a rule without a gate
+  /// network, while its plain cells hold the state).
+  pub fn events(&self, rect: Rect) -> Vec<(i64, i64)> {
+    let c = self.core.read().unwrap();
+    #[cfg(target_arch = "x86_64")]
+    if let (true, None, Some(e)) = (c.tiles_ahead || c.tiles_at == Some((c.root, c.generation)), c.tiles.as_ref(), c.sparse.as_ref()) {
+      return e.active_in(rect.x, rect.y, rect.x1(), rect.y1());
+    }
+    let _ = (&c, rect);
+    Vec::new()
+  }
+
+  /// IDs of the quadtree's nodes of side `2^level` that `rect` touches, row-major over
+  /// [`Rect::tiles`]: equal IDs are equal content. The state is brought into the quadtree for it
+  /// (at the cost of the universe while plain cells or the GPU hold it).
+  pub fn node_ids(&mut self, rect: Rect, level: u32) -> Vec<TileId> {
+    let mut c = self.core_mut();
+    c.sync_host();
+    c.ids(rect, level)
+  }
+
+  /// Hit, miss or empty per window of the last sweep in `rect` ([`Observer::outcomes`]), now.
+  pub fn outcomes(&mut self, rect: Rect) -> Vec<inspect::Outcome> {
+    let mut c = self.core_mut();
+    c.sync_host();
+    c.outcomes(rect)
+  }
+
+  /// The controller's regions in `rect` ([`Observer::regions`]), now.
+  pub fn regions(&mut self, rect: Rect) -> Vec<RegionInfo> {
+    let mut c = self.core_mut();
+    c.sync_host();
+    c.regions(rect)
+  }
+
+  /// The GPU's dense grid with the flags of its active tiles, while it holds the state.
+  #[cfg(feature = "gpu")]
+  pub fn gpu_tiles(&self) -> Option<inspect::GpuTiles> {
+    self.core.read().unwrap().gpu.as_ref().and_then(|g| g.tiles())
+  }
+
+  /// The ID of the empty node of side `2^level`, where the quadtree has made one.
+  pub(crate) fn observer_empty(&self, level: u32) -> Option<TileId> {
+    let c = self.core.read().unwrap();
+    if level as usize == c.host.a {
+      return Some(0);
+    }
+    c.host.empty_ids().get(level as usize).copied().filter(|&z| z != NONE)
+  }
 
   pub fn observer(&self) -> Observer {
     self.hub.observers.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -492,7 +1093,41 @@ impl Universe {
   }
   /// The last step, wave by wave.
   pub fn trace_step(&mut self) -> StepTrace {
-    self.core_mut().trace_step()
+    let mut c = self.core_mut();
+    c.chase_end();
+    c.trace_step()
+  }
+
+  /// Give the universe the GPU's engines: the kernels of its rule, compiled elsewhere
+  /// ([`crate::gpu::GpuCore::compile`], on any thread). The duels of its runs have the GPU's
+  /// active tiles in them from the next stride on. A universe made with [`Engines::Auto`] thus
+  /// starts at once on the host and gets its GPU when the kernels are ready, which the first time
+  /// a rule is seen can be a minute later.
+  #[cfg(feature = "gpu")]
+  pub fn attach_gpu(&mut self, mut gpu: crate::gpu::GpuCore) {
+    let mut c = self.core_mut();
+    c.chase_end();
+    gpu.set_base_tile(c.host.a as u32);
+    c.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion, Regime::SharedTile, Regime::PlainCells]);
+    c.gpu = Some(gpu);
+    c.gpu_error = None;
+    c.pin = None;
+  }
+
+  /// The error after which the GPU's engines stopped and the host's took over, if that happened.
+  pub fn gpu_error(&self) -> Option<String> {
+    self.peek().gpu_error.clone()
+  }
+
+  /// Take the GPU's engines away again; the state comes to the host first.
+  #[cfg(feature = "gpu")]
+  pub fn detach_gpu(&mut self) -> Option<crate::gpu::GpuCore> {
+    let mut c = self.core_mut();
+    c.chase_end();
+    c.sync_host();
+    c.pin = None;
+    c.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion]);
+    c.gpu.take()
   }
 
   /// The GPU buffers a UI on the same device can draw from (feature `gpu`).
@@ -538,6 +1173,10 @@ impl Core {
 
   /// Make the host's quadtree hold the state (the GPU's state is read back).
   pub(crate) fn sync_host(&mut self) {
+    // (the recursion's engine comes back from a chase first)
+    if self.host_out() {
+      self.chase_end();
+    }
     #[cfg(target_arch = "x86_64")]
     if self.tiles_ahead {
       self.tiles_sync();
@@ -562,8 +1201,113 @@ impl Core {
     r
   }
 
+  /// Set cells where the state is. Plain cells that hold the state alone take the edit in their
+  /// tiles; the quadtree takes it otherwise, and plain cells that hold the same state take it as
+  /// well, so that neither is loaded again from the other.
+  fn edit(&mut self, cells: &[((i64, i64), u8)], hub: &Hub) {
+    if cells.is_empty() {
+      return;
+    }
+    // the challengers of a chase run after a state the edit changes (they stop, and their
+    // engines come back when they are done; the quadtree's way waits for the recursion's)
+    self.chase_stop();
+    let states = self.rule.states();
+    let clean: Vec<((i64, i64), u8)>;
+    let cells = if cells.iter().any(|c| c.1 as u32 >= states) {
+      clean = cells.iter().map(|&(p, v)| (p, if (v as u32) < states { v } else { 0 })).collect();
+      &clean[..]
+    } else {
+      cells
+    };
+    #[cfg(target_arch = "x86_64")]
+    {
+      let small = cells.len() <= 1 << 16;
+      if self.tiles_ahead && small && self.plain_takes(cells) {
+        self.plain_edit(cells);
+        self.after_small_edit();
+        return;
+      }
+      self.sync_host();
+      let before = (self.root, self.generation);
+      let (was, level) = (self.census, self.root.level);
+      self.set_cells(cells);
+      if small && self.tiles_at == Some(before) && self.plain_takes(cells) {
+        self.plain_edit(cells);
+        self.tiles_at = Some((self.root, self.generation));
+        // whether the content is for plain cells does not turn on a few cells
+        if was.0 == before.0.id && was.1 == level && self.root.level == level {
+          self.census = (self.root.id, level, was.2, was.3);
+        }
+        self.after_small_edit();
+        #[cfg(feature = "gpu")]
+        if let Some(g) = self.gpu.as_mut() {
+          g.invalidate();
+        }
+        return;
+      }
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+      self.sync_host();
+      self.set_cells(cells);
+    }
+    self.after_edit(hub);
+  }
+
+  /// Whether the engine of plain cells can hold these cells: the tiles always can; the events'
+  /// grid as long as it stays within what the events are chosen for.
+  #[cfg(target_arch = "x86_64")]
+  fn plain_takes(&self, cells: &[((i64, i64), u8)]) -> bool {
+    if self.tiles.is_some() {
+      return cells.iter().all(|&((x, y), _)| x.abs() < 1 << 36 && y.abs() < 1 << 36);
+    }
+    let Some(e) = self.sparse.as_ref() else { return false };
+    let (mut x0, mut y0, mut x1, mut y1) = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
+    for &((x, y), _) in cells {
+      x0 = x0.min(x);
+      y0 = y0.min(y);
+      x1 = x1.max(x + 1);
+      y1 = y1.max(y + 1);
+    }
+    e.takes(x0, y0, x1, y1, 1 << 24)
+  }
+
+  #[cfg(target_arch = "x86_64")]
+  fn plain_edit(&mut self, cells: &[((i64, i64), u8)]) {
+    match (self.tiles.as_mut(), self.sparse.as_mut()) {
+      (Some(t), _) => t.set_cells(cells),
+      (None, Some(e)) => e.set_cells(cells),
+      (None, None) => {}
+    }
+  }
+
+  /// What an edit that left the engines' states in place still resets: what was recorded about the
+  /// course of the run.
+  fn after_small_edit(&mut self) {
+    self.pace_k = 0;
+    self.pace_gen = 0.0;
+    self.bbox_cache = (NONE, 0, 0, 0.0);
+    self.sched.cycles.reset();
+    self.trace = None;
+    self.gpu_trace = None;
+  }
+
   fn after_edit(&mut self, hub: &Hub) {
+    self.chase_stop();
+    self.chase.rest_until = None;
     self.tiles_at = None;
+    self.pin = None;
+    self.pace_k = 0;
+    self.pace_gen = 0.0;
+    self.look_at = None;
+    self.look_hold = Duration::from_secs(1);
+    self.look_base = 0.0;
+    self.look_strikes = 0;
+    self.gave_up_at = None;
+    self.host_alone = false;
+    self.host_stalled = None;
+    self.long_at = None;
+    self.long_hold = Duration::from_millis(250);
     self.census = (NONE, 0, false, 0);
     self.bbox_cache = (NONE, 0, 0, 0.0);
     self.sched.cycles.reset();
@@ -713,7 +1457,7 @@ impl Core {
   fn run(&mut self, generations: u64, budget: Option<Duration>, hub: &Hub) -> StepReport {
     #[cfg(target_arch = "x86_64")]
     if budget.is_none() && self.cpu_bulk() {
-      return self.run_cpu(generations, hub);
+      return self.run_cpu(generations, self.config.regime, hub);
     }
     let t0 = Instant::now();
     self.bulk = budget.is_none();
@@ -727,6 +1471,10 @@ impl Core {
         if t0.elapsed() >= b {
           break;
         }
+      }
+      if self.interrupt.load(std::sync::atomic::Ordering::SeqCst) {
+        rep.interrupted = true;
+        break;
       }
       let epoch_budget = budget.map(|b| b.saturating_sub(t0.elapsed()));
       let (gens, engine, cu, wall) = self.epoch(left, epoch_budget, hub);
@@ -752,8 +1500,9 @@ impl Core {
   /// cell-updates they stand for and the wall time.
   fn epoch(&mut self, left: u64, budget: Option<Duration>, hub: &Hub) -> (u64, EngineKind, f64, Duration) {
     let t = Instant::now();
-    // a known cycle: skip whole periods
-    if let Some((p, dx, dy)) = self.sched.cycles.found {
+    // a known cycle: skip whole periods (of a run of so many generations: a run within a time
+    // budget would skip without end)
+    if let Some((p, dx, dy)) = self.sched.cycles.found.filter(|_| self.bulk) {
       if left >= p && !self.needs_parity_step() {
         self.sync_host();
         let n = left / p;
@@ -1065,23 +1814,122 @@ impl Core {
       let (g, x, y) = (self.generation, self.root.x, self.root.y);
       self.sched.cycles.record(key, g, x, y);
     }
-    if self.host.memory_bytes() > self.config.host_memory_limit {
+    self.memory_check(false);
+  }
+
+  /// The bytes the host's memo holds at which a reclaim in parts begins: an eighth of the limit,
+  /// or twice what the last reclaim left if that is more. (A pass over the memo is as long as the
+  /// memo, so it is begun while the memo is short of the limit, and each pass is a part of what
+  /// the limit would make it.)
+  fn reclaim_mark(&self) -> u64 {
+    let limit = self.config.host_memory_limit;
+    (limit / 8).max(self.held_after_reclaim.saturating_mul(2)).min(limit)
+  }
+
+  /// After a stride: past the limit the memo is reclaimed at once, whoever waits (`sync`: the
+  /// quadtree is brought up to date first); in a run within a time budget a reclaim in parts begins
+  /// at the mark ([`Core::reclaim_mark`]) and goes on in the time between strides.
+  fn memory_check(&mut self, sync: bool) {
+    let used = self.host.memory_bytes();
+    if used > self.config.host_memory_limit {
+      if sync {
+        self.sync_host();
+      }
       self.reclaim();
+    } else if self.slicing && self.reclaim_job.is_none() && used > self.reclaim_mark() {
+      self.begin_reclaim(true);
     }
+  }
+
+  /// A reclaim in parts begins: what it keeps is marked within the turns it gets.
+  fn begin_reclaim(&mut self, keep_results: bool) {
+    // (the recursion's engine is out on a chase: a stand-in holds its place, and the kept states
+    // went with it)
+    if self.host_out() {
+      return;
+    }
+    let roots = reclaim_roots(&self.root, &self.marks);
+    let job = cpu::reclaim::Job::new(&self.host, &roots, keep_results, false);
+    if tracing() {
+      eprintln!("{:10.3} reclaim in parts begins (results {}): {} bytes held, {} nodes", trace_ms(), if keep_results { "kept" } else { "dropped" }, self.host.memory_bytes(), self.host.total_nodes());
+    }
+    self.reclaim_job = Some(ReclaimJob { job, keep_results, began: Instant::now(), spent: Duration::ZERO, turns: 0 });
+  }
+
+  /// A turn of the reclaim in parts, if there is one: it goes on for `slice`, and when it is done
+  /// the nodes are renumbered as by [`Core::reclaim`]. `true` if a turn was given (the recursion
+  /// does not run meanwhile: it would change the nodes the job has marked). A job whose
+  /// universe changed since its first turn is given up.
+  fn reclaim_turn(&mut self, slice: Duration) -> bool {
+    if self.host_out() {
+      return false;
+    }
+    let Some(rj) = self.reclaim_job.as_mut() else { return false };
+    let roots = reclaim_roots(&self.root, &self.marks);
+    if rj.job.stale(&self.host, &roots) {
+      if tracing() {
+        eprintln!("{:10.3} reclaim in parts given up: the universe changed", trace_ms());
+      }
+      self.reclaim_job = None;
+      return false;
+    }
+    let t = Instant::now();
+    let done = rj.job.run(&mut self.host, Some(t + slice));
+    rj.spent += t.elapsed();
+    rj.turns += 1;
+    let Some((map, stats)) = done else { return true };
+    let rj = self.reclaim_job.take().unwrap();
+    self.root.id = map.node(self.root.level, self.root.id);
+    for m in self.marks.iter_mut().flatten() {
+      m.root.id = map.node(m.root.level, m.root.id);
+    }
+    let map_bytes = map.levels.iter().map(|v| v.len() as u64 * 4).sum();
+    reclaim::drop_later(map, map_bytes);
+    if tracing() {
+      eprintln!("{:10.3} reclaim in parts done (results {}): {} turns, {:.3} ms of them in {:.3} ms, nodes {} -> {}, tiles {} -> {}", trace_ms(), if rj.keep_results { "kept" } else { "dropped" }, rj.turns, rj.spent.as_secs_f64() * 1e3, rj.began.elapsed().as_secs_f64() * 1e3, stats.nodes_before, stats.nodes_after, stats.tiles_before, stats.tiles_after);
+    }
+    self.renumbered();
+    if rj.keep_results && self.host.memory_bytes() > self.config.host_memory_limit / 2 {
+      // results kept too much alive: a pass that drops them as well
+      self.begin_reclaim(false);
+    } else {
+      self.held_after_reclaim = self.host.memory_bytes();
+      self.reclaims += 1;
+      self.reclaims_in_parts += 1;
+    }
+    true
   }
 
   /// Drop the host's unreachable nodes.
   pub(crate) fn reclaim(&mut self) {
-    let r = self.root;
-    let (map, _) = reclaim::reclaim(&mut self.host, &[(r.level, r.id)], true);
-    self.root.id = map.node(r.level, r.id);
+    self.reclaim_job = None;
+    reclaim_keeping(&mut self.host, &mut [&mut self.root], &mut self.marks, true);
     if self.host.memory_bytes() > self.config.host_memory_limit / 2 {
       // results kept too much alive: drop them as well
-      let r = self.root;
-      let (map, _) = reclaim::reclaim(&mut self.host, &[(r.level, r.id)], false);
-      self.root.id = map.node(r.level, r.id);
+      reclaim_keeping(&mut self.host, &mut [&mut self.root], &mut self.marks, false);
     }
+    self.held_after_reclaim = self.host.memory_bytes();
     self.reclaims += 1;
+    self.renumbered();
+  }
+
+  /// After a run of the recursion ([`host_run`]) that began at `start` when the engine had
+  /// reclaimed `epoch` times: where a step reclaimed since, the nodes were renumbered, `start`
+  /// with them, and the universe's root is read back from it (the caller then sets the root the
+  /// run reached, if it takes it).
+  fn host_renumbered(&mut self, start: Root, epoch: &mut u64) {
+    let now = self.host.reclaim_epoch();
+    if now != *epoch {
+      *epoch = now;
+      self.root = start;
+      self.reclaims += 1;
+      self.held_after_reclaim = self.host.memory_bytes();
+      self.renumbered();
+    }
+  }
+
+  /// The host's nodes were renumbered by a reclaim.
+  fn renumbered(&mut self) {
     // IDs were renumbered: what was remembered by ID is forgotten
     self.tiles_at = None;
     self.census = (NONE, 0, false, 0);
@@ -1135,9 +1983,29 @@ impl Core {
       },
       overflows: self.overflows as u32,
       memory: self.memory(),
-      population: self.population(),
+      population: self.sample_population(),
       micros: wall.as_secs_f64() * 1e6,
     }
+  }
+
+  /// The population a sample carries. Counted for every step; in a run of strides, which
+  /// publishes a sample per stride, counted four times a second at most where a count costs the
+  /// state's size or a trip to the GPU (plain cells, the GPU's grid), and the last count else.
+  fn sample_population(&self) -> u64 {
+    #[allow(unused_mut)]
+    let mut costly = self.tiles_ahead;
+    #[cfg(feature = "gpu")]
+    {
+      costly |= self.gpu.as_ref().is_some_and(|g| g.holds_state());
+    }
+    if !(self.striding && costly) {
+      return self.population();
+    }
+    let mut last = self.sample_pop.lock().unwrap();
+    if last.1.is_none_or(|t| t.elapsed() >= Duration::from_millis(250)) {
+      *last = (self.population(), Some(Instant::now()));
+    }
+    last.0
   }
 
   fn memory(&self) -> Memory {
@@ -1175,6 +2043,15 @@ impl Core {
   }
 
   pub(crate) fn bounding_box(&self) -> Option<Rect> {
+    #[cfg(target_arch = "x86_64")]
+    if self.tiles_ahead {
+      let b = match (&self.tiles, &self.sparse) {
+        (Some(t), _) => t.bbox(),
+        (None, Some(e)) => e.bbox(),
+        (None, None) => None,
+      };
+      return b.map(|(x0, y0, x1, y1)| Rect::from_corners(x0, y0, x1, y1));
+    }
     #[cfg(feature = "gpu")]
     if let Some(g) = self.gpu.as_ref() {
       if g.holds_state() {
@@ -1188,6 +2065,15 @@ impl Core {
   pub(crate) fn read_region(&self, rect: Rect, out: &mut [u8]) {
     let n = (rect.w * rect.h) as usize;
     out[..n].fill(0);
+    #[cfg(target_arch = "x86_64")]
+    if self.tiles_ahead {
+      match (&self.tiles, &self.sparse) {
+        (Some(t), _) => t.read_rect(rect.x, rect.y, rect.w as usize, rect.h as usize, out),
+        (None, Some(e)) => e.read_rect(rect.x, rect.y, rect.w as usize, rect.h as usize, out),
+        (None, None) => {}
+      }
+      return;
+    }
     #[cfg(feature = "gpu")]
     if let Some(g) = self.gpu.as_ref() {
       if g.holds_state() {
@@ -1197,6 +2083,22 @@ impl Core {
     }
     let r = self.root;
     self.host.read_rect(r.id, r.level, r.x, r.y, rect.x, rect.y, rect.w as usize, rect.h as usize, out);
+  }
+
+  /// Live cells per block of `2^level` cells a side ([`Universe::coverage`]).
+  pub(crate) fn coverage(&mut self, bx0: i64, by0: i64, level: u32, nx: usize, ny: usize, out: &mut [u32]) {
+    #[cfg(target_arch = "x86_64")]
+    if self.tiles_ahead {
+      match (self.tiles.as_mut(), self.sparse.as_ref()) {
+        (Some(t), _) => t.coverage(bx0, by0, level, nx, ny, out),
+        (None, Some(e)) => e.coverage(bx0, by0, level, nx, ny, out),
+        (None, None) => out[..nx * ny].fill(0),
+      }
+      return;
+    }
+    self.sync_host();
+    let r = self.root;
+    self.host.coverage(r.id, r.level, r.x, r.y, bx0, by0, level as usize, nx, ny, out);
   }
 
   pub(crate) fn tile_summary(&self, rect: Rect, level: u32, out: &mut [TileSummary]) {
@@ -1243,6 +2145,7 @@ impl Core {
       memory: self.memory(),
       overflows: self.overflows,
       reclaims: self.reclaims,
+      reclaims_in_parts: self.reclaims_in_parts,
       step: 1 << self.host.step_log2(),
       base_tile: 1 << self.host.a,
       cycle: self.sched.cycles.found,
@@ -1408,8 +2311,8 @@ impl Core {
   /// The level's table in the GPU's layout (entries with a memoized result).
   fn level_table(&self, level: u32) -> Option<(Vec<u32>, u32, f64, u64)> {
     let lv = self.host.levels.get(level as usize)?;
-    let n = lv.results();
-    let (t, mask, avg) = tile::build_table(lv.nodes.iter().filter(|n| n.res != NONE).map(|n| (n.ch, n.res)), n, 10);
+    let n = self.host.results_at(level as usize);
+    let (t, mask, avg) = tile::build_table(lv.nodes.iter().filter_map(|node| Some((node.ch, self.host.node_result(level as usize, node))).filter(|r| r.1 != NONE)), n, 10);
     Some((t, mask, avg, n as u64))
   }
 
@@ -1500,7 +2403,7 @@ impl Core {
       info.entries = self.host.num_tiles() as u64;
     } else if let Some(lv) = self.host.levels.get(l) {
       info.entries = lv.nodes.len() as u64;
-      info.results = lv.results() as u64;
+      info.results = self.host.results_at(l) as u64;
     }
     info
   }
@@ -1558,23 +2461,58 @@ impl Core {
   }
 }
 
-/// The controller's policy with the block of plain-cells regions of the current step.
+/// What a reclaim keeps: the root and the kept states.
+fn reclaim_roots(root: &Root, marks: &[Option<Mark>]) -> Vec<(usize, u32)> {
+  let mut roots: Vec<(usize, u32)> = vec![(root.level, root.id)];
+  roots.extend(marks.iter().flatten().map(|m| (m.root.level, m.root.id)));
+  roots
+}
+
+/// Reclaim around `roots` and the kept states, which are all renumbered with it.
+fn reclaim_keeping(e: &mut Engine, roots: &mut [&mut Root], marks: &mut [Option<Mark>], keep_results: bool) {
+  let t0 = Instant::now();
+  let mut kept: Vec<(usize, u32)> = roots.iter().map(|r| (r.level, r.id)).collect();
+  kept.extend(marks.iter().flatten().map(|m| (m.root.level, m.root.id)));
+  let (map, stats) = reclaim::reclaim(e, &kept, keep_results);
+  for r in roots.iter_mut() {
+    r.id = map.node(r.level, r.id);
+  }
+  for m in marks.iter_mut().flatten() {
+    m.root.id = map.node(m.root.level, m.root.id);
+  }
+  if tracing() {
+    eprintln!("{:10.3} reclaim (results {}): {:.3} ms, nodes {} -> {}, tiles {} -> {}", trace_ms(), if keep_results { "kept" } else { "dropped" }, t0.elapsed().as_secs_f64() * 1e3, stats.nodes_before, stats.nodes_after, stats.tiles_before, stats.tiles_after);
+  }
+}
+
 /// Nodes a step may create on one thread before it goes on on several: a step that is done
 /// sooner (most are, once the memo knows the universe) never starts a thread.
 const THREADS_AFTER: u64 = 200_000;
 
-/// Advance `left` generations by HashLife steps, the largest power of two first (`cap`: the longest
-/// step, lowered when one outgrew the memory). `None` when `cancel` was set meanwhile.
+/// Advance `left` generations from `start` by HashLife steps, the largest power of two first
+/// (`cap`: the longest step, lowered when one outgrew the memory). Returns the root reached and the
+/// generations run: all of them, or the whole steps done when `cancel` was set (looked at after a
+/// step given up and between two steps: steps the memo knows never look at it themselves).
+///
+/// A step that outgrows the memory reclaims, which renumbers the nodes: the root reached, the kept
+/// states and `start` are renumbered with them, so `start` is the state the run began with
+/// whatever the run did (a caller that keeps that state, a duel another engine won, reads it back
+/// from there).
 ///
 /// With `threads` of two or more (`Config::threads`), a step goes on on that many once it has
 /// created [`THREADS_AFTER`] nodes on one, if the universe spreads far enough to share (sixteen
 /// squares of the fork level) and `busy` is not set (the tiles are running beside it and need the
 /// cores).
 #[allow(clippy::too_many_arguments)]
-fn host_run(e: &mut Engine, mut root: Root, mut left: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, busy: Option<&std::sync::atomic::AtomicBool>, cancel: Option<&std::sync::atomic::AtomicBool>) -> Option<Root> {
+fn host_run(e: &mut Engine, start: &mut Root, mut left: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, busy: Option<&std::sync::atomic::AtomicBool>, cancel: Option<&std::sync::atomic::AtomicBool>, marks: &mut [Option<Mark>]) -> (Root, u64) {
   use std::sync::atomic::Ordering::Relaxed;
   let mut mem_limit = memory_limit;
+  let mut root = *start;
+  let mut ran = 0u64;
   while left > 0 {
+    if ran > 0 && cancel.is_some_and(|c| c.load(Relaxed)) {
+      break;
+    }
     let mut k = log2_floor(left).min(*cap).min(62) as usize;
     loop {
       e.set_step(k);
@@ -1590,7 +2528,7 @@ fn host_run(e: &mut Engine, mut root: Root, mut left: u64, min_level: usize, cap
         break;
       }
       if cancel.is_some_and(|c| c.load(Relaxed)) {
-        return None;
+        return (root, ran);
       }
       if on_threads {
         // the rest of the step on threads; what the one thread memoized stays. Room that runs
@@ -1603,7 +2541,7 @@ fn host_run(e: &mut Engine, mut root: Root, mut left: u64, min_level: usize, cap
               stepped = true;
               break;
             }
-            cpu::par::ParStep::Cancelled => return None,
+            cpu::par::ParStep::Cancelled => return (root, ran),
             cpu::par::ParStep::Full | cpu::par::ParStep::Paused => {}
           }
           if e.memory_short() {
@@ -1617,25 +2555,24 @@ fn host_run(e: &mut Engine, mut root: Root, mut left: u64, min_level: usize, cap
       if e.memory_short() && k <= 10 {
         mem_limit = u64::MAX; // the shortest step does not fit: only the allocator limits it
       }
-      let (map, _) = reclaim::reclaim(e, &[(root.level, root.id)], true);
-      root.id = map.node(root.level, root.id);
+      reclaim_keeping(e, &mut [&mut root, &mut *start], marks, true);
       if e.memory_bytes() > memory_limit / 2 {
-        let (map, _) = reclaim::reclaim(e, &[(root.level, root.id)], false);
-        root.id = map.node(root.level, root.id);
+        reclaim_keeping(e, &mut [&mut root, &mut *start], marks, false);
       }
       k = k.saturating_sub(4).max(10).min(k);
       *cap = k as u32;
     }
     left -= 1u64 << k;
+    ran += 1u64 << k;
   }
-  Some(root)
+  (root, ran)
 }
 
 /// The recursion alone for at most `lead`: the new root when it finished in time. A step it gave up
-/// leaves what it memoized for the next.
+/// leaves what it memoized for the next; `start` is renumbered with the memo as by [`host_run`].
 #[allow(clippy::too_many_arguments)]
 #[cfg(feature = "gpu")]
-fn host_lead(e: &mut Engine, root: Root, gens: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, lead: Duration) -> Option<Root> {
+fn host_lead(e: &mut Engine, start: &mut Root, gens: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, lead: Duration, marks: &mut [Option<Mark>]) -> Option<Root> {
   use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
   let cancel = Arc::new(AtomicBool::new(false));
   let done = AtomicBool::new(false);
@@ -1653,9 +2590,9 @@ fn host_lead(e: &mut Engine, root: Root, gens: u64, min_level: usize, cap: &mut 
         std::thread::yield_now();
       }
     });
-    let out = host_run(e, root, gens, min_level, cap, memory_limit, threads, None, Some(flag));
+    let (root, ran) = host_run(e, start, gens, min_level, cap, memory_limit, threads, None, Some(flag), marks);
     finished.store(true, Relaxed);
-    out
+    (ran == gens).then_some(root)
   });
   e.set_cancel(None);
   out
@@ -1673,7 +2610,16 @@ fn host_lead(e: &mut Engine, root: Root, gens: u64, min_level: usize, cap: &mut 
 /// recursion finishes before, they never disturbed it; if not, they lose an eighth.
 #[cfg(target_arch = "x86_64")]
 #[allow(clippy::too_many_arguments)]
-fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, busy: &std::sync::atomic::AtomicBool, few: bool, threads: usize, t0: Instant) -> bool {
+fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, over: &std::sync::atomic::AtomicBool, busy: &std::sync::atomic::AtomicBool, few: bool, threads: usize, t0: Instant, ran: &std::sync::atomic::AtomicU64) -> bool {
+  let (out, done) = tiles_side_run(t, gens, generation, memory_limit, cancel, over, busy, few, threads, t0);
+  // where they stopped they hold a whole generation: an interrupted duel goes on from there
+  ran.store(done, std::sync::atomic::Ordering::SeqCst);
+  out
+}
+
+#[cfg(target_arch = "x86_64")]
+#[allow(clippy::too_many_arguments)]
+fn tiles_side_run(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, over: &std::sync::atomic::AtomicBool, busy: &std::sync::atomic::AtomicBool, few: bool, threads: usize, t0: Instant) -> (bool, u64) {
   use std::sync::atomic::Ordering::Relaxed;
   let mut done = 0u64;
   let mut eager = few;
@@ -1686,7 +2632,7 @@ fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limi
       blocks.clear();
       t.block_hashes(&mut blocks);
       seen.extend(blocks.iter().copied());
-      done += t.run(1, generation + done, 1, Some(cancel));
+      done += t.run_until(1, generation + done, 1, Some(over), Some(cancel));
     }
     blocks.clear();
     t.block_hashes(&mut blocks);
@@ -1698,12 +2644,12 @@ fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limi
   busy.store(eager && t.active() >= 64, Relaxed);
   while done < gens {
     if cancel.load(Relaxed) || t.memory_bytes() > memory_limit / 4 {
-      return false;
+      return (false, done);
     }
     if t.active() == 0 {
       // nothing can change any more
       t.run(gens - done, generation + done, 1, None);
-      return true;
+      return (true, gens);
     }
     if !eager && t0.elapsed().as_secs_f64() * 8.0 < per_gen * (gens - done) as f64 {
       std::thread::sleep(Duration::from_micros(500));
@@ -1713,14 +2659,16 @@ fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limi
       busy.store(t.active() >= 64, Relaxed);
     }
     let c0 = Instant::now();
-    let ran = t.run((gens - done).min(64), generation + done, threads, Some(cancel));
+    // (somebody else finishing ends them at once, their state being of no use then; an interrupt
+    // from outside ends them between two generations)
+    let ran = t.run_until((gens - done).min(64), generation + done, threads, Some(over), Some(cancel));
     if ran > 0 {
       let s = c0.elapsed().as_secs_f64() / ran as f64;
       per_gen = if per_gen == 0.0 { s } else { 0.5 * (per_gen + s) };
     }
     done += ran;
   }
-  !cancel.load(Relaxed)
+  (done == gens, done)
 }
 
 /// The events' side of a duel (a rule without a network): `gens` generations beside the
@@ -1728,18 +2676,25 @@ fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limi
 /// the events run at once on a small universe and otherwise once the time passed is an eighth of
 /// what they would need for the rest, measured on chunks that start at one generation.
 #[cfg(target_arch = "x86_64")]
-fn sparse_side(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, few: bool, t0: Instant) -> bool {
+fn sparse_side(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, few: bool, t0: Instant, ran: &std::sync::atomic::AtomicU64) -> bool {
+  let (out, done) = sparse_side_run(e, gens, memory_limit, cancel, few, t0);
+  ran.store(done, std::sync::atomic::Ordering::SeqCst);
+  out
+}
+
+#[cfg(target_arch = "x86_64")]
+fn sparse_side_run(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, few: bool, t0: Instant) -> (bool, u64) {
   use std::sync::atomic::Ordering::Relaxed;
   let mut done = 0u64;
   let mut per_gen = 0.0f64;
   let mut chunk = 1u64;
   while done < gens {
     if cancel.load(Relaxed) || e.memory_bytes() > memory_limit / 4 {
-      return false;
+      return (false, done);
     }
     if e.active() == 0 {
       e.run(gens - done, None);
-      return true;
+      return (true, gens);
     }
     if !few && per_gen > 0.0 && t0.elapsed().as_secs_f64() * 8.0 < per_gen * (gens - done) as f64 {
       std::thread::sleep(Duration::from_micros(500));
@@ -1757,7 +2712,7 @@ fn sparse_side(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel
     }
     done += ran;
   }
-  !cancel.load(Relaxed)
+  (done == gens, done)
 }
 
 /// Bulk runs on the host: the recursion against plain cells on tiles.
@@ -1791,35 +2746,79 @@ impl Core {
       Some((places, distinct)) if fits => (places <= 256 || distinct * 4 >= places, places),
       _ => (false, 0),
     };
+    // plain cells are given up at a quarter of the memory limit ([`Core::plain_fits`]): content
+    // is theirs only where it starts at an eighth or less
+    let limit = self.config.host_memory_limit / 8;
+    if self.tiles.is_some() {
+      // a tile of 64x64 cells: two states of every plane
+      let tiles = places.saturating_mul(1 << (2 * self.host.a)) / 4096 + 64;
+      ok &= tiles.saturating_mul(self.rule.planes() as u64 * 1024) <= limit;
+    }
     if self.tiles.is_none() && fits {
       // the events keep one state per cell of the bounding box: at most 2^24 cells, whatever
       // repeats in them
-      ok = places > 0 && self.host.bbox(r.id, r.level, r.x, r.y).is_some_and(|(x0, y0, x1, y1)| (x1 - x0 + 16).saturating_mul(y1 - y0 + 16) <= 1 << 24);
+      let cap = (1i64 << 24).min((limit / 2) as i64);
+      ok = places > 0 && self.host.bbox(r.id, r.level, r.x, r.y).is_some_and(|(x0, y0, x1, y1)| (x1 - x0 + 16).saturating_mul(y1 - y0 + 16) <= cap);
     }
     self.census = (r.id, r.level, ok, places);
     ok
   }
 
+  /// Whether plain cells still hold what they are for: a quarter of the memory limit at most, and
+  /// for the events, which keep a state per cell of a rectangle, 2^25 cells.
+  fn plain_fits(&self) -> bool {
+    let limit = self.config.host_memory_limit / 4;
+    match (&self.tiles, &self.sparse) {
+      (Some(t), _) => t.memory_bytes() <= limit,
+      (None, Some(e)) => e.memory_bytes() <= limit && e.area() <= 1 << 25,
+      (None, None) => true,
+    }
+  }
+
   /// Bring the host's state into the tiles, unless they hold it already.
   fn tiles_load(&mut self) {
+    self.tiles_load_until(None);
+  }
+
+  /// [`Core::tiles_load`] at the start of a run: given up when `stop` is set meanwhile (`false`;
+  /// the tiles then hold nothing, and the host the state as before).
+  fn tiles_load_until(&mut self, stop: Option<&std::sync::atomic::AtomicBool>) -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
     if self.tiles_ahead || self.tiles_at == Some((self.root, self.generation)) {
-      return;
+      return true;
     }
+    // (a race of the engine stayed with has so much time to get ready: [`Core::stride`])
+    let until = if stop.is_some() { self.race_until } else { None };
     if self.tiles.is_none() {
       let (host, e) = (&self.host, self.sparse.as_mut().expect("an event engine"));
       let r = self.root;
       let bbox = host.bbox(r.id, r.level, r.x, r.y).unwrap_or((0, 0, 1, 1));
+      // cell by cell, at ten nanoseconds each or so
+      if until.is_some_and(|t| Instant::now() + Duration::from_secs_f64(((bbox.2 - bbox.0) * (bbox.3 - bbox.1)) as f64 * 1e-8) > t) {
+        self.race_gave_up = true;
+        return false;
+      }
       e.load(bbox, &mut |f| host.for_each_cell(r.id, r.level, r.x, r.y, &mut |x, y, s| f(x, y, s)));
       self.tiles_at = Some((self.root, self.generation));
-      return;
+      return true;
     }
     let (host, tiles) = (&self.host, self.tiles.as_mut().expect("a tile engine"));
     tiles.clear();
     let geom = host.geom;
     let (side, planes) = (geom.side, geom.planes as usize);
     let r = self.root;
+    let (mut seen, mut stopped, mut late) = (0u32, false, false);
     // node by node of 64×64 cells: one tile each, filled from its base tiles
     host.for_each_node(r.id, r.level, r.x, r.y, 6.max(host.a), &mut |nx, ny, node| {
+      seen += 1;
+      if !stopped && seen % 64 == 1 && until.is_some_and(|t| Instant::now() >= t) {
+        late = true;
+        stopped = true;
+      }
+      if stopped || (seen % 256 == 0 && stop.is_some_and(|s| s.load(Relaxed))) {
+        stopped = true;
+        return;
+      }
       let t = tiles.tile_at((nx >> 6) as i32, (ny >> 6) as i32);
       host.for_each_tile(node, 6.max(host.a), nx, ny, &mut |x, y, id| {
         let words = host.tile_words(id);
@@ -1849,16 +2848,36 @@ impl Core {
         }
       });
     });
+    if stopped {
+      tiles.clear();
+      self.tiles_at = None;
+      self.race_gave_up |= late;
+      return false;
+    }
     tiles.prepare();
     self.tiles_at = Some((self.root, self.generation));
+    true
   }
 
   /// Build the host's quadtree from the tiles' state.
   fn tiles_sync(&mut self) {
+    self.tiles_sync_until(None);
+  }
+
+  /// [`Core::tiles_sync`] at the start of a run: given up when `stop` is set meanwhile (`false`;
+  /// the tiles then hold the state as before).
+  fn tiles_sync_until(&mut self, stop: Option<&std::sync::atomic::AtomicBool>) -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    let until = if stop.is_some() { self.race_until } else { None };
     if self.tiles.is_none() {
       // the events' grid, cut to its live cells, on the aligned lattice
       let e = self.sparse.as_ref().expect("an event engine");
       let (gx, gy, w, h, cells) = e.grid();
+      // (a copy of the grid and a look at each of its cells come before anything else)
+      if until.is_some_and(|t| Instant::now() + Duration::from_secs_f64((w * h) as f64 * 2e-9) > t) {
+        self.race_gave_up = true;
+        return false;
+      }
       let whole = Grid { w, h, cells: cells.to_vec() };
       let root = match whole.bbox() {
         None => Root { id: 0, level: self.host.a, x: 0, y: 0 },
@@ -1871,21 +2890,31 @@ impl Core {
           for y in y0..y1 {
             g.cells[(py + y - y0) * g.w + px..(py + y - y0) * g.w + px + (x1 - x0)].copy_from_slice(&whole.cells[y * w + x0..y * w + x1]);
           }
-          let (id, level) = self.host.from_grid(&g);
+          let Some((id, level)) = self.host.from_grid_until(&g, until) else {
+            self.race_gave_up = true;
+            return false;
+          };
           Root { id, level, x: ax, y: ay }
         }
       };
       self.root = self.normalise(root);
       self.tiles_ahead = false;
       self.tiles_at = Some((self.root, self.generation));
-      return;
+      return true;
     }
     let tiles = self.tiles.as_ref().expect("a tile engine");
     let planes = self.host.geom.planes as usize;
-    let a = self.host.a;
     let mut rows = vec![0u64; planes * 64];
     let mut nodes: Vec<((i32, i32), u32)> = Vec::new();
     for t in 0..tiles.len() as u32 {
+      if t % 64 == 0 && until.is_some_and(|u| Instant::now() >= u) {
+        self.race_gave_up = true;
+        return false;
+      }
+      if t % 256 == 255 && stop.is_some_and(|s| s.load(Relaxed)) {
+        // (the nodes made so far stay in the tables, of no harm, until the next reclaim)
+        return false;
+      }
       if !tiles.is_live(t) {
         continue;
       }
@@ -1894,44 +2923,42 @@ impl Core {
       }
       nodes.push((tiles.position(t), self.host.node_from_rows(&rows)));
     }
-    let root = if nodes.is_empty() {
-      Root { id: 0, level: a, x: 0, y: 0 }
-    } else {
-      // the square of tiles on the aligned lattice that holds them all
-      let al = (self.config.align_log2 as usize).max(6) - 6;
-      let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
-      for &((x, y), _) in &nodes {
-        x0 = x0.min(x);
-        y0 = y0.min(y);
-        x1 = x1.max(x);
-        y1 = y1.max(y);
-      }
-      let (ox, oy) = ((x0 >> al) << al, (y0 >> al) << al);
-      let n = (x1 - ox + 1).max(y1 - oy + 1) as u32;
-      let levels = n.next_power_of_two().trailing_zeros() as usize;
-      let mut cur: rustc_hash::FxHashMap<(i32, i32), u32> = nodes.into_iter().map(|((x, y), id)| ((x - ox, y - oy), id)).collect();
-      let mut l = 6;
-      for _ in 0..levels {
-        let z = if l == a { 0 } else { self.host.empty(l) };
-        let mut next: rustc_hash::FxHashMap<(i32, i32), [u32; 4]> = Default::default();
-        for (&(x, y), &id) in &cur {
-          next.entry((x >> 1, y >> 1)).or_insert([z; 4])[((y & 1) * 2 + (x & 1)) as usize] = id;
-        }
-        l += 1;
-        cur = next.into_iter().map(|(k, ch)| (k, self.host.intern(l, ch))).collect();
-      }
-      Root { id: cur[&(0, 0)], level: l, x: (ox as i64) << 6, y: (oy as i64) << 6 }
-    };
-    self.root = self.normalise(root);
+    // the square of tiles on the aligned lattice that holds them all
+    let (id, level, x, y) = self.host.root_from_blocks(nodes, self.config.align_log2 as usize);
+    self.root = self.normalise(Root { id, level, x, y });
     self.tiles_ahead = false;
     self.tiles_at = Some((self.root, self.generation));
+    true
+  }
+
+  /// [`Core::sync_host`] at the start of a run: given up when the run is interrupted while the
+  /// tiles' state is on its way (`false`: the tiles hold it as before).
+  fn sync_host_run(&mut self) -> bool {
+    if self.host_out() {
+      self.chase_end();
+    }
+    if self.tiles_ahead {
+      let stop = self.interrupt.clone();
+      if !self.tiles_sync_until(Some(&stop)) {
+        return false;
+      }
+    }
+    self.sync_host();
+    true
   }
 
   /// One generation (the odd one of an alternating rule): on the tiles where the content is for
   /// them, else on a dense grid.
   fn one_generation(&mut self) -> (EngineKind, f64, Duration) {
     let t = Instant::now();
-    if self.tiles.is_some() && (self.tiles_ahead || self.tiles_eligible()) {
+    // the tiles wherever they hold the universe in memory, whether or not its content is theirs
+    // for a long run: the dense grid spans the whole bounding box, empty or not
+    let fits = |c: &Core| {
+      let bl = 6.max(c.host.a);
+      let blocks = c.host.count_nonempty(c.root.id, c.root.level, bl) << (2 * (bl - 6));
+      c.root.level <= 36 && c.root.x.abs() < 1 << 36 && c.root.y.abs() < 1 << 36 && (blocks + 64).saturating_mul(c.rule.planes() as u64 * 1024) <= c.config.host_memory_limit / 8
+    };
+    if self.tiles.is_some() && (self.tiles_ahead || self.tiles_eligible() || fits(self)) {
       self.tiles_load();
       let g = self.generation;
       let tiles = self.tiles.as_mut().expect("a tile engine");
@@ -1949,13 +2976,19 @@ impl Core {
 
   /// `gens` generations: the recursion, the tiles (which have run `tiles_done` of them already)
   /// and, with a GPU, its active tiles, at once, and the state of the first to finish; or one of
-  /// them.
-  fn duel(&mut self, gens: u64, host: bool, tiles: bool, tiles_done: u64) -> EngineKind {
+  /// them. Returns the engine and the generations run: all of them, unless the universe's
+  /// interrupt was raised. The recursion then gave up its step (none were run, and the host holds
+  /// the state the run began with); plain cells that ran alone stopped after a generation.
+  fn duel(&mut self, gens: u64, host: bool, tiles: bool, tiles_done: u64) -> (EngineKind, u64) {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
     debug_assert!(host || tiles);
     let t0 = Instant::now();
     let limit = self.config.host_memory_limit;
-    let (root, generation, min_level) = (self.root, self.generation, self.min_level());
+    let (generation, min_level) = (self.generation, self.min_level());
+    // the state the run begins with, renumbered with the memo by the reclaims of the recursion's
+    // steps ([`host_run`]), and the engine's count of them
+    let mut start = self.root;
+    let mut epoch = self.host.reclaim_epoch();
     let mut cap = self.host_step_cap;
     let all = cpu::leaf::threads();
     let few = self.census.3 <= 256;
@@ -1964,13 +2997,21 @@ impl Core {
     // loses to the memo), from the host's state (the tiles' lead does not move it). The recursion
     // runs alone for a millisecond first, unless the content is a wide one for plain cells (many
     // mostly distinct tiles, where the memo seldom finishes at once): many runs are over by then,
-    // and the GPU costs them nothing.
+    // and the GPU costs them nothing. A grid the GPU lent to the host ([`Core::lend`]) is this
+    // state already: the GPU runs on from it at once, whatever the run's length.
     #[cfg(feature = "gpu")]
-    let gpu_wanted = host && (64..=1 << 21).contains(&gens) && self.config.regime.is_none() && self.gpu.is_some();
+    let twin = self.gpu.as_ref().is_some_and(|g| g.lent_at(generation));
+    #[cfg(not(feature = "gpu"))]
+    let twin = false;
+    // plain cells held the state when the duel began: a twin on the GPU is then one they fed it
+    let plain_held = self.tiles_ahead;
     #[cfg(feature = "gpu")]
-    if gpu_wanted && (!tiles || few) {
+    let gpu_wanted = (host || twin) && (twin || (64..=1 << 21).contains(&gens)) && self.config.regime.is_none() && self.gpu.is_some();
+    #[cfg(feature = "gpu")]
+    if gpu_wanted && !twin && (!tiles || few) {
       let tl = Instant::now();
-      let lead = host_lead(&mut self.host, root, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), Duration::from_millis(1));
+      let lead = host_lead(&mut self.host, &mut start, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), Duration::from_millis(1), &mut self.marks);
+      self.host_renumbered(start, &mut epoch);
       if std::env::var("GHL_GPU_TRACE").is_ok() {
         eprintln!("duel: host lead {:.3} ms, finished: {}", tl.elapsed().as_secs_f64() * 1e3, lead.is_some());
       }
@@ -1983,14 +3024,22 @@ impl Core {
         if let Some(g) = self.gpu.as_mut() {
           g.invalidate();
         }
-        return EngineKind::Host;
+        return (EngineKind::Host, gens);
       }
     }
     let tp = Instant::now();
     #[cfg(feature = "gpu")]
-    let gpu_side = gpu_wanted && {
-      let (h, r) = (&self.host, self.root);
-      match self.gpu.as_mut().map(|g| g.prepare_dense(h, r, gens)) {
+    let gpu_side = gpu_wanted && !self.interrupt.load(SeqCst) && (twin || self.race_until.is_none_or(|t| Instant::now() < t)) && {
+      let (h, r, until) = (&self.host, self.root, self.race_until);
+      let ready = self.gpu.as_mut().map(|g| {
+        if twin {
+          g.take_back();
+          Ok(true)
+        } else {
+          g.prepare_dense(h, r, gens, until)
+        }
+      });
+      match ready {
         Some(Ok(ok)) => ok,
         Some(Err(e)) => {
           eprintln!("ghl: GPU engine disabled after an error: {e}");
@@ -2007,41 +3056,110 @@ impl Core {
       eprintln!("duel: GPU side prepared ({}) {:.3} ms", gpu_side, tp.elapsed().as_secs_f64() * 1e3);
     }
     let tr = Instant::now();
-    // who finished first: 1 the recursion, 2 the plain cells, 3 the GPU
+    if let Some(t) = self.race_began.take() {
+      self.race_cost = t.elapsed();
+    }
+    self.race_sides = host as u32 + tiles as u32 + gpu_side as u32;
+    // who finished first: 1 the recursion, 2 the plain cells, 3 the GPU; 0: nobody (an interrupt)
     let winner = AtomicUsize::new(0);
+    // generations the GPU ran, epoch by epoch
+    let gpu_ran = std::sync::atomic::AtomicU64::new(0);
+    // generations the plain cells ran where they ran alone, and beside the others in a duel
+    let mut cells_ran = gens;
+    let cells_beside = std::sync::atomic::AtomicU64::new(0);
     let host_out = match (host, tiles, gpu_side) {
       (true, false, false) => {
-        winner.store(1, SeqCst);
-        host_run(&mut self.host, root, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), None, None)
-      }
-      (false, _, _) => {
-        match (self.tiles.as_mut(), self.sparse.as_mut()) {
-          (Some(tl), _) => {
-            let done = tl.run(gens - tiles_done, generation + tiles_done, all, None);
-            debug_assert_eq!(done, gens - tiles_done);
-          }
-          (None, Some(ev)) => {
-            ev.run(gens - tiles_done, None);
-          }
-          (None, None) => unreachable!("no engine of plain cells"),
+        // the recursion alone: an interrupt makes it give up its step
+        self.host.set_cancel(Some(self.interrupt.clone()));
+        let out = host_run(&mut self.host, &mut start, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), None, Some(&self.interrupt), &mut self.marks);
+        self.host.set_cancel(None);
+        if out.1 == gens {
+          winner.store(1, SeqCst);
         }
+        Some(out)
+      }
+      (false, _, false) => {
+        // plain cells alone: an interrupt stops them after the generation they are in. In chunks,
+        // since nobody runs beside them here: cells that outgrow what plain cells are for (a
+        // glider that leaves stretches the events' grid without end) stop, and the caller hands
+        // the state to the recursion
+        let stop = self.interrupt.clone();
+        let mut done = tiles_done;
+        // (a core for each challenger that chases them on the host)
+        let threads = all.saturating_sub(self.chase_cores()).max(1);
+        while done < gens {
+          let chunk = (gens - done).min(4096);
+          let ran = match (self.tiles.as_mut(), self.sparse.as_mut()) {
+            (Some(tl), _) => tl.run_until(chunk, generation + done, threads, None, Some(&stop)),
+            (None, Some(ev)) => ev.run(chunk, Some(&stop)),
+            (None, None) => unreachable!("no engine of plain cells"),
+          };
+          done += ran;
+          // (what travelling content left behind is dropped now and then)
+          if let Some(tl) = self.tiles.as_mut() {
+            tl.compact_if_sparse();
+          }
+          if ran < chunk {
+            break;
+          }
+          if !self.plain_fits() {
+            self.plain_outgrown = true;
+            break;
+          }
+        }
+        cells_ran = done;
         winner.store(2, SeqCst);
         None
       }
-      (true, _, _) => {
-        let cancel = Arc::new(AtomicBool::new(false));
+      _ => {
+        // the interrupt is the flag that ends the duel as well: whoever finishes raises it for the
+        // others, and it is taken down again when somebody finished. (Without the recursion,
+        // plain cells and the GPU race on their threads, and this one waits for them.)
+        let cancel: Arc<AtomicBool> = self.interrupt.clone();
+        // somebody finished: the others' states are of no use any more
+        let over = AtomicBool::new(false);
         let tiles_busy = AtomicBool::new(false);
         let host_threads = self.config.threads.unwrap_or(1);
         let e = &mut self.host;
+        let marks = &mut self.marks[..];
         let (mut tl, mut ev) = if tiles { (self.tiles.as_mut(), self.sparse.as_mut()) } else { (None, None) };
         #[cfg(feature = "gpu")]
         let mut gpu = if gpu_side { self.gpu.as_mut() } else { None };
         let gpu_error: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
-        e.set_cancel(Some(cancel.clone()));
+        if host {
+          e.set_cancel(Some(cancel.clone()));
+        }
+        // the engine stayed with, where it runs in this duel: 1 the recursion, 2 plain cells, 3 the GPU
+        let stayed = match self.race_incumbent {
+          Some(EngineKind::Host) if host => 1usize,
+          Some(EngineKind::HostCells) if tiles => 2,
+          Some(EngineKind::GpuSharedTile) if gpu_side => 3,
+          _ => 0,
+        };
+        let par = self.race_par;
+        let stayed_done = AtomicBool::new(false);
         let out = std::thread::scope(|sc| {
-          let (flag, busy, win, gerr) = (&cancel, &tiles_busy, &winner, &gpu_error);
+          let (flag, busy, win, gerr, beside, over, gran, stayed_done) = (&*cancel, &tiles_busy, &winner, &gpu_error, &cells_beside, &over, &gpu_ran, &stayed_done);
           let finish = move |who: usize| {
+            if stayed != 0 && stayed != who && !stayed_done.load(SeqCst) {
+              // whoever is stayed with keeps its place if it is done within a quarter more of the
+              // time: two engines of one pace would else take turns, the state going to and fro
+              let until = tr + tr.elapsed().mul_f64(1.25);
+              while Instant::now() < until && win.load(SeqCst) == 0 && !flag.load(SeqCst) {
+                std::thread::yield_now();
+              }
+            } else if stayed == who && par > 0.0 {
+              // the engine stayed with is measured by the pace of its whole time, its slow
+              // strides with the others, which one stride of a duel does not show: a challenger
+              // that is done before four fifths of that time takes its place
+              stayed_done.store(true, SeqCst);
+              let until = tr + Duration::from_secs_f64(par * 0.8);
+              while Instant::now() < until && win.load(SeqCst) == 0 && !flag.load(SeqCst) {
+                std::thread::yield_now();
+              }
+            }
             if win.compare_exchange(0, who, SeqCst, SeqCst).is_ok() {
+              over.store(true, SeqCst);
               flag.store(true, SeqCst);
             }
           };
@@ -2051,8 +3169,8 @@ impl Core {
                 // a core for the recursion, and one for the GPU's thread when it runs: a thread
                 // that records and waits for the GPU's epochs loses whole epochs when it waits
                 // for a core
-                (Some(tl), _) => tiles_side(tl, gens - tiles_done, generation + tiles_done, limit, flag, busy, few, all.saturating_sub(1 + gpu_side as usize).max(1), t0),
-                (None, Some(ev)) => sparse_side(ev, gens - tiles_done, limit, flag, few, t0),
+                (Some(tl), _) => tiles_side(tl, gens - tiles_done, generation + tiles_done, limit, flag, over, busy, few, all.saturating_sub(1 + gpu_side as usize).max(1), t0, beside),
+                (None, Some(ev)) => sparse_side(ev, gens - tiles_done, limit, flag, few, t0, beside),
                 (None, None) => false,
               };
               if done {
@@ -2062,19 +3180,20 @@ impl Core {
           });
           #[cfg(feature = "gpu")]
           let device = gpu.take().map(|g| {
-            sc.spawn(move || match g.dense_side(gens, generation, flag) {
+            sc.spawn(move || match g.dense_side(gens, generation, flag, gran) {
               Ok(true) => finish(3),
               Ok(false) => {}
               Err(err) => *gerr.lock().unwrap() = Some(err.to_string()),
             })
           });
-          let out = host_run(e, root, gens, min_level, &mut cap, limit, host_threads, Some(busy), Some(flag));
-          if out.is_some() {
+          let out = host.then(|| host_run(e, &mut start, gens, min_level, &mut cap, limit, host_threads, Some(busy), Some(flag), marks));
+          let done = out.is_some_and(|o| o.1 == gens);
+          if done {
             finish(1);
           }
           let tj = Instant::now();
           if std::env::var("GHL_GPU_TRACE").is_ok() {
-            eprintln!("duel: recursion done ({}) after {:.3} ms", out.is_some(), tr.elapsed().as_secs_f64() * 1e3);
+            eprintln!("duel: recursion done ({done}) after {:.3} ms", tr.elapsed().as_secs_f64() * 1e3);
           }
           if let Some(h) = other {
             h.join().expect("the tiles' thread");
@@ -2086,10 +3205,13 @@ impl Core {
           if std::env::var("GHL_GPU_TRACE").is_ok() {
             eprintln!("duel: joined the other sides {:.3} ms", tj.elapsed().as_secs_f64() * 1e3);
           }
-          let _ = gerr;
+          let _ = (gerr, gran);
           out
         });
         e.set_cancel(None);
+        if winner.load(SeqCst) != 0 {
+          self.interrupt.store(false, SeqCst);
+        }
         if let Some(err) = gpu_error.into_inner().unwrap() {
           eprintln!("ghl: GPU engine disabled after an error: {err}");
           self.gpu_error = Some(err);
@@ -2102,46 +3224,101 @@ impl Core {
       }
     };
     self.host_step_cap = cap;
-    self.generation += gens;
+    self.host_renumbered(start, &mut epoch);
     let who = winner.load(SeqCst);
-    // what lost holds no state any more
+    // an interrupt between two epochs of a GPU that ran on from its own grid: it holds the state
+    // as it did, some generations on
     #[cfg(feature = "gpu")]
-    if who != 3 {
-      if let Some(g) = self.gpu.as_mut() {
+    let gpu_keeps = who == 0 && twin && gpu_side && (self.race_incumbent == Some(EngineKind::GpuSharedTile) || (self.race_incumbent.is_none() && !plain_held)) && self.gpu.as_ref().is_some_and(|g| g.holds_dense());
+    #[cfg(not(feature = "gpu"))]
+    let gpu_keeps = false;
+    // what lost holds no state any more (a grid still lent took no part: the stride that lent it
+    // settles it)
+    #[cfg(feature = "gpu")]
+    if who != 3 && !gpu_keeps {
+      if let Some(g) = self.gpu.as_mut().filter(|g| !g.is_lent()) {
         g.invalidate();
       }
     }
+    let _ = (twin, plain_held);
     match (who, host_out) {
-      (1, Some(r)) => {
+      (0, _) if gpu_keeps => {
+        let ran = gpu_ran.load(SeqCst);
+        self.generation += ran;
+        self.tiles_ahead = false;
+        self.tiles_at = None;
+        (EngineKind::GpuSharedTile, ran)
+      }
+      (0, _) => {
+        // interrupted. Plain cells that ran beside the others stopped after a whole generation
+        // and keep what they ran; else the host holds the state after the whole steps the
+        // recursion did before it gave one up (the state the run began with, if none), and
+        // nothing else holds one
+        let ran = tiles_done + cells_beside.load(SeqCst);
+        if (!host && tiles) || (host && tiles && ran > 0 && self.plain_fits()) {
+          self.generation += ran;
+          self.tiles_ahead = true;
+          self.tiles_at = None;
+          return (EngineKind::HostCells, ran);
+        }
+        self.tiles_ahead = false;
+        self.tiles_at = None;
+        match host_out {
+          Some((r, ran)) if ran > 0 => {
+            self.generation += ran;
+            self.root = r;
+            (EngineKind::Host, ran)
+          }
+          _ => (EngineKind::Host, 0),
+        }
+      }
+      (1, Some((r, _))) => {
+        self.generation += gens;
         self.root = r;
         self.tiles_ahead = false;
         self.tiles_at = None;
-        EngineKind::Host
+        (EngineKind::Host, gens)
       }
       (3, _) => {
         // the GPU holds the state: the host takes it when it is read
+        self.generation += gens;
         self.tiles_ahead = false;
         self.tiles_at = None;
-        EngineKind::GpuSharedTile
+        (EngineKind::GpuSharedTile, gens)
       }
       _ => {
-        self.tiles_ahead = true;
-        self.tiles_at = None;
-        EngineKind::HostCells
+        if cells_ran > 0 {
+          self.generation += cells_ran;
+          self.tiles_ahead = true;
+          self.tiles_at = None;
+        }
+        (EngineKind::HostCells, cells_ran)
       }
     }
   }
 
   /// `gens` generations on the host's engines: a duel of the recursion and the tiles
-  /// ([`Core::duel`]), or one of them. Returns what ran: engine, generations, cell-updates, time.
+  /// ([`Core::duel`]), or one of them. Returns what ran: engine, generations, cell-updates, time;
+  /// fewer generations than asked for after an interrupt.
   fn race(&mut self, gens: u64, host: bool, tiles: bool) -> Vec<(EngineKind, u64, f64, Duration)> {
     let t = Instant::now();
-    if host {
-      self.sync_host();
+    if host && !self.sync_host_run() {
+      return Vec::new();
     }
+    let synced = t.elapsed();
     let mut tiles_done = 0u64;
+    let mut tiles = tiles;
     if tiles {
-      self.tiles_load();
+      let stop = self.interrupt.clone();
+      if !self.tiles_load_until(Some(&stop)) {
+        if !(host && self.race_gave_up) || stop.load(std::sync::atomic::Ordering::SeqCst) {
+          return Vec::new();
+        }
+        // the state did not reach the tiles in the time a race has: they sit this one out
+        tiles = false;
+      }
+    }
+    if tiles {
       if let (true, true, Some(tl)) = (host, self.census.3 <= 4096, self.tiles.as_mut()) {
         // a small universe that goes quiet at once needs no second thread (four generations: in
         // the first two every tile counts as changed, the next two tell)
@@ -2154,33 +3331,39 @@ impl Core {
         }
       }
     }
-    let kind = if tiles_done == gens {
+    let (kind, ran) = if tiles_done == gens {
       self.generation += gens;
       self.tiles_ahead = true;
       self.tiles_at = None;
-      EngineKind::HostCells
+      (EngineKind::HostCells, gens)
     } else {
       self.duel(gens, host, tiles, tiles_done)
     };
+    if tracing() {
+      eprintln!("{:10.3} race: {gens} generations, recursion {host}, plain cells {tiles}: state to the recursion {:.3} ms, {:.3} ms in all; {ran} run by {kind:?}", trace_ms(), synced.as_secs_f64() * 1e3, t.elapsed().as_secs_f64() * 1e3);
+    }
+    if ran == 0 {
+      return Vec::new();
+    }
     #[cfg(feature = "gpu")]
     if kind == EngineKind::GpuSharedTile {
-      let cu = self.gpu.as_ref().map_or(0.0, |g| g.active_cells()) * gens as f64;
+      let cu = self.gpu.as_ref().map_or(0.0, |g| g.active_cells()) * ran as f64;
       self.sched.cycles.reset();
       self.trace = None;
-      return vec![(kind, gens, cu, t.elapsed())];
+      // (the copies the host took for the duels the GPU won)
+      self.memory_check(false);
+      return vec![(kind, ran, cu, t.elapsed())];
     }
-    let cells = if self.tiles_ahead { self.tiles.as_ref().map_or_else(|| self.sparse.as_ref().map_or(0.0, |e| e.area() as f64), |t| t.len() as f64 * 4096.0) } else { self.bbox_cells() };
+    let cells = if self.tiles_ahead { self.tiles.as_ref().map_or_else(|| self.sparse.as_ref().map_or(0.0, |e| e.area() as f64), |t| t.len() as f64 * 4096.0) } else { self.bbox_cells_cached() };
     self.sched.cycles.reset();
     self.trace = None;
-    if self.host.memory_bytes() > self.config.host_memory_limit {
-      self.sync_host();
-      self.reclaim();
-    }
-    vec![(kind, gens, cells * gens as f64, t.elapsed())]
+    self.memory_check(true);
+    vec![(kind, ran, cells * ran as f64, t.elapsed())]
   }
 
-  /// A run of `generations` generations without a time budget.
-  fn run_cpu(&mut self, generations: u64, hub: &Hub) -> StepReport {
+  /// A run of `generations` generations without a time budget; `only`: the engine to run alone
+  /// (the configuration's, or the one a run of strides stays with).
+  fn run_cpu(&mut self, generations: u64, only: Option<Regime>, hub: &Hub) -> StepReport {
     let t0 = Instant::now();
     self.bulk = true;
     let mut rep = StepReport::default();
@@ -2190,12 +3373,27 @@ impl Core {
       rep.epochs += 1;
     };
     let mut left = generations;
-    let only = self.config.regime;
-    // a few generations at a time (a UI stepping): no race, and tiles that hold the state keep it
+    // a few generations at a time (a UI stepping): no race, and tiles that hold the state keep it;
+    // so do plain cells that run alone
     let small = generations < 64;
-    if !(small && self.tiles_ahead) {
-      self.sync_host();
-      if self.root.level < self.min_level() {
+    // the race is held without the recursion: plain cells hold the state, the GPU has it from
+    // them ([`Core::feed_gpu`]), and the quadtree is not made within the pause
+    let mut no_host = false;
+    if !((small || only == Some(Regime::PlainCells)) && self.tiles_ahead) {
+      let fed = self.gpu_fed();
+      // (a state known not to get there in time is not sent on its way)
+      if (fed && self.too_large()) || !self.sync_host_run() {
+        if fed && !self.interrupt.load(std::sync::atomic::Ordering::SeqCst) {
+          no_host = true;
+        } else {
+          // interrupted while the state was on its way to the recursion: nothing ran
+          rep.interrupted = true;
+          rep.wall = t0.elapsed();
+          rep.generation = self.generation;
+          return rep;
+        }
+      }
+      if !no_host && self.root.level < self.min_level() {
         self.root = self.normalise(self.root);
       }
     }
@@ -2205,20 +3403,54 @@ impl Core {
       left -= 1;
     }
     let body = if self.rule.alternates() { left & !1 } else { left };
+    let mut ran = 0u64;
     if body > 0 {
-      let for_tiles = only != Some(Regime::HostRecursion) && (self.tiles_ahead || self.tiles_eligible());
-      let (host, tiles) = if only == Some(Regime::PlainCells) && for_tiles {
-        (false, true)
-      } else if small {
-        (!for_tiles, for_tiles)
-      } else {
-        (true, for_tiles)
-      };
-      for (kind, gens, cu, wall) in self.race(body, host, tiles) {
-        note(self, &mut rep, gens, (kind, cu, wall));
+      // plain cells that hold the state but have outgrown what they are for hand it back first
+      if self.tiles_ahead && !self.plain_fits() {
+        self.plain_outgrown = true;
+      }
+      loop {
+        if self.plain_outgrown {
+          // the recursion takes the state and the rest of the run
+          self.plain_outgrown = false;
+          self.sync_host();
+          self.tiles_at = None;
+          self.pin = None;
+          self.census = (self.root.id, self.root.level, false, u64::MAX);
+          match (self.tiles.as_mut(), self.sparse.as_mut()) {
+            (Some(t), _) => t.clear(),
+            (None, Some(e)) => e.release(),
+            (None, None) => {}
+          }
+        }
+        let rest = if self.rule.alternates() { (body - ran) & !1 } else { body - ran };
+        if rest == 0 {
+          break;
+        }
+        let for_tiles = only != Some(Regime::HostRecursion) && (self.tiles_ahead || self.tiles_eligible());
+        let (host, tiles) = if (only == Some(Regime::PlainCells) && for_tiles) || (no_host && self.tiles_ahead) {
+          (false, true)
+        } else if small {
+          (!for_tiles, for_tiles)
+        } else {
+          (true, for_tiles)
+        };
+        if host && self.root.level < self.min_level() {
+          self.root = self.normalise(self.root);
+        }
+        self.host_alone = host && !tiles;
+        for (kind, gens, cu, wall) in self.race(rest, host, tiles) {
+          ran += gens;
+          note(self, &mut rep, gens, (kind, cu, wall));
+        }
+        if !self.plain_outgrown {
+          break;
+        }
       }
     }
-    if left > body {
+    if ran < body {
+      rep.interrupted = true;
+    } else if left > body {
       let out = self.one_generation();
       note(self, &mut rep, 1, out);
     }
@@ -2229,12 +3461,935 @@ impl Core {
     rep.wall = t0.elapsed();
     rep.generation = self.generation;
     if let Some(e) = self.last_engine {
-      self.publish_simple(hub, Regime::HostRecursion, generations, e, rep.cell_updates, rep.wall);
+      self.publish_simple(hub, Regime::HostRecursion, rep.generations, e, rep.cell_updates, rep.wall);
     }
     if !self.tiles_ahead {
       hub.serve(self);
     }
     rep
+  }
+
+  /// `gens` generations as one stride of a run of many (a session's frames, a time budget). While
+  /// the winner of a duel is stayed with, every stride goes to it, alone and from the state it
+  /// holds, whatever the stride's length: nothing is carried between the engines' structures from
+  /// stride to stride. A duel is held when no engine is stayed with and the stride has 64
+  /// generations or more; shorter strides then go to plain cells where the content is theirs, as
+  /// those of [`Core::run_cpu`] do.
+  ///
+  /// Content changes while it runs, and with it the engine that runs it fastest. So whoever is
+  /// stayed with is raced again ([`Core::race_due`]), the GPU as well as the host's engines, in
+  /// the background ([`chase`]): the engine stayed with runs this stride and the next ones, while
+  /// the others take a copy of one generation and run after it on threads of their own. Before
+  /// the stride they are told where it ends, after it one of them may take the engine's place
+  /// ([`Core::chase_after`]); one that was done with the stride first ends it. A race asked for
+  /// ([`Universe::race_again`]) is a duel held in the stride, as is the GPU's hand-over of a
+  /// grid that outgrew a run of strides.
+  fn stride(&mut self, gens: u64, hub: &Hub) -> StepReport {
+    self.striding = true;
+    // (strides go on after this one: the GPU's grid gets room for what follows)
+    #[cfg(feature = "gpu")]
+    if let Some(g) = self.gpu.as_mut() {
+      g.set_horizon(4096);
+    }
+    // the challengers of a chase may run to the end of this stride, and one may take the place
+    // of the engine stayed with at its end
+    let g0 = self.generation;
+    self.chase.observed = hub.observers.load(std::sync::atomic::Ordering::Relaxed) > 0;
+    self.chase_aim(g0, gens);
+    let mut rep = self.stride_of(gens, hub);
+    let mut cut = self.chase_after(g0, gens, &mut rep);
+    // a challenger that was done first ended the stride, and did not take it over after all (it
+    // moved on, or failed): the engine stayed with runs the rest
+    let mut again = 0;
+    while cut && rep.generations < gens && again < 4 && !self.interrupt.load(std::sync::atomic::Ordering::SeqCst) {
+      again += 1;
+      let (g1, rest) = (self.generation, gens - rep.generations);
+      self.chase_aim(g1, rest);
+      let mut r = self.stride_of(rest, hub);
+      cut = self.chase_after(g1, rest, &mut r);
+      for (e, et) in &r.by_engine {
+        rep.add(*e, et.generations, et.cell_updates, et.wall);
+      }
+      rep.epochs += r.epochs;
+      rep.wall += r.wall;
+      rep.generation = r.generation;
+      rep.interrupted = r.interrupted;
+    }
+    #[cfg(feature = "gpu")]
+    if let Some(g) = self.gpu.as_mut() {
+      g.set_horizon(0);
+    }
+    self.striding = false;
+    rep
+  }
+
+  /// The stride itself: who is raced, the race or the engine's own stride, and what is kept of
+  /// either ([`Core::stride`] sets the scene around it).
+  fn stride_of(&mut self, gens: u64, hub: &Hub) -> StepReport {
+    if !self.cpu_bulk() {
+      return self.run(gens, None, hub);
+    }
+    let k = log2_floor(gens);
+    let began = Instant::now();
+    #[cfg(feature = "gpu")]
+    let gen0 = self.generation;
+    // the engine to go back to where the race cannot be held, and whether the GPU lent its grid
+    let mut back: Option<Pin> = None;
+    #[allow(unused_mut)]
+    let mut lent = false;
+    // plain cells gave the GPU their state for the race
+    #[allow(unused_mut, unused_variables)]
+    let mut fed = false;
+    // a race asked for is held in this stride, whatever it takes, and so is the GPU's hand-over
+    // of a grid that outgrew a run of strides; a stride without an engine stayed with may need
+    // every engine: whatever chases ends first
+    if self.chase_busy() && ((self.race_now && gens >= 64) || self.gpu_outgrown()) {
+      self.chase_end();
+    } else if self.pin.is_none() {
+      // (the engines of its challengers that are not back yet sit the duel out)
+      self.chase_stop();
+      if self.host_out() {
+        // the recursion's engine is not back yet: whoever holds the state runs the stride (a duel
+        // would wait for the engine, a challenger at a lower priority than this thread)
+        let holder = if self.tiles_ahead { Some(EngineKind::HostCells) } else { self.gpu_holds_dense().then_some(EngineKind::GpuSharedTile) };
+        if let Some(engine) = holder {
+          self.pin = Some(Pin { engine, k, since: began, hold: Duration::from_millis(500), seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
+        }
+      }
+    }
+    // a race that is due otherwise is a chase: held in the background, the engine stayed with
+    // running on with this stride and the ones after it (where nobody is stayed with, whoever
+    // holds the state outside the quadtree is, from here on)
+    if !self.race_now && self.config.regime.is_none() && !self.chase_busy() && !self.gpu_outgrown() {
+      let due = match self.pin {
+        Some(p) => (self.chase_rested() && self.race_due(&p, gens)).then_some(p.engine),
+        None if gens >= 64 => {
+          if self.tiles_ahead {
+            Some(EngineKind::HostCells)
+          } else {
+            self.gpu_holds_dense().then_some(EngineKind::GpuSharedTile)
+          }
+        }
+        None => None,
+      };
+      if let Some(engine) = due {
+        let p = *self.pin.get_or_insert(Pin { engine, k, since: began, hold: Duration::from_millis(500), seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
+        if p.strikes >= STRIKES {
+          // the content changed: how long the last winners lasted says nothing any more
+          self.last_pin = None;
+          if self.look_base > 0.0 {
+            self.look_failed(Duration::ZERO);
+          }
+        }
+        if self.chase_rested() && self.chase_start(engine, k, chase::Why::Due) && tracing() {
+          eprintln!("stride: {engine:?} is raced again after {:.3} s ({}), in the background", p.since.elapsed().as_secs_f64(), if p.strikes >= STRIKES { "its pace changed" } else if p.since.elapsed() > p.hold { "its time is over" } else { "its strides changed" });
+        }
+      }
+    }
+    // who is raced in this stride: the engine stayed with when a race was asked for, when its
+    // grid outgrew a run of strides, or when a regime is fixed; and where nobody is stayed with,
+    // whoever holds the state outside the quadtree, as if it were (any other race is a chase,
+    // above)
+    let in_stride = self.race_now || self.gpu_outgrown() || self.config.regime.is_some();
+    let incumbent = match self.pin {
+      Some(p) => (in_stride && self.race_due(&p, gens)).then_some(p),
+      None if gens >= 64 && self.config.regime.is_none() => {
+        let holder = if self.tiles_ahead { Some(EngineKind::HostCells) } else { self.gpu_holds_dense().then_some(EngineKind::GpuSharedTile) };
+        holder.map(|engine| Pin { engine, k, since: began, hold: Duration::from_millis(500), seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY })
+      }
+      None => None,
+    };
+    // plain cells whose state did not reach the quadtree within the pause the last time, and
+    // has not shrunk since, are not raced: they go on, and are looked at again after twice the
+    // time
+    let incumbent = match incumbent {
+      Some(p) if gens >= 64 && !self.race_now && self.config.regime.is_none() && p.engine == EngineKind::HostCells && self.too_large() && !self.has_gpu() => {
+        self.pin = Some(Pin { since: began, strikes: 0, hold: (p.hold * 2).clamp(Duration::from_secs(1), Duration::from_secs(16)), ..p });
+        None
+      }
+      other => other,
+    };
+    {
+      if let Some(p) = incumbent {
+        // a race that was asked for takes the time it takes; so does the state's way to plain
+        // cells for strides too short for a duel, which is no race
+        let pause = ((gens >= 64 || p.engine == EngineKind::GpuSharedTile) && !self.race_now && self.config.regime.is_none()).then_some(self.race_pause);
+        if p.strikes >= STRIKES {
+          // the content changed: how long the last winners lasted says nothing any more
+          self.last_pin = None;
+          if self.look_base > 0.0 {
+            self.look_failed(Duration::ZERO);
+          }
+        }
+        self.pin = None;
+        // (a race that cannot be held is tried again after twice the time)
+        back = Some(Pin { since: began, strikes: 0, hold: (p.hold * 2).clamp(Duration::from_secs(1), Duration::from_secs(16)), ..p });
+        // (the pace of its time so far goes with it into the race; its next time starts anew)
+        self.race_until = pause.map(|d| began + d);
+        #[cfg(feature = "gpu")]
+        if p.engine == EngineKind::HostCells && gens >= 64 {
+          fed = self.feed_gpu(gens);
+        }
+        #[cfg(feature = "gpu")]
+        if p.engine == EngineKind::GpuSharedTile && self.gpu_outgrown() {
+          // the grid is given up: the host takes its blocks whatever that takes (they are few
+          // where a grid outgrew its content), and its engines race among themselves
+          if self.lend(None) {
+            if let Some(g) = self.gpu.as_mut() {
+              g.invalidate();
+            }
+            self.race_until = None;
+          } else {
+            self.pin = back.take();
+            self.race_until = None;
+            self.race_now = false;
+          }
+        } else if p.engine == EngineKind::GpuSharedTile {
+          lent = self.lend(pause);
+          if !lent {
+            // its state does not come down within the pause: the GPU goes on
+            self.pin = back.take();
+            self.race_until = None;
+            self.race_now = false;
+            self.races.not_held += 1;
+          }
+        }
+        if tracing() {
+          eprintln!("stride: {:?} is raced again after {:.3} s ({}){}", p.engine, p.since.elapsed().as_secs_f64(), if p.strikes >= STRIKES { "its pace changed" } else if self.race_now { "asked for" } else if p.since.elapsed() > p.hold { "its time is over" } else { "nobody was stayed with" }, if lent { format!(", from a copy taken in {:.3} ms", began.elapsed().as_secs_f64() * 1e3) } else if self.pin.is_some() { ": no copy of its state within the pause, it goes on".to_string() } else { String::new() });
+        }
+      }
+    }
+    // what ran of this stride before a race was given up
+    let mut before: Option<StepReport> = None;
+    if self.pin.is_none() {
+      if gens >= 64 {
+        self.race_now = false;
+      }
+      self.race_began = Some(began);
+      self.race_sides = 0;
+      self.race_incumbent = back.map(|p| p.engine);
+      // (the recursion's pace is another at every stride's length: no par for it)
+      self.race_par = match back {
+        Some(p) if p.engine != EngineKind::Host && p.ran >= 256 && p.busy >= Duration::from_millis(50) => gens as f64 * p.busy.as_secs_f64() / p.ran as f64,
+        _ => 0.0,
+      };
+      let rep = self.run_cpu(gens, self.config.regime, hub);
+      self.race_incumbent = None;
+      self.race_par = 0.0;
+      self.race_began = None;
+      self.race_until = None;
+      let gave_up = std::mem::take(&mut self.race_gave_up);
+      #[cfg(feature = "gpu")]
+      if lent || fed {
+        // a grid still lent took no part: where the GPU held the state it is the state yet if
+        // nothing ran; else it is stale, or a copy of what plain cells hold
+        let same = self.generation == gen0;
+        if let Some(g) = self.gpu.as_mut().filter(|g| g.is_lent()) {
+          if same && lent {
+            // (a copy plain cells took of it is theirs no more)
+            g.take_back();
+            self.tiles_ahead = false;
+            self.tiles_at = None;
+          } else {
+            g.invalidate();
+          }
+        }
+      }
+      if gave_up && rep.generations < gens && !lent && back.is_some() && !self.interrupt.load(std::sync::atomic::Ordering::SeqCst) {
+        // the state did not reach the other engines within the pause (nobody interrupted the
+        // run): whoever holds it goes on with the rest of this stride, and the time spent counts
+        // as a race's cost
+        self.race_cost = began.elapsed();
+        self.pin = back;
+        self.races.not_held += 1;
+        if self.tiles_ahead {
+          self.gave_up_at = Some(self.plain_size());
+        }
+        if tracing() {
+          eprintln!("stride: no race within {:.3} ms, {:?} goes on", self.race_pause.as_secs_f64() * 1e3, self.pin.map(|p| p.engine));
+        }
+        if self.looking {
+          // a look that could not be held: its 64 generations are not this frame's to run
+          self.pin = None;
+          let mut rep = rep;
+          rep.interrupted = false;
+          return rep;
+        }
+        before = Some(rep);
+      } else {
+        let winner = rep.by_engine.iter().max_by_key(|e| e.1.generations).map(|e| e.0);
+        if let (Some(p), Some(engine)) = (back, winner.or(back.map(|p| p.engine))) {
+          if self.race_sides >= 2 {
+            // (a race that ended at its deadline was held: nobody finished, and nothing changes)
+            self.races.held += 1;
+            self.races.from_gpu += lent as u64;
+            self.races.changed += (!rep.interrupted && engine != p.engine) as u64;
+          } else if gave_up && !rep.interrupted {
+            // the incumbent ran alone: the others were not ready in time
+            self.races.not_held += 1;
+          }
+        }
+        // (a race from the GPU's grid has a winner whatever the stride's length)
+        if let (true, Some(engine), false, None) = (gens >= 64 || lent, winner, rep.interrupted, self.config.regime) {
+          if matches!(engine, EngineKind::Host | EngineKind::HostCells | EngineKind::GpuSharedTile) {
+            self.pin_hold = if self.last_pin == Some(engine) { (self.pin_hold * 2).min(Duration::from_secs(16)) } else { Duration::from_secs(1) };
+            self.last_pin = Some(engine);
+            self.pin = Some(Pin { engine, k, since: Instant::now(), hold: self.pin_hold, seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
+          }
+        } else if let Some(p) = back {
+          // a race that was not decided (it was interrupted, or the stride was too short for a
+          // duel's winner): whoever was raced goes on where it holds the state as before, and is
+          // raced again when its time is over, not in the next stride
+          let holds = match p.engine {
+            EngineKind::HostCells => self.tiles_ahead,
+            EngineKind::GpuSharedTile => self.gpu_holds_dense(),
+            _ => !self.tiles_ahead && !self.gpu_holds_dense(),
+          };
+          if holds && rep.interrupted {
+            self.pin = Some(p);
+          }
+        }
+        return rep;
+      }
+    }
+    let pin = self.pin.expect("an engine that is stayed with");
+    let rest = gens - before.as_ref().map_or(0, |r| r.generations.min(gens));
+    let mut rep = match pin.engine {
+      EngineKind::Host => self.run_cpu(rest, Some(Regime::HostRecursion), hub),
+      EngineKind::HostCells => self.run_cpu(rest, Some(Regime::PlainCells), hub),
+      _ => self.gpu_stride(rest, hub),
+    };
+    if let Some(b) = before {
+      for (e, et) in &b.by_engine {
+        rep.add(*e, et.generations, et.cell_updates, et.wall);
+      }
+      rep.epochs += b.epochs;
+      rep.wall = began.elapsed();
+    }
+    if let Some(p) = self.pin.as_mut() {
+      p.ran += rep.generations;
+      p.busy += rep.wall;
+      if rep.generations > 0 && rep.wall >= Duration::from_micros(50) {
+        p.best = p.best.min(rep.wall.as_secs_f64() / rep.generations as f64);
+      }
+    }
+    if let (Some(p), false) = (self.pin.as_mut(), rep.interrupted) {
+      // strides of one length tell whether the content changed (a longer stride runs at another
+      // pace by itself: the recursion's results, the GPU's latency); those too short to time say
+      // nothing
+      if rep.generations == gens && rep.wall >= Duration::from_micros(50) && p.engine != EngineKind::Host {
+        let (r, at) = (rep.gens_per_s() as f32, (k as usize).min(31));
+        let was = p.seen[at];
+        if was == 0.0 {
+          p.seen[at] = r;
+        } else if r > 2.0 * was || r < 0.5 * was {
+          p.strikes += 1;
+        } else {
+          p.strikes = 0;
+          p.seen[at] = was + (r - was) / 8.0;
+        }
+      }
+    }
+    rep
+  }
+
+  /// Whether the engine stayed with is raced again in a stride of `gens` generations. It is when
+  /// its time is over (a second at first, twice as long each time the same engine wins again,
+  /// sixteen seconds at most), and when its pace changed: four strides in a row that ran twice as
+  /// fast or half as fast as strides of their length had before, in either direction, since
+  /// content that became easier may have become easier still for another engine. Plain cells are
+  /// raced as well when the strides have become sixteen times longer than the one they were
+  /// chosen at (the recursion may carry those), and the recursion when they have become shorter
+  /// than a duel's 64 generations (a short step costs it every cell). The recursion's pace
+  /// counts for nothing here: it changes by itself from stride to stride, with what the memo
+  /// knows of each. No race is held before fifty times what the last
+  /// one cost has passed (the state's way to the engines that did not hold it), which bounds
+  /// what all of them cost at a fiftieth of the run. A stride shorter than a duel's 64 generations
+  /// is no race among the host's engines (plain cells take it, as ever); the GPU is raced in it
+  /// all the same, from its own grid, since a GPU chosen for long strides is seldom the one for
+  /// single generations.
+  ///
+  /// Such a race is a chase ([`chase`]): held in the background, it holds no stride up, and no
+  /// other is due while it is in progress or for as long after it as it took. What is held in a
+  /// stride is a race that was asked for ([`Universe::race_again`]), which takes the time it
+  /// takes, and the hand-over of a GPU's grid that outgrew a run of strides.
+  fn race_due(&self, p: &Pin, gens: u64) -> bool {
+    if self.race_now || (p.engine == EngineKind::GpuSharedTile && self.gpu_outgrown()) {
+      return true;
+    }
+    if self.config.regime.is_none() && !self.chase_rested() {
+      return false;
+    }
+    let k = log2_floor(gens);
+    // (the recursion's pace is the pace of its step: one chosen at a duel's stride or a longer
+    // one says nothing about strides shorter than a duel's, where it steps every cell)
+    if self.config.regime.is_some() || (p.engine == EngineKind::HostCells && k >= p.k + 4) || (p.engine == EngineKind::Host && k < 6 && p.k >= 6) {
+      return true;
+    }
+    let age = p.since.elapsed();
+    self.race_now || self.long_now || (age >= self.race_cost * 50 && (p.strikes >= STRIKES || age > p.hold)) || (p.engine == EngineKind::GpuSharedTile && self.gpu_outgrown())
+  }
+
+  /// The GPU's grid has grown beyond what a run of strides keeps there (content that spreads):
+  /// its state goes to the host's engines, block by block as ever.
+  fn gpu_outgrown(&self) -> bool {
+    #[cfg(feature = "gpu")]
+    {
+      self.gpu.as_ref().is_some_and(|g| g.holds_dense() && g.outgrown())
+    }
+    #[cfg(not(feature = "gpu"))]
+    {
+      false
+    }
+  }
+
+  /// The state plain cells hold, to the GPU as they hold it: the rows of their tiles, or the
+  /// events' cells, written into a dense grid that is the state's twin for the duel that follows
+  /// ([`crate::gpu::GpuCore::feed_dense`]). The quadtree has no part in it, so the GPU joins a
+  /// race from a state whose quadtree would take longer to make than a race may pause; the
+  /// grid's words are written within that pause or not at all.
+  #[cfg(feature = "gpu")]
+  fn feed_gpu(&mut self, gens: u64) -> bool {
+    if !self.tiles_ahead || !(64..=1 << 21).contains(&gens) || self.config.regime.is_some() {
+      return false;
+    }
+    let (until, generation) = (self.race_until, self.generation);
+    let Some(g) = self.gpu.as_mut() else { return false };
+    #[cfg(target_arch = "x86_64")]
+    let tiles = self.tiles.as_ref();
+    #[cfg(not(target_arch = "x86_64"))]
+    let tiles: Option<&()> = None;
+    let out = match (tiles, self.sparse.as_ref()) {
+      #[cfg(target_arch = "x86_64")]
+      (Some(t), _) => {
+        let Some(bbox) = t.bbox() else { return false };
+        g.feed_dense(bbox, gens, generation, until, &mut |data, ww, planes, gx0| {
+          for i in 0..t.len() as u32 {
+            let (tx, ty) = t.position(i);
+            let (cx, cy) = (tx as i64 * 64, ty as i64 * 64);
+            // (a tile outside the box of the live cells holds none)
+            if cx + 64 <= bbox.0 || cx >= bbox.2 || cy + 64 <= bbox.1 || cy >= bbox.3 {
+              continue;
+            }
+            let group = 1 + ((cx - gx0) / 32) as usize;
+            for k in 0..planes {
+              for (y, &v) in t.plane(i, k).iter().enumerate() {
+                let row = cy + y as i64 - bbox.1;
+                if v != 0 && row >= 0 && row < bbox.3 - bbox.1 {
+                  let at = (row as usize * ww + group) * planes + k;
+                  data[at] = v as u32;
+                  data[at + planes] = (v >> 32) as u32;
+                }
+              }
+            }
+          }
+        })
+      }
+      (_, Some(e)) => {
+        let Some(bbox) = e.bbox() else { return false };
+        let (ex, ey, ew, _, cells) = e.grid();
+        g.feed_dense(bbox, gens, generation, until, &mut |data, ww, planes, gx0| {
+          for y in bbox.1..bbox.3 {
+            let row = &cells[(y - ey) as usize * ew + (bbox.0 - ex) as usize..(y - ey) as usize * ew + (bbox.2 - ex) as usize];
+            for (i, &s) in row.iter().enumerate() {
+              if s != 0 {
+                let x = bbox.0 + i as i64 - gx0;
+                let at = ((y - bbox.1) as usize * ww + 1 + (x / 32) as usize) * planes;
+                for k in 0..planes {
+                  data[at + k] |= ((s as u32 >> k) & 1) << (x % 32);
+                }
+              }
+            }
+          }
+        })
+      }
+      _ => return false,
+    };
+    match out {
+      Ok(fed) => fed,
+      Err(e) => {
+        eprintln!("ghl: GPU engine disabled after an error: {e}");
+        self.gpu_error = Some(e.to_string());
+        self.gpu = None;
+        false
+      }
+    }
+  }
+
+  /// Whether the GPU holds a twin of the state plain cells hold ([`Core::feed_gpu`]).
+  fn gpu_fed(&self) -> bool {
+    #[cfg(feature = "gpu")]
+    {
+      self.tiles_ahead && self.gpu.as_ref().is_some_and(|g| g.lent_at(self.generation))
+    }
+    #[cfg(not(feature = "gpu"))]
+    {
+      false
+    }
+  }
+
+  /// How large the state of plain cells is, in what its way to the quadtree goes by: tiles of
+  /// 64×64 cells, or as many cells of the events' grid.
+  fn plain_size(&self) -> usize {
+    #[cfg(target_arch = "x86_64")]
+    if let Some(t) = self.tiles.as_ref() {
+      return t.len();
+    }
+    self.sparse.as_ref().map_or(0, |e| e.area() as usize / 4096)
+  }
+
+  /// Plain cells hold a state at least seven tenths as large as the one whose way to the
+  /// quadtree was last given up for the pause.
+  fn too_large(&self) -> bool {
+    self.tiles_ahead && self.gave_up_at.is_some_and(|n| self.plain_size() * 10 >= n * 7)
+  }
+
+  /// The state the GPU holds, into the quadtree as well: the host holds it from here on, and the
+  /// GPU's grid stays as its twin for the duel that follows, in which the GPU runs on from the
+  /// grid itself ([`Core::duel`]). `false` where the GPU holds no dense grid.
+  ///
+  /// The copy is of the grid's live blocks of 64×64 cells, gathered on the GPU, so that it costs
+  /// what the content is, not the box around it; plain cells take the same blocks as their
+  /// tiles. With a `pause`, the copy is made within it or not at all (`false`: the GPU holds the
+  /// state as it did).
+  #[cfg(feature = "gpu")]
+  fn lend(&mut self, pause: Option<Duration>) -> bool {
+    let (align, generation) = (self.config.align_log2 as usize, self.generation);
+    let host = &mut self.host;
+    let Some(g) = self.gpu.as_mut() else { return false };
+    let blocks = match g.lend(host, generation, pause) {
+      crate::gpu::Lent::Yes(blocks) => blocks,
+      crate::gpu::Lent::TooLarge(n) => {
+        if tracing() {
+          eprintln!("stride: the GPU's grid has {n} live blocks of 64x64: more than come down within {:.3} ms", pause.unwrap_or_default().as_secs_f64() * 1e3);
+        }
+        return false;
+      }
+      crate::gpu::Lent::No => return false,
+    };
+    // plain cells take the blocks as they are: a tile is a block's rows, an event's cell a bit
+    // of each plane
+    let mut rows = vec![0u64; blocks.planes * 64];
+    #[allow(unused_mut)]
+    let mut plain = false;
+    #[cfg(target_arch = "x86_64")]
+    if let Some(t) = self.tiles.as_mut() {
+      t.clear();
+      for (s, &(bx, by)) in blocks.pos.iter().enumerate() {
+        blocks.rows(s, &mut rows);
+        let i = t.tile_at(bx, by);
+        for k in 0..blocks.planes {
+          t.plane_mut(i, k).copy_from_slice(&rows[k * 64..(k + 1) * 64]);
+        }
+      }
+      t.prepare();
+      plain = true;
+    }
+    if let (false, Some(e), false) = (plain, self.sparse.as_mut(), blocks.len() == 0) {
+      let (mut x0, mut y0, mut x1, mut y1) = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
+      for &(bx, by) in &blocks.pos {
+        x0 = x0.min(bx as i64 * 64);
+        y0 = y0.min(by as i64 * 64);
+        x1 = x1.max(bx as i64 * 64 + 64);
+        y1 = y1.max(by as i64 * 64 + 64);
+      }
+      // the events take a cell in forty nanoseconds or so, and their grid is as large as the
+      // box: cells that are not taken within the pause, or a box the events are not made for,
+      // stay with the GPU
+      let live: u64 = blocks.words.chunks_exact(blocks.planes).map(|w| w.iter().fold(0u32, |a, &v| a | v).count_ones() as u64).sum();
+      let in_time = self.race_until.is_none_or(|t| Instant::now() + Duration::from_secs_f64(live as f64 * 4e-8 + ((x1 - x0) * (y1 - y0)) as f64 * 1e-9) <= t);
+      if in_time && e.takes(x0, y0, x1, y1, 1 << 24) {
+        e.load((x0, y0, x1, y1), &mut |f| {
+          for (s, &(bx, by)) in blocks.pos.iter().enumerate() {
+            blocks.rows(s, &mut rows);
+            for y in 0..64usize {
+              let mut any = (0..blocks.planes).fold(0u64, |a, k| a | rows[k * 64 + y]);
+              while any != 0 {
+                let x = any.trailing_zeros() as usize;
+                any &= any - 1;
+                let state = (0..blocks.planes).fold(0u8, |a, k| a | ((((rows[k * 64 + y] >> x) & 1) as u8) << k));
+                f(bx as i64 * 64 + x as i64, by as i64 * 64 + y as i64, state);
+              }
+            }
+          }
+        });
+        plain = true;
+      }
+    }
+    // the quadtree in the time that is left (plain cells came first: they are the cheaper to
+    // give the state to, and the likelier to win a short stride)
+    let until = pause.and(self.race_until);
+    let root = match self.gpu.as_mut() {
+      Some(g) => g.lend_root(&mut self.host, &blocks, align, until),
+      None => None,
+    };
+    match root {
+      Some(root) => {
+        self.root = self.normalise(root);
+        self.tiles_ahead = false;
+        self.tiles_at = plain.then_some((self.root, self.generation));
+      }
+      None if plain => {
+        // the quadtree would not have been made in time: plain cells hold the copy alone, and
+        // the race is held without the recursion
+        self.tiles_ahead = true;
+        self.tiles_at = None;
+        self.gave_up_at = Some(self.plain_size());
+      }
+      None => {
+        // nobody on the host can take the state in time
+        if let Some(g) = self.gpu.as_mut() {
+          g.take_back();
+        }
+        return false;
+      }
+    }
+    true
+  }
+
+  fn gpu_holds_dense(&self) -> bool {
+    #[cfg(feature = "gpu")]
+    {
+      self.gpu.as_ref().is_some_and(|g| g.holds_dense())
+    }
+    #[cfg(not(feature = "gpu"))]
+    {
+      false
+    }
+  }
+
+  /// A look for a faster engine found none, or none that lasted: the next one waits twice as long
+  /// as the last (a second at first, sixteen at most), and fifty times what this one cost.
+  fn look_failed(&mut self, cost: Duration) {
+    self.look_at = Some(Instant::now() + self.look_hold.max(cost * 50));
+    self.look_hold = (self.look_hold * 2).min(Duration::from_secs(16));
+    self.look_base = 0.0;
+    self.look_strikes = 0;
+  }
+
+  /// A stride on the dense grid the GPU holds since it won a duel, epoch by epoch; an interrupt
+  /// ends it between two epochs. Without the grid (an edit or a rewind took the state back to the
+  /// host) the next duel decides again.
+  fn gpu_stride(&mut self, gens: u64, hub: &Hub) -> StepReport {
+    #[cfg(feature = "gpu")]
+    {
+      use std::sync::atomic::Ordering::SeqCst;
+      if self.gpu.as_ref().is_some_and(|g| g.holds_dense()) {
+        let t0 = Instant::now();
+        let mut rep = StepReport::default();
+        let mut left = gens;
+        while left > 0 && !self.interrupt.load(SeqCst) {
+          let gen0 = self.generation;
+          let g = self.gpu.as_mut().expect("a GPU");
+          match g.dense_epoch_alone(left, gen0) {
+            Ok((ran, cu, wall)) => {
+              self.generation += ran;
+              left -= ran;
+              self.account(EngineKind::GpuSharedTile, ran, cu, wall);
+              rep.add(EngineKind::GpuSharedTile, ran, cu, wall);
+              rep.epochs += 1;
+            }
+            Err(e) => {
+              eprintln!("ghl: GPU engine disabled after an error: {e}");
+              self.gpu_error = Some(e.to_string());
+              self.sync_host();
+              self.gpu = None;
+              self.pin = None;
+              break;
+            }
+          }
+        }
+        rep.interrupted = left > 0;
+        rep.wall = t0.elapsed();
+        rep.generation = self.generation;
+        self.publish_simple(hub, Regime::SharedTile, rep.generations, EngineKind::GpuSharedTile, rep.cell_updates, rep.wall);
+        return rep;
+      }
+    }
+    self.pin = None;
+    self.run_cpu(gens, self.config.regime, hub)
+  }
+
+  /// Strides within a time budget, `cap` generations at most. The stride is a power of two that
+  /// grows while one takes less than three tenths of the budget and shrinks when one takes more
+  /// than three quarters, remembered from call to call; what the budget leaves after it goes to
+  /// shorter strides, where the engine's time goes with the generations (plain cells; the
+  /// recursion keeps to one step, whose results it memoizes; the GPU, whose stride has a
+  /// dispatch's latency in it whatever its length, takes 16 generations at the least and grows
+  /// its stride up to half the budget). The watch interrupts a stride that is still running when
+  /// the budget is over by half.
+  ///
+  /// Where the pace is below 64 generations a stride no duel would ever be held, and an engine
+  /// that needs a longer stride to show itself (the recursion on content it knows, the GPU) would
+  /// never be found. So now and then, as long as no engine is stayed with and there is one to
+  /// find, one stride of 64 generations is run as a duel all the same, with the time a race may
+  /// take ([`Universe::set_race_pause`]; a frame's at the least).
+  /// Plain cells run in it as ever and keep what they ran if it is interrupted, so a look that
+  /// finds nothing costs the state's way into the quadtree and little else. The first look comes
+  /// when the run is a quarter of a second old; a look that found nothing, or an engine that
+  /// then ran no faster than plain cells had, is followed by the next after twice the time (from
+  /// a second up to sixteen) and fifty times what the look cost.
+  ///
+  /// A stride that holds a duel (nobody is stayed with, or whoever is has to show itself again:
+  /// [`Core::race_due`]) has the state's way to the other engines in it: it gets the time for
+  /// that as well, and says nothing about the pace.
+  ///
+  /// The recursion's stride is a step, and its pace that of the step: it takes 64 generations at
+  /// the least, a stride it finished is not made shorter, and one it gave up at the deadline is
+  /// taken up again by the next call (see where a stride comes late, below). Plain cells and
+  /// the GPU are raced at sixteen times their stride now and then, so that the recursion can
+  /// show itself where it would win (see `long`, below).
+  fn run_for(&mut self, budget: Duration, cap: u64, hub: &Hub, watch: &Watch) -> StepReport {
+    use std::sync::atomic::Ordering::SeqCst;
+    let t0 = Instant::now();
+    let mut rep = StepReport::default();
+    let mut left = cap;
+    // a shorter stride that fills what the budget leaves
+    let mut fill: Option<u32> = None;
+    self.chase.budget = budget;
+    self.slicing = true;
+    while left > 0 && self.generation < 1 << 62 {
+      // a reclaim of the memo in parts takes what is left of the frame (a little at the least),
+      // and nothing runs meanwhile: the frame is cut, and the next call takes the next turn
+      if self.reclaim_job.is_some() {
+        let slice = budget.saturating_sub(t0.elapsed()).max(Duration::from_micros(400));
+        if self.reclaim_turn(slice) {
+          break;
+        }
+      }
+      let on_gpu = matches!(self.pin, Some(p) if p.engine == EngineKind::GpuSharedTile);
+      // the GPU's stride: a dispatch of its active tiles at the least
+      // the recursion runs the strides: it is stayed with, or the content is for nobody else
+      let on_host = matches!(self.pin, Some(p) if p.engine == EngineKind::Host) || (self.pin.is_none() && self.host_alone && !self.tiles_ahead);
+      // (the recursion's pace is that of its step: a generation at a time costs it every cell,
+      // so it takes a duel's 64 generations at the least)
+      let pace = self.pace_k.min(MAX_PACE_LOG2).max(if on_gpu { GPU_PACE_LOG2 } else if on_host { 6 } else { 0 });
+      // a look: nobody is stayed with, single generations set the pace, and there is somebody to
+      // find (the recursion and the GPU beside plain cells; the GPU beside the recursion)
+      // (a look is a chase: plain cells go on with their single generations while the others
+      // run after them, [`Core::chase_start`]; what it found is settled when it ends)
+      let look = false;
+      if fill.is_none() && pace < 6 && left >= 64 && self.pin.is_none() && self.config.regime.is_none() && self.pace_gen > 0.0 && self.tiles_ahead && !self.chase_busy() {
+        match self.look_at {
+          // the first of this run
+          None => self.look_at = Some(Instant::now() + Duration::from_millis(250)),
+          Some(t) if Instant::now() >= t && self.chase_rested() => {
+            let k = pace.min(log2_floor(left));
+            self.pin = Some(Pin { engine: EngineKind::HostCells, k, since: Instant::now(), hold: Duration::from_secs(16), seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
+            if !self.chase_start(EngineKind::HostCells, k, chase::Why::Look(self.pace_gen)) {
+              self.pin = None;
+              self.look_failed(Duration::ZERO);
+            }
+          }
+          Some(_) => {}
+        }
+      }
+      let k = fill.unwrap_or(pace).min(log2_floor(left));
+      // the GPU is raced in a stride that can hold a duel: when a race is asked for and its
+      // strides are shorter, this one is of 64 generations
+      let k = if on_gpu && k < 6 && left >= 64 && self.race_now { 6 } else { k };
+      // a duel held in the stride: nobody is stayed with and the state is in the quadtree (the
+      // first after a start, an edit, a rewind), or a race was asked for; a race of an engine
+      // stayed with is a chase, in the background
+      let duel = k >= 6 && self.config.regime.is_none() && ((self.pin.is_none() && !self.tiles_ahead && !self.gpu_holds_dense()) || self.race_now || self.gpu_outgrown()) && !(self.pin.is_none() && on_host);
+      // plain cells and the GPU never reach by themselves the long strides in which the recursion
+      // shows its pace (a settled universe, a circuit that counts: 2^30 generations in the time
+      // of 64). So a linear engine that is stayed with is raced at sixteen times its stride now
+      // and then, within the time of a usual race: the recursion wins it by finishing, and
+      // whoever is stayed with keeps what it ran when nobody does, so that such a race costs it
+      // the state's copy and no more. What the recursion memoized of a stride it did not finish
+      // stays, and the next such race takes it up from there: a quarter of a second after the
+      // engine was chosen, then twice as long after each one the recursion did not win (four
+      // seconds at most), and fifty times what a race costs
+      let linear = self.pin.is_some_and(|p| p.engine != EngineKind::Host);
+      let now = Instant::now();
+      let long_due = fill.is_none() && linear && self.config.regime.is_none() && match (self.long_at, self.pin) {
+        (None, _) => {
+          self.long_at = Some(now + self.long_hold);
+          false
+        }
+        (Some(t), Some(p)) => now >= t && p.since.elapsed() >= self.race_cost * 50,
+        _ => false,
+      };
+      // (such a race is a chase as well: the recursion runs after the engine stayed with, and
+      // takes its place if it gets ahead of it; it is settled when it ends)
+      if long_due && self.chase_rested() {
+        if let Some(p) = self.pin {
+          if !self.chase_start(p.engine, k, chase::Why::Long) {
+            self.long_hold = (self.long_hold * 2).min(Duration::from_secs(4));
+            self.long_at = Some(Instant::now() + self.long_hold);
+          }
+        }
+      }
+      let long = false;
+      // a single generation runs to its end: a universe too large for the budget still advances
+      if duel {
+        watch.arm(Instant::now() + budget + budget / 2 + self.race_pause);
+      } else if !look && k > 0 {
+        watch.arm(t0 + budget + budget / 2);
+      }
+      let base = self.pace_gen;
+      let t = Instant::now();
+      self.looking = look;
+      // a challenger that leapt ahead, faster, gets a stride that ends where it stands (within
+      // what the call asked for): it ends that stride at once and takes it over
+      let gens = match self.chase_lead() {
+        Some(h) if fill.is_none() && !duel && !look && h - self.generation <= left => h - self.generation,
+        _ => 1u64 << k,
+      };
+      let pinned = self.pin.map(|p| p.engine);
+      let r = self.stride(gens, hub);
+      // (a challenger that took over in the stride set the strides of its own: [`Core::chase_switch`])
+      let switched = self.pin.map(|p| p.engine) != pinned;
+      self.looking = false;
+      if long {
+        self.long_now = false;
+        if matches!(self.pin, Some(p) if p.engine == EngineKind::Host) {
+          self.long_hold = Duration::from_millis(250);
+          self.long_at = None;
+        } else {
+          self.long_hold = (self.long_hold * 2).min(Duration::from_secs(4));
+          self.long_at = Some(Instant::now() + self.long_hold);
+        }
+      }
+      let dt = t.elapsed();
+      let late = watch.disarm();
+      if tracing() {
+        eprintln!("{:10.3} run_for: stride 2^{k}{}: {} generations in {:.3} ms by {:?}{}{}", trace_ms(), if look { " (a look)" } else if long { " (a long race)" } else if duel { " (a duel)" } else if fill.is_some() { " (filling)" } else { "" }, r.generations, dt.as_secs_f64() * 1e3, r.by_engine.iter().map(|e| e.0).collect::<Vec<_>>(), if late { ", past the deadline" } else { "" }, if r.interrupted { ", interrupted" } else { "" });
+      }
+      for (e, et) in &r.by_engine {
+        rep.add(*e, et.generations, et.cell_updates, et.wall);
+      }
+      rep.epochs += r.epochs;
+      left -= r.generations.min(left);
+      if look {
+        match self.pin {
+          Some(p) if r.generations == 64 && !late && p.engine != EngineKind::HostCells => {
+            // found: stayed with from here on, as long as it runs faster than plain cells did
+            self.look_base = base;
+            self.look_strikes = 0;
+            self.look_hold = Duration::from_secs(1);
+            self.look_at = None;
+            self.pace_k = 6;
+          }
+          _ => {
+            // nobody finished in time, or plain cells did: they go on
+            if self.pin.is_some_and(|p| p.engine == EngineKind::HostCells) {
+              self.pin = None;
+            }
+            self.look_failed(dt);
+          }
+        }
+      }
+      if late {
+        // the stride was too long for the budget: shorter ones from here on
+        self.interrupt.store(false, SeqCst);
+        if on_host && !look && !long && r.generations == 0 && self.look_base > 0.0 && { self.look_strikes += 1; self.look_strikes >= 3 } {
+          // the recursion was found by a look, at the strides of plain cells, and gives up the
+          // longer ones it gets since: what it was found by tells nothing about those, and plain
+          // cells go on (as with one found that ran no faster)
+          self.pin = None;
+          self.pace_k = 0;
+          self.look_failed(dt);
+        } else if on_host && !look && !long && r.generations == 0 {
+          // the recursion gave its step up at the deadline. What it memoized of it stays, so the
+          // same stride is taken up again in the next frame and gets further each time (the
+          // frames come on time meanwhile, with the same generation); a stride that has not
+          // been finished for a second is made half as long, and gets a second in its turn
+          match self.host_stalled {
+            Some(t) if t.elapsed() >= Duration::from_secs(1) => {
+              self.pace_k = k.saturating_sub(1);
+              self.host_stalled = Some(Instant::now());
+              // (and whoever else can take the state gets a race for it)
+              if let Some(p) = self.pin.as_mut() {
+                p.hold = Duration::ZERO;
+              }
+            }
+            Some(_) => self.pace_k = k,
+            None => {
+              self.pace_k = k;
+              self.host_stalled = Some(Instant::now());
+            }
+          }
+        } else if !look && !long {
+          self.pace_k = k.saturating_sub(2);
+        }
+        break;
+      }
+      if r.interrupted || self.interrupt.load(SeqCst) {
+        rep.interrupted = true;
+        break;
+      }
+      if r.generations == 0 {
+        break;
+      }
+      let per = dt.as_secs_f64() / r.generations as f64;
+      let on_gpu = matches!(self.pin, Some(p) if p.engine == EngineKind::GpuSharedTile);
+      if !look && !duel && !switched {
+        if self.look_base > 0.0 && self.pin.is_some() && fill.is_none() {
+          // what a look found has to be faster than what it replaced, or it is let go again
+          self.look_strikes = if per > 0.7 * self.look_base { self.look_strikes + 1 } else { self.look_strikes.saturating_sub(1) };
+          if self.look_strikes >= 3 {
+            self.pin = None;
+            self.pace_k = 0;
+            self.look_failed(dt);
+          }
+        }
+        if self.pin.is_none() || self.look_base == 0.0 {
+          self.pace_gen = if self.pace_gen > 0.0 { 0.5 * (self.pace_gen + per) } else { per };
+        }
+        if fill.is_none() {
+          // (a stride with a dispatch's latency in it is as well twice as long; a stride the
+          // recursion finished is not made shorter: a shorter one is another step, of which it
+          // knows nothing)
+          let (grow, shrink) = if on_gpu { (0.45, 0.8) } else { (0.3, 0.75) };
+          if dt < budget.mul_f64(grow) {
+            // (the recursion's stride grows fourfold: a stride of another length is another step,
+            // of which it has learned nothing at the levels above the step's, and it gets from 64
+            // generations to 2^30 in half the strides that it would else)
+            self.pace_k = (k + if on_host { 2 } else { 1 }).min(MAX_PACE_LOG2);
+          } else if dt > budget.mul_f64(shrink) && k > 0 && !on_host {
+            self.pace_k = k - 1;
+          }
+        }
+        if on_host && r.generations > 0 {
+          self.host_stalled = None;
+        }
+      }
+      // what is next: the pace's stride if it fits what is left, else the longest shorter one
+      let rest = budget.saturating_sub(t0.elapsed()).as_secs_f64();
+      let want = self.pace_k.min(MAX_PACE_LOG2);
+      if per * (1u64 << want) as f64 <= rest {
+        fill = None;
+        continue;
+      }
+      // the recursion keeps to one step: its results are results of that step
+      let recursion = match self.pin {
+        Some(p) => p.engine == EngineKind::Host,
+        None => !self.tiles_ahead,
+      };
+      let least = if on_gpu { (1u64 << GPU_PACE_LOG2) as f64 } else { 1.0 };
+      let fit = rest * 0.9 / per;
+      if recursion || fit < least || want == 0 {
+        break;
+      }
+      fill = Some(log2_floor(fit as u64).min(want - 1));
+    }
+    self.slicing = false;
+    rep.wall = t0.elapsed();
+    rep.generation = self.generation;
+    rep
+  }
+
+  fn has_gpu(&self) -> bool {
+    #[cfg(feature = "gpu")]
+    {
+      self.gpu.is_some() || self.gpu_out()
+    }
+    #[cfg(not(feature = "gpu"))]
+    {
+      false
+    }
   }
 }
 

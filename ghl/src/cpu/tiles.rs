@@ -55,6 +55,10 @@ const OPP: [usize; 8] = [S, N, E, W, SE, SW, NE, NW];
 // anything changed, bit 16 + d that edge or corner has live cells
 const CH_ANY: u32 = 1 << 8;
 const LIVE_SHIFT: u32 = 16;
+/// A tile's population that has to be counted again.
+const POP_STALE: u32 = u32::MAX;
+
+use crate::tile::SPREAD;
 
 /// Scratch of one thread: the slots of the network's interpreter.
 struct Scratch {
@@ -100,12 +104,17 @@ pub struct Tiles {
   scratch: Scratch,
   /// active tiles times bit-planes from which a generation is split among threads
   par_min: usize,
+  /// live cells of state `q` of tile `i` at `i * 2 + q`, counted when asked for; [`POP_STALE`]
+  /// once the state was written
+  pop: Vec<u32>,
   /// tiles stepped, summed over the generations run
   pub tile_gens: u64,
   /// strips stepped, summed over the generations run
   pub strip_gens: u64,
   /// generations run
   pub gens: u64,
+  /// tiles there were after the last [`Tiles::compact_if_sparse`]
+  compacted: usize,
 }
 
 impl Tiles {
@@ -152,9 +161,11 @@ impl Tiles {
       zero: vec![0; T],
       scratch: Scratch::new(slots),
       par_min: PAR_MIN,
+      pop: Vec::new(),
       tile_gens: 0,
       strip_gens: 0,
       gens: 0,
+      compacted: 0,
     })
   }
 
@@ -169,9 +180,46 @@ impl Tiles {
     self.map.clear();
     self.active.clear();
     self.next.clear();
+    self.pop.clear();
     self.cur = 0;
     self.round = 1;
     self.forced = 2;
+    self.compacted = 0;
+  }
+
+  /// Drop the tiles that hold no live cell, where they have come to outnumber the others: what
+  /// content that travels leaves behind (the gliders of a soup, 65,000 empty tiles behind 140 live
+  /// ones within seconds), which every pass over the tiles pays for. The live tiles are taken
+  /// again as a load takes them ([`Tiles::prepare`]: the next two generations step every tile).
+  /// Looked at once the tiles have doubled since the last time, so that it costs a share of
+  /// what made them. `true` if tiles were dropped.
+  pub fn compact_if_sparse(&mut self) -> bool {
+    let n = self.len();
+    if n < 4096 || n < 2 * self.compacted {
+      return false;
+    }
+    let live: Vec<u32> = (0..n as u32).filter(|&t| self.tile_population(t) > 0).collect();
+    if live.len() * 4 > n {
+      // mostly live: nothing to gain until they double again
+      self.compacted = n;
+      return false;
+    }
+    let bw = self.planes * T;
+    let mut rows = Vec::with_capacity(live.len() * bw);
+    let pos: Vec<(i32, i32)> = live.iter().map(|&t| self.pos[t as usize]).collect();
+    for &t in &live {
+      let b = self.base(t, self.cur, 0);
+      rows.extend_from_slice(&self.rows[b..b + bw]);
+    }
+    self.clear();
+    for (s, &(tx, ty)) in pos.iter().enumerate() {
+      let t = self.tile_at(tx, ty);
+      let b = self.base(t, self.cur, 0);
+      self.rows[b..b + bw].copy_from_slice(&rows[s * bw..(s + 1) * bw]);
+    }
+    self.prepare();
+    self.compacted = self.len();
+    true
   }
 
   /// Tiles that exist (some may have become empty).
@@ -201,6 +249,7 @@ impl Tiles {
     self.stamp.push(0);
     self.mask.push(0);
     self.mask_round.push(0);
+    self.pop.extend_from_slice(&[0, 0]);
     let mut nb = [NONE; 8];
     for d in 0..8 {
       if let Some(&o) = self.map.get(&(tx + DX[d], ty + DY[d])) {
@@ -234,9 +283,31 @@ impl Tiles {
   pub fn last_generation(&self) -> Vec<((i32, i32), u32, u16)> {
     self.next.iter().zip(&self.flags).map(|(&t, &f)| (self.pos[t as usize], (f >> 48) as u32, self.mask[t as usize])).collect()
   }
+  /// The tiles whose coordinates lie in `[tx0, tx1) × [ty0, ty1)`, for introspection: each one's
+  /// coordinates, what its last step did if it was stepped in the last generation (strips
+  /// stepped, mask of the strips that changed), and whether the next generation steps it.
+  #[allow(clippy::type_complexity)]
+  pub fn tiles_in(&self, tx0: i64, ty0: i64, tx1: i64, ty1: i64) -> Vec<((i32, i32), Option<(u32, u16)>, bool)> {
+    let inside = |p: (i32, i32)| (p.0 as i64) >= tx0 && (p.0 as i64) < tx1 && (p.1 as i64) >= ty0 && (p.1 as i64) < ty1;
+    let mut stepped: FxHashMap<u32, (u32, u16)> = FxHashMap::default();
+    if self.next.len() == self.flags.len() {
+      for (&t, &f) in self.next.iter().zip(&self.flags) {
+        if inside(self.pos[t as usize]) {
+          stepped.insert(t, ((f >> 48) as u32, self.mask[t as usize]));
+        }
+      }
+    }
+    (0..self.len() as u32).filter(|&t| inside(self.pos[t as usize])).map(|t| (self.pos[t as usize], stepped.get(&t).copied(), self.stamp[t as usize] == self.round)).collect()
+  }
   /// Tile coordinates of tile `t`.
   pub fn position(&self, t: u32) -> (i32, i32) {
     self.pos[t as usize]
+  }
+  /// The rows of every tile in both its states (state `q` of tile `t`, plane `k` at
+  /// `((t * 2 + q) * planes + k) * 64`), which state is the current generation, and the tiles'
+  /// coordinates: what a copy of the state made at memory speed reads.
+  pub fn raw(&self) -> (&[u64], usize, &[(i32, i32)]) {
+    (&self.rows, self.cur, &self.pos)
   }
   /// Whether tile `t` has a live cell in the current generation.
   pub fn is_live(&self, t: u32) -> bool {
@@ -322,6 +393,264 @@ impl Tiles {
     let r = self.round;
     self.stamp.fill(r);
     self.mask_round.fill(0);
+    self.pop.fill(POP_STALE);
+  }
+
+  // ---- what a front end reads and edits, without a detour through the quadtree ------------------
+
+  /// The tile at tile coordinates `(tx, ty)`, if there is one.
+  pub fn find(&self, tx: i32, ty: i32) -> Option<u32> {
+    self.map.get(&(tx, ty)).copied()
+  }
+
+  /// The 64 cells of row `y` of tile `t` in the current generation, one state each.
+  #[inline]
+  fn decode_row(&self, t: u32, y: usize, out: &mut [u8; T]) -> bool {
+    let mut p = [0u64; 8];
+    let mut any = 0u64;
+    for (k, pk) in p.iter_mut().enumerate().take(self.planes) {
+      *pk = self.rows[self.base(t, self.cur, k) + y];
+      any |= *pk;
+    }
+    if any == 0 {
+      return false;
+    }
+    for j in 0..8 {
+      let mut v = 0u64;
+      for (k, pk) in p.iter().enumerate().take(self.planes) {
+        v |= SPREAD[(pk >> (8 * j)) as usize & 0xFF] << k;
+      }
+      out[8 * j..8 * j + 8].copy_from_slice(&v.to_le_bytes());
+    }
+    true
+  }
+
+  /// One state per cell of `[x0, x0 + w) × [y0, y0 + h)` in the current generation, row by row
+  /// into `out`: what a viewport shows, at the cost of the cells in view.
+  pub fn read_rect(&self, x0: i64, y0: i64, w: usize, h: usize, out: &mut [u8]) {
+    out[..w * h].fill(0);
+    if w == 0 || h == 0 || self.is_empty() {
+      return;
+    }
+    let (x1, y1) = (x0 + w as i64, y0 + h as i64);
+    let fits = |v: i64| v >= i32::MIN as i64 && v <= i32::MAX as i64;
+    let mut row = [0u8; T];
+    for ty in y0.div_euclid(T as i64)..=(y1 - 1).div_euclid(T as i64) {
+      for tx in x0.div_euclid(T as i64)..=(x1 - 1).div_euclid(T as i64) {
+        if !fits(tx) || !fits(ty) {
+          continue;
+        }
+        let Some(&t) = self.map.get(&(tx as i32, ty as i32)) else { continue };
+        let (bx, by) = (tx * T as i64, ty * T as i64);
+        let (xa, xb) = (x0.max(bx), x1.min(bx + T as i64));
+        for y in y0.max(by)..y1.min(by + T as i64) {
+          if self.decode_row(t, (y - by) as usize, &mut row) {
+            let at = (y - y0) as usize * w + (xa - x0) as usize;
+            out[at..at + (xb - xa) as usize].copy_from_slice(&row[(xa - bx) as usize..(xb - bx) as usize]);
+          }
+        }
+      }
+    }
+  }
+
+  /// The rectangle of the live cells of the current generation: `(x0, y0, x1, y1)`, the last two
+  /// exclusive.
+  pub fn bbox(&self) -> Option<(i64, i64, i64, i64)> {
+    let mut b: Option<(i64, i64, i64, i64)> = None;
+    for t in 0..self.len() as u32 {
+      let (mut cols, mut first, mut last) = (0u64, T, 0usize);
+      for y in 0..T {
+        let mut any = 0u64;
+        for k in 0..self.planes {
+          any |= self.rows[self.base(t, self.cur, k) + y];
+        }
+        if any != 0 {
+          cols |= any;
+          first = first.min(y);
+          last = y;
+        }
+      }
+      if cols == 0 {
+        continue;
+      }
+      let (tx, ty) = self.pos[t as usize];
+      let (ox, oy) = (tx as i64 * T as i64, ty as i64 * T as i64);
+      let r = (ox + cols.trailing_zeros() as i64, oy + first as i64, ox + 64 - cols.leading_zeros() as i64, oy + last as i64 + 1);
+      b = Some(match b {
+        None => r,
+        Some(o) => (o.0.min(r.0), o.1.min(r.1), o.2.max(r.2), o.3.max(r.3)),
+      });
+    }
+    b
+  }
+
+  /// Live cells of tile `t` in the current generation; counted when the tile changed since it was
+  /// last asked for.
+  /// [`Tiles::tile_population`] where it was counted since the tile last changed, without a
+  /// count (which reads the tile's rows) where it was not.
+  pub fn tile_population_counted(&self, t: u32) -> Option<u32> {
+    let n = self.pop[t as usize * 2 + self.cur];
+    (n != POP_STALE).then_some(n)
+  }
+
+  pub fn tile_population(&mut self, t: u32) -> u32 {
+    let at = t as usize * 2 + self.cur;
+    if self.pop[at] == POP_STALE {
+      let mut n = 0u32;
+      for y in 0..T {
+        let mut any = 0u64;
+        for k in 0..self.planes {
+          any |= self.rows[self.base(t, self.cur, k) + y];
+        }
+        n += any.count_ones();
+      }
+      self.pop[at] = n;
+    }
+    self.pop[at]
+  }
+
+  /// Live cells of the current generation, from the tiles' counts: the tiles stepped since the
+  /// last call are counted again, the others are not.
+  pub fn population_cached(&mut self) -> u64 {
+    (0..self.len() as u32).map(|t| self.tile_population(t) as u64).sum()
+  }
+
+  /// Live cells per block of `2^level` cells a side: block `(i, j)` of `nx × ny` starts at cell
+  /// `((bx0 + i) << level, (by0 + j) << level)`. What a zoomed-out view shows. Blocks of a tile's
+  /// size and more are sums of the tiles' counts; smaller ones are counted in the tiles in view.
+  pub fn coverage(&mut self, bx0: i64, by0: i64, level: u32, nx: usize, ny: usize, out: &mut [u32]) {
+    out[..nx * ny].fill(0);
+    if self.is_empty() || nx == 0 || ny == 0 {
+      return;
+    }
+    let fits = |v: i64| v >= i32::MIN as i64 && v <= i32::MAX as i64;
+    if level as usize >= TILE_LOG2 {
+      let sh = level as usize - TILE_LOG2;
+      if sh >= 31 {
+        // one block holds every tile there can be
+        for t in 0..self.len() as u32 {
+          let (tx, ty) = self.pos[t as usize];
+          let (i, j) = ((tx as i64 >> sh.min(62)) - bx0, (ty as i64 >> sh.min(62)) - by0);
+          if i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < ny {
+            out[j as usize * nx + i as usize] = out[j as usize * nx + i as usize].saturating_add(self.tile_population(t));
+          }
+        }
+        return;
+      }
+      let per = 1u64 << (2 * sh);
+      if (nx * ny) as u64 * per <= 4 * self.len() as u64 {
+        // few tiles in view: look each up
+        for j in 0..ny {
+          for i in 0..nx {
+            let (tx0, ty0) = ((bx0 + i as i64) << sh, (by0 + j as i64) << sh);
+            let mut n = 0u32;
+            for ty in ty0..ty0 + (1 << sh) {
+              for tx in tx0..tx0 + (1 << sh) {
+                if fits(tx) && fits(ty) {
+                  if let Some(&t) = self.map.get(&(tx as i32, ty as i32)) {
+                    n = n.saturating_add(self.tile_population(t));
+                  }
+                }
+              }
+            }
+            out[j * nx + i] = n;
+          }
+        }
+      } else {
+        for t in 0..self.len() as u32 {
+          let (tx, ty) = self.pos[t as usize];
+          let (i, j) = ((tx as i64 >> sh) - bx0, (ty as i64 >> sh) - by0);
+          if i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < ny {
+            out[j as usize * nx + i as usize] = out[j as usize * nx + i as usize].saturating_add(self.tile_population(t));
+          }
+        }
+      }
+      return;
+    }
+    // blocks within a tile: the rows of a block ORed over the planes, counted by columns
+    let (side, per_tile) = (1usize << level, T >> level);
+    let (x0, y0) = (bx0 << level, by0 << level);
+    let (x1, y1) = (x0 + ((nx as i64) << level), y0 + ((ny as i64) << level));
+    for ty in y0.div_euclid(T as i64)..=(y1 - 1).div_euclid(T as i64) {
+      for tx in x0.div_euclid(T as i64)..=(x1 - 1).div_euclid(T as i64) {
+        if !fits(tx) || !fits(ty) {
+          continue;
+        }
+        let Some(&t) = self.map.get(&(tx as i32, ty as i32)) else { continue };
+        if self.tile_population(t) == 0 {
+          continue;
+        }
+        // the tile's first block, as a block of the view
+        let (bi, bj) = ((tx * T as i64 >> level) - bx0, (ty * T as i64 >> level) - by0);
+        for q in 0..per_tile {
+          let j = bj + q as i64;
+          if j < 0 || j as usize >= ny {
+            continue;
+          }
+          for y in q * side..(q + 1) * side {
+            let mut any = 0u64;
+            for k in 0..self.planes {
+              any |= self.rows[self.base(t, self.cur, k) + y];
+            }
+            if any == 0 {
+              continue;
+            }
+            for p in 0..per_tile {
+              let i = bi + p as i64;
+              if i < 0 || i as usize >= nx {
+                continue;
+              }
+              let bits = if side == T { any } else { (any >> (p * side)) & ((1u64 << side) - 1) };
+              out[j as usize * nx + i as usize] += bits.count_ones();
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /// Set cells of the current generation: `((x, y), state)`. The tiles they lie in and those
+  /// around them are stepped in full in the next two generations, as after a load, and counted as
+  /// changed, since their other state is no longer what they were two generations ago; every other
+  /// tile keeps its history, so an edit costs its surroundings, not the universe.
+  pub fn set_cells(&mut self, cells: &[((i64, i64), u8)]) {
+    if cells.is_empty() {
+      return;
+    }
+    let mut touched: Vec<u32> = Vec::new();
+    for &((x, y), s) in cells {
+      let t = self.tile_at(x.div_euclid(T as i64) as i32, y.div_euclid(T as i64) as i32);
+      let (cx, cy) = (x.rem_euclid(T as i64) as u32, y.rem_euclid(T as i64) as usize);
+      for k in 0..self.planes {
+        let at = self.base(t, self.cur, k) + cy;
+        self.rows[at] = (self.rows[at] & !(1u64 << cx)) | (((s >> k) as u64 & 1) << cx);
+      }
+      self.pop[t as usize * 2 + self.cur] = POP_STALE;
+      if touched.last() != Some(&t) && !touched.contains(&t) {
+        touched.push(t);
+      }
+    }
+    // a live edge that faces empty space needs a tile there before the next generation
+    let dirs = if self.diag { 8 } else { 4 };
+    for &t in &touched {
+      let live = self.live_edges(t);
+      let (tx, ty) = self.pos[t as usize];
+      for d in 0..dirs {
+        if live >> d & 1 == 1 && self.nbr[t as usize][d] == NONE {
+          self.tile_at(tx + DX[d], ty + DY[d]);
+        }
+      }
+    }
+    let round = self.round;
+    for &t in &touched {
+      for n in std::iter::once(t).chain(self.nbr[t as usize]) {
+        if n != NONE && self.stamp[n as usize] != round {
+          self.stamp[n as usize] = round;
+          self.active.push(n);
+        }
+      }
+    }
+    self.forced = 2;
   }
 
   /// Advance `gens` generations; `generation` is the current one (it picks the rule of an
@@ -334,10 +663,16 @@ impl Tiles {
   /// Returns the generations run. A run that was cancelled may have stopped inside a generation:
   /// its tiles hold no state any more and are loaded again before their next use.
   pub fn run(&mut self, gens: u64, generation: u64, threads: usize, cancel: Option<&AtomicBool>) -> u64 {
+    self.run_until(gens, generation, threads, cancel, None)
+  }
+
+  /// [`Tiles::run`] that also ends when `pause` is set, between two generations: the tiles then
+  /// hold the state of the generation reached.
+  pub fn run_until(&mut self, gens: u64, generation: u64, threads: usize, cancel: Option<&AtomicBool>, pause: Option<&AtomicBool>) -> u64 {
     let stop = |c: Option<&AtomicBool>| c.is_some_and(|c| c.load(Ordering::Relaxed));
     let mut done = 0u64;
     while done < gens {
-      if stop(cancel) {
+      if stop(cancel) || stop(pause) {
         break;
       }
       if self.active.is_empty() {
@@ -348,7 +683,7 @@ impl Tiles {
         return gens;
       }
       if threads > 1 && self.active.len() * self.planes >= self.par_min {
-        done += self.session(gens - done, generation + done, threads, cancel);
+        done += self.session(gens - done, generation + done, threads, cancel, pause);
         continue;
       }
       let kern = match (&self.odd, (generation + done) & 1) {
@@ -380,7 +715,14 @@ impl Tiles {
   /// its neighbours' current states and writes its own other state, so tiles are independent
   /// within a generation), and between generations this thread alone decides who is stepped
   /// next. The threads are kept for as long as many tiles stay active. Returns the generations run.
-  fn session(&mut self, gens: u64, generation: u64, threads: usize, cancel: Option<&AtomicBool>) -> u64 {
+  ///
+  /// A generation waits for the batches that were taken, not for the threads: a thread the
+  /// system has not started yet, or has put aside for another program, takes no batch, and this
+  /// thread and the others step the tiles without it. (A generation that waited for every thread
+  /// to report stood still for as long as one of them was not running: 150 ms were seen in a
+  /// run that woke its threads sixty times a second.)
+  fn session(&mut self, gens: u64, generation: u64, threads: usize, cancel: Option<&AtomicBool>, pause: Option<&AtomicBool>) -> u64 {
+    #[derive(Clone, Copy)]
     struct Job {
       kern: *const Kernel,
       planes: usize,
@@ -395,74 +737,99 @@ impl Tiles {
       strips: Strips,
       cancel: *const AtomicBool,
     }
-    struct Shared(std::cell::UnsafeCell<Job>);
-    // SAFETY: the job is written by the leading thread only while every other thread waits for
-    // the next round, and what it points to is read, or written per tile, as `work` says
-    unsafe impl Sync for Shared {}
-    /// Step batches of active tiles until none is left.
-    unsafe fn work(j: &Job, next: &AtomicUsize, sc: &mut Scratch) {
+    // SAFETY: a job is copied under its lock, and what it points to is read, or written per
+    // tile by the one thread that took the tile's batch, as `work` says
+    unsafe impl Send for Job {}
+    const BATCH: usize = 8;
+    // `next` holds the round in its upper half and the first tile not yet taken in its lower
+    const HALF: u32 = usize::BITS / 2;
+    const INDEX: usize = (1 << HALF) - 1;
+    /// Step batches of the active tiles of round `round` until none is left. A batch is taken by
+    /// moving `next` on from the value read, round and all: a thread that comes late for its
+    /// round takes nothing of the next one with the job of the last. `busy` counts the threads
+    /// between looking for a batch and being done with it, so that whoever finds no batch left
+    /// and nobody busy knows the generation is stepped.
+    unsafe fn work(j: &Job, round: usize, next: &AtomicUsize, busy: &AtomicUsize, sc: &mut Scratch) {
       loop {
-        let i = next.fetch_add(BATCH, Ordering::Relaxed);
-        if i >= j.len || (!j.cancel.is_null() && (*j.cancel).load(Ordering::Relaxed)) {
-          break;
+        busy.fetch_add(1, Ordering::SeqCst);
+        let v = next.load(Ordering::SeqCst);
+        let i = v & INDEX;
+        let over = v >> HALF != round & INDEX || i >= j.len || (!j.cancel.is_null() && (*j.cancel).load(Ordering::Relaxed));
+        if over || next.compare_exchange(v, v + BATCH, Ordering::SeqCst, Ordering::SeqCst).is_err() {
+          busy.fetch_sub(1, Ordering::SeqCst);
+          if over {
+            break;
+          }
+          // (another thread took that batch)
+          continue;
         }
         for q in i..(i + BATCH).min(j.len) {
           let t = *j.active.add(q);
           let nb = &*j.nbr.add(t as usize);
           *j.flags.add(q) = compute(&*j.kern, j.planes, j.diag, j.rows, t, j.cur, nb, j.zero, &mut sc.slots, j.strips.need(t, nb));
         }
+        busy.fetch_sub(1, Ordering::SeqCst);
       }
     }
-    const BATCH: usize = 8;
     let (planes, n_slots) = (self.planes, self.scratch.slots.len());
     let null = Job { kern: std::ptr::null(), planes, diag: self.diag, rows: std::ptr::null_mut(), cur: 0, nbr: std::ptr::null(), zero: std::ptr::null(), active: std::ptr::null(), len: 0, flags: std::ptr::null_mut(), strips: Strips { mask: std::ptr::null(), round: std::ptr::null(), now: 0, all: true, diag: self.diag }, cancel: std::ptr::null() };
-    let job = Shared(std::cell::UnsafeCell::new(null));
-    let (round, next, finished, quit) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0), AtomicBool::new(false));
+    // the round's job, with its number
+    let job = std::sync::Mutex::new((0usize, null));
+    let (round, next, busy, quit) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0), AtomicBool::new(false));
     let mut done = 0u64;
     std::thread::scope(|sc| {
       for _ in 1..threads {
-        let (job, round, next, finished, quit) = (&job, &round, &next, &finished, &quit);
+        let (job, round, next, busy, quit) = (&job, &round, &next, &busy, &quit);
         sc.spawn(move || {
           let mut scratch = Scratch::new(n_slots);
           let mut seen = 0usize;
           loop {
-            // the next generation (a generation takes well under a millisecond: spin)
+            // the next generation (a generation takes well under a millisecond: spin, and give
+            // the core away once that did not do)
+            let mut wait = super::Backoff::new();
             loop {
               if quit.load(Ordering::Acquire) {
                 return;
               }
-              let r = round.load(Ordering::Acquire);
-              if r != seen {
-                seen = r;
+              if round.load(Ordering::Acquire) != seen {
                 break;
               }
-              std::hint::spin_loop();
+              wait.snooze();
             }
-            // SAFETY: the round was published after the job; see `Shared`
-            unsafe { work(&*job.0.get(), next, &mut scratch) };
-            finished.fetch_add(1, Ordering::Release);
+            // the job as it stands, which may be a later round's than the one that was seen
+            let (r, j) = *job.lock().unwrap();
+            seen = r;
+            // SAFETY: the job is this round's, and a batch is taken for this round only
+            unsafe { work(&j, r, next, busy, &mut scratch) };
           }
         });
       }
       let mut scratch = std::mem::replace(&mut self.scratch, Scratch::new(0));
-      while done < gens && self.active.len() * planes >= self.par_min / 2 && !cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
+      let mut r = 0usize;
+      while done < gens && self.active.len() * planes >= self.par_min / 2 && !cancel.is_some_and(|c| c.load(Ordering::Relaxed)) && !pause.is_some_and(|c| c.load(Ordering::Relaxed)) {
         let kern: *const Kernel = match (&self.odd, (generation + done) & 1) {
           (Some(o), 1) => o,
           _ => &self.even,
         };
         self.flags.clear();
         self.flags.resize(self.active.len(), 0);
-        // SAFETY: every other thread waits for the round below
-        unsafe {
-          *job.0.get() = Job { kern, planes, diag: self.diag, rows: self.rows.as_mut_ptr(), cur: self.cur, nbr: self.nbr.as_ptr(), zero: self.zero.as_ptr(), active: self.active.as_ptr(), len: self.active.len(), flags: self.flags.as_mut_ptr(), strips: Strips { mask: self.mask.as_ptr(), round: self.mask_round.as_ptr(), now: self.round, all: self.forced > 0, diag: self.diag }, cancel: cancel.map_or(std::ptr::null(), |c| c as *const AtomicBool) };
+        r += 1;
+        let j = Job { kern, planes, diag: self.diag, rows: self.rows.as_mut_ptr(), cur: self.cur, nbr: self.nbr.as_ptr(), zero: self.zero.as_ptr(), active: self.active.as_ptr(), len: self.active.len(), flags: self.flags.as_mut_ptr(), strips: Strips { mask: self.mask.as_ptr(), round: self.mask_round.as_ptr(), now: self.round, all: self.forced > 0, diag: self.diag }, cancel: cancel.map_or(std::ptr::null(), |c| c as *const AtomicBool) };
+        {
+          // the job and its round's first batch together: whoever copies the job finds `next`
+          // set for it. No thread is at work here: the generation before waited for them
+          let mut slot = job.lock().unwrap();
+          *slot = (r, j);
+          next.store((r & INDEX) << HALF, Ordering::SeqCst);
         }
-        next.store(0, Ordering::Release);
-        finished.store(0, Ordering::Release);
-        round.fetch_add(1, Ordering::Release);
-        // SAFETY: as for the single thread of `run`; a tile is stepped by one thread only
-        unsafe { work(&*job.0.get(), &next, &mut scratch) };
-        while finished.load(Ordering::Acquire) != threads - 1 {
-          std::hint::spin_loop();
+        round.store(r, Ordering::Release);
+        // SAFETY: as for the single thread of `run`; a tile is stepped by the one thread that
+        // took its batch
+        unsafe { work(&j, r, &next, &busy, &mut scratch) };
+        // every batch is taken: the generation is stepped when the threads that took them are done
+        let mut wait = super::Backoff::new();
+        while busy.load(Ordering::SeqCst) != 0 {
+          wait.snooze();
         }
         if cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
           // the generation may be half done
@@ -499,6 +866,7 @@ impl Tiles {
       self.mask[t as usize] = (self.flags[i] >> 32) as u16;
       self.strip_gens += self.flags[i] >> 48;
       self.mask_round[t as usize] = self.round;
+      self.pop[t as usize * 2 + (self.cur ^ 1)] = POP_STALE;
       let ch = if forced { 0x1FF } else { f & 0x1FF };
       if ch == 0 {
         continue;
@@ -596,8 +964,8 @@ struct Acc {
 
 impl Acc {
   #[inline(always)]
-  unsafe fn new() -> Acc {
-    let z = _mm256_setzero_si256();
+  fn new() -> Acc {
+    let z = Y::ZERO.0;
     Acc { ch_all: z, ch_top: z, ch_bottom: z, lv_all: z, lv_top: z, lv_bottom: z, mask: 0 }
   }
   /// Write strip `r` (rows `4r..4r+4`) of a plane at `p`, over the state of two generations ago.
@@ -620,8 +988,9 @@ impl Acc {
   }
   /// The tile's report: the flags, in bits 32 to 47 the strips that changed, and above them the
   /// number of strips stepped (`need`).
-  #[inline(always)]
-  unsafe fn report(&self, need: u32) -> u64 {
+  #[inline]
+  #[target_feature(enable = "avx2")]
+  fn report(&self, need: u32) -> u64 {
     let west_col = _mm256_set1_epi64x(1);
     let east_col = _mm256_set1_epi64x(i64::MIN);
     let bits = |all: __m256i, top: __m256i, bottom: __m256i| -> u32 {

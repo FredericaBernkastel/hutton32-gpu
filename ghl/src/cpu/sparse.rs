@@ -30,6 +30,16 @@ pub struct Sparse {
   active: Vec<u32>,
   next: Vec<u32>,
   changes: Vec<(u32, u8)>,
+  /// live cells of each block of 64×64 cells the grid meets, by the cells' own coordinates (the
+  /// block `(bx, by)` holds `[64 bx, 64 bx + 64) × [64 by, 64 by + 64)`), row by row from the
+  /// block `(bx0, by0)`, `nbw` a row: a copy of the state takes the live blocks, not the grid,
+  /// which a mover grows by half again at each border it nears (31 MB for Langton's ant)
+  blocks: Vec<u32>,
+  /// blocks with a live cell
+  live: usize,
+  bx0: i64,
+  by0: i64,
+  nbw: usize,
   /// generations run
   pub gens: u64,
   /// cells evaluated, summed over the generations run
@@ -47,7 +57,7 @@ impl Sparse {
       Some(t) => crate::rule::RuleTree::order(t.neighbourhood().neighbours() as u32).iter().map(|p| p.offset()).collect(),
       None => Vec::new(),
     };
-    Some(Sparse { rule: rule.clone(), offsets, tree_offsets, w: 0, h: 0, x0: 0, y0: 0, cells: Vec::new(), listed: Vec::new(), active: Vec::new(), next: Vec::new(), changes: Vec::new(), gens: 0, events: 0 })
+    Some(Sparse { rule: rule.clone(), offsets, tree_offsets, w: 0, h: 0, x0: 0, y0: 0, cells: Vec::new(), listed: Vec::new(), active: Vec::new(), next: Vec::new(), changes: Vec::new(), blocks: Vec::new(), live: 0, bx0: 0, by0: 0, nbw: 0, gens: 0, events: 0 })
   }
 
   /// Start from the live cells `(x, y, state)` whose bounding box is `[x0, x1) × [y0, y1)`: every
@@ -78,6 +88,57 @@ impl Sparse {
       self.wake(i);
     }
     std::mem::swap(&mut self.active, &mut self.next);
+    self.recount();
+  }
+
+  /// The live cells of every block counted again, for a grid laid out anew.
+  fn recount(&mut self) {
+    self.bx0 = self.x0 >> 6;
+    self.by0 = self.y0 >> 6;
+    self.nbw = (((self.x0 + self.w as i64 - 1) >> 6) - self.bx0 + 1).max(0) as usize;
+    let nbh = (((self.y0 + self.h as i64 - 1) >> 6) - self.by0 + 1).max(0) as usize;
+    self.blocks.clear();
+    self.blocks.resize(self.nbw * nbh, 0);
+    for y in 0..self.h {
+      let row = &self.cells[y * self.w..(y + 1) * self.w];
+      let by = ((self.y0 + y as i64) >> 6) - self.by0;
+      for (x, &c) in row.iter().enumerate() {
+        if c != 0 {
+          let bx = ((self.x0 + x as i64) >> 6) - self.bx0;
+          self.blocks[by as usize * self.nbw + bx as usize] += 1;
+        }
+      }
+    }
+    self.live = self.blocks.iter().filter(|&&n| n > 0).count();
+  }
+
+  /// Cell `i` of the grid goes from state `old` to `new`: its block's count follows.
+  #[inline]
+  fn count(&mut self, i: usize, old: u8, new: u8) {
+    if (old == 0) != (new == 0) {
+      let bx = ((self.x0 + (i % self.w) as i64) >> 6) - self.bx0;
+      let by = ((self.y0 + (i / self.w) as i64) >> 6) - self.by0;
+      let b = &mut self.blocks[by as usize * self.nbw + bx as usize];
+      if new == 0 {
+        *b -= 1;
+        self.live -= (*b == 0) as usize;
+      } else {
+        *b += 1;
+        self.live += (*b == 1) as usize;
+      }
+    }
+  }
+
+  /// How many blocks of 64×64 cells hold a live cell.
+  pub fn live_block_count(&self) -> usize {
+    self.live
+  }
+
+  /// The blocks of 64×64 cells that hold a live cell, `(bx, by)` for the cells from
+  /// `(64 bx, 64 by)` ([`Sparse::read_rect`] reads one).
+  pub fn live_blocks(&self) -> impl Iterator<Item = (i64, i64)> + '_ {
+    let nbw = self.nbw.max(1);
+    self.blocks.iter().enumerate().filter(|(_, &n)| n > 0).map(move |(b, _)| (self.bx0 + (b % nbw) as i64, self.by0 + (b / nbw) as i64))
   }
 
   /// List for the next generation every cell whose neighbourhood holds cell `i`.
@@ -94,6 +155,26 @@ impl Sparse {
     }
   }
 
+  /// Give the grid's memory back: the engine holds no state until the next [`Sparse::load`].
+  pub fn release(&mut self) {
+    (self.w, self.h) = (0, 0);
+    self.cells = Vec::new();
+    self.blocks = Vec::new();
+    self.live = 0;
+    self.nbw = 0;
+    self.listed = Vec::new();
+    self.active = Vec::new();
+    self.next = Vec::new();
+  }
+
+  /// The cells of `[x0, x1) × [y0, y1)` that the next generation evaluates, for introspection.
+  pub fn active_in(&self, x0: i64, y0: i64, x1: i64, y1: i64) -> Vec<(i64, i64)> {
+    if self.w == 0 {
+      return Vec::new();
+    }
+    self.active.iter().map(|&i| (self.x0 + (i as usize % self.w) as i64, self.y0 + (i as usize / self.w) as i64)).filter(|&(x, y)| x >= x0 && x < x1 && y >= y0 && y < y1).collect()
+  }
+
   /// Cells in the grid.
   pub fn area(&self) -> usize {
     self.w * self.h
@@ -107,11 +188,138 @@ impl Sparse {
   }
   /// Live cells.
   pub fn population(&self) -> u64 {
-    self.cells.iter().filter(|&&c| c != 0).count() as u64
+    self.blocks.iter().map(|&n| n as u64).sum()
   }
   /// The grid: its corner cell, width, height and states, row by row.
   pub fn grid(&self) -> (i64, i64, usize, usize, &[u8]) {
     (self.x0, self.y0, self.w, self.h, &self.cells)
+  }
+
+  // ---- what a front end reads and edits, without a detour through the quadtree ------------------
+
+  /// One state per cell of `[x0, x0 + w) × [y0, y0 + h)`, row by row into `out`.
+  pub fn read_rect(&self, x0: i64, y0: i64, w: usize, h: usize, out: &mut [u8]) {
+    out[..w * h].fill(0);
+    let (xa, xb) = (x0.max(self.x0), (x0 + w as i64).min(self.x0 + self.w as i64));
+    if xa >= xb {
+      return;
+    }
+    for y in y0.max(self.y0)..(y0 + h as i64).min(self.y0 + self.h as i64) {
+      let from = (y - self.y0) as usize * self.w + (xa - self.x0) as usize;
+      let to = (y - y0) as usize * w + (xa - x0) as usize;
+      out[to..to + (xb - xa) as usize].copy_from_slice(&self.cells[from..from + (xb - xa) as usize]);
+    }
+  }
+
+  /// The rectangle of the live cells: `(x0, y0, x1, y1)`, the last two exclusive.
+  pub fn bbox(&self) -> Option<(i64, i64, i64, i64)> {
+    let row_live = |y: usize| self.cells[y * self.w..(y + 1) * self.w].iter().any(|&c| c != 0);
+    let top = (0..self.h).find(|&y| row_live(y))?;
+    let bottom = (0..self.h).rev().find(|&y| row_live(y))?;
+    let (mut left, mut right) = (self.w, 0usize);
+    for y in top..=bottom {
+      let row = &self.cells[y * self.w..(y + 1) * self.w];
+      if let Some(i) = row[..left].iter().position(|&c| c != 0) {
+        left = i;
+      }
+      if let Some(i) = row[right..].iter().rposition(|&c| c != 0) {
+        right = right + i + 1;
+      }
+    }
+    Some((self.x0 + left as i64, self.y0 + top as i64, self.x0 + right as i64, self.y0 + bottom as i64 + 1))
+  }
+
+  /// Live cells per block of `2^level` cells a side: block `(i, j)` of `nx × ny` starts at cell
+  /// `((bx0 + i) << level, (by0 + j) << level)`.
+  pub fn coverage(&self, bx0: i64, by0: i64, level: u32, nx: usize, ny: usize, out: &mut [u32]) {
+    out[..nx * ny].fill(0);
+    if level >= 40 {
+      // one block holds the grid
+      let (i, j) = ((self.x0 >> level.min(62)) - bx0, (self.y0 >> level.min(62)) - by0);
+      if i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < ny {
+        out[j as usize * nx + i as usize] = self.population().min(u32::MAX as u64) as u32;
+      }
+      return;
+    }
+    let (x0, y0) = (bx0 << level, by0 << level);
+    let (xa, xb) = (x0.max(self.x0), (x0 + ((nx as i64) << level)).min(self.x0 + self.w as i64));
+    if xa >= xb {
+      return;
+    }
+    for y in y0.max(self.y0)..(y0 + ((ny as i64) << level)).min(self.y0 + self.h as i64) {
+      let row = &self.cells[(y - self.y0) as usize * self.w..];
+      let j = ((y - y0) >> level) as usize;
+      let mut x = xa;
+      while x < xb {
+        // to the end of the block
+        let end = ((((x - x0) >> level) + 1) << level).saturating_add(x0).min(xb);
+        let n = row[(x - self.x0) as usize..(end - self.x0) as usize].iter().filter(|&&c| c != 0).count() as u32;
+        out[j * nx + ((x - x0) >> level) as usize] += n;
+        x = end;
+      }
+    }
+  }
+
+  /// Whether cells in `[x0, x1) × [y0, y1)` can be set without the grid outgrowing `limit` cells.
+  pub fn takes(&self, x0: i64, y0: i64, x1: i64, y1: i64, limit: usize) -> bool {
+    let m = 2 * MARGIN as i64 + 64;
+    let (gx0, gy0) = (self.x0.min(x0 - m), self.y0.min(y0 - m));
+    let (gx1, gy1) = ((self.x0 + self.w as i64).max(x1 + m), (self.y0 + self.h as i64).max(y1 + m));
+    self.w > 0 && ((gx1 - gx0) as u128 * (gy1 - gy0) as u128) <= limit as u128
+  }
+
+  /// Set cells: `((x, y), state)`; the grid grows to hold them. Every cell that sees a changed
+  /// cell is evaluated in the next generation, and no other on its account.
+  pub fn set_cells(&mut self, cells: &[((i64, i64), u8)]) {
+    if cells.is_empty() || self.w == 0 {
+      return;
+    }
+    let m = 2 * MARGIN as i64;
+    let (mut x0, mut y0, mut x1, mut y1) = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
+    for &((x, y), _) in cells {
+      x0 = x0.min(x);
+      y0 = y0.min(y);
+      x1 = x1.max(x + 1);
+      y1 = y1.max(y + 1);
+    }
+    let (left, top) = ((self.x0 - (x0 - m)).max(0) as usize, (self.y0 - (y0 - m)).max(0) as usize);
+    let (right, bottom) = (((x1 + m) - (self.x0 + self.w as i64)).max(0) as usize, ((y1 + m) - (self.y0 + self.h as i64)).max(0) as usize);
+    if left + top + right + bottom > 0 {
+      self.extend(left, top, right, bottom);
+    }
+    // the cells on the list wait in `active`: `wake` lists into `next`
+    std::mem::swap(&mut self.active, &mut self.next);
+    for &((x, y), s) in cells {
+      let i = (y - self.y0) as usize * self.w + (x - self.x0) as usize;
+      if self.cells[i] != s {
+        self.count(i, self.cells[i], s);
+        self.cells[i] = s;
+        self.wake(i as u32);
+      }
+    }
+    std::mem::swap(&mut self.active, &mut self.next);
+  }
+
+  /// Extend the grid by so many cells on each side.
+  fn extend(&mut self, left: usize, top: usize, right: usize, bottom: usize) {
+    let (w, h) = (self.w, self.h);
+    let (nw, nh) = (w + left + right, h + top + bottom);
+    let mut cells = vec![0u8; nw * nh];
+    for y in 0..h {
+      cells[(y + top) * nw + left..(y + top) * nw + left + w].copy_from_slice(&self.cells[y * w..(y + 1) * w]);
+    }
+    let mut listed = vec![0u8; nw * nh];
+    for i in self.active.iter_mut() {
+      *i = ((*i as usize / w + top) * nw + *i as usize % w + left) as u32;
+      listed[*i as usize] = 1;
+    }
+    self.cells = cells;
+    self.listed = listed;
+    self.x0 -= left as i64;
+    self.y0 -= top as i64;
+    self.w = nw;
+    self.h = nh;
+    self.recount();
   }
 
   /// Extend the grid on the sides a change came close to (`[west, north, east, south]`), each by
@@ -137,6 +345,7 @@ impl Sparse {
     self.y0 -= oy as i64;
     self.w = nw;
     self.h = nh;
+    self.recount();
   }
 
   /// Advance `gens` generations, until `cancel` is set. Returns the generations run (a run that
@@ -211,6 +420,7 @@ impl Sparse {
       let mut near = [false; 4];
       let changes = std::mem::take(&mut self.changes);
       for &(i, v) in &changes {
+        self.count(i as usize, self.cells[i as usize], v);
         self.cells[i as usize] = v;
         let (x, y) = (i as usize % self.w, i as usize / self.w);
         near[0] |= x < MARGIN;
@@ -280,6 +490,23 @@ mod tests {
             assert_eq!(got, g.get(x, y), "{name}: cell ({ux}, {uy})");
           }
         }
+        // the live blocks' counts, which the grid's growth lays out anew, hold every live cell
+        let blocks: std::collections::HashSet<(i64, i64)> = e.live_blocks().collect();
+        let mut n = 0u64;
+        for (i, &c) in cells.iter().enumerate() {
+          if c != 0 {
+            n += 1;
+            let (x, y) = (x0 + (i % ew) as i64, y0 + (i / ew) as i64);
+            assert!(blocks.contains(&(x >> 6, y >> 6)), "{name}: the block of ({x}, {y})");
+          }
+        }
+        assert_eq!(e.population(), n, "{name}: population");
+        assert_eq!(e.live_block_count(), blocks.len(), "{name}: live blocks");
+        assert!(blocks.iter().all(|&(bx, by)| {
+          let mut out = vec![0u8; 4096];
+          e.read_rect(bx << 6, by << 6, 64, 64, &mut out);
+          out.iter().any(|&c| c != 0)
+        }), "{name}: a block counted live is empty");
       }
     }
   }

@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering}
 use std::sync::{Arc, Mutex};
 
 use super::cellwin::CellWin;
-use super::hl::{node_hash, slot_tag, Engine, Node, EMPTY_SLOT};
+use super::hl::{node_hash, slow_pack, slot_tag, slow_unpack, Engine, Node, EMPTY_SLOT};
 use crate::tile::{tile_hash, TileGeom, NONE};
 
 /// A result or a slot that a thread is writing.
@@ -121,10 +121,27 @@ impl Worker<'_, '_> {
     (*self.sh.levels.get_unchecked(l).nodes.add(id as usize)).ch
   }
 
+  /// The word that holds the result of `(l, id)` for the step: the full result's, or the slow
+  /// result's, which carries its step ([`slow_unpack`]).
   #[inline(always)]
   unsafe fn res_slot(&self, l: usize, id: u32) -> &AtomicU32 {
     let node = self.sh.levels.get_unchecked(l).nodes.add(id as usize);
-    &*(std::ptr::addr_of_mut!((*node).res) as *const AtomicU32)
+    if l - 2 <= self.sh.step_log2 {
+      &*(std::ptr::addr_of_mut!((*node).res) as *const AtomicU32)
+    } else {
+      &*(std::ptr::addr_of_mut!((*node).slow) as *const AtomicU32)
+    }
+  }
+
+  /// What a word of [`Worker::res_slot`] holds as a result of the step: `NONE` if none (a busy
+  /// mark is not one either: it is told apart before).
+  #[inline(always)]
+  fn value(&self, l: usize, w: u32) -> u32 {
+    if l - 2 <= self.sh.step_log2 {
+      w
+    } else {
+      slow_unpack(w, self.sh.step_log2)
+    }
   }
 
   /// Find-or-insert a node (see the module's comment). `NONE` when the level is full.
@@ -239,16 +256,19 @@ impl Worker<'_, '_> {
         }
         continue;
       }
-      if r != NONE {
-        return r;
+      let v = self.value(l, r);
+      if v != NONE {
+        return v;
       }
-      if (*res).compare_exchange(NONE, BUSY, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+      // (a slow result of another step is as good as none: the slot is claimed over it)
+      if (*res).compare_exchange(r, BUSY, Ordering::AcqRel, Ordering::Acquire).is_ok() {
         break;
       }
     }
     let out = self.compute(l, id);
     // the value, or "none" again when the step was stopped
-    self.res_slot(l, id).store(out, Ordering::Release);
+    let word = if l - 2 <= self.sh.step_log2 { out } else { slow_pack(self.sh.step_log2, out) };
+    self.res_slot(l, id).store(word, Ordering::Release);
     if out != NONE {
       self.misses[l] += 1;
     }
@@ -260,7 +280,7 @@ impl Worker<'_, '_> {
   unsafe fn many(&mut self, l: usize, ids: &[u32], out: &mut [u32]) -> bool {
     let sh = self.sh;
     let n = ids.len();
-    let open = if l >= sh.fork { ids.iter().filter(|&&id| self.res_slot(l, id).load(Ordering::Relaxed) == NONE).count() } else { 0 };
+    let open = if l >= sh.fork { ids.iter().filter(|&&id| self.value(l, self.res_slot(l, id).load(Ordering::Relaxed)) == NONE).count() } else { 0 };
     if open >= 2 {
       let mut list = [0u32; 9];
       list[..n].copy_from_slice(ids);

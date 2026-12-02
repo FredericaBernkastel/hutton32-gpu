@@ -1,0 +1,112 @@
+research/patterns/misc/squares.rle: rule Hutton32 (32 states), 650x423 cells, population 94859; universe made in 0.1 ms, loaded in 2.1 ms; viewport 512x512
+first step(1)                              1 gens  step: median    0.756 ms  p99    0.756 ms  max    0.756 ms
+                                                   read: median    1.556 ms  p99    1.556 ms  max    1.556 ms
+step(1) per frame                        200 gens  step: median    0.244 ms  p99    3.048 ms  max    8.777 ms
+                                                   read: median    1.591 ms  p99    1.789 ms  max    2.056 ms
+step(16) per frame                      3200 gens  step: median    0.472 ms  p99    5.330 ms  max    7.205 ms
+                                                   read: median    1.625 ms  p99    1.900 ms  max    2.051 ms
+step(1000) per frame                   50000 gens  step: median   12.058 ms  p99   70.929 ms  max   70.929 ms
+                                                   read: median    1.084 ms  p99    1.905 ms  max    1.905 ms
+step(1024) per frame                   51200 gens  step: median   17.725 ms  p99  123.457 ms  max  123.457 ms
+                                                   read: median    1.084 ms  p99    2.609 ms  max    2.609 ms
+edit 3 cells, step(1)                     50 gens  step: median    0.417 ms  p99    0.878 ms  max    0.878 ms
+                                                   read: median    1.738 ms  p99    1.857 ms  max    1.857 ms
+step_for(2 ms)                         37888 gens  step: median    6.214 ms  p99   34.065 ms  max   46.315 ms
+                                                   read: median    1.142 ms  p99    1.458 ms  max    1.458 ms
+engines: HostCells 8523 gens 526.5 ms; Host 134016 gens 2478.6 ms
+research/patterns/misc/extra/lotr1.ANSI-1M.rle: rule Hutton32b (32 states), 3095x3059 cells, population 8189086; universe made in 0.1 ms, loaded in 129.7 ms; viewport 512x512
+first step(1)                              1 gens  step: median   22.212 ms  p99   22.212 ms  max   22.212 ms
+                                                   read: median   55.221 ms  p99   55.221 ms  max   55.221 ms
+step(1) per frame                        200 gens  step: median    4.673 ms  p99   10.680 ms  max   28.636 ms
+                                                   read: median   57.072 ms  p99  373.680 ms  max 1279.129 ms
+step(16) per frame                      3200 gens  step: median   25.509 ms  p99   38.241 ms  max   41.368 ms
+                                                   read: median   58.220 ms  p99   70.430 ms  max   71.151 ms
+step(1000) per frame                   50000 gens  step: median  602.155 ms  p99 4189.393 ms  max 4189.393 ms
+                                                   read: median    2.136 ms  p99   78.926 ms  max   78.926 ms
+step(1024) per frame                   51200 gens  step: median   20.490 ms  p99  553.082 ms  max  553.082 ms
+                                                   read: median    2.029 ms  p99    2.224 ms  max    2.224 ms
+edit 3 cells, step(1)                     50 gens  step: median   14.051 ms  p99   30.066 ms  max   30.066 ms
+                                                   read: median   51.460 ms  p99   56.121 ms  max   56.121 ms
+step_for(2 ms)                     18446744073709362496 gens  step: median    2.956 ms  p99   32.591 ms  max 7651.975 ms
+                                                   read: median    2.138 ms  p99    2.448 ms  max    2.461 ms
+engines: HostCells 9451 gens 19102.5 ms; Host 588576 gens 36653.6 ms; Cycle 18446744073708869120 gens 11.5 ms
+research/patterns/life/Unit-Life-Cell-512x512.rle: rule B3/S23 (2 states), 511x511 cells, population 4668; universe made in 0.1 ms, loaded in 0.6 ms; viewport 512x512
+first step(1)                              1 gens  step: median    0.161 ms  p99    0.161 ms  max    0.161 ms
+                                                   read: median    0.416 ms  p99    0.416 ms  max    0.416 ms
+step(1) per frame                        200 gens  step: median    0.032 ms  p99    0.045 ms  max    0.307 ms
+                                                   read: median    0.380 ms  p99    0.668 ms  max    0.711 ms
+step(16) per frame                      3200 gens  step: median    0.234 ms  p99    0.278 ms  max    0.323 ms
+                                                   read: median    0.380 ms  p99    0.671 ms  max    0.693 ms
+step(1000) per frame                   50000 gens  step: median    6.069 ms  p99   13.834 ms  max   13.834 ms
+                                                   read: median    0.313 ms  p99    0.813 ms  max    0.813 ms
+step(1024) per frame                   51200 gens  step: median    0.292 ms  p99    1.979 ms  max    1.979 ms
+                                                   read: median    0.305 ms  p99    0.357 ms  max    0.357 ms
+edit 3 cells, step(1)                     50 gens  step: median    0.070 ms  p99    0.084 ms  max    0.084 ms
+                                                   read: median    0.388 ms  p99    0.849 ms  max    0.849 ms
+step_for(2 ms)                     12668006041600 gens  step: median    2.010 ms  p99    5.198 ms  max    5.249 ms
+                                                   read: median    0.325 ms  p99    0.409 ms  max    0.417 ms
+engines: HostCells 4451 gens 60.1 ms; Host 12668006141800 gens 566.4 ms
+research/patterns/life/metapixel-galaxy.mc: rule B3/S23 (2 states), 30720x30720 cells, population 7408195; universe made in 0.1 ms, loaded in 1.6 ms; viewport 512x512
+first step(1)                              1 gens  step: median    5.337 ms  p99    5.337 ms  max    5.337 ms
+                                                   read: median    0.008 ms  p99    0.008 ms  max    0.008 ms
+step(1) per frame                         60 gens  step: median    2.914 ms  p99    4.193 ms  max    4.589 ms
+                                                   read: median    0.007 ms  p99    0.011 ms  max    0.011 ms
+step(16) per frame                       960 gens  step: median    0.548 ms  p99    4.239 ms  max    5.450 ms
+                                                   read: median    0.007 ms  p99    0.011 ms  max    0.055 ms
+step(1000) per frame                   15000 gens  step: median   38.212 ms  p99   41.994 ms  max   41.994 ms
+                                                   read: median    0.010 ms  p99    0.010 ms  max    0.010 ms
+step(1024) per frame                   15360 gens  step: median    3.263 ms  p99   17.416 ms  max   17.416 ms
+                                                   read: median    0.009 ms  p99    0.010 ms  max    0.010 ms
+edit 3 cells, step(1)                     15 gens  step: median    3.120 ms  p99    7.777 ms  max    7.777 ms
+                                                   read: median    0.007 ms  p99    0.010 ms  max    0.010 ms
+step_for(2 ms)                         43008 gens  step: median    3.445 ms  p99   64.496 ms  max   64.496 ms
+                                                   read: median    0.010 ms  p99    0.034 ms  max    0.034 ms
+engines: Host 74404 gens 1083.7 ms
+C:/Program Files/golly-5.1-win-64bit/Patterns/Loops/Langtons-Loops.rle: rule Langtons-Loops (8 states), 15x10 cells, population 86; universe made in 0.2 ms, loaded in 0.1 ms; viewport 512x512
+first step(1)                              1 gens  step: median    0.062 ms  p99    0.062 ms  max    0.062 ms
+                                                   read: median    0.019 ms  p99    0.019 ms  max    0.019 ms
+step(1) per frame                        200 gens  step: median    0.010 ms  p99    0.027 ms  max    0.036 ms
+                                                   read: median    0.018 ms  p99    0.966 ms  max    5.815 ms
+step(16) per frame                      3200 gens  step: median    1.137 ms  p99    2.952 ms  max    3.459 ms
+                                                   read: median   37.973 ms  p99  224.546 ms  max  288.101 ms
+step(1000) per frame                   50000 gens  step: median   12.731 ms  p99   33.495 ms  max   33.495 ms
+                                                   read: median    2.092 ms  p99    2.437 ms  max    2.437 ms
+step(1024) per frame                   51200 gens  step: median    0.901 ms  p99   13.250 ms  max   13.250 ms
+                                                   read: median    2.105 ms  p99    2.297 ms  max    2.297 ms
+edit 3 cells, step(1)                     50 gens  step: median   14.267 ms  p99   42.976 ms  max   42.976 ms
+                                                   read: median    2.112 ms  p99    2.466 ms  max    2.466 ms
+step_for(2 ms)                     2579069440 gens  step: median    2.814 ms  p99   12.730 ms  max   38.389 ms
+                                                   read: median    2.129 ms  p99    2.450 ms  max    2.541 ms
+engines: HostCells 3401 gens 210.1 ms; Host 2579170690 gens 1743.0 ms
+C:/Program Files/golly-5.1-win-64bit/Patterns/Other-Rules/Langtons-Ant.rle: rule Langtons-Ant (10 states), 1x1 cells, population 1; universe made in 0.1 ms, loaded in 0.0 ms; viewport 512x512
+first step(1)                              1 gens  step: median    0.061 ms  p99    0.061 ms  max    0.061 ms
+                                                   read: median    0.078 ms  p99    0.078 ms  max    0.078 ms
+step(1) per frame                        200 gens  step: median    0.021 ms  p99    0.092 ms  max    0.095 ms
+                                                   read: median   28.827 ms  p99  175.399 ms  max  188.161 ms
+step(16) per frame                      3200 gens  step: median    0.041 ms  p99    0.166 ms  max    0.176 ms
+                                                   read: median   29.219 ms  p99  201.947 ms  max  202.079 ms
+step(1000) per frame                   50000 gens  step: median    0.874 ms  p99    1.359 ms  max    1.359 ms
+                                                   read: median    0.060 ms  p99   35.515 ms  max   35.515 ms
+step(1024) per frame                   51200 gens  step: median    0.649 ms  p99    3.594 ms  max    3.594 ms
+                                                   read: median    0.058 ms  p99    0.113 ms  max    0.113 ms
+edit 3 cells, step(1)                     50 gens  step: median    2.963 ms  p99    3.484 ms  max    3.484 ms
+                                                   read: median  228.775 ms  p99  230.903 ms  max  230.903 ms
+step_for(2 ms)                     29948806953984 gens  step: median    2.005 ms  p99    2.381 ms  max    2.622 ms
+                                                   read: median    0.058 ms  p99    0.064 ms  max    0.084 ms
+engines: HostCells 15451 gens 52.5 ms; Host 29948807043184 gens 230.4 ms
+C:/Program Files/golly-5.1-win-64bit/Patterns/Other-Rules/HPP-demo.rle: rule HPP (34 states), 256x256 cells, population 61606; universe made in 0.1 ms, loaded in 3.9 ms; viewport 512x512
+first step(1)                              1 gens  step: median    4.658 ms  p99    4.658 ms  max    4.658 ms
+                                                   read: median    4.689 ms  p99    4.689 ms  max    4.689 ms
+step(1) per frame                         60 gens  step: median    1.675 ms  p99    1.957 ms  max    1.981 ms
+                                                   read: median    4.521 ms  p99   10.470 ms  max   13.418 ms
+step(16) per frame                       960 gens  step: median   24.400 ms  p99   25.028 ms  max   25.646 ms
+                                                   read: median    5.382 ms  p99   14.925 ms  max   16.339 ms
+step(1000) per frame                   15000 gens  step: median 1716.087 ms  p99 2295.215 ms  max 2295.215 ms
+                                                   read: median    5.126 ms  p99   15.650 ms  max   15.650 ms
+step(1024) per frame                   15360 gens  step: median 1750.876 ms  p99 4306.740 ms  max 4306.740 ms
+                                                   read: median    5.367 ms  p99   21.194 ms  max   21.194 ms
+edit 3 cells, step(1)                     15 gens  step: median    3.832 ms  p99    4.029 ms  max    4.029 ms
+                                                   read: median    5.405 ms  p99    6.598 ms  max    6.598 ms
+step_for(2 ms)                          2066 gens  step: median   19.692 ms  p99 16598.117 ms  max 16598.117 ms
+                                                   read: median    0.991 ms  p99    1.584 ms  max    1.584 ms
+engines: HostCells 31396 gens 57071.3 ms; Host 2066 gens 24092.3 ms

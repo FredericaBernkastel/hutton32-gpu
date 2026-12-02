@@ -605,9 +605,8 @@ impl MissPath {
     let pl = ctx.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("miss path"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
     let src = super::memo::shard_nodes(&wgsl(&geom, atlas_ww, cols), shards, shard_log2);
     let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let desc = wgpu::ShaderModuleDescriptor { label: Some("miss path"), source: wgpu::ShaderSource::Wgsl(src.into()) };
-    // SAFETY: the library's own kernels; every index is bounded by the capacities above
-    let module = unsafe { ctx.device.create_shader_module_trusted(desc, wgpu::ShaderRuntimeChecks::unchecked()) };
+    // (the library's own kernels; every index is bounded by the capacities above)
+    let module = ctx.module("miss path", &src, true);
     let pipes: Vec<wgpu::ComputePipeline> = ENTRIES.iter().map(|e| pipe(ctx, &pl, &module, e)).collect();
     let copy_ids = pipe(ctx, &pl, &module, "copy_ids");
     let tally = pipe(ctx, &pl, &module, "tally");

@@ -114,12 +114,10 @@ impl Prog {
         }
       }
     }
-    Some(Prog {
-      inputs: net.inputs().iter().map(|&(p, b)| (b as u8, pos_index(p) as u8)).collect(),
-      ops,
-      outs: net.outputs().iter().map(|&s| slot(s)).collect(),
-      slots: 2 + n_in + gates.len(),
-    })
+    let slots = 2 + n_in + gates.len();
+    // what `run` stands on to read and write the scratch without a check per instruction
+    assert!(ops.iter().all(|&(_, a, b, d)| (a as usize) < slots && (b as usize) < slots && (d as usize) < slots));
+    Some(Prog { inputs: net.inputs().iter().map(|&(p, b)| (b as u8, pos_index(p) as u8)).collect(), ops, outs: net.outputs().iter().map(|&s| slot(s)).collect(), slots })
   }
 
   /// Slots an evaluation needs.
@@ -133,13 +131,12 @@ impl Prog {
     v
   }
   /// Evaluate on the neighbour words `nb[plane][position]`; read the result with [`Prog::output`].
-  ///
-  /// # Safety
-  /// AVX2 must be available, and `slots` come from [`Prog::scratch`] with this program's size.
-  #[inline(always)]
-  pub unsafe fn eval(&self, nb: &[[__m256i; 9]; 8], slots: &mut [Y]) {
-    for (i, &(k, pos)) in self.inputs.iter().enumerate() {
-      *slots.get_unchecked_mut(2 + i) = Y(*nb.get_unchecked(k as usize).get_unchecked(pos as usize));
+  /// `slots` come from [`Prog::scratch`] with this program's size (a shorter scratch is a panic).
+  #[inline]
+  #[target_feature(enable = "avx2")]
+  pub fn eval(&self, nb: &[[__m256i; 9]; 8], slots: &mut [Y]) {
+    for (slot, &(k, pos)) in slots[2..].iter_mut().zip(&self.inputs) {
+      *slot = Y(nb[k as usize][pos as usize]);
     }
     self.run(slots);
   }
@@ -157,20 +154,23 @@ impl Prog {
   }
 
   /// Run the instructions on `slots` (the inputs already in place).
-  #[inline(always)]
-  unsafe fn run(&self, slots: &mut [Y]) {
-    debug_assert!(slots.len() >= self.slots);
+  #[inline]
+  #[target_feature(enable = "avx2")]
+  fn run(&self, slots: &mut [Y]) {
+    assert!(slots.len() >= self.slots);
     for &(op, a, b, d) in &self.ops {
-      let x = *slots.get_unchecked(a as usize);
-      let y = *slots.get_unchecked(b as usize);
-      let v = match op {
-        POp::And => x & y,
-        POp::Or => x | y,
-        POp::Xor => x ^ y,
-        POp::Not => !x,
-        POp::AndNot => Y(_mm256_andnot_si256(x.0, y.0)),
-      };
-      *slots.get_unchecked_mut(d as usize) = v;
+      // SAFETY: every slot an instruction names is below `self.slots` (`Prog::new` checks it), and
+      // the scratch is at least that long (the check above)
+      unsafe {
+        let (x, y) = (*slots.get_unchecked(a as usize), *slots.get_unchecked(b as usize));
+        *slots.get_unchecked_mut(d as usize) = match op {
+          POp::And => x & y,
+          POp::Or => x | y,
+          POp::Xor => x ^ y,
+          POp::Not => !x,
+          POp::AndNot => Y(_mm256_andnot_si256(x.0, y.0)),
+        };
+      }
     }
   }
 }
@@ -199,16 +199,18 @@ impl K {
 }
 
 /// East neighbours: cell `x` takes cell `x + 1`.
-#[inline(always)]
-unsafe fn east<const LW: usize>(v: __m256i) -> __m256i {
+#[inline]
+#[target_feature(enable = "avx2")]
+fn east<const LW: usize>(v: __m256i) -> __m256i {
   match LW {
     16 => _mm256_srli_epi16(v, 1),
     32 => _mm256_srli_epi32(v, 1),
     _ => _mm256_srli_epi64(v, 1),
   }
 }
-#[inline(always)]
-unsafe fn west<const LW: usize>(v: __m256i) -> __m256i {
+#[inline]
+#[target_feature(enable = "avx2")]
+fn west<const LW: usize>(v: __m256i) -> __m256i {
   match LW {
     16 => _mm256_slli_epi16(v, 1),
     32 => _mm256_slli_epi32(v, 1),
@@ -216,53 +218,56 @@ unsafe fn west<const LW: usize>(v: __m256i) -> __m256i {
   }
 }
 /// North neighbours of register `r` of a plane: row `y` takes row `y - 1` (zero above the window).
-#[inline(always)]
-unsafe fn north<const LW: usize>(pl: &[__m256i], r: usize) -> __m256i {
-  let a = *pl.get_unchecked(r);
+#[inline]
+#[target_feature(enable = "avx2")]
+fn north<const LW: usize>(pl: &[__m256i], r: usize) -> __m256i {
+  let a = pl[r];
   match LW {
     16 => _mm256_alignr_epi8(a, _mm256_permute2x128_si256(a, a, 0x08), 14),
     32 => {
       let idx = _mm256_setr_epi32(7, 0, 1, 2, 3, 4, 5, 6);
       let cur = _mm256_permutevar8x32_epi32(a, idx);
-      let prev = if r > 0 { _mm256_permutevar8x32_epi32(*pl.get_unchecked(r - 1), idx) } else { _mm256_setzero_si256() };
+      let prev = if r > 0 { _mm256_permutevar8x32_epi32(pl[r - 1], idx) } else { _mm256_setzero_si256() };
       _mm256_blend_epi32(cur, prev, 0x01)
     }
     _ => {
       let cur = _mm256_permute4x64_epi64(a, 0b10_01_00_11);
-      let prev = if r > 0 { _mm256_permute4x64_epi64(*pl.get_unchecked(r - 1), 0b10_01_00_11) } else { _mm256_setzero_si256() };
+      let prev = if r > 0 { _mm256_permute4x64_epi64(pl[r - 1], 0b10_01_00_11) } else { _mm256_setzero_si256() };
       _mm256_blend_epi32(cur, prev, 0x03)
     }
   }
 }
 /// South neighbours: row `y` takes row `y + 1` (zero below the window).
-#[inline(always)]
-unsafe fn south<const LW: usize>(pl: &[__m256i], r: usize) -> __m256i {
-  let a = *pl.get_unchecked(r);
+#[inline]
+#[target_feature(enable = "avx2")]
+fn south<const LW: usize>(pl: &[__m256i], r: usize) -> __m256i {
+  let a = pl[r];
   match LW {
     16 => _mm256_alignr_epi8(_mm256_permute2x128_si256(a, a, 0x81), a, 2),
     32 => {
       let idx = _mm256_setr_epi32(1, 2, 3, 4, 5, 6, 7, 0);
       let cur = _mm256_permutevar8x32_epi32(a, idx);
-      let next = if r + 1 < pl.len() { _mm256_permutevar8x32_epi32(*pl.get_unchecked(r + 1), idx) } else { _mm256_setzero_si256() };
+      let next = if r + 1 < pl.len() { _mm256_permutevar8x32_epi32(pl[r + 1], idx) } else { _mm256_setzero_si256() };
       _mm256_blend_epi32(cur, next, 0x80)
     }
     _ => {
       let cur = _mm256_permute4x64_epi64(a, 0b00_11_10_01);
-      let next = if r + 1 < pl.len() { _mm256_permute4x64_epi64(*pl.get_unchecked(r + 1), 0b00_11_10_01) } else { _mm256_setzero_si256() };
+      let next = if r + 1 < pl.len() { _mm256_permute4x64_epi64(pl[r + 1], 0b00_11_10_01) } else { _mm256_setzero_si256() };
       _mm256_blend_epi32(cur, next, 0xC0)
     }
   }
 }
 
 /// The cells at position `pos` around every cell of register `r` of a plane.
-#[inline(always)]
-unsafe fn at<const LW: usize>(pl: &[__m256i], r: usize, pos: usize) -> __m256i {
+#[inline]
+#[target_feature(enable = "avx2")]
+fn at<const LW: usize>(pl: &[__m256i], r: usize, pos: usize) -> __m256i {
   match pos {
-    IC => *pl.get_unchecked(r),
+    IC => pl[r],
     IN => north::<LW>(pl, r),
     IS => south::<LW>(pl, r),
-    IE => east::<LW>(*pl.get_unchecked(r)),
-    IW => west::<LW>(*pl.get_unchecked(r)),
+    IE => east::<LW>(pl[r]),
+    IW => west::<LW>(pl[r]),
     INE => east::<LW>(north::<LW>(pl, r)),
     INW => west::<LW>(north::<LW>(pl, r)),
     ISE => east::<LW>(south::<LW>(pl, r)),
@@ -273,13 +278,23 @@ unsafe fn at<const LW: usize>(pl: &[__m256i], r: usize, pos: usize) -> __m256i {
   }
 }
 
-#[inline(always)]
-unsafe fn step_c5<const LW: usize>(c5: C5, st: &[__m256i], nx: &mut [__m256i], rn: usize) {
+#[inline]
+#[target_feature(enable = "avx2")]
+fn step_c5<const LW: usize>(c5: C5, st: &[__m256i], nx: &mut [__m256i], rn: usize) {
+  // the five planes, taken apart once: the loop over the registers has no check left. (Written
+  // out: a closure in a function compiled for AVX2 is compiled for AVX2 as well, and a generic
+  // helper that takes one, `array::from_fn` say, is not, so the helper would stay a call.)
+  let st: [&[__m256i]; 5] = [&st[..rn], &st[rn..2 * rn], &st[2 * rn..3 * rn], &st[3 * rn..4 * rn], &st[4 * rn..5 * rn]];
+  let (n0, rest) = nx.split_at_mut(rn);
+  let (n1, rest) = rest.split_at_mut(rn);
+  let (n2, rest) = rest.split_at_mut(rn);
+  let (n3, rest) = rest.split_at_mut(rn);
+  let nx: [&mut [__m256i]; 5] = [n0, n1, n2, n3, &mut rest[..rn]];
   for r in 0..rn {
     let (mut c, mut n, mut e, mut s, mut w) = ([Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5], [Y::ZERO; 5]);
     for k in 0..5 {
-      let pl = st.get_unchecked(k * rn..(k + 1) * rn);
-      let v = *pl.get_unchecked(r);
+      let pl = st[k];
+      let v = pl[r];
       c[k] = Y(v);
       n[k] = Y(north::<LW>(pl, r));
       s[k] = Y(south::<LW>(pl, r));
@@ -288,15 +303,18 @@ unsafe fn step_c5<const LW: usize>(c5: C5, st: &[__m256i], nx: &mut [__m256i], r
     }
     let o = c5_step(c5, c, n, e, s, w);
     for k in 0..5 {
-      *nx.get_unchecked_mut(k * rn + r) = o[k].0;
+      nx[k][r] = o[k].0;
     }
   }
 }
 
-#[inline(always)]
-unsafe fn step_life<const LW: usize>(birth: u16, survive: u16, nbhd: Neighbourhood, st: &[__m256i], nx: &mut [__m256i], rn: usize) {
+#[inline]
+#[target_feature(enable = "avx2")]
+fn step_life<const LW: usize>(birth: u16, survive: u16, nbhd: Neighbourhood, st: &[__m256i], nx: &mut [__m256i], rn: usize) {
+  // (one plane: the window's registers are all of it)
+  let (st, nx) = (&st[..rn], &mut nx[..rn]);
   for r in 0..rn {
-    let c = *st.get_unchecked(r);
+    let c = st[r];
     let (n, s) = (north::<LW>(st, r), south::<LW>(st, r));
     let mut w = [Y::ZERO; 9];
     w[IC] = Y(c);
@@ -308,20 +326,21 @@ unsafe fn step_life<const LW: usize>(birth: u16, survive: u16, nbhd: Neighbourho
     w[INW] = Y(west::<LW>(n));
     w[ISE] = Y(east::<LW>(s));
     w[ISW] = Y(west::<LW>(s));
-    *nx.get_unchecked_mut(r) = life_g(&w, birth, survive, nbhd).0;
+    nx[r] = life_g(&w, birth, survive, nbhd).0;
   }
 }
 
-#[inline(always)]
-unsafe fn step_prog<const LW: usize>(p: &Prog, st: &[__m256i], nx: &mut [__m256i], rn: usize, slots: &mut [Y]) {
+#[inline]
+#[target_feature(enable = "avx2")]
+fn step_prog<const LW: usize>(p: &Prog, st: &[__m256i], nx: &mut [__m256i], rn: usize, slots: &mut [Y]) {
   for r in 0..rn {
-    for (i, &(k, pos)) in p.inputs.iter().enumerate() {
-      let pl = st.get_unchecked(k as usize * rn..(k as usize + 1) * rn);
-      *slots.get_unchecked_mut(2 + i) = Y(at::<LW>(pl, r, pos as usize));
+    for (slot, &(k, pos)) in slots[2..].iter_mut().zip(&p.inputs) {
+      let pl = &st[k as usize * rn..(k as usize + 1) * rn];
+      *slot = Y(at::<LW>(pl, r, pos as usize));
     }
     p.run(slots);
     for (k, &o) in p.outs.iter().enumerate() {
-      *nx.get_unchecked_mut(k * rn + r) = slots.get_unchecked(o as usize).0;
+      nx[k * rn + r] = slots[o as usize].0;
     }
   }
 }
@@ -387,12 +406,12 @@ impl Win {
   #[inline]
   pub fn run(&mut self, geom: &TileGeom, tiles: [&[u32]; 4], gens: usize, start: u64, out: &mut [u32]) {
     debug_assert!(gens <= self.lw / 4 && 2 * geom.side == self.lw);
-    // SAFETY: `new` returns a kernel only when the CPU has AVX2
+    // SAFETY: `new` returns a kernel only when the CPU has AVX2, which is all the function asks for
     unsafe { self.run_avx2(geom, tiles, gens, start, out) }
   }
 
   #[target_feature(enable = "avx2")]
-  unsafe fn run_avx2(&mut self, geom: &TileGeom, t: [&[u32]; 4], gens: usize, start: u64, out: &mut [u32]) {
+  fn run_avx2(&mut self, geom: &TileGeom, t: [&[u32]; 4], gens: usize, start: u64, out: &mut [u32]) {
     let (planes, rn, lw) = (self.planes, self.rn, self.lw);
     let side = geom.side;
     let wpp = geom.wpp;
@@ -402,38 +421,38 @@ impl Win {
     if lw == 16 {
       for k in 0..planes {
         let q = |i: usize| -> __m128i {
-          let w = t[i].get_unchecked(k * 2..k * 2 + 2);
+          let w = &t[i][k * 2..k * 2 + 2];
           _mm_cvtsi64_si128((w[0] as u64 | (w[1] as u64) << 32) as i64)
         };
         // a tile's plane is eight bytes, one per row: interleave west and east
         let top = _mm_unpacklo_epi8(q(0), q(1));
         let bottom = _mm_unpacklo_epi8(q(2), q(3));
-        *a.get_unchecked_mut(k) = _mm256_set_m128i(bottom, top);
+        a[k] = _mm256_set_m128i(bottom, top);
       }
     } else if lw == 32 {
       let mut rows = [0u32; 32];
       for k in 0..planes {
+        // (a plane of each tile as an array: the loop below has no check left)
+        let pl = |i: usize| -> &[u32; 8] { t[i][k * wpp..k * wpp + 8].try_into().expect("eight words") };
+        let (nw, ne, sw, se) = (pl(0), pl(1), pl(2), pl(3));
         for y in 0..16 {
-          let i = k * wpp + y / 2;
+          let i = y / 2;
           let sh = (y % 2) * 16;
-          rows[y] = ((t[0].get_unchecked(i) >> sh) & 0xFFFF) | ((t[1].get_unchecked(i) >> sh) & 0xFFFF) << 16;
-          rows[16 + y] = ((t[2].get_unchecked(i) >> sh) & 0xFFFF) | ((t[3].get_unchecked(i) >> sh) & 0xFFFF) << 16;
+          rows[y] = ((nw[i] >> sh) & 0xFFFF) | ((ne[i] >> sh) & 0xFFFF) << 16;
+          rows[16 + y] = ((sw[i] >> sh) & 0xFFFF) | ((se[i] >> sh) & 0xFFFF) << 16;
         }
-        for r in 0..4 {
-          *a.get_unchecked_mut(k * 4 + r) = _mm256_loadu_si256(rows.as_ptr().add(r * 8) as *const __m256i);
-        }
+        a[k * 4..k * 4 + 4].copy_from_slice(&bytemuck::cast::<[u32; 32], [__m256i; 4]>(rows));
       }
     } else {
       let mut rows = [0u64; 64];
       for k in 0..planes {
+        let pl = |i: usize| -> &[u32; 32] { t[i][k * wpp..k * wpp + 32].try_into().expect("thirty-two words") };
+        let (nw, ne, sw, se) = (pl(0), pl(1), pl(2), pl(3));
         for y in 0..32 {
-          let i = k * wpp + y;
-          rows[y] = *t[0].get_unchecked(i) as u64 | (*t[1].get_unchecked(i) as u64) << 32;
-          rows[32 + y] = *t[2].get_unchecked(i) as u64 | (*t[3].get_unchecked(i) as u64) << 32;
+          rows[y] = nw[y] as u64 | (ne[y] as u64) << 32;
+          rows[32 + y] = sw[y] as u64 | (se[y] as u64) << 32;
         }
-        for r in 0..16 {
-          *a.get_unchecked_mut(k * 16 + r) = _mm256_loadu_si256(rows.as_ptr().add(r * 4) as *const __m256i);
-        }
+        a[k * 16..k * 16 + 16].copy_from_slice(&bytemuck::cast::<[u64; 64], [__m256i; 16]>(rows));
       }
     }
     // ---- the generations ----
@@ -459,32 +478,32 @@ impl Win {
     if lw == 16 {
       let mask = _mm256_set1_epi16(0x00FF);
       for k in 0..planes {
-        let v = _mm256_and_si256(_mm256_srli_epi16(*a.get_unchecked(k), 4), mask);
+        let v = _mm256_and_si256(_mm256_srli_epi16(a[k], 4), mask);
         let bytes = _mm_packus_epi16(_mm256_castsi256_si128(v), _mm256_extracti128_si256(v, 1));
         let rows = _mm_cvtsi128_si64(_mm_srli_si128(bytes, 4)) as u64;
-        *out.get_unchecked_mut(k * 2) = rows as u32;
-        *out.get_unchecked_mut(k * 2 + 1) = (rows >> 32) as u32;
+        out[k * 2] = rows as u32;
+        out[k * 2 + 1] = (rows >> 32) as u32;
       }
     } else if lw == 32 {
-      let mut rows = [0u32; 32];
       for k in 0..planes {
-        for r in 0..4 {
-          _mm256_storeu_si256(rows.as_mut_ptr().add(r * 8) as *mut __m256i, *a.get_unchecked(k * 4 + r));
-        }
+        // the sixteen rows in the middle: registers 1 and 2
+        let regs: [__m256i; 2] = a[k * 4 + 1..k * 4 + 3].try_into().expect("two registers");
+        let rows = bytemuck::cast::<[__m256i; 2], [u32; 16]>(regs);
+        let o: &mut [u32; 8] = (&mut out[k * wpp..k * wpp + 8]).try_into().expect("eight words");
         for i in 0..8 {
-          let lo = (rows[8 + 2 * i] >> 8) & 0xFFFF;
-          let hi = (rows[9 + 2 * i] >> 8) & 0xFFFF;
-          *out.get_unchecked_mut(k * wpp + i) = lo | hi << 16;
+          let lo = (rows[2 * i] >> 8) & 0xFFFF;
+          let hi = (rows[2 * i + 1] >> 8) & 0xFFFF;
+          o[i] = lo | hi << 16;
         }
       }
     } else {
-      let mut rows = [0u64; 64];
       for k in 0..planes {
-        for r in 0..16 {
-          _mm256_storeu_si256(rows.as_mut_ptr().add(r * 4) as *mut __m256i, *a.get_unchecked(k * 16 + r));
-        }
+        // the thirty-two rows in the middle: registers 4 to 11
+        let regs: [__m256i; 8] = a[k * 16 + 4..k * 16 + 12].try_into().expect("eight registers");
+        let rows = bytemuck::cast::<[__m256i; 8], [u64; 32]>(regs);
+        let o: &mut [u32; 32] = (&mut out[k * wpp..k * wpp + 32]).try_into().expect("thirty-two words");
         for y in 0..32 {
-          *out.get_unchecked_mut(k * wpp + y) = (rows[16 + y] >> 16) as u32;
+          o[y] = (rows[y] >> 16) as u32;
         }
       }
     }

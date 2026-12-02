@@ -19,7 +19,7 @@ compile = ["dep:ruletable2netlist"]
 [dependencies]
 ca-rule = { path = "../ca-rule" }
 ruletable2netlist = { path = "../ruletable2netlist", optional = true }
-bytemuck = { version = "1", features = ["derive"] }
+bytemuck = { version = "1", features = ["derive", "must_cast"] }
 rustc-hash = "2"
 bitflags = "2"
 wgpu = { version = "30", optional = true }

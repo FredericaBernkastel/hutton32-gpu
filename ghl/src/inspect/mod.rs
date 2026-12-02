@@ -138,6 +138,44 @@ pub struct Calibration {
   pub a2: f64,
 }
 
+/// A tile of 64×64 plain cells on the host, as the engine keeps it ([`crate::Universe::cell_tiles`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CellTile {
+  /// the tile's first cell
+  pub x: i64,
+  pub y: i64,
+  /// stepped in the last generation: the strips of four rows stepped (of sixteen), and a bit per
+  /// strip that came out different from two generations before
+  pub stepped: Option<(u32, u16)>,
+  /// on the list for the next generation
+  pub active: bool,
+}
+
+/// The GPU's dense grid and its active tiles ([`crate::Universe::gpu_tiles`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GpuTiles {
+  /// the grid's first cell and its cells across and down
+  pub x: i64,
+  pub y: i64,
+  pub w: u64,
+  pub h: u64,
+  /// a tile's cells across and down, the generations a dispatch advances it, and the tiles across
+  /// and down
+  pub tile: (u32, u32),
+  pub k: u32,
+  pub nx: u32,
+  pub ny: u32,
+  /// a word per tile, row by row: bit 0, it changed in the last dispatch; bit 1, it holds a live
+  /// cell; bits 2 to 5, it changed along its top, bottom, left or right edge
+  pub flags: Vec<u32>,
+  /// the tiles the last dispatch covered: the first, and one past the last, each way
+  pub dispatched: Option<(u32, u32, u32, u32)>,
+  /// where cells may be live: `(x0, y0, x1, y1)`
+  pub live: Option<(i64, i64, i64, i64)>,
+  /// the kernel in use
+  pub kernel: String,
+}
+
 /// A level of the universe's quadtree: its side, non-empty and distinct tiles.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LevelInfo {
@@ -430,6 +468,8 @@ pub(crate) struct Hub {
   pub(crate) observers: std::sync::atomic::AtomicUsize,
   pub level_cache: Mutex<rustc_hash::FxHashMap<u32, LevelInfo>>,
   pub memo_cache: Mutex<rustc_hash::FxHashMap<u32, MemoStats>>,
+  /// set from another thread to end the step in progress early ([`crate::Interrupt`])
+  pub(crate) interrupt: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Hub {
@@ -443,6 +483,7 @@ impl Hub {
       observers: std::sync::atomic::AtomicUsize::new(0),
       level_cache: Mutex::new(Default::default()),
       memo_cache: Mutex::new(Default::default()),
+      interrupt: Arc::new(std::sync::atomic::AtomicBool::new(false)),
     }
   }
   pub fn publish(&self, s: Sample) {

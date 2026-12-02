@@ -47,6 +47,7 @@ mod y_ops {
     type Output = Y;
     #[inline(always)]
     fn bitor(self, r: Y) -> Y {
+      // SAFETY: see the type's contract
       unsafe { Y(_mm256_or_si256(self.0, r.0)) }
     }
   }
@@ -54,6 +55,7 @@ mod y_ops {
     type Output = Y;
     #[inline(always)]
     fn bitxor(self, r: Y) -> Y {
+      // SAFETY: see the type's contract
       unsafe { Y(_mm256_xor_si256(self.0, r.0)) }
     }
   }
@@ -61,15 +63,16 @@ mod y_ops {
     type Output = Y;
     #[inline(always)]
     fn not(self) -> Y {
+      // SAFETY: see the type's contract
       unsafe { Y(_mm256_xor_si256(self.0, _mm256_set1_epi64x(-1))) }
     }
   }
   impl Lanes for Y {
-    // SAFETY: any bit pattern is a valid `__m256i`
-    const ZERO: Y = Y(unsafe { std::mem::transmute::<[u64; 4], __m256i>([0; 4]) });
-    const ONES: Y = Y(unsafe { std::mem::transmute::<[u64; 4], __m256i>([!0; 4]) });
+    const ZERO: Y = Y(bytemuck::must_cast::<[u64; 4], __m256i>([0; 4]));
+    const ONES: Y = Y(bytemuck::must_cast::<[u64; 4], __m256i>([!0; 4]));
     #[inline(always)]
     fn is_zero(self) -> bool {
+      // SAFETY: see the type's contract
       unsafe { _mm256_testz_si256(self.0, self.0) != 0 }
     }
   }

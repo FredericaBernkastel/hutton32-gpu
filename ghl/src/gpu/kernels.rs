@@ -365,6 +365,58 @@ pub fn scatter_tiles() -> String {
   .to_string()
 }
 
+/// The gather of a dense grid's live blocks: one invocation per block of 64×64 cells (two groups
+/// by 64 rows) of `nbx` by `nby` blocks from group `g0`, row `r0` of the interior (either may lie
+/// before it, by a block's part: what lies outside the interior reads as dead). A block with a
+/// live cell takes the next slot of `head` (word 0 counts the blocks that asked for one, the
+/// words after it hold the blocks' numbers) and, if the slot is within `cap`, copies its words to
+/// `out`: 64 rows of two groups of `planes` words. What the host reads back is then as large as
+/// the live content, not as the box around it.
+pub fn gather_blocks() -> String {
+  "struct Q { ww: u32, planes: u32, nbx: u32, nby: u32, cap: u32, across: u32, g0: u32, r0: u32, gmax: u32, rmax: u32, pad0: u32, pad1: u32 };
+@group(0) @binding(0) var<uniform> q: Q;
+@group(0) @binding(1) var<storage, read> grid: array<u32>;
+@group(0) @binding(2) var<storage, read_write> head: array<atomic<u32>>;
+@group(0) @binding(3) var<storage, read_write> out: array<u32>;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+  let i = id.y * q.across * 64u + id.x;
+  if (i >= q.nbx * q.nby) { return; }
+  let g = bitcast<i32>(q.g0) + 2 * i32(i % q.nbx);
+  let r = bitcast<i32>(q.r0) + 64 * i32(i / q.nbx);
+  var any = 0u;
+  for (var y = 0; y < 64; y = y + 1) {
+    let rr = r + y;
+    if (rr < 0 || rr >= i32(q.rmax)) { continue; }
+    for (var x = 0; x < 2; x = x + 1) {
+      let gg = g + x;
+      if (gg < 0 || gg >= i32(q.gmax)) { continue; }
+      let at = (u32(rr + 1) * q.ww + u32(gg + 1)) * q.planes;
+      for (var k = 0u; k < q.planes; k = k + 1u) { any |= grid[at + k]; }
+    }
+  }
+  if (any == 0u) { return; }
+  let slot = atomicAdd(&head[0], 1u);
+  if (slot >= q.cap) { return; }
+  atomicStore(&head[1u + slot], i);
+  let base = slot * 128u * q.planes;
+  for (var y = 0; y < 64; y = y + 1) {
+    let rr = r + y;
+    for (var x = 0; x < 2; x = x + 1) {
+      let gg = g + x;
+      let to = base + u32(y * 2 + x) * q.planes;
+      if (rr < 0 || rr >= i32(q.rmax) || gg < 0 || gg >= i32(q.gmax)) {
+        for (var k = 0u; k < q.planes; k = k + 1u) { out[to + k] = 0u; }
+      } else {
+        let at = (u32(rr + 1) * q.ww + u32(gg + 1)) * q.planes;
+        for (var k = 0u; k < q.planes; k = k + 1u) { out[to + k] = grid[at + k]; }
+      }
+    }
+  }
+}
+"
+  .to_string()
+}
+
 /// The plain kernel over a rectangle of `nx` groups by `ny` rows at group `ox`, row `oy` of the
 /// interior: one generation of the light cone of a universe whose every tile is active, where the
 /// active-tile kernel's halo would cost more than its skipping saves.

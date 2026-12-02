@@ -301,12 +301,14 @@ mod dense {
     (l, c, r)
   }
   /// East neighbours: cell `x` takes cell `x + 1`, the next word's first cell at the top.
-  #[inline(always)]
-  unsafe fn east(c: __m256i, r: __m256i) -> __m256i {
+  #[inline]
+  #[target_feature(enable = "avx2")]
+  fn east(c: __m256i, r: __m256i) -> __m256i {
     _mm256_or_si256(_mm256_srli_epi64(c, 1), _mm256_slli_epi64(r, 63))
   }
-  #[inline(always)]
-  unsafe fn west(c: __m256i, l: __m256i) -> __m256i {
+  #[inline]
+  #[target_feature(enable = "avx2")]
+  fn west(c: __m256i, l: __m256i) -> __m256i {
     _mm256_or_si256(_mm256_slli_epi64(c, 1), _mm256_srli_epi64(l, 63))
   }
 
@@ -539,8 +541,9 @@ impl SpinBarrier {
       self.arrived.store(0, SeqCst);
       self.round.fetch_add(1, SeqCst);
     } else {
+      let mut wait = super::Backoff::new();
       while self.round.load(SeqCst) == round {
-        std::hint::spin_loop();
+        wait.snooze();
       }
     }
   }
