@@ -1,0 +1,215 @@
+/* GHL's UI kit. Written by ui/tools/kit.py: do not edit. The tokens are the specification's (ui/spec.html, the
+   product-tokens block); the classes are the kit's own and all begin with k-. */
+@font-face{font-family:"Rajdhani";font-style:normal;font-weight:300;font-display:block;src:url("../fonts/rajdhani/Rajdhani-Light.ttf") format("truetype")}
+@font-face{font-family:"Rajdhani";font-style:normal;font-weight:400;font-display:block;src:url("../fonts/rajdhani/Rajdhani-Regular.ttf") format("truetype")}
+@font-face{font-family:"Rajdhani";font-style:normal;font-weight:500;font-display:block;src:url("../fonts/rajdhani/Rajdhani-Medium.ttf") format("truetype")}
+@font-face{font-family:"Rajdhani";font-style:normal;font-weight:600;font-display:block;src:url("../fonts/rajdhani/Rajdhani-SemiBold.ttf") format("truetype")}
+@font-face{font-family:"Rajdhani";font-style:normal;font-weight:700;font-display:block;src:url("../fonts/rajdhani/Rajdhani-Bold.ttf") format("truetype")}
+
+.app{
+  /* the ground: a radial ramp from a deep navy to black, and the plates that stand in it */
+  --c-bg:#03080D; --c-bg2:#081419; --c-bg3:#0F2330; --c-sunk:#000000; --c-line:#1B3550;
+  --c-ramp0:#041A2A; --c-ramp1:#000000;
+  --c-ink:#DCEBF2; --c-ink2:#8FA9C9; --c-ink3:#6A84A6;
+  /* the hologram's light: the steel blue most line work is drawn in, its pale glow, and the accents */
+  --c-holo:#6C8DE0; --c-holo2:#82BEE9; --c-glow:#C6DBE0; --c-hot:#DA8B64; --c-cool:#45BACB; --c-cool2:#35C4D5; --c-odd:#BF17D3;
+  /* the keyboard's focus */
+  --c-accent:#45E6D6; --c-on-accent:#03151A; --c-warn:#FF4D6A; --c-good:#8EE86B;
+  /* the engines, in the paper's colours: here a colour means that engine and nothing else */
+  --c-eng-recursion:#CC79A7; --c-eng-tiles:#E69F00; --c-eng-events:#56B4E9; --c-eng-gpu:#D55E00;
+  /* light, in nits */
+  --c-nits-chrome:120; --c-nits-paper:200; --c-nits-lit:600; --c-nits-peak:1000; --c-nits-mean:250;
+  /* line: hairlines of a fifth, a half and one pixel, and bars of four */
+  --c-hair:1px; --c-bar:4px; --c-radius:0px;
+  /* glow, as the reference sets it: what spreads, how far, how strongly; and the softness of a plate that is behind another */
+  --c-glow-threshold:.83; --c-glow-radius:200px; --c-glow-gain:3.4; --c-soft-blur:3px;
+  --c-font:"Rajdhani","Bahnschrift","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --c-mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+  /* kit · type: the reference's sizes, leading 1.2, no tracking; nothing meant to be read is set under 10 */
+  --k-t-micro:8px; --k-t-cap:10px; --k-t-body:12px; --k-t-label:15px; --k-t-num:20px; --k-t-head:30px; --k-t-big:50px; --k-t-display:100px; --k-leading:1.2;
+  /* kit · strength: how much of its colour a fill is drawn with */
+  --k-s1:5%; --k-s2:10%; --k-s3:15%; --k-s4:30%; --k-s5:50%; --k-s6:75%;
+  /* kit · measure: the pieces every component is cut from */
+  --k-bar:4px; --k-cut:12px; --k-gap:8px; --k-row:42px; --k-field:23px; --k-labelbar:32px; --k-tile-w:87px; --k-tile-h:56px; --k-dot:2px; --k-cross:6px; --k-icon:24px; --k-icon-small:16px; --k-icon-large:40px;
+  /* kit · motion: a move, a fade, the step between rows, the step between the parts of one thing */
+  --k-move:1s; --k-ease:cubic-bezier(.84,0,.16,1); --k-fade:.4s; --k-step:.2s; --k-tick:.04s; --k-slide:60px; --k-turn:72s;
+  /* kit · light: the levels above as multiples of paper white (kit.py divides them), and how long a thing that changed takes to fall back */
+  --k-l-chrome:0.6; --k-l-paper:1; --k-l-lit:3; --k-l-peak:5; --k-fall:.1s;
+}
+
+/* ---- ground and type ------------------------------------------------------------------------------------ */
+.k-ground{background:radial-gradient(ellipse 80% 78% at 50% 42%,var(--c-ramp0) 0%,#020C14 55%,var(--c-ramp1) 100%);color:var(--c-ink2);
+  font:500 var(--k-t-body)/var(--k-leading) var(--c-font)}
+.k-glow{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--c-holo) 70%,transparent))}
+.k-display{font:400 var(--k-t-display)/1 var(--c-font);color:var(--c-glow)}
+.k-big{font:300 var(--k-t-big)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-head{display:flex;align-items:center;gap:10px;font:500 var(--k-t-head)/1 var(--c-font);color:var(--c-glow);margin:0}
+.k-head>.k-icon{color:var(--c-holo2)}
+.k-num{font:600 var(--k-t-num)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-label{font:500 var(--k-t-label)/var(--k-leading) var(--c-font);color:var(--c-ink)}
+.k-body{font:500 var(--k-t-body)/var(--k-leading) var(--c-font);color:var(--c-ink2)}
+.k-cap{font:600 var(--k-t-cap)/var(--k-leading) var(--c-font);color:var(--c-ink2)}
+.k-tag{font:600 var(--k-t-cap)/var(--k-leading) var(--c-font);letter-spacing:.06em;text-transform:uppercase;color:var(--c-ink3)}
+.k-micro{font:500 var(--k-t-micro)/var(--k-leading) var(--c-font);color:var(--c-ink3)}
+.k-file{font:400 11.5px/var(--k-leading) var(--c-mono);color:var(--c-holo2)}
+.k-warm{color:var(--c-hot)} .k-dim{color:var(--c-ink3)}
+
+/* ---- icons: Lucide and Lucide Lab on a grid of 24; the stroke is one pixel at any size ------------------------ */
+symbol[id^="i-"]{stroke-width:var(--i-stroke,1)}
+symbol[id^="i-"] *{vector-effect:var(--i-fx,non-scaling-stroke)}
+.k-icon{width:var(--k-icon);height:var(--k-icon);flex:none;display:inline-block;vertical-align:middle;overflow:visible;color:inherit}
+.k-icon.k-small{width:var(--k-icon-small);height:var(--k-icon-small)} .k-icon.k-large{width:var(--k-icon-large);height:var(--k-icon-large)}
+.k-tool{display:inline-grid;place-items:center;width:32px;height:32px;--ctr:8px;color:var(--c-glow);
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent);clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%)}
+.k-tool.is-on{background:var(--c-hot);color:var(--c-bg)} .k-tool.is-off{background:color-mix(in srgb,var(--k-chrome) var(--k-s1),transparent);color:var(--c-ink3)}
+
+/* ---- the plate: a fill at one of six strengths, with cut corners and a bar at an edge; the warm bar is lit --- */
+.k-plate{position:relative;background:color-mix(in srgb,var(--k-chrome) var(--s,var(--k-s2)),transparent);
+  clip-path:polygon(var(--ctl,0px) 0,calc(100% - var(--ctr,0px)) 0,100% var(--ctr,0px),100% calc(100% - var(--cbr,0px)),calc(100% - var(--cbr,0px)) 100%,var(--cbl,0px) 100%,0 calc(100% - var(--cbl,0px)),0 var(--ctl,0px))}
+.k-s1{--s:var(--k-s1)} .k-s2{--s:var(--k-s2)} .k-s3{--s:var(--k-s3)} .k-s4{--s:var(--k-s4)} .k-s5{--s:var(--k-s5)} .k-s6{--s:var(--k-s6)}
+.k-cut-tl{--ctl:var(--k-cut)} .k-cut-tr{--ctr:var(--k-cut)} .k-cut-br{--cbr:var(--k-cut)} .k-cut-bl{--cbl:var(--k-cut)}
+.k-bar-l::before,.k-bar-r::after{content:"";position:absolute;top:0;bottom:0;width:var(--k-bar);background:var(--bar,var(--k-chrome2))}
+.k-bar-l::before{left:0} .k-bar-r::after{right:0}
+.k-bar-hot{--bar:var(--c-hot)} .k-bar-half{--bar:color-mix(in srgb,var(--k-chrome2) 50%,transparent)}
+.k-panel{padding:14px 16px 14px 20px}
+/* a plate that floats over the universe: a veil of the ground under its fill, so that what lies under it does not read through its words */
+.k-plate.k-float{background:linear-gradient(color-mix(in srgb,var(--k-chrome) var(--s,var(--k-s2)),transparent) 0 0),color-mix(in srgb,var(--c-bg) 82%,transparent)}
+
+/* ---- numbered tile, label bar, field, key ------------------------------------------------------------------ */
+.k-tile{width:var(--k-tile-w);height:var(--k-tile-h);display:inline-grid;place-items:center;--ctr:14px;
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s5),transparent);color:var(--c-bg);font:600 var(--k-t-big)/1 var(--c-font);font-variant-numeric:tabular-nums;
+  clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%)}
+.k-tile.is-on{background:var(--c-hot)}
+.k-tile.is-off{background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent);color:var(--c-ink3)}
+.k-tile.k-small{width:44px;height:30px;--ctr:8px;font-size:22px}
+.k-labelbar{position:relative;display:inline-flex;align-items:center;height:var(--k-labelbar);padding:0 14px 0 calc(var(--k-bar) + 10px);
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s6),transparent);color:var(--c-bg);font:700 var(--k-t-label)/1 var(--c-font)}
+.k-labelbar::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--k-bar);background:var(--c-glow)}
+.k-labelbar.is-on{background:var(--c-hot)}
+.k-field{display:inline-flex;align-items:center;height:var(--k-field);padding:0 12px;--ctr:6px;color:var(--c-ink);font:500 var(--k-t-body)/1 var(--c-font);
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent);clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%)}
+.k-field.is-strong{background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent)}
+.k-key{font:600 var(--k-t-body)/1 var(--c-font);color:var(--c-glow);white-space:nowrap}
+.k-key::before{content:"[ ";color:var(--k-chrome)} .k-key::after{content:" ]";color:var(--k-chrome)}
+
+/* ---- readout: one number, a warm name under it ---------------------------------------------------------------- */
+.k-readout{position:relative;display:inline-grid;gap:2px;padding:12px 16px 12px 14px;
+  background:
+    linear-gradient(var(--k-chrome2),var(--k-chrome2)) 0 0/2px 2px no-repeat,linear-gradient(var(--k-chrome2),var(--k-chrome2)) 100% 0/2px 2px no-repeat,
+    linear-gradient(var(--k-chrome2),var(--k-chrome2)) 0 100%/2px 2px no-repeat,linear-gradient(var(--k-chrome2),var(--k-chrome2)) 100% 100%/2px 2px no-repeat,
+    color-mix(in srgb,var(--k-chrome) var(--k-s1),transparent)}
+.k-readout>b{font:300 var(--k-t-big)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-readout>span{font:600 var(--k-t-label)/1.1 var(--c-font);color:var(--c-hot)} .k-readout>span::after{content:" ="}
+.k-readout>small{font:500 var(--k-t-cap)/1.3 var(--c-font);color:var(--c-ink3)}
+.k-readout.k-small>b{font-size:24px} .k-readout.k-small>span{font-size:var(--k-t-body)}
+.k-readout.k-large{padding:14px 22px 14px 18px} .k-readout.k-large>b{font:400 var(--k-t-display)/.9 var(--c-font);color:var(--c-glow)}
+
+/* ---- rows: a number, words, a tag, a bar at the end --------------------------------------------------------------- */
+.k-rows{display:grid;gap:var(--k-gap)}
+.k-row{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;height:var(--k-row);padding:0 calc(var(--k-bar) + 10px) 0 8px;
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
+.k-row::after{content:"";position:absolute;right:0;top:0;bottom:0;width:1px;background:var(--k-chrome2)}
+.k-row>b{font:600 var(--k-t-num)/1 var(--c-font);color:var(--c-ink);text-align:right;font-variant-numeric:tabular-nums}
+.k-row>span{font:500 var(--k-t-body)/1.2 var(--c-font);color:var(--c-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-row>i{font:600 var(--k-t-body)/1 var(--c-font);font-style:normal;color:var(--c-ink3)}
+.k-row.is-hot>b{color:var(--c-hot)} .k-row.is-on{background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent)}
+.k-row.k-eng{grid-template-columns:minmax(0,auto) minmax(0,1fr);height:28px;padding-left:calc(var(--k-bar) + 10px);background:none}
+.k-row.k-eng::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--e,var(--c-holo2))} .k-row.k-eng::after{content:none}
+.k-row.k-eng>b{font-size:var(--k-t-label);text-align:left;color:var(--e,var(--c-ink))}
+.k-row.k-act{grid-template-columns:var(--k-icon) minmax(0,1fr) auto;height:32px;padding-left:10px}
+.k-row.k-act>.k-icon{color:var(--c-holo2)} .k-row.k-act>span{font-size:var(--k-t-label);color:var(--c-ink)} .k-row>.k-key{color:var(--c-glow)}
+.k-row.k-act.is-on>.k-icon{color:var(--c-glow)}
+.k-radio{display:inline-block;width:13px;height:13px;border:1px solid var(--k-chrome2);border-radius:50%;vertical-align:-2px}
+.k-radio.is-on{background:radial-gradient(circle,var(--c-hot) 0 2.5px,transparent 3px)}
+
+/* ---- bars ------------------------------------------------------------------------------------------------------------ */
+.k-prog{position:relative;height:6px;padding:0 9px;background:
+  linear-gradient(var(--k-chrome2),var(--k-chrome2)) 0 50%/5px 12px no-repeat,linear-gradient(var(--k-chrome2),var(--k-chrome2)) 100% 50%/5px 12px no-repeat}
+.k-prog>i{display:block;height:100%;background:repeating-linear-gradient(to right,color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent) 0 1.4px,transparent 1.4px 5.8px)}
+.k-prog>i>i{position:relative;display:block;height:100%;width:var(--v,50%);background:var(--c-holo2)}
+.k-prog>i>i::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:var(--c-glow)}
+.k-prog.is-hot>i>i{background:var(--c-hot)}
+.k-state{display:inline-flex;align-items:center;gap:7px;font:300 24px/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-state>i{width:13px;height:13px;border:1px solid var(--c-ink3);background:var(--st,#000)}
+
+/* ---- marks: what stands at corners, on points and between things ------------------------------------------------------ */
+.k-cross{display:inline-block;width:calc(var(--k-cross)*2 + 1px);height:calc(var(--k-cross)*2 + 1px);
+  background:linear-gradient(var(--k-chrome),var(--k-chrome)) 50% 50%/100% 1px no-repeat,linear-gradient(var(--k-chrome),var(--k-chrome)) 50% 50%/1px 100% no-repeat;opacity:.7}
+.k-corner{display:inline-block;width:var(--k-cut);height:var(--k-cut);background:var(--k-chrome2);clip-path:polygon(0 0,100% 0,0 100%)}
+.k-dots{display:inline-block;width:var(--k-dot);height:var(--k-dot);background:var(--k-chrome2);box-shadow:5px 0 var(--k-chrome2),0 5px var(--k-chrome2)}
+.k-mark{display:inline-block;width:13px;height:13px;border:1px solid var(--k-chrome2);border-radius:50%;background:radial-gradient(circle,var(--c-glow) 0 1.5px,transparent 2px)}
+.k-frame{position:relative}
+.k-frame::before,.k-frame::after{content:"";position:absolute;width:34px;height:34px;border:1px solid var(--k-chrome);opacity:.7;pointer-events:none}
+.k-frame::before{left:0;top:0;border-right:0;border-bottom:0} .k-frame::after{right:0;bottom:0;border-left:0;border-top:0}
+.k-rule{height:9px;background:
+  linear-gradient(var(--k-chrome),var(--k-chrome)) 0 100%/100% 1px no-repeat,
+  repeating-linear-gradient(to right,var(--k-chrome) 0 1px,transparent 1px 128px) 0 0/100% 8px no-repeat,
+  repeating-linear-gradient(to right,color-mix(in srgb,var(--k-chrome) 70%,transparent) 0 1px,transparent 1px 32px) 0 5px/100% 3px no-repeat}
+
+/* ---- drawn things: gauges, charts, leaders (classes for SVG) --------------------------------------------------------------- */
+.k-g-disc{fill:var(--k-chrome);fill-opacity:.15} .k-g-ring{fill:none;stroke:var(--k-chrome2);stroke-width:.75} .k-g-dot{fill:var(--c-glow)}
+.k-g-arc{fill:none;stroke:var(--c-holo2);stroke-width:5} .k-g-arc.is-hot{stroke:var(--c-hot)} .k-g-arc.is-dim{stroke:var(--k-chrome);stroke-opacity:.5}
+.k-g-tick{fill:none;stroke:var(--k-chrome);stroke-opacity:.8;stroke-width:1} .k-g-fine{fill:none;stroke:var(--k-chrome);stroke-opacity:.4;stroke-width:1}
+.k-c-grid{fill:none;stroke:var(--k-chrome);stroke-opacity:.28;stroke-width:1;stroke-dasharray:2 4}
+.k-c-bar{fill:var(--c-holo2);fill-opacity:.8} .k-c-bar.is-hot{fill:var(--c-hot)} .k-c-bar.is-now{fill:var(--c-glow);fill-opacity:1}
+.k-c-line{fill:none;stroke:var(--e,var(--c-holo2));stroke-width:1.5} .k-c-dot{fill:var(--e,var(--c-holo2))}
+.k-c-fib{fill:none;stroke:var(--e,var(--c-holo2));stroke-width:.6;stroke-opacity:.34} .k-c-pt{fill:var(--e,var(--c-holo2))}
+.k-c-link{fill:none;stroke:var(--k-chrome2);stroke-width:.6;stroke-opacity:.4} .k-c-link.is-on{stroke:var(--c-glow);stroke-opacity:.9;stroke-width:.9}
+.k-c-node{fill:var(--k-chrome2);fill-opacity:.55} .k-c-node.is-on{fill:var(--c-hot);fill-opacity:1}
+.k-c-now{fill:none;stroke:var(--c-hot);stroke-width:1.5} .k-c-stem{fill:none;stroke:var(--k-chrome);stroke-opacity:.7;stroke-width:1}
+.k-lead{fill:none;stroke:var(--c-hot);stroke-width:1} .k-lead.is-dash{stroke-dasharray:3 3}
+svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k-num{fill:var(--c-ink)} svg text.k-big{fill:var(--c-ink)} svg text.k-warm{fill:var(--c-hot)}
+
+/* ---- light -----------------------------------------------------------------------------------------------------------------------
+   The specification's levels, as multiples of paper white (--k-l-chrome, --k-l-lit, --k-l-peak):
+     chrome       line work and plates: the hologram's two colours at that level, --k-chrome and --k-chrome2
+     paper white  every word, number, icon and state; every fill, the warm one of the thing in use among them
+     lit          lines and points only: the bar of the instrument in use, a leader, a wire that carries, the newest
+                  sample, how far work has come, the focus, a state chosen to glow
+     peak         a spark; a thing in the tenth of a second after it changed
+   A style sheet cannot write a colour above paper white, so each lit colour is a picture of itself: one colour with a
+   gain map (light/*.jpg, made by ui/tools/kit.py), which a display with the headroom shows at its level and any other
+   shows as the plain colour. A fill takes the picture as its background, at exactly its own size and with square
+   corners, or it is drawn plain. A line of a drawing cannot take one, so a layer lies over the drawing, cut to the
+   line: .k-light in a .k-stage, whose --k-m is the line as a mask. Nothing is lit that has no second sign. */
+.app{--k-chrome:color-mix(in srgb-linear,var(--c-holo) calc(var(--k-l-chrome)*100%),#000);--k-chrome2:color-mix(in srgb-linear,var(--c-holo2) calc(var(--k-l-chrome)*100%),#000);
+  --k-lit-hot:url("light/hot.jpg");--k-lit-focus:url("light/focus.jpg");--k-lit-glow:url("light/glow.jpg");--k-peak:url("light/peak.jpg")}
+.k-lit{background:var(--lit-c,var(--c-hot))} .k-lit.is-focus{--lit-c:var(--c-accent);--lit:var(--k-lit-focus)} .k-lit.is-glow{--lit-c:var(--c-glow);--lit:var(--k-lit-glow)}
+.k-peak{background:#fff} .k-spark{display:inline-block;width:var(--k-dot);height:var(--k-dot);background:#fff}
+.k-changed{position:relative} .k-changed::after{content:"";position:absolute;inset:0;pointer-events:none;background:#fff;animation:k-fall var(--k-fall) linear both}
+.k-stage{position:relative;flex:none} .k-stage>svg{display:block;width:100%;height:100%}
+.k-light{display:none;position:absolute;inset:0;pointer-events:none;background:var(--lit,var(--k-lit-hot)) 0 0/100% 100% no-repeat;
+  -webkit-mask:var(--k-m) 0 0/100% 100% no-repeat;mask:var(--k-m) 0 0/100% 100% no-repeat}
+/* the focus: a hairline in its colour, inside the thing's own edge since a corner of it may be cut */
+.k-focus{position:relative}
+.k-focus::after{content:"";position:absolute;inset:0;width:auto;height:auto;padding:var(--c-hair);pointer-events:none;background:var(--c-accent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.k-state.is-lit>i{border-color:var(--c-ink)}
+@media (dynamic-range:high){
+  .k-lit{background:var(--lit,var(--k-lit-hot)) 0 0/100% 100% no-repeat}
+  .k-peak,.k-spark,.k-changed::after{background:var(--k-peak) 0 0/100% 100% no-repeat}
+  .k-light{display:block}
+  .k-focus::after{background:var(--k-lit-focus) 0 0/100% 100% no-repeat}
+  .k-bar-hot.k-bar-l::before,.k-bar-hot.k-bar-r::after{background:var(--k-lit-hot) 0 0/100% 100% no-repeat}
+  .k-prog>i>i::after{background:var(--k-lit-glow) 0 0/100% 100% no-repeat}
+  .k-state.is-lit>i{background:var(--st-lit,var(--st,#000)) 0 0/100% 100% no-repeat}
+}
+/* a person's own limit, on any element and all it holds: nothing past white; or the browser's softer share of the headroom */
+.k-light-off{dynamic-range-limit:standard} .k-light-soft{dynamic-range-limit:constrained}
+
+/* ---- motion ---------------------------------------------------------------------------------------------------------------------- */
+@keyframes k-move{from{translate:var(--dx,0) var(--dy,var(--k-slide))}to{translate:0 0}}
+@keyframes k-fade{from{opacity:0}to{opacity:1}}
+@keyframes k-flicker{0%{opacity:.15}14%{opacity:.15}28%{opacity:.5}42%{opacity:.1}56%{opacity:.02}70%{opacity:.85}84%{opacity:.15}100%{opacity:1}}
+@keyframes k-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes k-turn{to{rotate:360deg}}
+@keyframes k-pulse{from{opacity:.45}to{opacity:1}}
+@keyframes k-fall{from{opacity:1}to{opacity:0}}
+.k-in{animation:k-move var(--k-move) var(--k-ease) both,k-fade var(--k-fade) linear both;animation-delay:calc(var(--i,0)*var(--k-step))}
+.k-in-left{--dx:var(--k-slide);--dy:0px}
+.k-in-fade{animation:k-fade var(--k-fade) linear both;animation-delay:calc(var(--i,0)*var(--k-tick))}
+.k-in-flicker{animation:k-flicker .56s steps(1,end) both;animation-delay:calc(var(--i,0)*var(--k-tick))}
+.k-in-draw{stroke-dasharray:1;animation:k-draw var(--k-move) var(--k-ease) both;animation-delay:calc(var(--i,0)*var(--k-step))}
+.k-turn{transform-box:fill-box;transform-origin:center;animation:k-turn var(--k-turn) linear infinite} .k-turn.is-back{animation-direction:reverse}
+.k-pulse{animation:k-pulse 1.1s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){[class*="k-in"],.k-turn,.k-pulse{animation:none!important} .k-changed::after{animation:none!important;opacity:0}}

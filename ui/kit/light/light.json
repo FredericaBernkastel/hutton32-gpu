@@ -1,0 +1,30 @@
+{
+ "hot": {
+  "colour": "#DA8B64",
+  "times": 3.0
+ },
+ "focus": {
+  "colour": "#45E6D6",
+  "times": 3.0
+ },
+ "glow": {
+  "colour": "#C6DBE0",
+  "times": 3.0
+ },
+ "peak": {
+  "colour": "#FFFFFF",
+  "times": 5.0
+ },
+ "white-lit": {
+  "colour": "#FFFFFF",
+  "times": 3.0
+ },
+ "hot-peak": {
+  "colour": "#DA8B64",
+  "times": 5.0
+ },
+ "state": {
+  "colour": "#00FF80",
+  "times": 3.0
+ }
+}

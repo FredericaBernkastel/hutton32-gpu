@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ui-spec",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "47821", "--bind", "127.0.0.1", "--directory", "ui"],
+      "port": 47821,
+      "autoPort": false
+    }
+  ]
+}

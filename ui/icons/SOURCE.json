@@ -1,0 +1,16 @@
+{
+ "lucide": {
+  "set": "Lucide",
+  "repository": "https://github.com/lucide-icons/lucide",
+  "commit": "7541cdc742308767a270f9e3741d2f9d2a0661da",
+  "licence": "ISC, with parts from Feather under MIT",
+  "fetched": "2026-12-02"
+ },
+ "lucide-lab": {
+  "set": "Lucide Lab",
+  "repository": "https://github.com/lucide-icons/lucide-lab",
+  "commit": "34b6526d0a67bbe67b8a54b9b101018b1377ef28",
+  "licence": "ISC",
+  "fetched": "2026-12-02"
+ }
+}
