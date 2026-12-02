@@ -4,8 +4,10 @@
                          and with the GPU in the race: the suite's cases of von Neumann's family and of
                          Life, and from bench-xl the case that took Golly longest under each of the
                          other rules that took it longest
-    fig_bench_xl.svg     bench-xl, 512 cases from every pattern known here, on one plot: a ring for the
-                         CPU alone and a dot for the GPU in the race, joined where they differ
+    fig_bench_xl.svg     bench-xl, 512 cases from every pattern known here, on two plots: how many
+                         times faster GHL was, by Golly's time, and GHL's cell-updates a second, by
+                         GHL's time; a ring for the CPU alone and a dot for the GPU in the race, joined
+                         where they differ
     fig_gpu.svg          what the GPU costs: latencies, and time per generation by grid side
 
     python research/tools/fig_results.py          (writes research/figures/)
@@ -14,7 +16,9 @@ Sources, in research/logs/2026-12-01 (the circuits of Table I): ghl-vs-golly-sui
 tests/fixtures/vs_golly.py --ghl auto,gpu), bench-xl.tsv (research/tools/bench_xl.sh), with the five
 rows of bench-xl-nostate.tsv in place of theirs (timed without the final state's fingerprint), and
 ghl-gpubench.txt (ghl/examples/gpubench.rs). die658-empty.txt (research/logs/2026-11-29) shows the one
-pattern both programs end empty, which the harness cannot fingerprint.
+pattern both programs end empty, which the harness cannot fingerprint. bench-xl-cells.tsv
+(research/logs/2026-12-02, research/tools/bench_xl_cells.py) holds the box of every pattern of bench-xl
+as it is loaded: a case's cell-updates are that box's cells times the generations run.
 """
 import csv
 import math
@@ -120,6 +124,8 @@ BENCH = os.path.join(LOGS_NOW, "bench-xl.tsv")
 # cases of bench-xl timed again without the final state's fingerprint, which visits every live cell:
 # colonies of loops of 10^9 cells and more after 2^20 generations (vs_golly.py falls back to it)
 BENCH_NOSTATE = os.path.join(LOGS_NOW, "bench-xl-nostate.tsv")
+# the box of every pattern of bench-xl as it is loaded (bench_xl_cells.py)
+BENCH_CELLS = os.path.join(HERE, "..", "logs", "2026-12-02", "bench-xl-cells.tsv")
 GOLLY_DIR = os.path.dirname(os.environ.get("BGOLLY") or r"C:\Program Files\golly-5.1-win-64bit\bgolly.exe")
 # the shape of a mark: the kind of rule
 SHAPES = {"life-like": "circle", "von Neumann": "square", "table": "triangle", "tree": "diamond"}
@@ -435,7 +441,10 @@ def suite_summary():
 
 # ---- Fig. 8: bench-xl ---------------------------------------------------------------------------------
 
-def fig_bench_xl():
+def fig_bench_xl(right_x="ghl", out=None):
+    """`right_x`: what the right plot has across, GHL's own time ("ghl", the paper's figure, where a
+    case's two marks lie apart: its two runs took different times) or Golly's ("golly"). `out`: the
+    file, for a variant that is not the paper's."""
     rows = bench_cases()
     n = len(rows)
     pats = len({r["pattern"] for r in rows})
@@ -461,6 +470,16 @@ def fig_bench_xl():
     ally = [r["golly"] for k in both for r in both[k]]
     name = lambda r: "`" + os.path.basename(r["pattern"].replace(chr(92), "/")) + "`"  # noqa: E731
 
+    # a case's work: the cells of its pattern's box as loaded, times the generations run
+    cells = {r["pattern"]: int(r["width"]) * int(r["height"]) for r in _read(BENCH_CELLS)}
+    assert all(cells.get(r["pattern"], 0) > 0 for r in rows), "bench_xl_cells.py has the box of every pattern"
+    for r in rows:
+        r["work"] = cells[r["pattern"]] * r["gens"]
+    rate = {"golly": [r["work"] / r["golly"] for r in both["cpu"]]}
+    for k in both:
+        rate[k] = [r["work"] / r[k]["t"] for r in both[k]]
+    top = max((r for k in both for r in both[k]), key=lambda r: r["work"] / min(r[k]["t"] for k in both if r[k]))
+
     svg = Svg(1200, margin=24)
     x0 = svg.M
     y = 30
@@ -469,48 +488,87 @@ def fig_bench_xl():
     y = svg.para(x0, y + 21, f"{pats} patterns under {rules} rules: those of Golly 5.1's pattern folders whose rule both programs run, those of this repository and those of an "
                  f"older Golly (3.2), each counted once by content; every pattern for {dd.thousands(65536)} generations, {n - pats} of them also for "
                  f"{' or '.join(dd.thousands(g) for g in lens if g != 65536)}. [[Golly]] at its best as in the suite, cut off after 30 s per configuration; GHL after 30 s. "
-                 f"Two marks per case that both finished, at [[Golly]]'s time across and, up, how many times faster GHL was: a ring for the CPU alone and a dot for the GPU "
-                 f"in the race, joined by a line where they differ. The colour is the engine that finished first, the shape the kind of rule.", svg.CW, size=11.5) + 10
-    pl, pr = x0 + 52, svg.W - svg.M - 322
-    pt, pb = y + 8, y + 8 + 440
-    Xs = dd.Log(10.0 ** math.floor(math.log10(min(ally))), 10.0 ** math.ceil(math.log10(max(ally))), pl, pr)
+                 f"Two marks per case that both finished, a ring for the CPU alone and a dot for the GPU in the race, joined by a line where they differ; the colour is the "
+                 f"engine that finished first, the shape the kind of rule. "
+                 + ("Both plots have [[Golly]]'s time across. Left: how many times faster GHL was. Right: GHL's cell-updates a second. " if right_x == "golly" else
+                    "Left: at [[Golly]]'s time across, how many times faster GHL was. Right: at GHL's own time across, GHL's cell-updates a second; the two runs of a case "
+                    "did the same work in different times, so the line between its marks falls by a power of ten for each one it goes to the right. ")
+                 + f"A case's cell-updates are the cells of its pattern's box as it is loaded times the generations "
+                 f"of the run; a run that the recursion leaps through counts every one of them, so the rates of long runs of repetitive patterns say how far a run got, "
+                 f"not how many cells were computed.", svg.CW, size=11.5) + 30
+    side = 361
+    pt, pb = y, y + side
+    al, ar = x0 + 52, x0 + 52 + side
+    bl, br = ar + 62, ar + 62 + side
+    Xs = dd.Log(10.0 ** math.floor(math.log10(min(ally))), 10.0 ** math.ceil(math.log10(max(ally))), al, ar)
     Ys = dd.Log(10.0 ** math.floor(math.log10(min(allx))), 10.0 ** math.ceil(math.log10(max(allx))), pb, pt)
-    svg.rect(pl, pt, pr - pl, Ys(1) - pt, fill="#edf3f8", picture=True)
-    svg.rect(pl, Ys(1), pr - pl, pb - Ys(1), fill="#f1f1f1", picture=True)
-    dd.log_grid(svg, Xs, pt, pb, minor="#c4ccd2")
-    dd.log_grid(svg, Ys, pl, pr, vertical=False, minor="#c4ccd2")
-    svg.line(pl, Ys(1), pr, Ys(1), stroke=INK, sw=1.2, check=False)
-    svg.line(pl, Ys(10), pr, Ys(10), stroke=INK, sw=0.9, dash="5 3", check=False)
-    svg.line(Xs(0.002), pt, Xs(0.002), pb, stroke=INK, sw=0.9, dash="2 3", check=False)
-    RING, DOT = 3.1, 3.1
+    every = rate["cpu"] + rate["gpu"]
+    lo, hi = 10.0 ** math.floor(math.log10(min(every))), 10.0 ** math.ceil(math.log10(max(every)))
+    # the right plot: Golly's time across as on the left, GHL's rate up
+    Rx, Ry = dd.Log(Xs.lo, Xs.hi, bl, br), dd.Log(lo, hi, pb, pt)
+    if right_x == "ghl":
+        ts = [r[k]["t"] for k in both for r in both[k]]
+        Rx = dd.Log(10.0 ** math.floor(math.log10(min(ts))), 10.0 ** math.ceil(math.log10(max(ts))), bl, br)
+    RING, DOT = 2.7, 2.7
     shown = [r for r in rows if r["cpu"] is not None or r["gpu"] is not None]
-    # the two runs of a case share Golly's time: a line between its two marks where they lie apart
-    for r in shown:
-        if r["cpu"] and r["gpu"]:
-            ya_, yb_ = Ys(r["cpu"]["x"]), Ys(r["gpu"]["x"])
-            if abs(ya_ - yb_) > RING:
-                svg.line(Xs(r["golly"]), ya_, Xs(r["golly"]), yb_, stroke="#6f6f6f", sw=0.8, check=False)
-    # cases timed without the comparison of final states: a dashed circle around their marks
-    for r in shown:
-        for k in ("cpu", "gpu"):
-            if r[k] and not r[k]["compared"]:
-                svg.circle(Xs(r["golly"]), Ys(r[k]["x"]), 7.2, fill="none", stroke=INK, sw=0.8, dash="2 2")
-    order = lambda k: sorted((r for r in shown if r[k]), key=lambda r: r[k]["engine"] == "recursion")  # noqa: E731
-    for r in order("cpu"):
-        mark(svg, Xs(r["golly"]), Ys(r["cpu"]["x"]), SHAPES[r["kind"]], COLOUR[r["cpu"]["engine"]], r=RING, hollow=True)
-    for r in order("gpu"):
-        mark(svg, Xs(r["golly"]), Ys(r["gpu"]["x"]), SHAPES[r["kind"]], COLOUR[r["gpu"]["engine"]], r=DOT)
+    svg.text(al, pt - 10, "How many times faster than [[Golly]], by [[Golly]]'s time", size=11.5, weight="bold")
+    svg.text(bl, pt - 10, "GHL's cell-updates a second, by " + ("[[Golly]]'s time" if right_x == "golly" else "GHL's time"), size=11.5, weight="bold")
+
+    # left: the ratio; right: GHL's rate
+    svg.rect(al, pt, side, Ys(1) - pt, fill="#edf3f8", picture=True)
+    svg.rect(al, Ys(1), side, pb - Ys(1), fill="#f1f1f1", picture=True)
+    dd.log_grid(svg, Xs, pt, pb, minor="#c4ccd2")
+    dd.log_grid(svg, Ys, al, ar, vertical=False, minor="#c4ccd2")
+    svg.line(al, Ys(1), ar, Ys(1), stroke=INK, sw=1.2, check=False)
+    svg.line(al, Ys(10), ar, Ys(10), stroke=INK, sw=0.9, dash="5 3", check=False)
+    svg.line(Xs(0.002), pt, Xs(0.002), pb, stroke=INK, sw=0.9, dash="2 3", check=False)
+    svg.rect(bl, pt, side, side, fill="#f1f1f1", picture=True)
+    dd.log_grid(svg, Rx, pt, pb, minor="#c4ccd2")
+    # (a decade of the rates is some 20 px high: its lines alone, the lines at 2 to 9 times would run together)
+    svg.path("".join(f"M{bl:.1f},{Ry(10.0 ** e):.1f}H{br:.1f}" for e in Ry.decades()), stroke="#ffffff", sw=0.8)
+    if right_x == "golly":
+        svg.line(Rx(0.002), pt, Rx(0.002), pb, stroke=INK, sw=0.9, dash="2 3", check=False)
+
+    def scatter(px, py):
+        """The marks of one plot: `px(r, k)` across and `py(r, k)` up for configuration `k`."""
+        # a line between the two marks of a case where they lie apart
+        for r in shown:
+            if r["cpu"] and r["gpu"] and math.hypot(px(r, "cpu") - px(r, "gpu"), py(r, "cpu") - py(r, "gpu")) > RING:
+                svg.line(px(r, "cpu"), py(r, "cpu"), px(r, "gpu"), py(r, "gpu"), stroke="#6f6f6f", sw=0.8, check=False)
+        # cases timed without the comparison of final states: a dashed circle around their marks
+        for r in shown:
+            for k in ("cpu", "gpu"):
+                if r[k] and not r[k]["compared"]:
+                    svg.circle(px(r, k), py(r, k), 6.6, fill="none", stroke=INK, sw=0.8, dash="2 2")
+        order = lambda k: sorted((r for r in shown if r[k]), key=lambda r: r[k]["engine"] == "recursion")  # noqa: E731
+        for r in order("cpu"):
+            mark(svg, px(r, "cpu"), py(r, "cpu"), SHAPES[r["kind"]], COLOUR[r["cpu"]["engine"]], r=RING, hollow=True)
+        for r in order("gpu"):
+            mark(svg, px(r, "gpu"), py(r, "gpu"), SHAPES[r["kind"]], COLOUR[r["gpu"]["engine"]], r=DOT)
+
+    scatter(lambda r, k: Xs(r["golly"]), lambda r, k: Ys(r[k]["x"]))
+    scatter(lambda r, k: Rx(r["golly"] if right_x == "golly" else r[k]["t"]), lambda r, k: Ry(r["work"] / r[k]["t"]))
+    seconds = {-6: "1 µs", -5: "10 µs", -4: "0.1 ms", -3: "1 ms", -2: "10 ms", -1: "0.1 s", 0: "1 s", 1: "10 s", 2: "100 s"}
     for e in Xs.decades():
-        label = {-5: "10 µs", -4: "0.1 ms", -3: "1 ms", -2: "10 ms", -1: "0.1 s", 0: "1 s", 1: "10 s", 2: "100 s"}[e]
-        svg.text(Xs(10.0 ** e), pb + 15, label, size=10, anchor="middle", fill=GREY)
-    svg.text((pl + pr) / 2, pb + 32, "[[Golly]]'s time at its best", size=10.5, anchor="middle", fill=GREY)
+        svg.text(Xs(10.0 ** e), pb + 15, seconds[e], size=10, anchor="middle", fill=GREY)
+    for e in Rx.decades():
+        svg.text(Rx(10.0 ** e), pb + 15, seconds[e], size=10, anchor="middle", fill=GREY)
+    svg.text((al + ar) / 2, pb + 32, "[[Golly]]'s time at its best", size=10.5, anchor="middle", fill=GREY)
+    svg.text((bl + br) / 2, pb + 32, "[[Golly]]'s time at its best" if right_x == "golly" else "GHL's time", size=10.5, anchor="middle", fill=GREY)
     for e in Ys.decades():
-        svg.text(pl - 7, Ys(10.0 ** e) + 3.5, dd.pow10(e) + "×", size=10, anchor="end", fill=GREY)
-    svg.text(pl - 42, (pt + pb) / 2, "Golly's time / GHL's", size=10.5, anchor="middle", fill=GREY, rotate=-90)
+        svg.text(al - 7, Ys(10.0 ** e) + 3.5, dd.pow10(e) + "×", size=10, anchor="end", fill=GREY)
+    svg.text(al - 42, (pt + pb) / 2, "Golly's time / GHL's", size=10.5, anchor="middle", fill=GREY, rotate=-90)
     svg.text(Xs(0.002) + 5, pt + 13, "2 ms", size=10, fill=GREY, halo="#edf3f8")
-    svg.text(pr - 6, Ys(1) - 6, "GHL faster", size=10.5, anchor="end", fill=GREY, halo="#edf3f8")
-    svg.text(pr - 6, Ys(1) + 14, "[[Golly]] faster", size=10.5, anchor="end", fill=GREY, halo="#f1f1f1")
-    svg.text(pr - 6, Ys(10) - 6, "ten times as fast", size=10.5, anchor="end", fill=GREY, halo="#edf3f8")
+    svg.text(ar - 6, Ys(1) - 6, "GHL faster", size=10.5, anchor="end", fill=GREY, halo="#edf3f8")
+    svg.text(ar - 6, Ys(1) + 14, "[[Golly]] faster", size=10.5, anchor="end", fill=GREY, halo="#f1f1f1")
+    svg.text(ar - 6, Ys(10) - 6, "ten times as fast", size=10.5, anchor="end", fill=GREY, halo="#edf3f8")
+    for e in Ry.decades():
+        if (e - Ry.decades()[0]) % 2 == 0:
+            svg.text(bl - 7, Ry(10.0 ** e) + 3.5, dd.pow10(e), size=10, anchor="end", fill=GREY)
+    svg.text(bl - 46, (pt + pb) / 2, "GHL's cell-updates a second", size=10.5, anchor="middle", fill=GREY, rotate=-90)
+    if right_x == "golly":
+        svg.text(Rx(0.002) + 5, pt + 13, "2 ms", size=10, fill=GREY, halo="#f1f1f1")
+    pr = br
 
     # beside the plot: the two configurations, then what colour and shape say
     kx, ky = pr + 26, pt + 10
@@ -548,7 +606,13 @@ def fig_bench_xl():
                 f"Life-like rules, followed more closely by [[Golly]]'s QuickLife than by tiles of 64×64 cells; {len(st['rest'])} more: "
                 + ", ".join(f"{name(r)} ({rule_label(r['rule'])}, {dd.thousands(r['gens'])}) {dd.times(r[key]['x'])}" for r in sorted(st["rest"], key=lambda r: r[key]["x"])) + ".")
 
-    ky = svg.para(x0, bottom + 10, losses("cpu", "CPU only"), svg.CW, size=10.5)
+    med = lambda v: dd.sci(statistics.median(v))  # noqa: E731
+    best = top["work"] / min(top[k]["t"] for k in both if top[k])
+    ky = svg.para(x0, bottom + 10, f"**Cell-updates a second**, the median of the cases: GHL {med(rate['cpu'])} with the CPU alone and "
+                  f"{med(rate['gpu'])} with the GPU in the race, [[Golly]] {med(rate['golly'])}. GHL's rates span {round(math.log10(hi / lo))} powers of ten because the boxes and the run lengths do: the largest "
+                  f"rate, {dd.sci(best)}, is {name(top)} ({rule_label(top['rule'])}), a box of {dd.sci(cells[top['pattern']])} cells run for {dd.thousands(top['gens'])} "
+                  f"generations, which the recursion leaps through in both programs.", svg.CW, size=10.5)
+    ky = svg.para(x0, ky + 6, losses("cpu", "CPU only"), svg.CW, size=10.5)
     ky = svg.para(x0, ky + 6, losses("gpu", "CPU + GPU"), svg.CW, size=10.5)
     top_lift = max(lifted, key=lambda r: r["gpu"]["x"] / r["cpu"]["x"])
     ky = svg.para(x0, ky + 8, f"A line upward is a case the GPU sped up, a line downward one it slowed: with the GPU in the race {len(lifted)} cases ran at least twice as fast as with the "
@@ -558,8 +622,9 @@ def fig_bench_xl():
                   f"fingerprint, which visits every cell, in either program. Every other final state equals [[Golly]]'s. Not shown: {len(only_ghl)} cases that only GHL finished "
                   f"({', '.join(name(r) for r in only_ghl)}), "
                   f"{len(neither)} that neither finished" + (f", {len(only_golly)} that only [[Golly]] finished." if only_golly else "."), svg.CW, size=11.5)
-    svg.save(os.path.join(OUT, "fig_bench_xl.svg"), ky + 4, title="bench-xl: GHL against Golly 5.1 at its best on every pattern known here, with the CPU alone and with the GPU in the race")
-    return dict(n=n, pats=pats, rules=rules, stats={k: {a: (len(v) if isinstance(v, list) else v) for a, v in s.items()} for k, s in stats.items()},
+    svg.save(out or os.path.join(OUT, "fig_bench_xl.svg"), ky + 4, title="bench-xl: GHL against Golly 5.1 at its best on every pattern known here, with the CPU alone and with the GPU in the race, "
+             "as ratios of times and as cell-updates a second")
+    return dict(n=n, pats=pats, rules=rules, rates={k: statistics.median(v) for k, v in rate.items()}, rate_span=(lo, hi), top=(top["pattern"], top["gens"], best), stats={k: {a: (len(v) if isinstance(v, list) else v) for a, v in s.items()} for k, s in stats.items()},
                 only_ghl=len(only_ghl), neither=len(neither), only_golly=len(only_golly), gpu_taxed=len(gpu_taxed), lifted=len(lifted))
 
 

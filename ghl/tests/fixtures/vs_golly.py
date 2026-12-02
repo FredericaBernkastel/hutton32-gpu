@@ -329,4 +329,5 @@ def main():
         print("FINAL STATES DIFFER in: " + ", ".join(r[0] for r in rows if "DIFFERS" in ",".join(r[6])))
 
 
-main()
+if __name__ == "__main__":
+    main()
