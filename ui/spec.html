@@ -290,7 +290,9 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 @keyframes k-fade{from{opacity:0}to{opacity:1}}
 @keyframes k-flicker{0%{opacity:.15}14%{opacity:.15}28%{opacity:.5}42%{opacity:.1}56%{opacity:.02}70%{opacity:.85}84%{opacity:.15}100%{opacity:1}}
 @keyframes k-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes k-turn{to{rotate:360deg}}
+/* A turn is a `transform`, not a `rotate`: on a part of an SVG drawing the browser moves a transform by itself, and
+   for the single property it lays the whole page out again at every frame, for as long as the thing turns. */
+@keyframes k-turn{to{transform:rotate(360deg)}}
 @keyframes k-pulse{from{opacity:.45}to{opacity:1}}
 @keyframes k-fall{from{opacity:1}to{opacity:0}}
 .k-in{animation:k-move var(--k-move) var(--k-ease) both,k-fade var(--k-fade) linear both;animation-delay:calc(var(--i,0)*var(--k-step))}
@@ -1252,7 +1254,7 @@ and a panel's five small buttons, the gear first, are in it only while the point
 the left is a panel too, linked to the tiles at work under it, and can be put away. The window is
 drawn for a display of 2560×1440, one unit a device pixel; a board for a smaller display, down to 1920×1080, holds fewer
 instruments, and is not drawn here. The drawing moves a little, as the program would: rings turn about the cursor and the
-dial, sparks leave the cells that changed, dust drifts. And it answers two things: a button under it opens it over the
+dial, sparks leave the cells that changed, dust drifts; it rests when it is scrolled away. And it answers two things: a button under it opens it over the
 whole screen, and the keys of the focused place are in it only while <kbd>Alt</kbd> is held down.</p>
 <style>
 /* The main window's drawing: a window of 2560 x 1440 in the kit's classes (the product-kit block), made as small as
@@ -1270,11 +1272,13 @@ whole screen, and the keys of the focused place are in it only while <kbd>Alt</k
 .win .uni>.k-cross{position:absolute;translate:-6px -6px}
 .win .dust circle{fill:var(--k-chrome2)} .win .dust .d1{opacity:.5;animation:m-drift 27s ease-in-out infinite alternate}
 .win .dust .d2{opacity:.3;animation:m-drift 43s ease-in-out infinite alternate-reverse}
-@keyframes m-drift{to{translate:16px -10px}}
+@keyframes m-drift{to{transform:translate(16px,-10px)}}    /* a transform, as the kit's turn is, and for its reason */
 .win .o-line{fill:none;stroke:var(--c-eng-tiles)} .win .o-fill{fill:var(--c-eng-tiles)}
 .win .sp{width:3px;height:3px;animation:m-spark 2.4s linear infinite}
 @keyframes m-spark{from{translate:0 0;opacity:.95}to{translate:5px -44px;opacity:0}}
 @media (prefers-reduced-motion:reduce){.win .dust g,.win .sp{animation:none}}
+/* the drawing moves only while it is on screen: its script says when that is */
+.win:not(.is-seen) *,.win:not(.is-seen) *::before,.win:not(.is-seen) *::after{animation-play-state:paused!important}
 /* the top strip: the menus at the left, the tools in the middle, the way to every command and the file at the right */
 .win .top{display:flex;align-items:center;gap:14px;padding:0 0 0 24px}
 .win .top .brand{font-weight:700;letter-spacing:.16em}
@@ -1638,6 +1642,9 @@ window. Hold <kbd>Alt</kbd> down, here or there, and the keys of the place the f
   addEventListener("keydown", (e) => { if (e.key !== "Alt" || !seen()) return; e.preventDefault(); hold(true); });
   addEventListener("keyup", (e) => { if (e.key !== "Alt") return; if (win.classList.contains("alt")) e.preventDefault(); hold(false); });
   addEventListener("blur", () => hold(false));
+  // What moves in the drawing moves only while it is on screen: a hundred and forty things, the browser's work at
+  // every frame wherever the page is scrolled to.
+  new IntersectionObserver((es) => { for (const e of es) win.classList.toggle("is-seen", e.isIntersecting); }).observe(win);
   const btn = fig.querySelector("button[data-whole]");
   btn.addEventListener("click", () => {
     const ask = fig.requestFullscreen || fig.webkitRequestFullscreen;
@@ -2222,8 +2229,9 @@ they mean nothing, how often it is fetched, and whether its detail follows its s
 steps of detail (<span data-badge="vis.detail"></span>) and each moving as it will while the universe runs. A drawing is one page of
 <code>ui/mock/vis</code>, made of the kit's pieces by <code>ui/tools/mock_vis.py</code> from what the engines wrote on
 <code>squares.rle</code> from generation 20,480 on, the universe of <a href="#main">the main window's drawing</a>. Nothing on a page is
-typed, and nothing moves that an engine did not report. A frame plays while it is on screen and rests when it is scrolled
-away; where reduced motion is asked for it stands still.</p>
+typed, and nothing moves that an engine did not report. A drawing is loaded when the scroll comes to rest by it and put away
+when it is left three screens behind; of a loaded one the panels on screen play and the others rest. Where reduced motion is
+asked for it stands still.</p>
 <div class="tw"><table>
 <tr><th>Step</th><th>The panel</th><th>What it holds</th></tr>
 <tr><td>1</td><td>288 × 104, the smallest a panel goes</td><td>Its one reading: a number with its words, or the line of its series</td></tr>
@@ -2236,8 +2244,10 @@ away; where reduced motion is asked for it stands still.</p>
 the next: a list or a legend shows every item it can have and dims the absent ones, a table keeps the room of its rows, and a
 digit is set in a place of one width, because the face has no figures of one width and a number that changes would push the
 words after it about. A picture whose size follows the data cannot be read while it plays: <code>visrule.paths</code> is drawn as
-a tree of fixed places for this reason. <code>ui/tools/vis_audit.js</code> plays every drawing and reports what leaves its panel
-and what moves.</p>
+a tree of fixed places for this reason. And a panel that was off screen, or closed, shows on its return what it would show had it
+never left: what a visual keeps of the run, a history or a sum since the run began, is kept with the run and not by the panel.
+<code>ui/tools/vis_audit.js</code> plays every drawing and reports what leaves its panel, what moves, and what a panel shows
+otherwise after frames it was not drawn in.</p>
 <div class="tw"><table>
 <tr><th>What plays</th><th>Its data</th><th>Begins again after</th></tr>
 <tr><td>The rule's visuals; plain cells: <code>viseng.strips</code>, <code>viseng.tile</code>, <code>viseng.work</code></td><td>The cells as the engine held them at generation 20,480, with every tile's strips and the network's signals for the word under the cursor. The page steps the cells on with the rule's network, a generation a frame; the packing checks each generation against the engine's cells</td><td>256 generations</td></tr>
@@ -2258,7 +2268,11 @@ figure.visfig>figcaption{max-width:96ch}
 </style>
 <script>
 /* The visuals' frames. A frame's height is known before its page loads, from the sizes of the panels (as
-   ui/tools/vis/vis.js lays them out: in rows, a panel wider than the frame drawn smaller), and the page says it again. */
+   ui/tools/vis/vis.js lays them out: in rows, a panel wider than the frame drawn smaller), and the page says it again.
+   A frame's page is loaded when the scroll comes to rest by it and put away when it is left three screens behind. All
+   the pages run on the one thread of this page, and starting one takes a tenth of a second: loaded together as this
+   page opens they held it for seconds, and `loading="lazy"` did not keep them from it. Of a loaded page, only the
+   panels on screen play (vis.js). */
 (() => {
   const frames = () => [...document.querySelectorAll("figure.visfig > iframe")];
   const need = (f) => {
@@ -2270,14 +2284,30 @@ figure.visfig>figcaption{max-width:96ch}
     }
     return sum + row + 42 + 2;
   };
-  const size = () => { for (const f of frames()) if (f.clientWidth) { f.style.height = need(f) + "px"; if (f.contentWindow) f.contentWindow.postMessage({ ghlFit: 1 }, "*"); } };
+  const size = () => { for (const f of frames()) if (f.clientWidth) { f.style.height = need(f) + "px"; if (f.dataset.on) f.contentWindow.postMessage({ ghlFit: 1 }, "*"); } };
   addEventListener("message", (e) => {
     if (!e.data || !e.data.ghlVisual) return;
     const f = frames().find((x) => x.contentWindow === e.source);
     if (f) f.style.height = e.data.height + 2 + "px";
   });
+  const go = (f, on) => {
+    if (!!f.dataset.on === on) return;
+    if (on) f.dataset.on = "1"; else delete f.dataset.on;
+    const url = on ? new URL(f.dataset.src, document.baseURI).href : "about:blank";
+    try { f.contentWindow.location.replace(url); } catch (e) { f.src = url; }      // replaced: a frame leaves no entry in the history
+  };
+  const due = new Map();
+  const reach = new IntersectionObserver((es) => {
+    for (const e of es) {
+      const f = e.target;
+      clearTimeout(due.get(f)); due.delete(f);
+      if (e.isIntersecting && !f.dataset.on) due.set(f, setTimeout(() => go(f, true), 150));    // not the frames a fast scroll flies over
+    }
+  }, { rootMargin: "25% 0px" });
+  const far = new IntersectionObserver((es) => { for (const e of es) if (!e.isIntersecting) go(e.target, false); }, { rootMargin: "300% 0px" });
+  const begin = () => { size(); for (const f of frames()) { reach.observe(f); far.observe(f); } };
   addEventListener("resize", size);
-  if (document.readyState === "loading") addEventListener("DOMContentLoaded", size); else size();
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", begin); else begin();
 })();
 </script>
 <!-- /visuals:all -->
@@ -2315,35 +2345,35 @@ costs.</p>
 <h3>The rule's visuals, drawn</h3>
 <p>The 8 of this section that show the run, each at its four steps of detail and playing (<a href="#s-vis">how they are drawn, and from what</a>).</p>
 <figure class="visfig" id="fig-visrule-word">
-<iframe loading="lazy" src="mock/vis/visrule.word.html#embed" title="Network: the visual at its four steps of detail, playing" data-sizes="288x104 792x280 1240x382 2560x1372"></iframe>
+<iframe data-src="mock/vis/visrule.word.html#embed" title="Network: the visual at its four steps of detail, playing" data-sizes="288x104 792x280 1240x382 2560x1372"></iframe>
 <figcaption><b>Network.</b> <span data-badge="visrule.word"></span> <code>visrule.word</code>: watch the network compute the 32 cells under the cursor. The rule's network in full, lit by how many of the 32 cells under the cursor give a one at each gate and on each wire, a generation a frame. This is <code>visrule.network</code> too: the network is drawn by the visual that lights it. <a href="mock/vis/visrule.word.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-visrule-rows">
-<iframe loading="lazy" src="mock/vis/visrule.rows.html#embed" title="Gate rows: the visual at its four steps of detail, playing" data-sizes="288x104 420x344 760x514 2560x1372"></iframe>
+<iframe data-src="mock/vis/visrule.rows.html#embed" title="Gate rows: the visual at its four steps of detail, playing" data-sizes="288x104 420x344 760x514 2560x1372"></iframe>
 <figcaption><b>Gate rows.</b> <span data-badge="visrule.rows"></span> <code>visrule.rows</code>: see every gate's output for the 32 cells, a row a gate. The same evaluation as a row a signal: the inputs, then every gate in the order the network runs them, then the outputs. A square is one of the word's 32 cells. <a href="mock/vis/visrule.rows.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-visrule-cells">
-<iframe loading="lazy" src="mock/vis/visrule.cells.html#embed" title="Word: the visual at its four steps of detail, playing" data-sizes="288x104 420x262 760x308 2560x1372"></iframe>
+<iframe data-src="mock/vis/visrule.cells.html#embed" title="Word: the visual at its four steps of detail, playing" data-sizes="288x104 420x262 760x308 2560x1372"></iframe>
 <figcaption><b>Word.</b> <span data-badge="visrule.cells"></span> <code>visrule.cells</code>: see the word's cells with the rows around it. The word and the rows beside it, now and one generation on, with the cells that change framed. A state is drawn with the icons of <code>Hutton32b.rule</code>: Hutton32 has the same states and colours and no icons of its own. <a href="mock/vis/visrule.cells.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-visrule-planes">
-<iframe loading="lazy" src="mock/vis/visrule.planes.html#embed" title="Bit-planes: the visual at its four steps of detail, playing" data-sizes="288x104 420x212 760x428 2560x1372"></iframe>
+<iframe data-src="mock/vis/visrule.planes.html#embed" title="Bit-planes: the visual at its four steps of detail, playing" data-sizes="288x104 420x212 760x428 2560x1372"></iframe>
 <figcaption><b>Bit-planes.</b> <span data-badge="visrule.planes"></span> <code>visrule.planes</code>: see a word as its bit-planes. The same 32 cells as the engine holds them, five words of 32 bits; from step 3 with the words of the rows above and below, which the network reads too. <a href="mock/vis/visrule.planes.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-visrule-gate">
-<iframe loading="lazy" src="mock/vis/visrule.gate.html#embed" title="Gate: the visual at its four steps of detail, playing" data-sizes="288x104 420x312 760x520 2560x1372"></iframe>
+<iframe data-src="mock/vis/visrule.gate.html#embed" title="Gate: the visual at its four steps of detail, playing" data-sizes="288x104 420x312 760x520 2560x1372"></iframe>
 <figcaption><b>Gate.</b> <span data-badge="visrule.gate"></span> <code>visrule.gate</code>: pick a gate and see where it is one. One gate picked, and the cells of the universe for which it gives a one. The time in its foot is this page's own; the library's is the item's to measure. <a href="mock/vis/visrule.gate.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-visrule-share">
-<iframe loading="lazy" src="mock/vis/visrule.share.html#embed" title="Wire share: the visual at its four steps of detail, playing" data-sizes="288x104 792x280 1240x382 2560x1372"></iframe>
+<iframe data-src="mock/vis/visrule.share.html#embed" title="Wire share: the visual at its four steps of detail, playing" data-sizes="288x104 792x280 1240x382 2560x1372"></iframe>
 <figcaption><b>Wire share.</b> <span data-badge="visrule.share"></span> <code>visrule.share</code>: see how often each wire carries a one, here. The network again, each wire lit by the share of the cells in view for which it carries a one in this generation. <a href="mock/vis/visrule.share.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-visrule-paths">
-<iframe loading="lazy" src="mock/vis/visrule.paths.html#embed" title="Paths: the visual at its four steps of detail, playing" data-sizes="288x104 420x258 760x434 2560x1372"></iframe>
+<iframe data-src="mock/vis/visrule.paths.html#embed" title="Paths: the visual at its four steps of detail, playing" data-sizes="288x104 420x258 760x434 2560x1372"></iframe>
 <figcaption><b>Paths.</b> <span data-badge="visrule.paths"></span> <code>visrule.paths</code>: see the paths a branching kernel would take for this word. The paths a kernel that branches on the cell's own state would take for the word, as the tree such a kernel is: its branch at the root, a line to each of the rule's 32 states, a line from every cell to the state it is in. Places are fixed; only the lines change. The page works them out from the cells; in the product they are the library's answer (<code>eng-rule-forms</code>). <a href="mock/vis/visrule.paths.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-visrule-table">
-<iframe loading="lazy" src="mock/vis/visrule.table.html#embed" title="Table loads: the visual at its four steps of detail, playing" data-sizes="288x104 420x210 760x370 2560x1372"></iframe>
+<iframe data-src="mock/vis/visrule.table.html#embed" title="Table loads: the visual at its four steps of detail, playing" data-sizes="288x104 420x210 760x370 2560x1372"></iframe>
 <figcaption><b>Table loads.</b> <span data-badge="visrule.table"></span> <code>visrule.table</code>: see what a lookup table would load for this word. What a lookup table of 32&nbsp;MiB would load for the word, a line from each cell to its entry, over the entries the cells in view address. Worked out by the page from the cells, as above (<code>eng-rule-forms</code>). <a href="mock/vis/visrule.table.html">Open it alone</a>.</figcaption>
 </figure>
 <!-- /visuals:rule -->
@@ -2382,31 +2412,31 @@ entry, and the tables slot by slot.</p>
 <h3>The memo's visuals, drawn</h3>
 <p>The 7 of this section that show the run, each at its four steps of detail and playing (<a href="#s-vis">how they are drawn, and from what</a>).</p>
 <figure class="visfig" id="fig-vismemo-tree">
-<iframe loading="lazy" src="mock/vis/vismemo.tree.html#embed" title="Quadtree: the visual at its four steps of detail, playing" data-sizes="288x104 420x380 760x596 2560x1372"></iframe>
+<iframe data-src="mock/vis/vismemo.tree.html#embed" title="Quadtree: the visual at its four steps of detail, playing" data-sizes="288x104 420x380 760x596 2560x1372"></iframe>
 <figcaption><b>Quadtree.</b> <span data-badge="vismemo.tree"></span> <code>vismemo.tree</code>: see the universe as the quadtree holds it. The universe as tiles of 16&nbsp;×&nbsp;16 cells coloured by ID, a step of 8 generations a frame: equal content is one colour, and an ID that changed in the step is framed. <a href="mock/vis/vismemo.tree.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-vismemo-computed">
-<iframe loading="lazy" src="mock/vis/vismemo.computed.html#embed" title="Computed: the visual at its four steps of detail, playing" data-sizes="288x104 456x420 760x580 2560x1372"></iframe>
+<iframe data-src="mock/vis/vismemo.computed.html#embed" title="Computed: the visual at its four steps of detail, playing" data-sizes="288x104 456x420 760x580 2560x1372"></iframe>
 <figcaption><b>Computed.</b> <span data-badge="vismemo.computed"></span> <code>vismemo.computed</code>: see which tiles the last step had to compute. What the last step did with each part of the live area: computed at the floor, found in the memo, or never asked for because a larger window was found. <a href="mock/vis/vismemo.computed.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-vismemo-node">
-<iframe loading="lazy" src="mock/vis/vismemo.node.html#embed" title="Memo entry: the visual at its four steps of detail, playing" data-sizes="288x104 420x324 760x440 2560x1372"></iframe>
+<iframe data-src="mock/vis/vismemo.node.html#embed" title="Memo entry: the visual at its four steps of detail, playing" data-sizes="288x104 420x324 760x440 2560x1372"></iframe>
 <figcaption><b>Memo entry.</b> <span data-badge="vismemo.node"></span> <code>vismemo.node</code>: follow a node into its memo entry. One node of 32&nbsp;×&nbsp;32 cells followed step by step: its four quarters' IDs, the node they give, and whether the step found its entry or made it. <a href="mock/vis/vismemo.node.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-vismemo-table">
-<iframe loading="lazy" src="mock/vis/vismemo.table.html#embed" title="Memo table: the visual at its four steps of detail, playing" data-sizes="288x104 420x366 760x650 2560x1372"></iframe>
+<iframe data-src="mock/vis/vismemo.table.html#embed" title="Memo table: the visual at its four steps of detail, playing" data-sizes="288x104 420x366 760x650 2560x1372"></iframe>
 <figcaption><b>Memo table.</b> <span data-badge="vismemo.table"></span> <code>vismemo.table</code>: see the memo table slot by slot. The floor's memo table, a pixel a slot, coloured by how far a node lies from its home slot, with the slots entered in this step lit. <a href="mock/vis/vismemo.table.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-vismemo-learning">
-<iframe loading="lazy" src="mock/vis/vismemo.learning.html#embed" title="Learning: the visual at its four steps of detail, playing" data-sizes="288x104 420x348 760x568 2560x1372"></iframe>
+<iframe data-src="mock/vis/vismemo.learning.html#embed" title="Learning: the visual at its four steps of detail, playing" data-sizes="288x104 420x348 760x568 2560x1372"></iframe>
 <figcaption><b>Learning.</b> <span data-badge="vismemo.learning"></span> <code>vismemo.learning</code>: watch how much is new. The share of the windows asked for that the memo did not hold, level by level along the run: it falls as the run meets what it has seen before. <a href="mock/vis/vismemo.learning.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-vismemo-waves">
-<iframe loading="lazy" src="mock/vis/vismemo.waves.html#embed" title="Waves: the visual at its four steps of detail, playing" data-sizes="288x104 420x356 760x572 2560x1372"></iframe>
+<iframe data-src="mock/vis/vismemo.waves.html#embed" title="Waves: the visual at its four steps of detail, playing" data-sizes="288x104 420x356 760x572 2560x1372"></iframe>
 <figcaption><b>Waves.</b> <span data-badge="vismemo.waves"></span> <code>vismemo.waves</code>: see one step wave by wave. One step from the root down, a row a wave: the windows asked for, and those of them that had to be made from their parts or computed at the floor. <a href="mock/vis/vismemo.waves.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-vismemo-floor">
-<iframe loading="lazy" src="mock/vis/vismemo.floor.html#embed" title="Floor: the visual at its four steps of detail, playing" data-sizes="288x104 456x400 760x564 2560x1372"></iframe>
+<iframe data-src="mock/vis/vismemo.floor.html#embed" title="Floor: the visual at its four steps of detail, playing" data-sizes="288x104 456x400 760x564 2560x1372"></iframe>
 <figcaption><b>Floor.</b> <span data-badge="vismemo.floor"></span> <code>vismemo.floor</code>: see the missed windows stepped at the floor. The windows the last step computed at the floor, each drawn as it was read. <a href="mock/vis/vismemo.floor.html">Open it alone</a>.</figcaption>
 </figure>
 <!-- /visuals:memo -->
@@ -2448,47 +2478,47 @@ hands and what it did to the speed are seen together.</p>
 <h3>The engines' visuals, drawn</h3>
 <p>The 11 of this section that show the run, each at its four steps of detail and playing (<a href="#s-vis">how they are drawn, and from what</a>).</p>
 <figure class="visfig" id="fig-viseng-strips">
-<iframe loading="lazy" src="mock/vis/viseng.strips.html#embed" title="Strips: the visual at its four steps of detail, playing" data-sizes="288x104 420x300 760x490 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.strips.html#embed" title="Strips: the visual at its four steps of detail, playing" data-sizes="288x104 420x300 760x490 2560x1372"></iframe>
 <figcaption><b>Strips.</b> <span data-badge="viseng.strips"></span> <code>viseng.strips</code>: watch the strips plain cells step. The strips plain cells stepped in each generation of the run, on logarithmic axes, with this generation's count lit. <a href="mock/vis/viseng.strips.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-tile">
-<iframe loading="lazy" src="mock/vis/viseng.tile.html#embed" title="Tile: the visual at its four steps of detail, playing" data-sizes="288x104 440x346 760x560 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.tile.html#embed" title="Tile: the visual at its four steps of detail, playing" data-sizes="288x104 440x346 760x560 2560x1372"></iframe>
 <figcaption><b>Tile.</b> <span data-badge="viseng.tile"></span> <code>viseng.tile</code>: enlarge one tile and its strips. The tile under the cursor, enlarged, with the strips it stepped and the strips that changed marked beside it. <a href="mock/vis/viseng.tile.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-work">
-<iframe loading="lazy" src="mock/vis/viseng.work.html#embed" title="Tiles: the visual at its four steps of detail, playing" data-sizes="288x104 420x300 760x520 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.work.html#embed" title="Tiles: the visual at its four steps of detail, playing" data-sizes="288x104 420x300 760x520 2560x1372"></iframe>
 <figcaption><b>Tiles.</b> <span data-badge="viseng.work"></span> <code>viseng.work</code>: see every tile by how much of it worked. Every tile plain cells hold as a point, by its live cells and the strips it stepped in the last generation, tied to the tiles stepped or asleep. <a href="mock/vis/viseng.work.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-events">
-<iframe loading="lazy" src="mock/vis/viseng.events.html#embed" title="Events: the visual at its four steps of detail, playing" data-sizes="288x104 456x350 760x520 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.events.html#embed" title="Events: the visual at its four steps of detail, playing" data-sizes="288x104 456x350 760x520 2560x1372"></iframe>
 <figcaption><b>Events.</b> <span data-badge="viseng.events"></span> <code>viseng.events</code>: watch the cells the events evaluate. A turmite, <code>Highway2074575.rle</code>, on the events engine: the cells evaluated in the generation are ringed, eight of them, while the grid the engine keeps grows. <a href="mock/vis/viseng.events.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-epoch">
-<iframe loading="lazy" src="mock/vis/viseng.epoch.html#embed" title="Epoch: the visual at its four steps of detail, playing" data-sizes="288x104 420x316 760x480 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.epoch.html#embed" title="Epoch: the visual at its four steps of detail, playing" data-sizes="288x104 420x316 760x480 2560x1372"></iframe>
 <figcaption><b>Epoch.</b> <span data-badge="viseng.epoch"></span> <code>viseng.epoch</code>: see which dispatches stepped each GPU tile. The GPU's grid over one epoch of 32 dispatches: each tile shaded by the dispatches that stepped it, the tiles of this dispatch framed. The foot gives the dispatch's size and the session's rate; what a fetch of this map costs waits for <code>eng-gpu-epoch-map</code>. <a href="mock/vis/viseng.epoch.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-cone">
-<iframe loading="lazy" src="mock/vis/viseng.cone.html#embed" title="Light cone: the visual at its four steps of detail, playing" data-sizes="288x104 420x334 760x494 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.cone.html#embed" title="Light cone: the visual at its four steps of detail, playing" data-sizes="288x104 420x334 760x494 2560x1372"></iframe>
 <figcaption><b>Light cone.</b> <span data-badge="viseng.cone"></span> <code>viseng.cone</code>: see what each GPU dispatch had to cover. The rectangle of tiles each dispatch must cover, growing from the live cells' box by 16 cells a side with every dispatch of 16 generations. The same record and the same foot as the epoch's. <a href="mock/vis/viseng.cone.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-lanes">
-<iframe loading="lazy" src="mock/vis/viseng.lanes.html#embed" title="Lanes: the visual at its four steps of detail, playing" data-sizes="288x104 420x296 840x440 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.lanes.html#embed" title="Lanes: the visual at its four steps of detail, playing" data-sizes="288x104 420x296 840x440 2560x1372"></iframe>
 <figcaption><b>Lanes.</b> <span data-badge="viseng.lanes"></span> <code>viseng.lanes</code>: see one workgroup's generations lane by lane. One workgroup's window of 128&nbsp;×&nbsp;80 cells through the 16 generations of a dispatch, lane by lane: ran, skipped, or outside the band that still matters. Computed for the visual on the host, as the section's rules say it will be. <a href="mock/vis/viseng.lanes.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-holder">
-<iframe loading="lazy" src="mock/vis/viseng.holder.html#embed" title="Holder: the visual at its four steps of detail, playing" data-sizes="288x104 420x260 760x420 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.holder.html#embed" title="Holder: the visual at its four steps of detail, playing" data-sizes="288x104 420x260 760x420 2560x1372"></iframe>
 <figcaption><b>Holder.</b> <span data-badge="viseng.holder"></span> <code>viseng.holder</code>: see who held the state, and when. Who held the state over the last minute, with the rate under it. It plays a recorded session of 90&nbsp;s from its twentieth second. <a href="mock/vis/viseng.holder.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-race">
-<iframe loading="lazy" src="mock/vis/viseng.race.html#embed" title="Races: the visual at its four steps of detail, playing" data-sizes="288x104 420x310 760x470 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.race.html#embed" title="Races: the visual at its four steps of detail, playing" data-sizes="288x104 420x310 760x470 2560x1372"></iframe>
 <figcaption><b>Races.</b> <span data-badge="viseng.race"></span> <code>viseng.race</code>: watch the races. Each race of that session as a row, newest first. The bars of the contenders are each engine timed alone on the same run length: a race's own times wait for <code>eng-race-record</code>, and the visual says so in place. <a href="mock/vis/viseng.race.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-film">
-<iframe loading="lazy" src="mock/vis/viseng.film.html#embed" title="Film: the visual at its four steps of detail, playing" data-sizes="288x104 420x360 760x520 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.film.html#embed" title="Film: the visual at its four steps of detail, playing" data-sizes="288x104 420x360 760x520 2560x1372"></iframe>
 <figcaption><b>Film.</b> <span data-badge="viseng.film"></span> <code>viseng.film</code>: see the universe at each run length. The universe kept at each power of two of the run, each raster appearing at the time the session reached that generation. <a href="mock/vis/viseng.film.html">Open it alone</a>.</figcaption>
 </figure>
 <figure class="visfig" id="fig-viseng-lengths">
-<iframe loading="lazy" src="mock/vis/viseng.lengths.html#embed" title="Run lengths: the visual at its four steps of detail, playing" data-sizes="288x104 420x320 760x540 2560x1372"></iframe>
+<iframe data-src="mock/vis/viseng.lengths.html#embed" title="Run lengths: the visual at its four steps of detail, playing" data-sizes="288x104 420x320 760x540 2560x1372"></iframe>
 <figcaption><b>Run lengths.</b> <span data-badge="viseng.lengths"></span> <code>viseng.lengths</code>: time each engine on this pattern by run length. The time of each engine alone and of the race, by run length. The marks appear as they are measured, in real time: the whole measurement takes a minute and a half, on a copy of the universe. <a href="mock/vis/viseng.lengths.html">Open it alone</a>.</figcaption>
 </figure>
 <!-- /visuals:eng -->
@@ -3446,7 +3476,7 @@ existing. A row says <span class="st" data-b="built"><i class="dot"></i><span cl
 <!-- ════ THE HISTORY ════ written by `spec.py sync` from the repository's own log: never typed. ══════════ -->
 <script type="application/json" id="spec-history">
 {
-"through": "ae96562b26fed19499ababa3056ca4c40cacbfdf",
+"through": "bcef0afe557d5010df26c82b757a9a16c6d1281f",
 "revisions": [
 {"date": "2026-12-02", "commit": "0d666679d6", "subject": "Add the front end's specification, its UI kit and the main window's drawing", "changes": [["frame.start", null, "waiting"], ["frame.resize", null, "waiting"], ["frame.panels", null, "waiting"], ["frame.focus", null, "waiting"], ["frame.status", null, "waiting"], ["frame.refusal", null, "waiting"], ["frame.gpu", null, "waiting"], ["frame.small", null, "waiting"], ["frame.lost", null, "waiting"], ["frame.quit", null, "waiting"], ["view.cells", null, "ready"], ["view.rate", null, "waiting"], ["view.size", null, "waiting"], ["view.pan", null, "ready"], ["view.page", null, "ready"], ["view.zoom", null, "ready"], ["view.fit", null, "ready"], ["view.one", null, "ready"], ["view.cursor", null, "ready"], ["view.goto", null, "ready"], ["view.follow", null, "ready"], ["view.lost", null, "ready"], ["view.keep", null, "ready"], ["view.pointer", null, "ready"], ["run.play", null, "ready"], ["run.step", null, "ready"], ["run.tick", null, "ready"], ["run.step-n", null, "ready"], ["run.speed", null, "ready"], ["run.max", null, "ready"], ["run.max-recursion", null, "waiting"], ["run.stride", null, "ready"], ["run.rewind", null, "ready"], ["run.origin", null, "ready"], ["run.goto", null, "ready"], ["file.open", null, "ready"], ["file.drop", null, "ready"], ["file.rule", null, "ready"], ["file.refusal", null, "ready"], ["file.recent", null, "ready"], ["file.library", null, "ready"], ["file.reload", null, "ready"], ["file.soup", null, "ready"], ["keys.palette", null, "waiting"], ["keys.prefix", null, "waiting"], ["keys.args", null, "waiting"], ["keys.help", null, "waiting"], ["keys.hints", null, "waiting"], ["keys.repeat", null, "waiting"], ["keys.pointer-off", null, "waiting"], ["light.hdr", null, "waiting"], ["light.paper", null, "waiting"], ["light.peak", null, "waiting"], ["light.states", null, "waiting"], ["light.activity", null, "waiting"], ["light.glow", null, "waiting"], ["light.sparks", null, "waiting"], ["light.limit", null, "waiting"], ["light.flash", null, "waiting"], ["light.sdr", null, "ready"], ["light.card", null, "waiting"], ["scale.density", null, "ready"], ["scale.colour", null, "waiting"], ["scale.steady", null, "ready"], ["scale.any", null, "ready"], ["scale.gain", null, "ready"], ["scale.large", null, "ready"], ["scale.grid", null, "ready"], ["scale.icons", null, "waiting"], ["scale.time", null, "waiting"], ["full.toggle", null, "waiting"], ["full.clean", null, "waiting"], ["full.display", null, "waiting"], ["full.saver", null, "waiting"], ["full.playlist", null, "waiting"], ["full.settle", null, "waiting"], ["full.still", null, "waiting"], ["full.scr", null, "waiting"], ["overlay.bbox", null, "ready"], ["overlay.tiles", null, "ready"], ["overlay.events", null, "ready"], ["overlay.nodes", null, "ready"], ["overlay.gpu", null, "ready"], ["overlay.outcomes", null, "ready"], ["overlay.changed", null, "ready"], ["overlay.stack", null, "ready"], ["overlay.sets", null, "ready"], ["overlay.legend", null, "ready"], ["overlay.cost", null, "ready"], ["overlay.own", null, "waiting"], ["probe.cell", null, "ready"], ["probe.names", null, "waiting"], ["probe.tile", null, "ready"], ["probe.node", null, "ready"], ["probe.hud", null, "ready"], ["probe.frames", null, "ready"], ["probe.cause", null, "waiting"], ["probe.race", null, "ready"], ["probe.engine", null, "ready"], ["probe.pause", null, "ready"], ["probe.memory", null, "ready"], ["probe.kernels", null, "ready"], ["probe.log", null, "waiting"], ["probe.copy", null, "ready"], ["vis.open", null, "ready"], ["vis.boards", null, "ready"], ["vis.live", null, "ready"], ["vis.hover", null, "ready"], ["vis.cross", null, "ready"], ["vis.freeze", null, "ready"], ["vis.middle", null, "ready"], ["vis.arrange", null, "ready"], ["vis.paper", null, "waiting"], ["vis.terms", null, "ready"], ["vis.cost", null, "ready"], ["vis.show", null, "ready"], ["visrule.network", null, "ready"], ["visrule.word", null, "ready"], ["visrule.rows", null, "ready"], ["visrule.cells", null, "ready"], ["visrule.planes", null, "ready"], ["visrule.gate", null, "ready"], ["visrule.share", null, "ready"], ["visrule.paths", null, "waiting"], ["visrule.table", null, "waiting"], ["visrule.cost", null, "waiting"], ["visrule.transitions", null, "waiting"], ["visrule.compile", null, "waiting"], ["visrule.gallery", null, "ready"], ["vismemo.tree", null, "ready"], ["vismemo.level", null, "ready"], ["vismemo.computed", null, "ready"], ["vismemo.node", null, "ready"], ["vismemo.table", null, "ready"], ["vismemo.learning", null, "ready"], ["vismemo.waves", null, "ready"], ["vismemo.floor", null, "ready"], ["vismemo.elsewhere", null, "waiting"], ["viseng.strips", null, "waiting"], ["viseng.tile", null, "ready"], ["viseng.events", null, "waiting"], ["viseng.epoch", null, "waiting"], ["viseng.cone", null, "waiting"], ["viseng.lanes", null, "ready"], ["viseng.cost", null, "waiting"], ["viseng.machine", null, "ready"], ["viseng.holder", null, "ready"], ["viseng.race", null, "waiting"], ["viseng.film", null, "ready"], ["viseng.lengths", null, "ready"], ["visres.floor", null, "ready"], ["visres.universes", null, "waiting"], ["visres.suite", null, "waiting"], ["visres.xl-ratio", null, "waiting"], ["visres.xl-rate", null, "waiting"], ["visres.case", null, "waiting"], ["visres.here", null, "waiting"], ["visres.again", null, "waiting"], ["edit.draw", null, "ready"], ["edit.state", null, "ready"], ["edit.select", null, "ready"], ["edit.clear", null, "ready"], ["edit.copy", null, "ready"], ["edit.paste", null, "ready"], ["edit.turn", null, "waiting"], ["edit.undo", null, "ready"], ["edit.start", null, "ready"], ["edit.new", null, "ready"], ["edit.save", null, "ready"], ["edit.unsaved", null, "ready"], ["edit.on-gpu", null, "waiting"], ["own.keys", null, "waiting"], ["own.layout", null, "waiting"], ["own.resume", null, "waiting"], ["own.look", null, "waiting"], ["own.dressing", null, "waiting"], ["own.colours", null, "ready"], ["own.shot", null, "ready"], ["own.start", null, "ready"], ["own.settings", null, "waiting"], ["own.reset", null, "waiting"]]},
 {"date": "2026-12-02", "commit": "8acc97a564", "subject": "Give the main window a menu, tools, panels and a console; rewrite Anatomy to it", "changes": [["frame.menu", null, "waiting"], ["frame.toolbar", null, "waiting"], ["frame.panel-min", null, "waiting"], ["frame.panel-max", null, "waiting"], ["frame.panel-undock", null, "waiting"], ["frame.panel-close", null, "waiting"], ["frame.panel-hover", null, "waiting"], ["keys.tip", null, "waiting"], ["vis.lamps", null, "ready"], ["viseng.work", null, "ready"]]},

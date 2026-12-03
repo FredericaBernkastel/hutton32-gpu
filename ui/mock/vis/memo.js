@@ -125,7 +125,7 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
   /* a cell of the picture is 4 x 4 cells of the universe. 0 empty, 1 computed at the floor, 2.. found in the memo at level 4.. */
   const setup = async () => {
     const env = await V.envB(), QW = env.FW >> 2, QH = env.FH >> 2, cls = env.cls = new Uint8Array(QW * QH), next = env.next;
-    env.QW = QW; env.QH = QH;
+    env.QW = QW; env.QH = QH; env.shares = [];
     env.next = () => {
       next(); cls.fill(0);
       const hits = [], brutes = [];
@@ -143,6 +143,8 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
         if (!any) { cls[i] = 0; ne++; } else if (cls[i] === 1) nc++; else nf++;
       }
       env.share = { empty: ne, computed: nc, found: nf, brutes: brutes.length, hits: hits.length };
+      if (env.f === 0) env.shares.length = 0;
+      env.shares[env.f] = nc + nf ? nc / (nc + nf) : 0;       // of the live area, every step since the run began again
     };
     return env;
   };
@@ -178,7 +180,6 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
         V.wide(body, [kv, el('div', null, [V.h('Level by level'), t], { style: 'display:grid;gap:8px' })], [st, V.keys(KEYS)],
           [V.terms([TERMS.window, TERMS.memo, TERMS.floor, TERMS.step, ['Live area', 'The part of the frame that holds a live cell before or after the step, counted in squares of 4 × 4 cells.']]),
            el('div', null, [V.h('Computed share of the live area, step by step'), m.svg, ml], { style: 'display:grid;gap:8px' })]);
-        const hist = [];
         return () => {
           r.cells(env.c8, env.FW, 0, 0, pal).flush();
           const c = over.ctx, s = env.share, q = 4 * P; c.clearRect(0, 0, over.width, over.height);
@@ -189,8 +190,8 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
           kv.put.g(N(env.g)); kv.put.req(N(env.row.requests)); kv.put.hit(N(sum('hit'))); kv.put.desc(N(sum('descend'))); kv.put.brute(N(sum('brute')));
           kv.put.c(V.pct(s.computed, total(s))); kv.put.f(V.pct(s.found, total(s))); kv.put.e(V.pct(s.empty, env.cls.length)); kv.put.us(V.time(env.row.us_step));
           t.fill(T.filter(x => x.hit + x.descend + x.brute).map(x => [x.level, N(x.side), N(x.hit + x.descend + x.brute), N(x.hit), N(x.descend), V.td(N(x.brute), x.brute ? 'is-hot' : 'is-dim')]));
-          if (env.f === 0) hist.length = 0; hist[env.f] = s.computed / total(s);
-          m.set(hist.slice(0, env.f + 1), Math.max(...hist, .01)); ml.textContent = `since generation ${N(env.at)}: a bar a step · the tallest ${V.pct(Math.max(...hist), 1)}`;
+          const hist = env.shares;
+          m.set(hist, Math.max(...hist, .01)); ml.textContent = `since generation ${N(env.at)}: a bar a step · the tallest ${V.pct(Math.max(...hist), 1)}`;
         };
       },
     },
@@ -276,11 +277,11 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
 {
   const setup = async () => {
     const env = await V.envB(), S = V.packs.bslots, dl = V.deltas(S.b.delta, env.loop - 1), next = env.next;
-    env.slots = new Uint8Array(S.j.slots); env.fresh = [];
+    env.slots = new Uint8Array(S.j.slots); env.fresh = []; env.since = 0;
     env.next = () => {
       next();
-      if (env.f === 0) { env.slots.set(S.b.slots0); env.fresh = []; }
-      else { env.fresh = []; for (const v of dl[env.f - 1]) { const i = v >>> 8; if (!env.slots[i] && (v & 255)) env.fresh.push(i); env.slots[i] = v & 255; } }
+      if (env.f === 0) { env.slots.set(S.b.slots0); env.fresh = []; env.since = 0; }
+      else { env.fresh = []; for (const v of dl[env.f - 1]) { const i = v >>> 8; if (!env.slots[i] && (v & 255)) env.fresh.push(i); env.slots[i] = v & 255; } env.since += env.fresh.length; }
       env.T = env.table(4);
     };
     return env;
@@ -322,9 +323,8 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
           [cap(`every slot of the table of the windows of 16 cells: 1,024 a row, the first slot at the top left, a pixel a slot`), p.r.c, V.keys(KEYS)],
           [V.terms([TERMS.slot, TERMS.node, TERMS.memo, ['Probes', 'The slots a lookup reads before it finds its node: one, and one more for every slot the node lies from home.'], TERMS.floor]),
            el('div', null, [V.h('The tables of every level'), t], { style: 'display:grid;gap:8px' })], 300, 420);
-        let since = 0;
         return () => {
-          p.set(); const T = env.T; if (env.f === 0) since = 0; else since += env.fresh.length;
+          p.set(); const T = env.T, since = env.since;
           kv.put.g('generation ' + N(env.g)); kv.put.slots(N(T.slots)); kv.put.nodes(N(T.nodes)); kv.put.load(load(env)); kv.put.bytes(V.bytes(T.bytes)); kv.put.probes(V.fx(T.probes, 4));
           kv.put.far(`${T.displacement.length - 1} slots`); kv.put.fresh(N(env.fresh.length)); kv.put.since(N(since));
           td.fill(T.displacement.map((v, i) => [i, N(v), V.pct(v, T.nodes, 2)]).slice(0, 14));
@@ -346,7 +346,17 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
     env.late = l => { const out = [], end = B.keep + env.f + 1; for (let s = 0; s < end; s += 16) { let m = 0, t = 0; for (let k = s; k < Math.min(end, s + 16); k++) { const r = env.recent(k, l); m += r[1] + r[2]; t += r[0] + r[1] + r[2]; } if (t) out.push([(B.first - B.keep + Math.min(end, s + 16)) * 8, m / t]); } return out; };
     env.nowShare = l => { const t = env.table(l), a = t ? t.hit + t.descend + t.brute : 0; return a ? (t.descend + t.brute) / a : 0; };
     env.all = () => { let m = 0, t = 0; for (const x of env.row.tables) { m += x.descend + x.brute; t += x.hit + x.descend + x.brute; } return m / t; };
-    return env;
+    env.alls = [];                                          // of every step since the run began again
+    /* the windows asked for and not found in the whole run up to the step shown: what was before the steps played, and they */
+    const base = [0, 0];
+    for (const sp of B.spans) for (let k = 0; k < 11; k++) { base[0] += sp[2 + k * 3] + sp[3 + k * 3] + sp[4 + k * 3]; base[1] += sp[3 + k * 3] + sp[4 + k * 3]; }
+    for (let s = 0; s < B.keep; s++) for (let l = 4; l <= 14; l++) { const r = env.recent(s, l); base[0] += r[0] + r[1] + r[2]; base[1] += r[1] + r[2]; }
+    env.tot = [base[0], base[1]];
+    return V.noted(env, () => {
+      if (env.f === 0) { env.alls.length = 0; env.tot = [base[0], base[1]]; }
+      env.alls[env.f] = env.all();
+      for (const x of env.row.tables) { env.tot[0] += x.hit + x.descend + x.brute; env.tot[1] += x.descend + x.brute; }
+    });
   };
   const chart = (env, w, h, levels, full, names) => {
     const dx = V.decades(8, 1e5);
@@ -363,10 +373,10 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
     packs: ['a', 'b'], fps: 3, env: setup, gen, cost: () => 'fetched every step · counted as the engine runs',
     steps: {
       1(body, env, s) {
-        const r = V.read(''), m = V.meter(60, s.bh - 4, 3), hist = [];
+        const r = V.read(''), m = V.meter(60, s.bh - 4, 3);
         r.words.style.maxWidth = '108px';
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { r.num.textContent = V.pct(env.all(), 1, 0); V.set(r.words, 'of the windows asked for were not in the memo'); if (env.f === 0) hist.length = 0; hist[env.f] = env.all(); m.set(hist.slice(0, env.f + 1), .6); };
+        return () => { r.num.textContent = V.pct(env.all(), 1, 0); V.set(r.words, 'of the windows asked for were not in the memo'); m.set(env.alls, .6); };
       },
       2(body, env, s) {
         const c = chart(env, s.bw, s.bh - 22, [4, 6, 8], false, true);
@@ -387,13 +397,9 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
         const c = chart(env, L.mw, 760, LV, true, true), m = V.meter(L.mw - 50, 150, 5), ml = cap('');
         L.M.append(row([V.keys([[tone(4), 'a line a level, named at its end by the side of its windows', 'line'], ['var(--c-eng-recursion)', 'this step alone', 'dot']]), cap('the share over a span of the run: an eighth of an octave, the last 2,000 generations in spans of 128')], 'v-between'), c.P.svg,
           el('div', null, [V.h('Every step of the last 2,000 generations: windows not found, all levels'), el('div', null, m.svg, { style: 'padding-left:40px' }), ml], { style: 'display:grid;gap:6px' }));
-        let tot = null;
         return () => {
-          c.set(); const T = env.row.tables, B = env.B; let a = 0, mi = 0, br = 0;
+          c.set(); const T = env.row.tables, B = env.B, tot = env.tot; let a = 0, mi = 0, br = 0;
           for (const x of T) { a += x.hit + x.descend + x.brute; mi += x.descend + x.brute; br += x.brute; }
-          if (!tot || env.f === 0) { tot = [0, 0]; for (const sp of B.spans) for (let k = 0; k < 11; k++) { tot[0] += sp[2 + k * 3] + sp[3 + k * 3] + sp[4 + k * 3]; tot[1] += sp[3 + k * 3] + sp[4 + k * 3]; }
-            for (let s = 0; s < B.keep; s++) for (let l = 4; l <= 14; l++) { const r = env.recent(s, l); tot[0] += r[0] + r[1] + r[2]; tot[1] += r[1] + r[2]; } tot = [tot[0], tot[1], tot[0], tot[1]]; }
-          if (env.f === 0) { tot[0] = tot[2]; tot[1] = tot[3]; } tot[0] += a; tot[1] += mi;
           kv.put.g(N(env.g)); kv.put.req(N(a)); kv.put.miss(N(mi)); kv.put.share(V.pct(mi, a)); kv.put.brute(N(br)); kv.put.steps(N(env.g / 8)); kv.put.all(N(tot[0])); kv.put.missed(N(tot[1])); kv.put.rate(V.pct(tot[1], tot[0]));
           t.fill(T.filter(x => x.hit + x.descend + x.brute).map(x => { const i = LV.indexOf(x.level), lt = i >= 0 ? env.late(x.level) : []; return [x.level, N(x.side), N(x.hit + x.descend + x.brute), N(x.descend + x.brute), V.pct(x.descend + x.brute, x.hit + x.descend + x.brute), lt.length ? V.pct(lt[lt.length - 1][1], 1) : '']; }));
           const v = []; for (let s = Math.max(0, B.keep + env.f + 1 - m.n); s <= B.keep + env.f; s++) { let k = 0; for (let l = 4; l <= 14; l++) { const r = env.recent(s, l); k += r[1] + r[2]; } v.push(k); }

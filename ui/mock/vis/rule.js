@@ -42,7 +42,7 @@ const rowNames = (env, up, pitch, pad = 0) => el('div', 'k-cap v-num', Array.fro
 /* a row of 32 small squares, lit where a word's bit is one */
 function bitsCanvas(rows, q, gap = 1) {
   const c = V.canvas(32 * q, rows * (q + gap) - gap), on = V.css('--c-ink'), off = 'rgba(108,141,224,.22)';
-  c.put = (r, word) => { for (let i = 0; i < 32; i++) { c.ctx.fillStyle = word >>> i & 1 ? on : off; c.ctx.fillRect(i * q, r * (q + gap), q - 1, q - (gap ? 0 : 1)); } };
+  c.put = (r, word) => { c.ctx.clearRect(0, r * (q + gap), c.width, q); for (let i = 0; i < 32; i++) { c.ctx.fillStyle = word >>> i & 1 ? on : off; c.ctx.fillRect(i * q, r * (q + gap), q - 1, q - (gap ? 0 : 1)); } };
   c.wipe = () => c.ctx.clearRect(0, 0, c.width, c.height);
   return c;
 }
@@ -566,9 +566,9 @@ function kindKeys(env) {
   const note = env => {
     const a = env.wordRow(0), by = new Uint8Array(NS); let n = 0, mask = 0;
     for (let i = 0; i < 32; i++) if (!by[a[i]]++) { n++; mask |= 1 << a[i]; }
-    if (!hist.length || hist[hist.length - 1][0] !== env.g) { if (hist.length && hist[hist.length - 1][0] > env.g) hist.length = 0; hist.push([env.g, n, mask >>> 0]); if (hist.length > 513) hist.shift(); }
-    return { a, by, n };
+    return { a, by, n, mask: mask >>> 0 };
   };
+  const keep = env => { const v = note(env); if (hist.length && hist[hist.length - 1][0] > env.g) hist.length = 0; hist.push([env.g, v.n, v.mask]); if (hist.length > 513) hist.shift(); };
   /* a number in running words that keeps its width, so that the words after it stay where they are */
   const fig = ch => el('b', 'v-num', '', { style: `display:inline-block;min-width:${ch}ch;text-align:right;font-weight:inherit;color:var(--c-ink)` });
   const KEYS = [['var(--c-glow)', 'a path taken: the thicker, the more cells take it', 'line'], ['var(--k-chrome2)', 'a path no cell of the word takes', 'line']];
@@ -611,7 +611,7 @@ function kindKeys(env) {
     } };
   };
   V.def('visrule.paths', {
-    packs: ['a', 'icons'], fps: 12, env: () => V.envA(), cost: env => V.costA(env, 'planes'),
+    packs: ['a', 'icons'], fps: 12, env: async () => V.noted(await V.envA(), keep), cost: env => V.costA(env, 'planes'),
     steps: {
       1(body, env) {
         const r = V.read('paths taken, of the 32 the kernel has'), w = V.raster(32, 1, 3);
@@ -712,8 +712,14 @@ function kindKeys(env) {
   };
   const cost = env => mine(env, 'fetched every generation');
   const distinct = L => new Set(L.map(l => l[6])).size;
+  /* the megabyte drawn: that of the state most cells in view have; and its entries addressed since the page began to play */
+  const block = env => {
+    if (env.blk == null) { const sc = scan(env); let b = 1; for (let i = 1; i < 32; i++) if (sc.block[i] > sc.block[b]) b = i; env.blk = b; env.acc = new Uint8Array(1 << 20); }
+    return env.blk;
+  };
+  const keep = env => { const blk = block(env); for (const a of scan(env).list) if (a >>> 20 === blk) env.acc[a & 0xFFFFF] = 1; };
   V.def('visrule.table', {
-    packs: ['a', 'icons'], fps: 8, env: () => V.envA(), cost,
+    packs: ['a', 'icons'], fps: 8, env: async () => V.noted(await V.envA(), keep), cost,
     steps: {
       1(body, env) {
         const r = V.read('');
@@ -734,7 +740,7 @@ function kindKeys(env) {
           kv.put.we(distinct(L)); kv.put.wl(new Set(L.map(l => l[6] >>> 6)).size); kv.put.wp(new Set(L.map(l => l[6] >>> 12)).size); kv.put.ve(N(sc.entries)); kv.put.vl(N(sc.lines)); kv.put.vp(N(sc.pages)); kv.put.vb(V.bytes(sc.pages * 4096)); };
       },
       4(body, env) {
-        const sc0 = scan(env), blk = (() => { let b = 1; for (let i = 1; i < 32; i++) if (sc0.block[i] > sc0.block[b]) b = i; return b; })();
+        const blk = block(env);
         const kv = V.kv(['The table', ['size', 'entries, one byte each', N(BYTES)], ['mib', 'bytes', '32 MiB'], ['idx', 'an address', '25 bits'], 'The word', ['g', 'generation'], ['we', 'distinct entries'], ['wl', 'cache lines of 64 B'], ['wp', 'pages of 4 KiB'],
           'The cells in view', ['cells', 'cells'], ['empty', 'of them load entry 0'], ['ve', 'distinct entries'], ['vl', 'cache lines'], ['vp', 'pages'], ['vb', 'bytes on those pages']]);
         const t = V.table(['cell', 'own', 'N', 'E', 'S', 'W', 'address', 'line', 'page', 'gives'], 'v-num');
@@ -742,13 +748,12 @@ function kindKeys(env) {
           [], [V.terms([['Lookup table', 'The rule as one byte for every combination of a cell and its four neighbours: 32⁵ entries. A step is one load a cell.'],
             ['Cache line, page', 'The processor fetches memory 64 bytes at a time and maps it 4,096 bytes at a time. Loads spread over many lines and pages are slow; the network loads nothing.'], TERMS.word, TERMS.neighbours]),
           el('div', null, [V.h('The word\'s 32 loads'), t], { style: 'display:grid;gap:8px' })], 300, 470);
-        const b = bar(env, L.mw, 32, true), mp = V.raster(1024, 1024, 1), acc = new Uint8Array(1 << 20);
+        const b = bar(env, L.mw, 32, true), mp = V.raster(1024, 1024, 1), acc = env.acc;
         L.M.append(b.e, row([mp.c, el('div', null, [cap(`state ${blk}: 1,048,576 entries, 1,024 a side`), cap('', 'k-dim')], { style: 'display:grid;gap:6px' })], 'v-end', { style: '--g:14px' }));
         const note = L.M.querySelectorAll('.k-cap'), dimc = V.abgr(60, 84, 140), hotc = V.tok32('--c-glow');
         return () => {
           b.set(); const sc = scan(env), Ld = loads(env); let nowN = 0;
           mp.d.fill(0xFF000000);
-          for (const a of sc.list) if (a >>> 20 === blk) { acc[a & 0xFFFFF] = 1; }
           for (let i = 0; i < acc.length; i++) if (acc[i]) mp.d[i] = dimc;
           for (const a of sc.list) if (a >>> 20 === blk) { const i = a & 0xFFFFF, x = i & 1023, y = i >>> 10; nowN++; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < 1024 && yy >= 0 && yy < 1024) mp.d[yy * 1024 + xx] = hotc; } }
           mp.flush(); note[note.length - 1].textContent = `${N(nowN)} entries addressed in this generation, drawn three pixels wide`;

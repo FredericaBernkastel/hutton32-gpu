@@ -547,11 +547,11 @@ const tileOfCell = (env, cx, cy, tw) => [((cx - env.C.origin[0]) / env.TW - REG.
 
 // ---- viseng.lanes: one workgroup's sixteen generations, lane by lane ----------------------------------------------------------------------
 {
-  const note = env => {                                   // the lanes run in each generation of the dispatch shown
+  const keep = env => {                                   // the lanes run in each generation of the dispatch shown
     if (!env.byGen || env.gi === 0) env.byGen = [];
     if (env.gi > 0) env.byGen[env.gi - 1] = [env.ran, env.skipped];
-    return env.byGen;
   };
+  const note = env => env.byGen;
   /* the window: the tile with the cells around it that its sixteen generations can depend on, and beside it a mark a lane */
   const picture = (env, z, mw) => {
     const w = env.WW * z, h = env.WH * z, R = V.raster(env.WW, env.WH, z), ov = V.canvas(w, h), map = V.canvas(env.nw * mw, h), svg = sv('svg', { width: w, height: h, viewBox: `0 0 ${w} ${h}` });
@@ -581,7 +581,7 @@ const tileOfCell = (env, cx, cy, tw) => [((cx - env.C.origin[0]) / env.TW - REG.
   const cost = () => 'a generation a frame · computed for the visual';
   const inBand = env => env.gi ? (env.WH - 2 * env.gi) * env.nw : 0;
   V.def('viseng.lanes', {
-    packs: ['a', 'c'], fps: 6, env: () => V.envC(true), gen, cost,
+    packs: ['a', 'c'], fps: 6, env: async () => V.noted(await V.envC(true), keep), gen, cost,
     steps: {
       1(body, env, s) {
         const r = V.read(''), m = V.meter(96, s.bh - 4, 6);

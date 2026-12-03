@@ -678,7 +678,11 @@ figure.visfig>figcaption{max-width:96ch}
 </style>"""
 VIS_SCRIPT = """<script>
 /* The visuals' frames. A frame's height is known before its page loads, from the sizes of the panels (as
-   ui/tools/vis/vis.js lays them out: in rows, a panel wider than the frame drawn smaller), and the page says it again. */
+   ui/tools/vis/vis.js lays them out: in rows, a panel wider than the frame drawn smaller), and the page says it again.
+   A frame's page is loaded when the scroll comes to rest by it and put away when it is left three screens behind. All
+   the pages run on the one thread of this page, and starting one takes a tenth of a second: loaded together as this
+   page opens they held it for seconds, and `loading="lazy"` did not keep them from it. Of a loaded page, only the
+   panels on screen play (vis.js). */
 (() => {
   const frames = () => [...document.querySelectorAll("figure.visfig > iframe")];
   const need = (f) => {
@@ -690,14 +694,30 @@ VIS_SCRIPT = """<script>
     }
     return sum + row + 42 + 2;
   };
-  const size = () => { for (const f of frames()) if (f.clientWidth) { f.style.height = need(f) + "px"; if (f.contentWindow) f.contentWindow.postMessage({ ghlFit: 1 }, "*"); } };
+  const size = () => { for (const f of frames()) if (f.clientWidth) { f.style.height = need(f) + "px"; if (f.dataset.on) f.contentWindow.postMessage({ ghlFit: 1 }, "*"); } };
   addEventListener("message", (e) => {
     if (!e.data || !e.data.ghlVisual) return;
     const f = frames().find((x) => x.contentWindow === e.source);
     if (f) f.style.height = e.data.height + 2 + "px";
   });
+  const go = (f, on) => {
+    if (!!f.dataset.on === on) return;
+    if (on) f.dataset.on = "1"; else delete f.dataset.on;
+    const url = on ? new URL(f.dataset.src, document.baseURI).href : "about:blank";
+    try { f.contentWindow.location.replace(url); } catch (e) { f.src = url; }      // replaced: a frame leaves no entry in the history
+  };
+  const due = new Map();
+  const reach = new IntersectionObserver((es) => {
+    for (const e of es) {
+      const f = e.target;
+      clearTimeout(due.get(f)); due.delete(f);
+      if (e.isIntersecting && !f.dataset.on) due.set(f, setTimeout(() => go(f, true), 150));    // not the frames a fast scroll flies over
+    }
+  }, { rootMargin: "25% 0px" });
+  const far = new IntersectionObserver((es) => { for (const e of es) if (!e.isIntersecting) go(e.target, false); }, { rootMargin: "300% 0px" });
+  const begin = () => { size(); for (const f of frames()) { reach.observe(f); far.observe(f); } };
   addEventListener("resize", size);
-  if (document.readyState === "loading") addEventListener("DOMContentLoaded", size); else size();
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", begin); else begin();
 })();
 </script>"""
 NOTE_H = 23          # a step's note and the gap under it, in pixels: ui/tools/vis/vis.css
@@ -706,7 +726,7 @@ NOTE_H = 23          # a step's note and the gap under it, in pixels: ui/tools/v
 def figure(item, name, sizes, title):
     szs = " ".join(f"{w}x{h}" for w, h in list(sizes) + [(2560, 1372)])
     return (f'<figure class="visfig" id="fig-{item.replace(".", "-")}">\n'
-            f'<iframe loading="lazy" src="mock/vis/{item}.html#embed" title="{name}: the visual at its four steps of detail, playing" data-sizes="{szs}"></iframe>\n'
+            f'<iframe data-src="mock/vis/{item}.html#embed" title="{name}: the visual at its four steps of detail, playing" data-sizes="{szs}"></iframe>\n'
             f'<figcaption><b>{name}.</b> <span data-badge="{item}"></span> <code>{item}</code>: {title[0].lower() + title[1:]}. {SHOWN[item]} '
             f'<a href="mock/vis/{item}.html">Open it alone</a>.</figcaption>\n</figure>')
 
@@ -740,8 +760,9 @@ def spec():
 steps of detail (<span data-badge="vis.detail"></span>) and each moving as it will while the universe runs. A drawing is one page of
 <code>ui/mock/vis</code>, made of the kit's pieces by <code>ui/tools/mock_vis.py</code> from what the engines wrote on
 <code>squares.rle</code> from generation 20,480 on, the universe of <a href="#main">the main window's drawing</a>. Nothing on a page is
-typed, and nothing moves that an engine did not report. A frame plays while it is on screen and rests when it is scrolled
-away; where reduced motion is asked for it stands still.</p>
+typed, and nothing moves that an engine did not report. A drawing is loaded when the scroll comes to rest by it and put away
+when it is left three screens behind; of a loaded one the panels on screen play and the others rest. Where reduced motion is
+asked for it stands still.</p>
 <div class="tw"><table>
 <tr><th>Step</th><th>The panel</th><th>What it holds</th></tr>
 <tr><td>1</td><td>288 × 104, the smallest a panel goes</td><td>Its one reading: a number with its words, or the line of its series</td></tr>
@@ -754,8 +775,10 @@ away; where reduced motion is asked for it stands still.</p>
 the next: a list or a legend shows every item it can have and dims the absent ones, a table keeps the room of its rows, and a
 digit is set in a place of one width, because the face has no figures of one width and a number that changes would push the
 words after it about. A picture whose size follows the data cannot be read while it plays: <code>visrule.paths</code> is drawn as
-a tree of fixed places for this reason. <code>ui/tools/vis_audit.js</code> plays every drawing and reports what leaves its panel
-and what moves.</p>
+a tree of fixed places for this reason. And a panel that was off screen, or closed, shows on its return what it would show had it
+never left: what a visual keeps of the run, a history or a sum since the run began, is kept with the run and not by the panel.
+<code>ui/tools/vis_audit.js</code> plays every drawing and reports what leaves its panel, what moves, and what a panel shows
+otherwise after frames it was not drawn in.</p>
 <div class="tw"><table>
 <tr><th>What plays</th><th>Its data</th><th>Begins again after</th></tr>
 <tr><td>The rule's visuals; plain cells: <code>viseng.strips</code>, <code>viseng.tile</code>, <code>viseng.work</code></td><td>The cells as the engine held them at generation 20,480, with every tile's strips and the network's signals for the word under the cursor. The page steps the cells on with the rule's network, a generation a frame; the packing checks each generation against the engine's cells</td><td>{LOOP_A} generations</td></tr>

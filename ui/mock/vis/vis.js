@@ -104,39 +104,65 @@ V.Sim = class {
     if (net.out.some(o => z[o] !== 0)) throw new Error('an empty neighbourhood does not stay empty');
     this.zero = z; this.fn = {};
   }
+  /* The grid's loop is kept small: with every signal of a word stored or counted inside it, the browser's compiler
+     gives the function up, and a generation takes 20 ms in place of 1 (a count, 110 ms in place of 8). So one word's
+     signals are a function of their own, called for the traced word and, for a count, for every word that is not empty. */
   code(want) {
     const net = this.net, nm = net.names, L = [];
-    L.push('const nw=this.nw,H=this.H,[P0,P1,P2,P3,P4]=this.P,[Q0,Q1,Q2,Q3,Q4]=this.Q,S=this.S,C=this.C,G=this.G;let zw=0;');
-    L.push('for(let r=0;r<H;r++){const b=r*nw,up=r>0,dn=r<H-1;for(let q=0;q<nw;q++){const i=b+q;');
-    for (let k = 0; k < 5; k++) L.push(`const c${k}=P${k}[i],n${k}=up?P${k}[i-nw]:0,s${k}=dn?P${k}[i+nw]:0,e${k}=(c${k}>>>1)|(q<nw-1?P${k}[i+1]<<31:0),w${k}=(c${k}<<1)|(q>0?P${k}[i-1]>>>31:0);`);
-    const any = nm.slice(0, net.n_in).join('|');
-    const tr = want.trace ? 'if(r===tr&&q===tq){' + nm.map((x, i) => `S[${i}]=${i < net.n_in ? x : this.zero[i]};`).join('') + '}' : '';
-    L.push(`if((${any})===0){Q0[i]=0;Q1[i]=0;Q2[i]=0;Q3[i]=0;Q4[i]=0;zw++;${want.gate ? 'G[i]=gz;' : ''}${tr}continue;}`);
-    net.gates.forEach(([op, a, b], j) => {
+    const near = [0, 1, 2, 3, 4].map(k => `const c${k}=P${k}[i],n${k}=up?P${k}[i-nw]:0,s${k}=dn?P${k}[i+nw]:0,e${k}=(c${k}>>>1)|(q<nw-1?P${k}[i+1]<<31:0),w${k}=(c${k}<<1)|(q>0?P${k}[i-1]>>>31:0);`);
+    const gates = net.gates.map(([op, a, b], j) => {
       const x = nm[a], y = nm[b];
-      L.push(`const ${nm[net.n_in + j]}=${op === 0 ? '~' + x : op === 1 ? x + '&' + y : op === 2 ? x + '|' + y : x + '^' + y};`);
+      return `const ${nm[net.n_in + j]}=${op === 0 ? '~' + x : op === 1 ? x + '&' + y : op === 2 ? x + '|' + y : x + '^' + y};`;
     });
+    const any = nm.slice(0, net.n_in).join('|');
+    if (want.word) {
+      L.push('const nw=this.nw,H=this.H,[P0,P1,P2,P3,P4]=this.P,S=this.S,up=r>0,dn=r<H-1,i=r*nw+q;', ...near);
+      L.push(`if((${any})===0){` + nm.map((x, i) => `S[${i}]=${i < net.n_in ? x : this.zero[i]};`).join('') + 'return;}');
+      L.push(...gates, nm.map((x, i) => `S[${i}]=${x};`).join(''));
+      return L;
+    }
+    L.push('const nw=this.nw,H=this.H,[P0,P1,P2,P3,P4]=this.P,[Q0,Q1,Q2,Q3,Q4]=this.Q,G=this.G;let zw=0;');
+    L.push('for(let r=0;r<H;r++){const b=r*nw,up=r>0,dn=r<H-1;for(let q=0;q<nw;q++){const i=b+q;', ...near);
+    L.push(`if((${any})===0){Q0[i]=0;Q1[i]=0;Q2[i]=0;Q3[i]=0;Q4[i]=0;zw++;${want.gate ? 'G[i]=gz;' : ''}continue;}`);
+    L.push(...gates);
     net.out.forEach((o, k) => L.push(`Q${k}[i]=${nm[o]};`));
-    if (want.trace) L.push('if(r===tr&&q===tq){' + nm.map((x, i) => `S[${i}]=${x};`).join('') + '}');
-    if (want.count) L.push(nm.map((x, i) => `{let v=${x};v=v-((v>>>1)&0x55555555);v=(v&0x33333333)+((v>>>2)&0x33333333);C[${i}]+=(((v+(v>>>4))&0x0F0F0F0F)*0x01010101)>>>24;}`).join(''));
     if (want.gate) L.push('G[i]=' + 'gsel(' + nm.map(x => x).join(',') + ');');
     L.push('}}return zw;');
     return L;
   }
+  word() { return this.fn.word || (this.fn.word = new Function('r', 'q', this.code({ word: true }).join('\n'))); }
+  count() {
+    const { nw, H, S, C, ns, zero } = this, [P0, P1, P2, P3, P4] = this.P, word = this.word();
+    let zw = 0;
+    C.fill(0);
+    for (let r = 0, i = 0; r < H; r++) for (let q = 0; q < nw; q++, i++) {
+      let a = P0[i] | P1[i] | P2[i] | P3[i] | P4[i];
+      if (r > 0) a |= P0[i - nw] | P1[i - nw] | P2[i - nw] | P3[i - nw] | P4[i - nw];
+      if (r < H - 1) a |= P0[i + nw] | P1[i + nw] | P2[i + nw] | P3[i + nw] | P4[i + nw];
+      if (q < nw - 1) a |= (P0[i + 1] | P1[i + 1] | P2[i + 1] | P3[i + 1] | P4[i + 1]) & 1;
+      if (q > 0) a |= (P0[i - 1] | P1[i - 1] | P2[i - 1] | P3[i - 1] | P4[i - 1]) >>> 31;
+      if (a === 0) { zw++; continue; }
+      word.call(this, r, q);
+      for (let k = 0; k < ns; k++) {
+        let v = S[k];
+        v = v - ((v >>> 1) & 0x55555555); v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+        C[k] += (((v + (v >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24;
+      }
+    }
+    for (let k = 0; k < ns; k++) if (zero[k]) C[k] += zw * 32;
+  }
   /* `o`: {trace: [row, word]}, {count: true}, {gate: signal} */
   eval(o = {}) {
-    const key = (o.trace ? 't' : '') + (o.count ? 'c' : '') + (o.gate != null ? 'g' + o.gate : '');
+    if (o.count) this.count();
+    if (o.trace) this.word().call(this, o.trace[0], o.trace[1]);
+    const key = o.gate != null ? 'g' + o.gate : '';
     let f = this.fn[key];
     if (!f) {
-      let L = this.code({ trace: !!o.trace, count: !!o.count, gate: o.gate != null });
-      let src = L.join('\n');
+      let src = this.code({ gate: o.gate != null }).join('\n');
       if (o.gate != null) src = src.replace(/gsel\([^)]*\)/, this.net.names[o.gate]);
-      f = this.fn[key] = new Function('tr', 'tq', 'gz', src);
+      f = this.fn[key] = new Function('gz', src);
     }
-    if (o.count) this.C.fill(0);
-    const zw = f.call(this, o.trace ? o.trace[0] : -1, o.trace ? o.trace[1] : -1, o.gate != null ? this.zero[o.gate] : 0);
-    if (o.count) for (let i = 0; i < this.ns; i++) if (this.zero[i]) this.C[i] += zw * 32;
-    this.zw = zw;
+    this.zw = f.call(this, o.gate != null ? this.zero[o.gate] : 0);
   }
   advance() { const t = this.P; this.P = this.Q; this.Q = t; this.stale = true; }
   load(cells) {
@@ -278,11 +304,16 @@ V.fixed = t => typeof t === 'string' || typeof t === 'number' ? [...String(t)].m
 V.read = (words) => {
   const b = el('b'), s = el('span', null, words), e = el('div', 'v-read', [b, s]), text = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
   let was = null, wide = 0;
-  const keep = () => { if (e.classList.contains('is-stack')) return; const w = b.offsetWidth; if (w > wide) { wide = w; b.style.minWidth = w + 'px'; } };
+  const shapes = new Set();
+  const keep = () => { if (e.classList.contains('is-stack')) return 0; const w = b.offsetWidth; if (w > wide) { wide = w; b.style.minWidth = w + 'px'; } return w; };
   Object.defineProperty(b, 'textContent', { get() { return text.get.call(b); }, set(v) {
     const t = String(v ?? ''); if (t && t === was) return; was = t;
     b.replaceChildren(...V.fixed(t));
-    if (t) keep();
+    /* The box is measured when the number takes a shape it has not had: its digits are of one width, so a number that
+       differs in its digits alone is as wide. To measure lays the page out there and then, and the page around a frame
+       with it: not a thing to do at every generation. */
+    const shape = t.replace(/[0-9]/g, '0');
+    if (t && !shapes.has(shape) && keep()) shapes.add(shape);
   } });
   e.num = b; e.words = s; e.hold = keep; e.room = n => { b.style.minWidth = (n * .53).toFixed(2) + 'em'; };
   return e;
@@ -388,6 +419,9 @@ function panel(conf, n, w, h) {
     { style: `width:${w}px;height:${h}px`, 'data-step': n });
   return { p, body, gen, cost };
 }
+/* What a visual keeps of the run (a history, a sum since it began) is noted with every frame of the run, drawn or not.
+   A panel off screen is not drawn: what a panel kept for itself had holes in it when the panel came back. */
+V.noted = (env, fn) => { const next = env.next; env.next = () => { next(); fn(env); }; return env; };
 V.start = async () => {
   const conf = V.conf, def = V.defs[conf.id], page = document.querySelector('.v-page');
   const hash = location.hash, mode = (hash.match(/small|max|embed/) || ['all'])[0];   // embed: all four in a frame of another page, each fitted to its width
@@ -421,13 +455,15 @@ V.start = async () => {
       fit(); addEventListener('resize', fit); new ResizeObserver(fit).observe(document.documentElement);
       addEventListener('message', e => { if (e.data && e.data.ghlFit) fit(); });       // the frame's page asks, when its own width changed
     }
+    /* what starting the page takes, part by part, in ms */
+    const T = V.times = { t: performance.now() }, lap = k => { const t = performance.now(); T[k] = Math.round(t - T.t); T.t = t; };
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     await V.load(Object.keys(V.packs));
-    V.loadIcons();
-    const env = await def.env();
+    V.loadIcons(); lap('load');
+    const env = await def.env(); lap('env');
     for (const s of steps) {
       s.bw = s.body.clientWidth; s.bh = s.body.clientHeight;
-      s.update = def.steps[s.n](s.body, env, s) || (() => {});
+      s.update = def.steps[s.n](s.body, env, s) || (() => {}); lap('build' + s.n);
     }
     const io = new IntersectionObserver(es => { for (const e of es) { const s = steps.find(x => x.wrap === e.target); if (s) s.seen = e.isIntersecting; } });
     steps.forEach(s => io.observe(s.wrap));
@@ -440,7 +476,7 @@ V.start = async () => {
         V.set(s.cost, s.n === 1 && typeof c === 'string' ? c.split(' · ').pop() : c);
       }
     };
-    env.next(); draw();
+    env.next(); lap('next'); draw(); lap('draw');
     V.env = env; V.steps = steps; V.tick = () => { env.next(); draw(); };
     document.body.dataset.ready = '1';
     if (!still) {

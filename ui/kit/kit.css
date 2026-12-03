@@ -263,7 +263,9 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 @keyframes k-fade{from{opacity:0}to{opacity:1}}
 @keyframes k-flicker{0%{opacity:.15}14%{opacity:.15}28%{opacity:.5}42%{opacity:.1}56%{opacity:.02}70%{opacity:.85}84%{opacity:.15}100%{opacity:1}}
 @keyframes k-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes k-turn{to{rotate:360deg}}
+/* A turn is a `transform`, not a `rotate`: on a part of an SVG drawing the browser moves a transform by itself, and
+   for the single property it lays the whole page out again at every frame, for as long as the thing turns. */
+@keyframes k-turn{to{transform:rotate(360deg)}}
 @keyframes k-pulse{from{opacity:.45}to{opacity:1}}
 @keyframes k-fall{from{opacity:1}to{opacity:0}}
 .k-in{animation:k-move var(--k-move) var(--k-ease) both,k-fade var(--k-fade) linear both;animation-delay:calc(var(--i,0)*var(--k-step))}

@@ -12,6 +12,14 @@
              A box that only grows to the left of a fixed right edge (a number set flush right) is not counted.
      idle    nothing in the page changed at all: the check saw no playing
 
+     await visAway()                                    // every page; or visAway(['vismemo.learning'])
+
+   In the specification a panel is drawn only while it is on screen, and it comes back after frames it was not drawn
+   in. Every page is loaded twice and played side by side, in one every panel drawn at every frame, in the other the
+   panels by turns left out. Reported: what then differs between the two, words, marks or pixels. A panel that keeps
+   something of the run for itself (a history, a sum) differs; the run keeps such things (V.noted). The pages that
+   play by the clock stand still here, and are not tried.
+
    An empty answer is a clean one. */
 'use strict';
 window.visAudit = async (ids, o = {}) => {
@@ -62,6 +70,52 @@ window.visAudit = async (ids, o = {}) => {
     if (idle) r.idle = true;
     if (Object.keys(r).length) out[id] = r;
     f.remove();
+  }
+  return out;
+};
+window.visAway = async (ids) => {
+  const out = {};
+  if (!ids) ids = [...document.querySelectorAll('a[href$=".html"]')].map(a => a.getAttribute('href').replace(/\.html$/, '')).filter(x => /^vis/.test(x));
+  const open = async id => {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;left:-9999px;top:0;width:1100px;height:900px;visibility:hidden';
+    f.src = `${id}.html?audit=${Date.now()}#embed-still`;
+    document.body.appendChild(f);
+    await new Promise(r => { f.onload = r; });
+    for (let n = 0; !f.contentDocument.body.dataset.ready && n < 200; n++) await new Promise(r => setTimeout(r, 100));
+    return f;
+  };
+  /* the time a fetch took in this page is measured, and is never twice the same */
+  const said = t => t.replace(/[0-9.,]+ (ms|\u00b5s|s) in this page/g, '');
+  const snap = f => {
+    const o = {};
+    f.contentDocument.querySelectorAll('.v-step').forEach(s => {
+      const n = 'step ' + s.dataset.step, b = s.querySelector('.v-panel');
+      o[n + ', its words'] = said(b.textContent);
+      [...b.querySelectorAll('canvas')].forEach((c, i) => { o[`${n}, canvas ${i + 1}`] = c.toDataURL(); });
+      [...b.querySelectorAll('svg')].forEach((c, i) => { o[`${n}, drawing ${i + 1}`] = c.outerHTML; });
+      o[n + ', its classes'] = [...b.querySelectorAll('[class]')].map(e => e.getAttribute('class')).join('|');
+      o[n + ', its styles'] = [...b.querySelectorAll('[style]')].map(e => e.getAttribute('style').replace(/min-width:[^;]*;?/g, '')).join('|');
+    });
+    return o;
+  };
+  const turns = [[[], 7], [[4], 5], [[], 9], [[1, 2, 3], 5], [[2], 6], [[1, 2, 3, 4], 3]];       // the panels drawn, for so many frames
+  for (const id of ids) {
+    const A = await open(id), B = await open(id), VA = A.contentWindow.V, VB = B.contentWindow.V, bad = [];
+    try {
+      for (const [seen, n] of turns) {
+        VA.steps.forEach(s => { s.seen = true; }); VB.steps.forEach(s => { s.seen = seen.includes(s.n); });
+        for (let i = 0; i < n; i++) { VA.tick(); VB.tick(); }
+      }
+      const a = snap(A), b = snap(B);
+      for (const k in a) if (a[k] !== b[k]) {
+        let i = 0; while (i < a[k].length && a[k][i] === b[k][i]) i++;
+        bad.push(/canvas/.test(k) ? k : `${k}: "${a[k].slice(Math.max(0, i - 24), i + 36)}" drawn always, "${b[k].slice(Math.max(0, i - 24), i + 36)}" after being away`);
+      }
+    } catch (e) { bad.push('a frame failed: ' + e.message); }
+    for (const f of [A, B]) f.contentDocument.querySelectorAll('.v-err').forEach(e => bad.push('error: ' + e.textContent.slice(0, 120)));
+    if (bad.length) out[id] = bad.slice(0, 8);
+    A.remove(); B.remove();
   }
   return out;
 };

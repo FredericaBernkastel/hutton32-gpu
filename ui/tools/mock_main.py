@@ -891,11 +891,13 @@ STYLE = '''<style>
 .win .uni>.k-cross{position:absolute;translate:-6px -6px}
 .win .dust circle{fill:var(--k-chrome2)} .win .dust .d1{opacity:.5;animation:m-drift 27s ease-in-out infinite alternate}
 .win .dust .d2{opacity:.3;animation:m-drift 43s ease-in-out infinite alternate-reverse}
-@keyframes m-drift{to{translate:16px -10px}}
+@keyframes m-drift{to{transform:translate(16px,-10px)}}    /* a transform, as the kit's turn is, and for its reason */
 .win .o-line{fill:none;stroke:var(--c-eng-tiles)} .win .o-fill{fill:var(--c-eng-tiles)}
 .win .sp{width:3px;height:3px;animation:m-spark 2.4s linear infinite}
 @keyframes m-spark{from{translate:0 0;opacity:.95}to{translate:5px -44px;opacity:0}}
 @media (prefers-reduced-motion:reduce){.win .dust g,.win .sp{animation:none}}
+/* the drawing moves only while it is on screen: its script says when that is */
+.win:not(.is-seen) *,.win:not(.is-seen) *::before,.win:not(.is-seen) *::after{animation-play-state:paused!important}
 /* the top strip: the menus at the left, the tools in the middle, the way to every command and the file at the right */
 .win .top{display:flex;align-items:center;gap:14px;padding:0 0 0 24px}
 .win .top .brand{font-weight:700;letter-spacing:.16em}
@@ -974,6 +976,9 @@ SCRIPT = '''<script>
   addEventListener("keydown", (e) => { if (e.key !== "Alt" || !seen()) return; e.preventDefault(); hold(true); });
   addEventListener("keyup", (e) => { if (e.key !== "Alt") return; if (win.classList.contains("alt")) e.preventDefault(); hold(false); });
   addEventListener("blur", () => hold(false));
+  // What moves in the drawing moves only while it is on screen: a hundred and forty things, the browser's work at
+  // every frame wherever the page is scrolled to.
+  new IntersectionObserver((es) => { for (const e of es) win.classList.toggle("is-seen", e.isIntersecting); }).observe(win);
   const btn = fig.querySelector("button[data-whole]");
   btn.addEventListener("click", () => {
     const ask = fig.requestFullscreen || fig.webkitRequestFullscreen;
@@ -1009,7 +1014,7 @@ and a panel's five small buttons, the gear first, are in it only while the point
 the left is a panel too, linked to the tiles at work under it, and can be put away. The window is
 drawn for a display of 2560×1440, one unit a device pixel; a board for a smaller display, down to 1920×1080, holds fewer
 instruments, and is not drawn here. The drawing moves a little, as the program would: rings turn about the cursor and the
-dial, sparks leave the cells that changed, dust drifts. And it answers two things: a button under it opens it over the
+dial, sparks leave the cells that changed, dust drifts; it rests when it is scrolled away. And it answers two things: a button under it opens it over the
 whole screen, and the keys of the focused place are in it only while <kbd>Alt</kbd> is held down.</p>
 __STYLE__
 __FIGURE__
