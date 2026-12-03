@@ -12,6 +12,14 @@ body[data-mode="max"] .v-step:not([data-step="4"]),body[data-mode="small"] .v-st
 /* in a frame of the specification: every step, a panel wider than the frame drawn smaller (vis.js) */
 body[data-mode="embed"]{min-height:0;overflow:hidden}
 body[data-mode="embed"] .v-step>.v-note{white-space:normal}
+/* over the steps: where the visual is drawn, the part of the universe its data are of, what changes that part. In a frame of
+   the specification the same lines stand over the frame, in the specification's own letters */
+.v-where{flex:0 0 100%;display:grid;grid-template-columns:max-content minmax(0,104ch);gap:5px 14px;align-items:baseline}
+.v-where>.k-tag{white-space:nowrap}
+.v-where b.vis-kind{font-weight:600;color:var(--c-ink)} .v-where b.vis-kind[data-kind="overlay"]{color:var(--c-glow)}
+.v-where b.vis-kind>svg{width:12px;height:12px;vertical-align:-1.5px;margin-right:6px}
+.v-where .k-key{font-size:inherit} .v-where .k-file{font-size:.92em}
+body[data-mode="max"] .v-where,body[data-mode="embed"] .v-where{display:none}
 .v-fit{flex:none}
 
 /* a panel: a plate with a head, the picture, and in its corner the generation its data are of and what they cost */

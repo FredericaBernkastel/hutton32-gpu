@@ -429,6 +429,8 @@ V.start = async () => {
   const still = V.still = /still/.test(hash) || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fail = e => { console.error(e); page.prepend(el('pre', 'v-err', String(e && e.stack || e))); };
   try {
+    /* over the steps: where the visual is drawn, the part of the universe its data are of, what changes that part (mock_vis.py) */
+    if (conf.where) { const w = el('div', 'v-where k-cap'); w.innerHTML = conf.where; page.append(w); }
     const steps = [];
     for (const n of [1, 2, 3, 4]) {
       if ((mode === 'small' && n === 4) || (mode === 'max' && n !== 4)) continue;

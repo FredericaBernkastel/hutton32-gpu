@@ -615,7 +615,8 @@ def pages():
         shutil.copyfile(os.path.join(HERE, "vis", f), os.path.join(OUT, f))
     for item, name, file, packs, sizes in VIS:
         fam, drawing = drawn[item]
-        conf = dict(id=item, name=name, family=fam, mask=pictos.mask(drawing), buttons=buttons, sizes=sizes, title=items[item]["title"])
+        conf = dict(id=item, name=name, family=fam, mask=pictos.mask(drawing), buttons=buttons, sizes=sizes, title=items[item]["title"],
+                    where=where_page(item))
         html = PAGE.format(name=name, item=item, title=items[item]["title"], symbols="".join(sym), file=file,
                            packs="\n".join(f'<script src="data/{p}.js"></script>' for p in packs),
                            conf=json.dumps(conf, separators=(",", ":"), ensure_ascii=False))
@@ -670,11 +671,142 @@ SHOWN = {
     "viseng.film": "The universe kept at each power of two of the run, each raster appearing at the time the session reached that generation.",
     "viseng.lengths": "The time of each engine alone and of the race, by run length. The marks appear as they are measured, in real time: the whole measurement takes a minute and a half, on a copy of the universe.",
 }
+# ---- where a visual is drawn, the part of the universe its data are of, and what changes that part ----------------------------------
+# Two kinds. A panel has axes of its own and is placed on the board. An overlay has the universe's axes: it is drawn over the
+# cells in the viewport, and its drawing stands in a frame here only because a page has no viewport to lie on.
+# A visual: its kind, the parts it is about (PARTS), its data in words, what a person does to change them; and of an overlay,
+# where it lies. Written in the specification's markup; a page takes the same words in the kit's.
+CUR = "Move the cursor: the pointer over the cells, or the cell cursor (<kbd>C</kbd>, then the arrows)"
+PAN = "Pan and zoom the viewport: a drag and the wheel, or the arrows, <kbd>=</kbd> and <kbd>-</kbd>"
+RUN = "Nothing to point at: it follows the run"
+WORD = "The word under the cursor: the 32 cells of one row that the engine holds as one word, the cursor's cell among them"
+TRACED = "Nothing to point at. A traced step is asked for, on a paused universe, and the next one asked for replaces it."
+FRAME = " The frame of the drawing stands for the viewport."
+ON_GPU = "over the cells in the viewport, on the grid that <code>overlay.gpu</code> (<kbd>O</kbd> <kbd>G</kbd>) draws." + FRAME
+PLACE = {
+    "visrule.word": ("panel", ("word",), WORD + ", in this generation.", CUR + ".", None),
+    "visrule.rows": ("panel", ("word",), WORD + ", in this generation: the word the network is lit by.", CUR + ".", None),
+    "visrule.cells": ("panel", ("word",), "The word under the cursor with the row of cells above it and the row below, 32&nbsp;×&nbsp;3 cells, now and one generation on.",
+                      CUR + ".", None),
+    "visrule.planes": ("panel", ("word",), "The word under the cursor as the engine holds it, five words of 32 bits; from step 3 with the words of the rows above and below.",
+                       CUR + ".", None),
+    "visrule.gate": ("overlay", ("view",), "The cells in view, in this generation: every cell for which the gate picked gives a one is marked where it lies.",
+                     PAN + ". Another gate: <kbd>Enter</kbd> on it in Network or in Gate rows.",
+                     "over the cells in the viewport, as a thing picked in a visual is marked there (<code>vis.cross</code>)." + FRAME),
+    "visrule.share": ("panel", ("view",), "The cells in view, counted together, in this generation: a share says how many of them, not which.", PAN + ".", None),
+    "visrule.paths": ("panel", ("word",), WORD + ", in this generation; under it, the count of its paths in the generations before.", CUR + ".", None),
+    "visrule.table": ("panel", ("word", "view"), "Two parts. The lines are the loads of the word under the cursor; the entries lit under them are those the cells in view address.",
+                      "Move the cursor for the lines (the pointer, or <kbd>C</kbd> and the arrows); pan and zoom the viewport for the entries.", None),
+    "vismemo.tree": ("overlay", ("view",), "The tiles of the level chosen that lie in view, 16&nbsp;×&nbsp;16 cells each in the drawing, at the generation the last step reached.",
+                     PAN + ". The level makes the tiles larger or smaller: one setting for all the memo's visuals (<code>vismemo.level</code>).",
+                     "over the cells in the viewport. It is the picture of <code>overlay.nodes</code> (<kbd>O</kbd> <kbd>N</kbd>)." + FRAME),
+    "vismemo.computed": ("overlay", ("view",), "The live area in view, window by window, as the last step of the recursion left it.",
+                         PAN + ". Every step of the run draws it anew.",
+                         "over the cells in the viewport. It is the picture of <code>overlay.outcomes</code> (<kbd>O</kbd> <kbd>H</kbd>)." + FRAME),
+    "vismemo.node": ("panel", ("node",), "One node of the quadtree, the one picked: 32&nbsp;×&nbsp;32 cells in the drawing, with the tiles around it, step after step.",
+                     "Pick another node: the cursor on its cells, then <kbd>Enter</kbd>. The level chosen sets its size.", None),
+    "vismemo.table": ("panel", ("level",), "No part of the cells: the memo table of one level, in the drawing that of the windows of 16 cells, whatever part of the universe its nodes came from.",
+                      "Change the level (<code>vismemo.level</code>). The cursor and the viewport do not move it.", None),
+    "vismemo.learning": ("panel", ("all",), "The whole universe over the whole run, a line a level of the quadtree.", RUN + ".", None),
+    "vismemo.waves": ("panel", ("all",), "The whole universe from the root down, in one step: the last one.", TRACED, None),
+    "vismemo.floor": ("panel", ("all",), "The whole universe: every window the last step computed at the floor, wherever it lay. Where each lay is what Computed marks.", TRACED, None),
+    "viseng.strips": ("panel", ("all",), "The whole universe: all the tiles plain cells hold, counted together, along the run.", RUN + ".", None),
+    "viseng.tile": ("panel", ("tile",), "The tile under the cursor: 64&nbsp;×&nbsp;64 cells of plain cells' grid, in this generation.", CUR + ".", None),
+    "viseng.work": ("panel", ("all",), "The whole universe: every tile plain cells hold, a point each, in this generation. The tile under the cursor is only marked among them.",
+                    "Nothing to point at for the points; moving the cursor moves the mark.", None),
+    "viseng.events": ("panel", ("all",), "The whole universe: the cells the events evaluated in this generation and the grid the engine keeps, along the run. "
+                      "Its small picture of the cells is the viewport's own, where <code>overlay.events</code> (<kbd>O</kbd> <kbd>E</kbd>) marks the cells the next generation evaluates.",
+                      RUN + ".", None),
+    "viseng.epoch": ("overlay", ("view",), "The GPU's grid in view, a square a tile of 64&nbsp;×&nbsp;48 cells, over the last epoch of 32 dispatches.", PAN + ".", ON_GPU),
+    "viseng.cone": ("overlay", ("view",), "The GPU's grid in view: the rectangle of tiles each dispatch of the last epoch had to cover, around the box the live cells had at the epoch's start.",
+                    PAN + ".", ON_GPU),
+    "viseng.lanes": ("panel", ("tile",), "The GPU tile under the cursor: its workgroup's window of 128&nbsp;×&nbsp;80 cells, through the 16 generations of one dispatch.",
+                     CUR + ". It is computed on asking, for that tile.", None),
+    "viseng.holder": ("panel", ("all",), "The whole universe: who held its state, and at what rate, over the last minute.", "Nothing to point at: it follows the session.", None),
+    "viseng.race": ("panel", ("all",), "The whole universe: each race of the session, every engine running the same generations of it.",
+                    "Nothing to point at. <kbd>X</kbd> holds a race now.", None),
+    "viseng.film": ("panel", ("all",), "The whole universe, fitted into one raster at each power of two of the run.",
+                    "Nothing to point at: a raster is added as the run passes each power of two, and <i>Back to the start</i> (<kbd>Home</kbd>) begins the strip afresh.", None),
+    "viseng.lengths": ("panel", ("copy",), "A copy of the whole universe, as it was when the timing began; the universe on screen runs on beside it.",
+                       "Nothing to point at. The timing is started by a person and can be stopped; started again, it times the universe as it then is.", None),
+}
+# the parts of the universe a visual can be about: what each is, and what a person does to change it
+PARTS = (
+    ("word", "The word under the cursor", "The 32 cells of one row that the engine holds as one word, the cursor's cell among them",
+     "Moving the cursor. The pointer over the cells is one; the cell cursor (<kbd>C</kbd>, then the arrows) replaces it as soon as a key moves it, "
+     "and <i>Go to a cell…</i> puts it on a cell named by its coordinates"),
+    ("tile", "The tile under the cursor", "The tile the cursor's cell lies in: 64&nbsp;×&nbsp;64 cells of plain cells' grid, 64&nbsp;×&nbsp;48 of the GPU's", "Moving the cursor, as above"),
+    ("view", "The cells in view", "Every cell the viewport shows: counted together by a panel, each marked where it lies by an overlay",
+     "Panning and zooming: a drag and the wheel, or the arrows (the cell cursor off), <kbd>=</kbd> and <kbd>-</kbd>; <kbd>0</kbd> fits the whole pattern"),
+    ("node", "The node picked", "One node of the quadtree, at the level chosen", "<kbd>Enter</kbd> with the cursor on its cells; the level sets its size"),
+    ("level", "A level's table", "No part of the cells: the memo table of the level chosen",
+     "Changing the level, one setting for all the memo's visuals (<span data-badge=\"vismemo.level\"></span>)"),
+    ("all", "The whole universe", "Everything the engine holds, counted or drawn together",
+     "Nothing in the viewport: it follows the run, and a step, a race or a return to the start changes what it shows"),
+    ("copy", "A copy of the universe", "The cells as they were when a measurement began", "Starting the measurement again"),
+)
+GLYPH = {
+    "panel": '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="7" rx="1" fill="none" stroke="currentColor"/>'
+             '<path d="M1.5 5.5h9" stroke="currentColor"/></svg>',
+    "overlay": '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-dasharray="1.5 1.5"/>'
+               '<rect x="4" y="4" width="4" height="4" fill="currentColor"/></svg>',
+}
+
+
+def where(item):
+    """The three lines over a drawing, as (label, words) in the specification's markup."""
+    kind, parts, of, change, over = PLACE[item]
+    assert (kind == "overlay") == bool(over) and all(p in [x[0] for x in PARTS] for p in parts), item
+    mark = f'<b class="vis-kind" data-kind="{kind}">{GLYPH[kind]}{kind.capitalize()}</b>'
+    return (("Drawn as", mark + (": opened by name and placed on the board." if kind == "panel" else ": " + over)),
+            ("Its data are of", of), ("Changed by", change))
+
+
+def where_page(item):
+    """The same lines for a page of ui/mock/vis, a key and a name in the kit's pieces."""
+    out = "".join(f'<span class="k-tag">{a}</span><div>{b}</div>' for a, b in where(item))
+    out = re.sub(r"<kbd>(.*?)</kbd>", r'<span class="k-key">\1</span>', out)
+    return re.sub(r"<code>(.*?)</code>", r'<span class="k-file">\1</span>', out)
+
+
+def where_all():
+    """For the section of all visuals: the two kinds, the parts, and which visual is about which."""
+    assert set(PLACE) == {v[0] for v in VIS}, set(PLACE) ^ {v[0] for v in VIS}
+    link = lambda v: f'<a href="#fig-{v[0].replace(".", "-")}">{v[1]}</a>'
+    over = [v for v in VIS if PLACE[v[0]][0] == "overlay"]
+    rows = "\n".join(f"<tr><td>{name}</td><td>{what}</td><td>{how}</td><td>{', '.join(link(v) for v in VIS if key in PLACE[v[0]][1])}</td></tr>"
+                     for key, name, what, how in PARTS)
+    return f"""<h3 id="vis-parts">Panel or overlay, and the cells a visual is about</h3>
+<p>A visual is drawn in one of two places. A <b>panel</b> has axes of its own: a network, a chart, a table, an enlargement. It is
+opened by name and placed on the board. An <b>overlay</b> has the universe's axes: its marks belong on the cells they are about, so
+it is drawn over the universe itself, at the viewport's place and scale and by the rules of <a href="#s-overlay">Overlays</a>, and
+it has no panel. Of the {len(VIS)} drawn, {len(over)} are overlays: {", ".join(link(v) for v in over)}. A page of a drawing has no
+viewport to lie on, so an overlay's drawing stands in a frame like the others, over a copy of the cells: the frame stands for the
+viewport, and what it holds beside the picture, a count and a legend, belongs to the overlay's line of the legend
+(<span data-badge="overlay.legend"></span>).</p>
+<p>And every visual is about some part of the universe, which a person changes in the viewport and not in the visual. Over each
+drawing stand the three: where it is drawn, the part its data are of, and what changes that part.</p>
+<div class="tw"><table>
+<tr><th>The part</th><th>What it is</th><th>A person changes it by</th><th>The visuals about it</th></tr>
+{rows}
+</table></div>
+<p>Of what moment the data are stands in a visual's corner, as before: this generation, the last step of the recursion, the last
+epoch of the GPU, the run so far. Running, stepping and going back change it; <kbd>F</kbd> <kbd>H</kbd> holds it
+(<span data-badge="vis.freeze"></span>).</p>"""
+
+
 VIS_STYLE = """<style>
 /* a visual at its steps of detail: a page of ui/mock/vis in a frame as tall as that page needs */
 figure.visfig{margin:22px 0 34px}
 figure.visfig>iframe{display:block;width:100%;height:920px;border:1px solid var(--rule);border-radius:8px;background:#04070B}
 figure.visfig>figcaption{max-width:96ch}
+/* over a drawing: where the visual is drawn, the part of the universe its data are of, what changes that part */
+figure.visfig>dl.vis-where{display:grid;grid-template-columns:max-content minmax(0,96ch);gap:4px 16px;margin:0 0 10px;font-size:12.5px;line-height:1.45;color:var(--ink2)}
+figure.visfig>dl.vis-where>dt{color:var(--ink3);font-size:10px;line-height:1.82;letter-spacing:.09em;text-transform:uppercase;font-weight:600;white-space:nowrap}
+figure.visfig>dl.vis-where>dd{margin:0}
+b.vis-kind{color:var(--ink);font-weight:600} b.vis-kind[data-kind="overlay"]{color:var(--accent)}
+b.vis-kind>svg{width:12px;height:12px;vertical-align:-1.5px;margin-right:5px}
+@media (max-width:640px){figure.visfig>dl.vis-where{grid-template-columns:minmax(0,1fr);gap:0 0} figure.visfig>dl.vis-where>dd{margin-bottom:5px}}
 </style>"""
 VIS_SCRIPT = """<script>
 /* The visuals' frames. A frame's height is known before its page loads, from the sizes of the panels (as
@@ -725,7 +857,8 @@ NOTE_H = 23          # a step's note and the gap under it, in pixels: ui/tools/v
 
 def figure(item, name, sizes, title):
     szs = " ".join(f"{w}x{h}" for w, h in list(sizes) + [(2560, 1372)])
-    return (f'<figure class="visfig" id="fig-{item.replace(".", "-")}">\n'
+    dl = "".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in where(item))
+    return (f'<figure class="visfig" id="fig-{item.replace(".", "-")}">\n<dl class="vis-where">{dl}</dl>\n'
             f'<iframe data-src="mock/vis/{item}.html#embed" title="{name}: the visual at its four steps of detail, playing" data-sizes="{szs}"></iframe>\n'
             f'<figcaption><b>{name}.</b> <span data-badge="{item}"></span> <code>{item}</code>: {title[0].lower() + title[1:]}. {SHOWN[item]} '
             f'<a href="mock/vis/{item}.html">Open it alone</a>.</figcaption>\n</figure>')
@@ -791,6 +924,7 @@ otherwise after frames it was not drawn in.</p>
 </table></div>
 <p>Left out are the visuals whose data do not move while a universe runs, the paper's measurements and the things a rule
 is made of: {out}. A still drawing of each belongs with the data it waits for.</p>
+{where_all()}
 {VIS_STYLE}
 {VIS_SCRIPT.replace("__NOTE__", str(NOTE_H))}"""
     put("s-vis", "all", general)
