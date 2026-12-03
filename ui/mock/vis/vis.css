@@ -1,0 +1,98 @@
+/* GHL: the visuals' mockups. Copied to ui/mock/vis by ui/tools/mock_vis.py: edit ui/tools/vis/vis.css. What is here places
+   the kit's pieces on a page; a colour, a face or a line weight is the kit's (ui/kit/kit.css). */
+html,body{margin:0}
+body{min-height:100vh;overflow:auto}
+.v-page{display:flex;flex-wrap:wrap;gap:26px 24px;align-items:flex-start;padding:18px 20px 24px}
+.v-step{display:grid;gap:8px;justify-items:start}
+.v-step>.v-note{display:flex;gap:10px;align-items:baseline;white-space:nowrap}
+.v-step>.v-note>b{font:600 var(--k-t-label)/1 var(--c-font);color:var(--c-ink)}
+body[data-mode="max"] .v-page{padding:0;gap:0}
+body[data-mode="max"] .v-step>.v-note,body[data-mode="small"] .v-step>.v-note>i{display:none}
+body[data-mode="max"] .v-step:not([data-step="4"]),body[data-mode="small"] .v-step[data-step="4"]{display:none}
+/* in a frame of the specification: every step, a panel wider than the frame drawn smaller (vis.js) */
+body[data-mode="embed"]{min-height:0;overflow:hidden}
+body[data-mode="embed"] .v-step>.v-note{white-space:normal}
+.v-fit{flex:none}
+
+/* a panel: a plate with a head, the picture, and in its corner the generation its data are of and what they cost */
+.v-panel{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.v-panel .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex:none}
+.v-panel .hd>.k-ctl{flex:none}
+.v-panel .k-head>.k-lamp{width:24px;height:24px}
+.v-panel .th{display:flex;align-items:center;gap:8px;margin:0}
+.v-panel .th>.k-lamp{width:16px;height:16px}
+.v-body{position:relative;flex:1 1 auto;min-height:0;margin-top:10px}
+.v-foot{flex:none;display:flex;justify-content:space-between;gap:12px;margin-top:8px;white-space:nowrap;color:var(--c-ink3)}
+.v-foot>span:first-child{color:var(--c-ink2)}
+.v-panel[data-step="1"]{padding:10px 14px 9px 14px}
+.v-panel[data-step="1"] .v-body{margin-top:6px}
+.v-panel[data-step="1"] .v-foot{margin-top:4px}
+.v-panel[data-step="4"]{padding:22px 28px 18px 30px}
+.v-panel[data-step="4"] .v-body{margin-top:16px}
+
+/* the pieces a picture is laid out with */
+.v-row{display:flex;gap:var(--g,12px);align-items:flex-start}
+.v-col{display:flex;flex-direction:column;gap:var(--g,8px);min-width:0}
+.v-grow{flex:1 1 auto;min-width:0}
+.v-end{align-items:flex-end} .v-mid{align-items:center} .v-between{justify-content:space-between}
+.v-abs{position:absolute}
+.v-nowrap{white-space:nowrap}
+.v-num{font-variant-numeric:tabular-nums}
+canvas.v-px{display:block;image-rendering:pixelated;flex:none}
+.v-body svg,.v-body canvas{display:block;flex:none}
+.v-stage{position:relative;flex:none}
+.v-stage>svg,.v-stage>canvas{position:absolute;left:0;top:0}
+.v-stage>svg{overflow:visible;pointer-events:none}
+svg text{font-family:var(--c-font);font-variant-numeric:tabular-nums}
+svg text.k-tag{font-size:var(--k-t-cap);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+svg text.k-cap{font-size:var(--k-t-cap);font-weight:600}
+svg text.k-body{font-size:var(--k-t-body);font-weight:500;fill:var(--c-ink2)}
+svg text.k-num{font-size:var(--k-t-num);font-weight:600}
+svg .v-axis{fill:none;stroke:var(--k-chrome);stroke-opacity:.8;stroke-width:1}
+svg .v-minor{fill:none;stroke:var(--k-chrome);stroke-opacity:.16;stroke-width:1;stroke-dasharray:1 3}
+
+/* the one reading of a small panel: a number and what it counts */
+.v-read{display:flex;align-items:flex-end;gap:10px;white-space:nowrap;flex:none}
+.v-read>b{font:300 34px/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.v-read>span{font:600 var(--k-t-cap)/1.25 var(--c-font);color:var(--c-ink2);padding-bottom:3px;white-space:normal;max-width:150px}
+.v-panel:not([data-step="1"]) .v-read>span{max-width:none;white-space:nowrap}
+.v-read>span>em{font-style:normal;color:var(--c-hot)}
+/* a digit in a place of one width: the face has no figures of one width (vis.js, V.read) */
+.v-d{display:inline-block;width:.53em;text-align:center;font-style:normal}
+.v-read>b{text-align:right;flex:none}
+.v-read.is-stack{flex-direction:column;align-items:flex-start;gap:4px} .v-read.is-stack>span{padding-bottom:0}
+
+/* a key: a swatch and its name, in a row */
+.v-keys{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.v-key{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:600 var(--k-t-cap)/1.2 var(--c-font);color:var(--c-ink2)}
+.v-key>i{flex:none;width:10px;height:10px;background:var(--sw,var(--c-holo2))}
+.v-key>i.is-line{height:2px} .v-key>i.is-ring{background:none;border:1px solid var(--sw,var(--c-holo2));box-sizing:border-box}
+.v-key>i.is-dot{border-radius:50%;width:7px;height:7px}
+.v-key>b{font-weight:600;color:var(--c-ink);font-variant-numeric:tabular-nums}
+
+/* the numbers a picture is drawn from: a name, a number, its unit */
+.v-kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;align-items:baseline}
+.v-kv>span{font:500 var(--k-t-body)/1.2 var(--c-font);color:var(--c-ink2)}
+.v-kv>b{font:600 var(--k-t-label)/1.1 var(--c-font);color:var(--c-ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v-kv>b>small{font:500 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3);margin-left:4px}
+.v-kv>h4{grid-column:1/-1}
+.v-h{margin:0;font:600 var(--k-t-cap)/1.2 var(--c-font);letter-spacing:.06em;text-transform:uppercase;color:var(--c-ink3);
+  padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--k-chrome) 50%,transparent)}
+.v-kv>h4:not(:first-child){margin-top:10px}
+/* a table of numbers: a row a thing */
+table.v-t{border-collapse:collapse;font:500 var(--k-t-body)/1.15 var(--c-font);color:var(--c-ink2);font-variant-numeric:tabular-nums}
+table.v-t th{font:600 var(--k-t-cap)/1.2 var(--c-font);letter-spacing:.06em;text-transform:uppercase;color:var(--c-ink3);text-align:right;padding:0 0 5px 12px;white-space:nowrap}
+table.v-t td{text-align:right;padding:2px 0 2px 12px;white-space:nowrap;color:var(--c-ink)}
+table.v-t th:first-child,table.v-t td:first-child{text-align:left;padding-left:0}
+table.v-t td.is-dim{color:var(--c-ink3)} table.v-t td.is-hot{color:var(--c-hot)}
+table.v-t tr.is-on td{background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent)}
+/* terms, defined where they are used */
+.v-terms{display:grid;gap:9px;margin:0}
+.v-terms>div>dt{font:600 var(--k-t-label)/1.15 var(--c-font);color:var(--c-ink)}
+.v-terms>div>dd{margin:2px 0 0;font:500 var(--k-t-body)/1.3 var(--c-font);color:var(--c-ink2)}
+.v-side{flex:none;display:flex;flex-direction:column;gap:18px}
+
+/* marks that move: the newest sample, the thing under the cursor */
+.v-now{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;pointer-events:none}
+.v-wait{font:600 var(--k-t-cap)/1.2 var(--c-font);color:var(--c-ink3)}
+.v-err{font:500 var(--k-t-body)/1.3 var(--c-mono);color:var(--c-warn);white-space:pre-wrap;padding:12px}

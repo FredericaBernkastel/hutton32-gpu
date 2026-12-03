@@ -1,0 +1,18 @@
+# The data of the visuals' mockups (ui/tools/mock_vis.py). A package of its own, outside the library's
+# workspace: it drives a universe through ghl's public interface, as the front end will.
+#
+#     cargo run --release --manifest-path ui/tools/visdump/Cargo.toml --target-dir target/visdump [-- PART ...]
+[package]
+name = "visdump"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ghl = { path = "../../../ghl" }
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+debug = false
