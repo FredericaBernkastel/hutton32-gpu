@@ -189,6 +189,48 @@ __ICON_CSS__
 :is(.k-pane:hover,.k-pane.is-over) .k-ctl{opacity:1;visibility:visible;transition-delay:0s}
 .k-ctl>i{display:grid;place-items:center;width:18px;height:18px;color:var(--c-ink3);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
 .k-ctl>i>.k-icon{width:12px;height:12px}
+/* the padlock of a panel that follows the cursor: a panel button before the five, in their size and look. Open, it is
+   there with them, while the pointer is over the panel; shut (.is-on), it is warm and there at all times, and the place
+   the panel is locked on is named before it (.k-lock>b). It takes its room at all times; the place's name does only
+   while there is one, at the left of the padlock, so nothing in the head moves. .k-held: that place in the viewport,
+   a warm hairline around the cells with the padlock on a warm square at its upper left corner. */
+.k-lock{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto;white-space:nowrap;opacity:0;visibility:hidden;
+  transition:opacity var(--k-step) linear .3s,visibility 0s linear calc(.3s + var(--k-step))}
+.k-lock>b{font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-hot)}
+.k-lock>i{display:grid;place-items:center;width:18px;height:18px;color:var(--c-ink3);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
+.k-lock>i>.k-icon,.k-held>i>.k-icon{width:12px;height:12px}
+:is(.k-pane:hover,.k-pane.is-over) .k-lock,.k-lock.is-on{opacity:1;visibility:visible;transition-delay:0s}
+.k-lock.is-on>i,.k-held>i{background:var(--c-hot);color:var(--c-bg)}
+.k-held{position:absolute;box-sizing:border-box;border:1px solid var(--c-hot);pointer-events:none}
+.k-held>i{position:absolute;left:-1px;bottom:100%;display:grid;place-items:center;width:14px;height:14px}
+/* a keyboard (.k-kb) of keycaps (.k-kc), a key's place and size in units of --u, the gap between two keys 4: every key of
+   a keyboard as it is on the desk, ANSI, without the number pad. A cap has its legend at its upper left, and where the
+   key means something, the action's icon at its upper right and its name under them in two lines at most. A key that
+   means nothing here is a faint plate; one that means something is a plate at 15 %; one that opens a group of second
+   keys (.is-group) has a warm bar at its left and the group's name; a modifier that is held (.is-on) is a warm fill.
+   A key pressed (.is-down) has a bar of the focus colour along its foot, lit; the one whose action has just been done
+   (.is-hit) flashes at the peak and falls back. */
+.k-kb{position:relative;--u:60px;width:calc(18.25 * var(--u) - 4px);height:calc(6.5 * var(--u) - 4px);flex:none}
+.k-kc{position:absolute;box-sizing:border-box;left:calc(var(--x) * var(--u));top:calc(var(--y) * var(--u));width:calc(var(--w, 1) * var(--u) - 4px);
+  height:calc(var(--u) - 4px);padding:5px 6px 4px 7px;display:flex;flex-direction:column;gap:3px;overflow:hidden;
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s1),transparent);clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px))}
+.k-kc::before{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid color-mix(in srgb,var(--k-chrome) 40%,transparent);
+  clip-path:inherit}
+.k-kc>b{font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3);white-space:nowrap}
+.k-kc>.lv{display:none;flex-direction:column;gap:3px;min-height:0;margin-top:-13px} .k-kc>.lv.is-shown{display:flex}   /* a layer a key: one shown */
+.k-kc>.lv>.k-icon{width:16px;height:16px;align-self:flex-end;color:var(--c-holo2);flex:none}
+.k-kc>.lv>span{font:500 var(--k-t-cap)/1.15 var(--c-font);color:var(--c-ink2);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.k-kc>.lv.is-wide>span{-webkit-line-clamp:1}
+.k-kc.is-bound{background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent)}
+.k-kc.is-bound::before{border-color:color-mix(in srgb,var(--c-holo2) 55%,transparent)}
+.k-kc.is-bound>b{color:var(--c-ink)} .k-kc.is-bound>.lv>span{color:var(--c-ink)}
+.k-kc.is-group{box-shadow:inset 3px 0 0 var(--c-hot)} .k-kc.is-group>.lv>span{color:var(--c-hot);font-weight:600}
+.k-kc.is-group>.lv>small{font:500 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3)}
+.k-kc>.lv:not(:has(>.k-icon)){margin-top:0}
+.k-kc.is-on{background:color-mix(in srgb,var(--c-hot) var(--k-s4),transparent)} .k-kc.is-on>b{color:var(--c-ink)}
+.k-kc.is-faint{opacity:.3}
+.k-kc.is-down::after,.k-kc.is-hit::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--c-accent);pointer-events:none}
+.k-kc.is-hit::after{background:#fff;animation:k-fall .6s linear both}
 /* the chain on the seam of two snapped panels: a panel button in size and look, on the middle of the stretch the two
    share. Unlinked, it is there while the pointer is over either panel (.k-pair, the two and their chain; .is-over holds
    it there); linked (.is-on), it is warm and there at all times. The line two edges will meet on while a panel is
@@ -331,11 +373,13 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
    The specification's levels, as multiples of paper white (--k-l-chrome, --k-l-lit, --k-l-peak):
      chrome       line work and plates: the hologram's two colours at that level, --k-chrome and --k-chrome2
      paper white  every word, number, icon and state; every fill, the warm one of the thing in use among them
-     lit          lines and points only: the bar of the instrument in use, a leader, a wire that carries, the newest
-                  sample, how far work has come, the focus
-     peak         a spark; and the most a cell glows in the tenth of a second after it changed: white in a rule of
-                  two states, its state's own colour in a rule of more, 5 times as bright in the frame it changed,
-                  falling back to once over --k-fall
+     lit          lines and points only: the bar of the instrument in use, a leader, a wire that carries, a series'
+                  line, how far work has come, the focus
+     peak         a spark, white: where something happens now, the newest sample of a series; what changed in the
+                  generation shown, in its own colour; and the most a cell glows in the tenth of a second after it
+                  changed: white in a rule of two states, its state's own colour in a rule of more, 5 times as bright
+                  in the frame it changed, falling back to once over --k-fall. A visual lights its marks this way
+                  with its own pictures, made in the page (ui/tools/vis/vis.js), and its cells through the GPU
    A style sheet cannot write a colour above paper white, so each lit colour is a picture of itself: one colour with a
    gain map (light/*.jpg, made by ui/tools/kit.py), which a display with the headroom shows at its level and any other
    shows as the plain colour. A fill takes the picture as its background, at exactly its own size and with square
@@ -366,6 +410,8 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
   .k-prog>i>i::after{background:var(--k-lit-glow) 0 0/100% 100% no-repeat}
   .k-state.is-lit>i{background:var(--st-lit,var(--st,#000)) 0 0/100% 100% no-repeat}
   .k-lamp.is-on::before,.k-lamp.is-on::after{background:var(--lamp,var(--k-peak)) 0 0/100% 100% no-repeat}
+  .k-kc.is-down::after{background:var(--k-lit-focus) 0 0/100% 100% no-repeat}
+  .k-kc.is-hit::after{background:var(--k-peak) 0 0/100% 100% no-repeat}
 }
 /* a person's own limit, on any element and all it holds: nothing past white; or the browser's softer share of the headroom */
 .k-light-off{dynamic-range-limit:standard} .k-light-soft{dynamic-range-limit:constrained}
@@ -961,7 +1007,7 @@ themselves from their far end in the same second. Rings turn slowly, five degree
                 f'<p class="k-cap" style="margin:8px 0 0">{line}</p></div>')
     all_lamps, areas = pictos.lamps()
     titles = {i["id"]: i["title"] for i in pictos.registry()["items"]}
-    lit = {"overlay.tiles", "visrule.word", "visrule.cells", "visrule.planes", "viseng.tile", "viseng.strips", "viseng.work", "viseng.holder"}
+    lit = {"overlay.tiles", "visrule.word", "visrule.cells", "visrule.planes", "viseng.selection", "viseng.strips", "viseng.work", "viseng.holder"}
     lamp_rows, hive_w, hive_h = pictos.hive(lit, lambda item: f' title="{titles[item]}"')
     hive_names = ", ".join(name for _, _, name, _ in pictos.GROUPS)
     lamp_nits = ", ".join(f"{name} {top_nits(tok):.0f}" for name, tok in (("the rule's cyan", "--c-cool"), ("the recursion's pink", "--c-eng-recursion"), ("the tiles' orange", "--c-eng-tiles"),
@@ -994,6 +1040,37 @@ themselves from their far end in the same second. Rings turn slowly, five degree
          ("Chain", "<code>.k-link</code> on the middle of the stretch the two share: a panel button, 18 at 30 %, its icon of 12. In a <code>.k-pair</code> it is there while the pointer is over either panel (<code>.is-over</code> holds it, as on the first pair); linked, <code>.is-on</code>, it is warm and there at all times", "ours"),
          ("Snap line", "<code>.k-snap</code> (<code>.is-v</code>, <code>.is-h</code>) with <code>.k-lit.is-focus</code>: one pixel of the focus colour along the stretch the edges share, while the panel is held", "ours"),
          ("Light", "the chain at chrome and paper white, and a warm fill when linked, which is not lit; the snap line lit, as the focus is", "ours")), third="From") + comp(
+        "lock", "Padlock and held place", "A panel that follows the cursor has a padlock before its five buttons. Open, it comes and goes with them. Shut, the panel keeps the cells it showed: the padlock is warm and there at all times, the place is named before it, and in the viewport the place is framed, with the same padlock at its corner.",
+        '<div style="display:flex;flex-wrap:wrap;gap:26px 48px;align-items:flex-start">'
+        '<div style="display:grid;gap:14px"><div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane is-over" style="width:340px"><div style="display:flex;align-items:flex-start;gap:8px"><p class="k-head">'
+        + ic("binary") + 'Word</p><span class="k-lock"><i title="' + keys["panel.lock"]["label"] + '">' + ic("lock-open") + "</i></span>" + ctl
+        + '</div><p class="k-cap" style="margin:8px 0 0">the pointer over it: the padlock, open, before the five</p></div>'
+        '<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane" style="width:340px"><div style="display:flex;align-items:flex-start;gap:8px"><p class="k-head">'
+        + ic("binary") + 'Word</p><span class="k-lock is-on"><b>x 544, y 300</b><i title="' + keys["panel.lock"]["label"] + '">' + ic(keys["panel.lock"]["icon"]) + "</i></span>" + ctl
+        + '</div><p class="k-cap" style="margin:8px 0 0">locked: warm and there at all times, the place before it</p></div></div>'
+        '<div><div style="position:relative;width:240px;height:96px;background:var(--c-sunk)"><i class="k-held" style="left:58px;top:44px;width:130px;height:6px">'
+        '<i>' + ic(keys["panel.lock"]["icon"]) + '</i></i></div>'
+        '<p class="k-cap" style="margin:10px 0 0">in the viewport: the 32 cells it holds, framed</p></div></div>',
+        (("Padlock", "<code>.k-lock</code> before <code>.k-ctl</code> in a head: a panel button, 18 at 10 %, its icon of 12, the head's gap from the five. Open, it is in the panel only while the pointer is over it (<code>.is-over</code> holds it, as on the first plate); shut, <code>.is-on</code>, it is a warm fill and there at all times, with the place before it in Semibold 10 in the warm colour", "ours, as the chain is"),
+         ("Held place", "<code>.k-held</code>: a warm hairline around the cells the panel is locked on, with the padlock of 12 on a warm square of 14 over its upper left corner", "ours"),
+         ("Light", "the padlock at chrome and paper white; the warm fills and the frame are not lit", "ours")), third="From") + comp(
+        "keyboard", "Keyboard and keycap", "The keys drawn on the keyboard they are pressed on: the keys panel, which Alt brings to the middle of the window, and the cheat sheet of the specification's Keys. A key is where it is on the desk; what it does is written on it.",
+        '<div class="k-kb" style="--u:60px;width:476px;height:116px">'
+        + "".join(f'<div class="k-kc{" " + c if c else ""}" style="--x:{x};--y:{y}{";--w:" + str(w) if w != 1 else ""}"><b>{leg}</b>{inner}</div>' for x, y, w, leg, c, inner in (
+            (0, 0, 1, "Esc", "", ""),
+            (1, 0, 1, "O", "is-bound is-group", '<span class="lv is-shown"><span>Overlays…</span><small>then 18 keys</small></span>'),
+            (2, 0, 1, "D", "is-bound is-down", f'<span class="lv is-shown">{ic(keys["edit.draw"]["icon"])}<span>{keys["edit.draw"]["label"]}</span></span>'),
+            (3, 0, 1, ".", "is-bound is-hit", f'<span class="lv is-shown">{ic(keys["run.step"]["icon"])}<span>{keys["run.step"]["label"]}</span></span>'),
+            (4, 0, 1, "H", "is-bound is-faint", f'<span class="lv is-shown">{ic(keys["keys.hints"]["icon"])}<span>{keys["keys.hints"]["label"]}</span></span>'),
+            (5, 0, 1, "J", "", ""),
+            (0, 1, 2.25, "Shift", "is-on", ""),
+            (2.25, 1, 5.75, "Space", "is-bound", f'<span class="lv is-shown is-wide">{ic(keys["run.play"]["icon"])}<span>{keys["run.play"]["label"]}</span></span>'))) + "</div>",
+        (("Board", "<code>.k-kb</code>: 18.25 × 6.5 units of <code>--u</code> (60 in the specification, 64 in the window's panel), ANSI without the number pad; the function keys half a unit above the rest", "ours: the keyboard on the desk"),
+         ("Keycap", "<code>.k-kc</code> at <code>--x</code>, <code>--y</code>, <code>--w</code> units, 4 apart, two corners cut 7, a hairline at 40 %; its legend in Semibold 10 at its upper left; a layer of it (<code>.lv.is-shown</code>) the action's icon of 16 at its upper right and its name in Medium 10, two lines at most", "ours"),
+         ("Means something", "<code>.is-bound</code>: the plate at 15 %, the hairline of the light hologram colour, the legend and the name in ink. Nothing: 5 %, the legend in the third ink. Not where the focus is: <code>.is-faint</code>, at 30 %", "ours"),
+         ("Group, held", "<code>.is-group</code>: a warm bar of 3 at its left, the group's name warm, how many keys follow under it. <code>.is-on</code>: a modifier held, or the group open, a warm fill at 30 %", "the reference's warm bar"),
+         ("Pressed", "<code>.is-down</code>: a bar of 3 of the focus colour along its foot, lit; <code>.is-hit</code>: the bar white at the peak, falling back over 0.6 s", "ours"),
+         ("Light", "the focus bar lit, the white bar at the peak; the plates at chrome", "ours")), third="From") + comp(
         "tree", "Tree and grip", "Folders and what is in them: the drawer of patterns. A row a thing, its depth by its indent; the thing that is open has a warm bar. The grip at a drawer's edge puts it away.",
         '''<div style="display:flex;align-items:flex-start"><div class="k-plate k-s2 k-bar-r" style="width:300px;padding:8px 4px 8px 0"><div class="k-tree">
 <div style="--d:0">''' + ic("chevron-down") + ic("folder") + '''<span>misc</span><small>19</small></div>
@@ -1103,6 +1180,8 @@ to the measures in the table.</p>
 <tr><td>Icon, tool, command</td><td><code>.k-icon</code>, <code>.k-tool</code>, <code>.k-row.k-act</code></td><td>What stands before a word: at a plate's head, before a command in the palette, before a key's name; alone on a control too small for its name (<a href="#icons">Icons</a>)</td><td>Lucide and Lucide Lab on a grid of 24; the stroke one pixel at any size</td></tr>
 <tr><td>Menu, tools, tip</td><td><code>.k-menu</code>, <code>.k-tools</code>, <code>.k-tip</code></td><td>For the pointer: a menu a group of the key table; a tool an action; a tip that names the tool under the pointer, with its key and where it stands</td><td>Ours: titles in Medium 15; tools of 32, 4 apart</td></tr>
 <tr><td>Panel buttons</td><td><code>.k-ctl</code></td><td>At the head of a panel while the pointer is over it (<code>.k-pane</code>): its settings, into a window of its own, down to its head, as large as the window, away</td><td>Ours: five of 18 with icons of 12</td></tr>
+<tr><td>Padlock, held place</td><td><code>.k-lock</code>, <code>.k-held</code></td><td>In the head of a panel that follows the cursor: shut, the panel keeps the cells it showed; and the frame of those cells in the viewport</td><td>Ours: a panel button before the five, warm when shut; a warm hairline</td></tr>
+<tr><td>Keyboard, keycap</td><td><code>.k-kb</code>, <code>.k-kc</code></td><td>The keys panel while Alt is held, and the specification's cheat sheet: every key on its place, what it does written on it</td><td>Ours: the keyboard on the desk, a plate a key, two corners cut</td></tr>
 <tr><td>Chain, snap line</td><td><code>.k-link</code>, <code>.k-snap</code></td><td>On the seam of two snapped panels, the chain that links them; while a panel is dragged, the line its edge will meet</td><td>Ours: the chain a panel button; the line one pixel, lit</td></tr>
 <tr><td>Tree, grip</td><td><code>.k-tree</code>, <code>.k-grip</code></td><td>The drawer of patterns: folders and files, a row a thing; the grip at its edge puts the drawer away</td><td>Ours: rows of 24, 14 in a level</td></tr>
 <tr><td>Lamp</td><td><code>.k-lamp</code></td><td>The console: a pictogram for every visual and every overlay, in the colour of what it reads, which says whether its thing is on</td><td>Ours: 20 square with a pictogram of 16, on no ground, packed as a honeycomb of islands, a group an island (<code>.k-hive</code>); off, half its colour</td></tr>

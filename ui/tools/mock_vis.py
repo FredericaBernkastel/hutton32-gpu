@@ -19,8 +19,12 @@ The data, and where each comes from:
     research/out/visdump/memo       the same run through `Universe::trace_step`, for the waves
     research/out/visdump/race       the engines raced at 2^10 to 2^20 generations, with the cells at each
     research/out/visdump/session    a session at full speed, sampled twenty times a second
-    research/out/visdump/events     a turmite on the event engine, a generation a frame
-        (all six: `cargo run --release --manifest-path ui/tools/visdump/Cargo.toml --target-dir target/visdump`)
+    research/out/visdump/events     a turmite on the events engine, a generation a frame
+    research/out/visdump/machine    a session resting, playing for a minute and resting, with the machine's own
+                                    counters beside it: every processor's time, the memory in use, the card's load
+                                    and the bytes over its link as the driver counts them
+        (all seven: `cargo run --release --manifest-path ui/tools/visdump/Cargo.toml --target-dir target/visdump`)
+    research/logs/2026-11-30        the rate of every memory and link of this machine, measured (`gpu-mem.txt`)
     research/out/figdata            the paper's own: one epoch of the GPU's active tiles on `squares.rle`
     research/out/figparts           the paper's own: the strips of every generation of the run, the turmite's events
     research/logs/2026-11-29        each engine alone and the race, by run length
@@ -29,7 +33,8 @@ Checked while packing: the rule's network, stepped from the cells of generation 
 every generation written; the strips a tile steps follow from the strips its neighbours changed, by the engine's own
 rule, and are as many as it reported; the network's signals for the word are the engine's (`Network::trace`); the
 strips of a generation are the sum of its tiles'; the floor windows computed are as many as the universe's own trace
-says. The pages check the first of these again, in the browser, before they draw."""
+says; the machine recorded is the paper's, by its processors, its memory and the card's. The pages check the first
+of these again, in the browser, before they draw."""
 import base64
 import collections
 import json
@@ -52,6 +57,9 @@ RULE_ICONS = os.path.join(ROOT, "ghl", "src", "rule", "generated", "Hutton32b.ru
 
 TILE, STRIP = 64, 4
 LOOP_A = 256          # generations a page of plain cells plays before it begins again
+# The rectangle Selection is drawn of: x, y, cells across, cells down. One a person might have drawn around the signals of the
+# pattern's lower right: on no grid of the engine's, so that it cuts the nine tiles it lies on, and with the cursor's word in it.
+SEL = (486, 243, 144, 88)
 LOOP_B = 32           # steps of the recursion
 OPS = {"NOT": 0, "AND": 1, "OR": 2, "XOR": 3}
 
@@ -245,7 +253,24 @@ def pack_a():
     rows = meta["rows"][1:LOOP_A + 2]
     cost = {k: median([r["us_" + k] for r in rows]) for k in ("cells", "tiles", "planes", "trace", "step")}
     names = net.names
+    # Selection's rectangle: inside the frame, on tiles the engine holds, the cursor's word in it; and the states its cells take
+    sx, sy, sw, sh = SEL
+    assert fx <= sx and sx + sw <= fx + fw and fy <= sy and sy + sh <= fy + fh and sx <= wx and wx + 32 <= sx + sw and sy <= wy < sy + sh
+    on = {(tx, ty) for ty in range(sy // TILE * TILE, sy + sh, TILE) for tx in range(sx // TILE * TILE, sx + sw, TILE)}
+    assert on <= set(pos) and len(on) == 9 and sx % TILE and sy % TILE, "the rectangle cuts nine held tiles"
+    states = set()
+    for c in frames[1:LOOP_A + 2]:
+        for y in range(sy - fy, sy - fy + sh):
+            states.update(c[y * fw + sx - fx:y * fw + sx - fx + sw])
+    states.discard(0)
+    # the most of its cells one generation changes, for the scale of that series
+
+    def part(c):
+        return b"".join(c[y * fw + sx - fx:y * fw + sx - fx + sw] for y in range(sy - fy, sy - fy + sh))
+    cut = [part(c) for c in frames[1:LOOP_A + 2]]
+    most = max(sum(1 for p, q in zip(u, v) if p != q) for u, v in zip(cut, cut[1:]))
     j = dict(at=meta["at"], frame=meta["frame"], palette=meta["palette"], word=meta["word"], tile=TILE, strip=STRIP, loop=LOOP_A,
+             sel=list(SEL), sel_states=sorted(states), sel_most=most,
              net=dict(n_in=net.n_in, names=names, gates=[list(g) for g in net.gates], out=net.out, level=net.level, depth=net.depth,
                       counts=meta["counts"]),
              tiles=[list(p) for p in pos], held=held, cost=cost, check={str(k): v for k, v in checks.items()},
@@ -536,6 +561,75 @@ def pack_e():
     return j, dict(cells0=rd(D, "cells0.bin"), delta=rd(D, "cells_delta.bin"), events=rd(D, "events.bin"), series=ev)
 
 
+# ---- pack M: the machine while a session plays ------------------------------------------------------------------------
+M_COLS = ("t", "core0", "core1", "core2", "core3", "process", "set", "used", "load", "controller", "vram", "power", "temperature", "clock", "memory_clock", "fan",
+          "up", "down", "holder", "generation", "rate", "frames", "host", "grids", "woken", "changed", "live", "rect")
+
+
+def pack_m():
+    """A sample every tenth of a second. The system's counters are sums: a load is the busy share of the half second
+    before the sample. What is read less often than that (the card, four times a second; its link and the universe,
+    once) is held until the next reading. The machine's parts and the rates measured on them are the paper's own
+    (research/tools/fig_gpu_tiles.py, from `gpu-mem.txt`)."""
+    import fig_gpu_tiles as gt
+    M = js(os.path.join(DUMP, "machine"), "machine.json")
+    col = {c: i for i, c in enumerate(M["columns"])}
+    R, n = M["rows"], M["processors"]
+    assert abs(M["every"] - 0.05) < 1e-9 and len(R) == round((M["before"] + M["seconds"] + M["after"]) / M["every"])
+    assert M["card_columns"] == "utilization.gpu,utilization.memory,memory.used,memory.total,power.draw,temperature.gpu,clocks.current.graphics,clocks.current.memory,fan.speed"
+    eng = ["recursion", "cells", "gpu-tiles", "events", "gpu-table"]
+    card = [(t, [float(x) for x in line.split(",")]) for t, line in M["card"]]
+    head = [line for _, line in M["link"] if line.lstrip().startswith("#")]
+    assert head[0].split() == ["#", "gpu", "rxpci", "txpci"] and head[1].split()[-2:] == ["MB/s", "MB/s"], head
+    link = [(t, [float(x) for x in line.split()[1:3]]) for t, line in M["link"] if not line.lstrip().startswith("#")]
+    stats = M["stats"]
+    # the machine recorded is the paper's
+    assert n == gt.HOST["cores"] == 4 and abs(M["memory"] / 2 ** 30 - gt.HOST["ram_gb"]) < 0.5 and abs(card[0][1][3] / 1024 - gt.GPU["vram_gb"]) < 0.5
+    m = gt.measured()
+    tile = dict(w=64, h=48, k=16, window=[128, 80], read=4 * 80 * 4 * 5, written=2 * 48 * 4 * 5, arrays=2 * 4 * 80 * 4 * 5)
+    assert abs((tile["read"] + tile["written"]) / (tile["w"] * tile["h"] * tile["k"]) - m["tile_bytes"]) < 1e-12
+
+    def held(series):
+        """The reading in force at each moment asked for, the moments rising."""
+        k = 0
+
+        def at(t):
+            nonlocal k
+            while k + 1 < len(series) and series[k + 1][0] <= t:
+                k += 1
+            return series[k]
+        return at
+    c_at, l_at, s_at = held(card), held(link), held([(x[0], x) for x in stats])
+    rows = []
+    for i in range(0, len(R), 2):
+        r = R[i]
+        a, b = (max(0, i - 10), i) if i else (0, 2)
+        ca, cb = R[a][col["cores"]], R[b][col["cores"]]
+        total = sum(cb[2 * k + 1] - ca[2 * k + 1] for k in range(n))
+        cores = [round(100 * (cb[2 * k] - ca[2 * k]) / (cb[2 * k + 1] - ca[2 * k + 1]), 1) for k in range(n)]
+        process = round(100 * (R[b][col["process_time"]] - R[a][col["process_time"]]) / total, 1)
+        cd, lk, st = c_at(r[0])[1], l_at(r[0])[1], s_at(r[0])[1]
+        tl = st[7]
+        assert tl is None or tl[2:5] == [tile["w"], tile["h"], tile["k"]], tl
+        rows.append([round(r[0], 1)] + cores + [process, round(r[col["process_set"]] / 2 ** 20, 1), round((M["memory"] - r[col["memory_free"]]) / 2 ** 20),
+                    cd[0], cd[1], cd[2], cd[4], cd[5], cd[6], cd[7], cd[8], lk[0], lk[1], eng.index(r[col["holder"]]), r[col["generation"]],
+                    round(r[col["rate"]]), round(r[col["frame_rate"]], 1), round(st[1] / 2 ** 20, 1), round(sum(st[2:6]) / 2 ** 20, 1)]
+                    + ([tl[7], tl[5], tl[6], (tl[10] - tl[8]) * (tl[11] - tl[9])] if tl else [0, 0, 0, 0]))
+        assert len(rows[-1]) == len(M_COLS) and all(0 <= c <= 100.5 for c in cores), rows[-1]
+    assert all(b[M_COLS.index("generation")] >= a[M_COLS.index("generation")] for a, b in zip(rows, rows[1:]))
+    grid = next(x[7][:2] for x in stats if x[7])
+    asked = [x[9] for x in stats if x[7]]
+    up, down = max(m["up"], key=lambda x: x[2]), max(m["down"], key=lambda x: x[2])
+    rates = dict(host_read=m["host_read"], host_threads=m["threads"], host_copy=m["host_copy"], host_nominal=round(gt.HOST["ram_nominal"], 1),
+                 up=up[2], up_block=up[0], down=down[2], down_block=down[0], link_nominal=round(gt.PCIE3_LANE * gt.HOST["link_width"], 1),
+                 vram_read=round(m["vram_read"]), vram_copy=round(m["vram_copy"]), vram_nominal=round(m["nominal"]), l2_read=round(m["l2_read"]),
+                 l1_read=round(m["l1_read"]), shared=round(m["shared"]))
+    j = dict(pattern=M["pattern"], before=M["before"], seconds=M["seconds"], after=M["after"], every=0.1, columns=list(M_COLS), rows=rows, engines=eng,
+             memory=round(M["memory"] / 2 ** 20), vram=card[0][1][3], frame_bytes=M["frame_bytes"], view=M["view"], gpu_ready=M["gpu_ready_s"],
+             asked_us=median(asked), grid=grid, host=gt.HOST, gpu=gt.GPU, rates=rates, tile=tile, log="research/logs/2026-11-30/gpu-mem.txt")
+    return j, {}
+
+
 # ---- the visuals: a name, the file its drawing is in, the data it needs, its sizes at the first three steps ----------
 S1, S2, S3 = (288, 104), (420, 300), (760, 520)
 NET2, NET3 = (756 + 36, 170 + 110), (1204 + 36, 268 + 114)     # the network's drawing and the panel's own edge
@@ -559,19 +653,20 @@ VIS = (
     ("vismemo.floor", "Floor", "memo", ("a", "b", "breq", "icons"), (S1, (456, 400), (760, 564))),
     # the engines at work
     ("viseng.strips", "Strips", "eng", ("a",), (S1, (420, 300), (760, 490))),
-    ("viseng.tile", "Tile", "eng", ("a", "icons"), (S1, (440, 346), (760, 560))),
+    ("viseng.selection", "Selection", "eng", ("a", "icons"), (S1, (448, 318), (900, 504))),
     ("viseng.work", "Tiles", "eng", ("a",), (S1, (420, 300), (760, 520))),
     ("viseng.events", "Events", "eng", ("e",), (S1, (456, 350), S3)),
     ("viseng.epoch", "Epoch", "eng", ("a", "c"), (S1, (420, 316), (760, 480))),
     ("viseng.cone", "Light cone", "eng", ("a", "c"), (S1, (420, 334), (760, 494))),
     ("viseng.lanes", "Lanes", "eng", ("a", "c"), (S1, (420, 296), (840, 440))),
+    ("viseng.machine", "Machine", "eng", ("m",), (S1, (460, 292), (980, 600))),
     ("viseng.holder", "Holder", "eng", ("w",), (S1, (420, 260), (760, 420))),
     ("viseng.race", "Races", "eng", ("w",), (S1, (420, 310), (760, 470))),
     ("viseng.film", "Film", "eng", ("w", "a"), (S1, (420, 360), S3)),
     ("viseng.lengths", "Run lengths", "eng", ("w",), (S1, (420, 320), (760, 540))),
 )
 # what the mockups leave out, and why: these show data that do not move while a universe runs
-STATIC = ("visrule.compile", "visrule.gallery", "visrule.transitions", "visrule.cost", "viseng.cost", "viseng.machine",
+STATIC = ("visrule.compile", "visrule.gallery", "visrule.transitions", "visrule.cost", "viseng.cost",
           "visres.universes", "visres.floor", "visres.suite", "visres.xl-ratio", "visres.xl-rate", "visres.here", "visres.again")
 
 PAGE = """<!doctype html>
@@ -605,8 +700,9 @@ def pages():
     keys = {k["action"]: k for k in reg["keys"]}
     drawn = {v[0]: (v[1], v[2]) for v in pictos.VISUALS}
     buttons = [(keys[a]["icon"], keys[a]["label"]) for a in kit.PANEL_BUTTONS]
-    sym = [l for l in icons.symbols().split("\n") if re.match(r'<symbol id="i-(%s)"' % "|".join(b[0] for b in buttons), l)]
-    assert len(sym) == len(buttons)
+    pad = (keys["panel.lock"]["icon"], "lock-open")        # the padlock shut, and open
+    sym = [l for l in icons.symbols().split("\n") if re.match(r'<symbol id="i-(%s)"' % "|".join([b[0] for b in buttons] + list(pad)), l)]
+    assert len(sym) == len(buttons) + 2
     live = [v[0] for v in VIS]
     every = [i for i in items if i.split(".")[0] in ("visrule", "vismemo", "viseng", "visres") and i in drawn]
     merged = {"visrule.network": "visrule.word"}          # the network is drawn by the visual that lights it
@@ -617,6 +713,10 @@ def pages():
         fam, drawing = drawn[item]
         conf = dict(id=item, name=name, family=fam, mask=pictos.mask(drawing), buttons=buttons, sizes=sizes, title=items[item]["title"],
                     where=where_page(item))
+        if locks(item):
+            # open in every drawing but Selection's, which is locked on its rectangle
+            shut = item == "viseng.selection"
+            conf["lock"] = dict(shut=shut, label=keys["panel.lock"]["label"], place=f"{SEL[2]} × {SEL[3]} at {SEL[0]}, {SEL[1]}" if shut else "")
         html = PAGE.format(name=name, item=item, title=items[item]["title"], symbols="".join(sym), file=file,
                            packs="\n".join(f'<script src="data/{p}.js"></script>' for p in packs),
                            conf=json.dumps(conf, separators=(",", ":"), ensure_ascii=False))
@@ -656,7 +756,9 @@ SHOWN = {
     "vismemo.waves": "One step from the root down, a row a wave: the windows asked for, and those of them that had to be made from their parts or computed at the floor.",
     "vismemo.floor": "The windows the last step computed at the floor, each drawn as it was read.",
     "viseng.strips": "The strips plain cells stepped in each generation of the run, on logarithmic axes, with this generation's count lit.",
-    "viseng.tile": "The tile under the cursor, enlarged, with the strips it stepped and the strips that changed marked beside it.",
+    "viseng.selection": "The rectangle selected, whole, as a miniature: its cells, the edges of the tiles it lies on, at each tile's left edge the "
+                        "strips the last generation stepped and those that changed, and its place in the universe. The rectangle of the drawing is "
+                        f"{SEL[2]} × {SEL[3]} cells of the pattern's lower right, on no grid of the engine's: it cuts nine tiles.",
     "viseng.work": "Every tile plain cells hold as a point, by its live cells and the strips it stepped in the last generation, tied to the tiles stepped or asleep.",
     "viseng.events": "A turmite, <code>Highway2074575.rle</code>, on the events engine: the cells evaluated in the generation are ringed, eight of them, while the grid the engine keeps grows.",
     "viseng.epoch": "The GPU's grid over one epoch of 32 dispatches: each tile shaded by the dispatches that stepped it, the tiles of this dispatch framed. "
@@ -665,6 +767,14 @@ SHOWN = {
                    "The same record and the same foot as the epoch's.",
     "viseng.lanes": "One workgroup's window of 128&nbsp;×&nbsp;80 cells through the 16 generations of a dispatch, lane by lane: ran, skipped, or outside the band that still matters. "
                     "Computed for the visual on the host, as the section's rules say it will be.",
+    "viseng.machine": "The paper's block diagram of this machine (Fig.&nbsp;1, <i>Where the cells travel</i>) with every part lit by what it is doing, while a session of "
+                      "<code>squares.rle</code> rests for 5&nbsp;s, plays at full speed for a minute and rests again. <b>Measured:</b> each core's busy time, the memory in use "
+                      "and this program's own, by the system's counters; the card's load, its memory controller's, its memory in use, its power, temperature and clocks, and the "
+                      "bytes over its link each way, by its driver's. <b>Computed, and marked so:</b> the bytes the tile kernel moves over the card's memory bus (dispatches a "
+                      "second × tiles awake × the 8,320 bytes a tile's workgroup loads and stores), and the frames' part of the link. <b>Counted by nothing:</b> the bytes over "
+                      "the host's memory bus, and the drawing says so. A pipe's outline is the rate measured on the link at start-up, its lit core the bytes a second now, both on "
+                      "one logarithmic scale. Every SM is lit alike, because the driver counts one load for the whole chip. In the product the counters are the interface's to "
+                      "read (<code>sys-counters</code>) and the bytes are the engines' to count (<code>eng-traffic</code>).",
     "viseng.holder": "Who held the state over the last minute, with the rate under it. It plays a recorded session of 90&nbsp;s from its twentieth second.",
     "viseng.race": "Each race of that session as a row, newest first. The bars of the contenders are each engine timed alone on the same run length: "
                    "a race's own times wait for <code>eng-race-record</code>, and the visual says so in place.",
@@ -677,6 +787,43 @@ SHOWN = {
 # A visual: its kind, the parts it is about (PARTS), its data in words, what a person does to change them; and of an overlay,
 # where it lies. Written in the specification's markup; a page takes the same words in the kit's.
 CUR = "Move the cursor: the pointer over the cells, or the cell cursor (<kbd>C</kbd>, then the arrows)"
+# a panel that follows the cursor or the selection has a padlock (vis.lock): what it holds, said after what changes its part
+KEEP = "Its padlock (<kbd>P</kbd> <kbd>K</kbd>) holds it on the cells it shows, whatever the cursor does then."
+KEEPS = {
+    "visrule.table": "Its padlock (<kbd>P</kbd> <kbd>K</kbd>) holds the lines on their word; the entries go on with the view.",
+    "viseng.selection": "Its padlock (<kbd>P</kbd> <kbd>K</kbd>) holds it on its rectangle while another is selected, or none: in the drawing it is shut.",
+}
+LOCKS = ("word", "tile", "selection")       # the parts a padlock holds
+# what a visual lights on a display in HDR (the section's Light): the line Lit over its drawing
+LIT = {
+    "visrule.word": "The wires of the top band, where nearly every cell gives a one, are lit, and so are the bits that are one; the wires and the gate of a signal that has just turned on, and each cell that changes, glow at the peak; a spark sits on each bit that has just turned on, in the inputs and in the outputs the network sets.",
+    "visrule.rows": "The ones of the outputs are lit; a square that turns on flashes at the peak and falls back, as a cell does; a spark sits on each bit of the next state the network sets and, at the smallest, on the bar of each cell that changes.",
+    "visrule.cells": "A cell that changes glows at the peak in the colour it takes, and falls back; with rows around the word, the word itself is lit.",
+    "visrule.planes": "The word's bits that are one are lit, and so are those that come in from the words beside it; a bit that turns on flashes at the peak and falls back.",
+    "visrule.gate": "The word under the cursor glows at the peak; a cell that changes, or where the gate turns on or off, flashes and falls back. At the smallest, a reading alone, nothing is lit.",
+    "visrule.share": "The wires of the top band and the bars are lit; the wires and gates that carry a one now and carried none at the last count glow at the peak; a spark ends the bar of each output, and the top band's bar stands at the peak.",
+    "visrule.paths": "The paths taken are lit, lines and joints, and a path not taken in the last generation glows at the peak; a cell that changes flashes, with a spark on its leaf as it took another path; in the history the newest column is at the peak.",
+    "visrule.table": "The leaders from the word's cells are lit and the entries they load are sparks; in the map of one megabyte the entries loaded in this generation glow at the peak; a cell of the word that changes flashes; at the smallest, the newest bar of the cache lines is a spark.",
+    "viseng.strips": "The lines of strips stepped, of tiles stepped and of every strip held are lit, and the line of strips that changed glows at the peak; a spark sits in the ring of each newest sample and on the newest bar.",
+    "viseng.selection": "The cells that change glow; the strips stepped are lit and those that changed glow at the peak; the frames of the selection and of the cursor's word are lit, each with a spark, and so are the bar of states and the lines of the largest step, each line ending in a spark.",
+    "viseng.work": "The tiles stepped, their points and fibres, are lit and their root glows at the peak; the tile under the cursor is ringed in light with a spark at its point; the newest bar is a spark.",
+    "viseng.events": "The cells that change glow; the frames of the cells evaluated glow at the peak, with a spark on the turmite's head; the two series are lit, a spark in the ring of each newest sample.",
+    "viseng.epoch": "The cells that changed in the dispatch flash; the frames of the tiles it stepped are lit and those that changed glow at the peak; its rectangle is lit with a spark at each corner; the newest bar is a spark.",
+    "viseng.cone": "The cells that changed flash; the dispatch's rectangle is lit with a spark at each corner; in the largest step its band of columns is lit, a spark at each end of its newest row; the newest bar is a spark.",
+    "viseng.lanes": "The cells that change glow; the lanes that ran and the tile's frame are lit; two sparks beside the window mark the edges of the band, and the newest bar is a spark.",
+    "viseng.machine": "The loads, the cores of the pipes, the memory this program and the engine use and the chip's SMs are lit; the packets on the link are sparks, and the packets on the card, the SM at work and the holder's mark glow at the peak; a spark tips each core's gauge and ends each line of the largest step.",
+    "viseng.holder": "The rate line is lit, a spark in the ring of its newest sample, and the band's part for the engine that holds the state now glows at the peak; at the smallest, the holder's swatch does.",
+    "viseng.race": "The ticks where the state changed hands and the line of now are lit, and a spark tops the newest race's tick.",
+    "viseng.film": "A picture flashes as it is kept, and the newest carries a spark in its corner.",
+    "viseng.lengths": "The lines and marks of the timings are lit; the ring of the timing being taken is lit with a spark in it, or, with none being taken, the spark sits on the newest mark; the bar of time spent is lit, a spark at its end.",
+    "vismemo.tree": "The end of the share bar is a spark. The frame of every tile whose ID changed in the step stands at the peak, white; in the large picture the cells that changed glow in their own colour.",
+    "vismemo.computed": "The end of the share bar is a spark. What the step computed at the floor glows at the peak in the warm colour, framed by a lit line where the cells are drawn, and the cells that changed glow; a spark marks the first window the step computed, and the newest bar of the history is one.",
+    "vismemo.node": "The bar of this step glows at the peak, a spark in its middle; the lines between the four quarters are lit; the cells that changed glow in their own colour.",
+    "vismemo.table": "The end of the share bar is a spark; the marks of the slots filled in this step stand at the peak, white.",
+    "vismemo.learning": "The line of each level is lit and a spark rides its newest point; the newest bar of the history is a spark.",
+    "vismemo.waves": "The bars of what was not found are lit; a spark rides the tip of the last wave's bar, where the step ended; the newest bar of the windows asked for, step by step, is a spark.",
+    "vismemo.floor": "The first window, the one shown large, has its live cells at the peak and a spark in its middle; the live cells each window gave are lit; the newest bar of the windows computed, step by step, is a spark.",
+}
 PAN = "Pan and zoom the viewport: a drag and the wheel, or the arrows, <kbd>=</kbd> and <kbd>-</kbd>"
 RUN = "Nothing to point at: it follows the run"
 WORD = "The word under the cursor: the 32 cells of one row that the engine holds as one word, the cursor's cell among them"
@@ -711,7 +858,9 @@ PLACE = {
     "vismemo.waves": ("panel", ("all",), "The whole universe from the root down, in one step: the last one.", TRACED, None),
     "vismemo.floor": ("panel", ("all",), "The whole universe: every window the last step computed at the floor, wherever it lay. Where each lay is what Computed marks.", TRACED, None),
     "viseng.strips": ("panel", ("all",), "The whole universe: all the tiles plain cells hold, counted together, along the run.", RUN + ".", None),
-    "viseng.tile": ("panel", ("tile",), "The tile under the cursor: 64&nbsp;×&nbsp;64 cells of plain cells' grid, in this generation.", CUR + ".", None),
+    "viseng.selection": ("panel", ("selection",), f"The rectangle selected, in this generation: any part of the universe, of any size. In the drawing, {SEL[2]}&nbsp;×&nbsp;{SEL[3]} "
+                         f"cells from x {SEL[0]}, y {SEL[1]}. With nothing selected, the tile under the cursor.",
+                         "Select another rectangle: <kbd>S</kbd>, then a drag from corner to corner. With nothing selected, move the cursor.", None),
     "viseng.work": ("panel", ("all",), "The whole universe: every tile plain cells hold, a point each, in this generation. The tile under the cursor is only marked among them.",
                     "Nothing to point at for the points; moving the cursor moves the mark.", None),
     "viseng.events": ("panel", ("all",), "The whole universe: the cells the events evaluated in this generation and the grid the engine keeps, along the run. "
@@ -722,6 +871,9 @@ PLACE = {
                     PAN + ".", ON_GPU),
     "viseng.lanes": ("panel", ("tile",), "The GPU tile under the cursor: its workgroup's window of 128&nbsp;×&nbsp;80 cells, through the 16 generations of one dispatch.",
                      CUR + ". It is computed on asking, for that tile.", None),
+    "viseng.machine": ("panel", ("machine",), "No part of the cells: the machine they travel through, its processor, its memories, the card and the links between them, "
+                       "at this moment and, maximized, over the last minute.",
+                       "Nothing to point at: it follows the session. The speed asked for, and the engine that holds the state, change what the machine does.", None),
     "viseng.holder": ("panel", ("all",), "The whole universe: who held its state, and at what rate, over the last minute.", "Nothing to point at: it follows the session.", None),
     "viseng.race": ("panel", ("all",), "The whole universe: each race of the session, every engine running the same generations of it.",
                     "Nothing to point at. <kbd>X</kbd> holds a race now.", None),
@@ -734,8 +886,11 @@ PLACE = {
 PARTS = (
     ("word", "The word under the cursor", "The 32 cells of one row that the engine holds as one word, the cursor's cell among them",
      "Moving the cursor. The pointer over the cells is one; the cell cursor (<kbd>C</kbd>, then the arrows) replaces it as soon as a key moves it, "
-     "and <i>Go to a cell…</i> puts it on a cell named by its coordinates"),
-    ("tile", "The tile under the cursor", "The tile the cursor's cell lies in: 64&nbsp;×&nbsp;64 cells of plain cells' grid, 64&nbsp;×&nbsp;48 of the GPU's", "Moving the cursor, as above"),
+     "and <i>Go to a cell…</i> puts it on a cell named by its coordinates. A panel's padlock holds it on the word it shows (<span data-badge=\"vis.lock\"></span>)"),
+    ("tile", "The tile under the cursor", "The tile the cursor's cell lies in: 64&nbsp;×&nbsp;64 cells of plain cells' grid, 64&nbsp;×&nbsp;48 of the GPU's",
+     "Moving the cursor, as above; the padlock holds a panel on its tile"),
+    ("selection", "The selection", "The rectangle selected, of any size and anywhere in the universe; with nothing selected, the tile under the cursor",
+     "Selecting another rectangle: <kbd>S</kbd>, then a drag from corner to corner. The padlock holds a panel on its rectangle while another is selected"),
     ("view", "The cells in view", "Every cell the viewport shows: counted together by a panel, each marked where it lies by an overlay",
      "Panning and zooming: a drag and the wheel, or the arrows (the cell cursor off), <kbd>=</kbd> and <kbd>-</kbd>; <kbd>0</kbd> fits the whole pattern"),
     ("node", "The node picked", "One node of the quadtree, at the level chosen", "<kbd>Enter</kbd> with the cursor on its cells; the level sets its size"),
@@ -744,6 +899,8 @@ PARTS = (
     ("all", "The whole universe", "Everything the engine holds, counted or drawn together",
      "Nothing in the viewport: it follows the run, and a step, a race or a return to the start changes what it shows"),
     ("copy", "A copy of the universe", "The cells as they were when a measurement began", "Starting the measurement again"),
+    ("machine", "The machine", "No part of the cells: the processor, the memories, the card and the links the cells travel over",
+     "Nothing in the viewport: it follows the session, and the speed and the engine that holds the state change its load"),
 )
 GLYPH = {
     "panel": '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="7" rx="1" fill="none" stroke="currentColor"/>'
@@ -753,13 +910,20 @@ GLYPH = {
 }
 
 
+def locks(item):
+    """Whether the visual has a padlock: a panel about the word or the tile under the cursor, or about the selection."""
+    return PLACE[item][0] == "panel" and any(p in LOCKS for p in PLACE[item][1])
+
+
 def where(item):
     """The three lines over a drawing, as (label, words) in the specification's markup."""
     kind, parts, of, change, over = PLACE[item]
     assert (kind == "overlay") == bool(over) and all(p in [x[0] for x in PARTS] for p in parts), item
+    if locks(item):
+        change += " " + KEEPS.get(item, KEEP)
     mark = f'<b class="vis-kind" data-kind="{kind}">{GLYPH[kind]}{kind.capitalize()}</b>'
     return (("Drawn as", mark + (": opened by name and placed on the board." if kind == "panel" else ": " + over)),
-            ("Its data are of", of), ("Changed by", change))
+            ("Its data are of", of), ("Changed by", change), ("Lit", LIT[item]))
 
 
 def where_page(item):
@@ -772,8 +936,11 @@ def where_page(item):
 def where_all():
     """For the section of all visuals: the two kinds, the parts, and which visual is about which."""
     assert set(PLACE) == {v[0] for v in VIS}, set(PLACE) ^ {v[0] for v in VIS}
+    assert set(LIT) == set(PLACE), set(LIT) ^ set(PLACE)
     link = lambda v: f'<a href="#fig-{v[0].replace(".", "-")}">{v[1]}</a>'
     over = [v for v in VIS if PLACE[v[0]][0] == "overlay"]
+    held = [v for v in VIS if locks(v[0])]
+    called = {v[0]: v[1] for v in VIS}
     rows = "\n".join(f"<tr><td>{name}</td><td>{what}</td><td>{how}</td><td>{', '.join(link(v) for v in VIS if key in PLACE[v[0]][1])}</td></tr>"
                      for key, name, what, how in PARTS)
     return f"""<h3 id="vis-parts">Panel or overlay, and the cells a visual is about</h3>
@@ -785,14 +952,62 @@ viewport to lie on, so an overlay's drawing stands in a frame like the others, o
 viewport, and what it holds beside the picture, a count and a legend, belongs to the overlay's line of the legend
 (<span data-badge="overlay.legend"></span>).</p>
 <p>And every visual is about some part of the universe, which a person changes in the viewport and not in the visual. Over each
-drawing stand the three: where it is drawn, the part its data are of, and what changes that part.</p>
+drawing stand four lines: where it is drawn, the part its data are of, what changes that part, and what in it is lit
+(<a href="#vis-light">Light</a>).</p>
 <div class="tw"><table>
 <tr><th>The part</th><th>What it is</th><th>A person changes it by</th><th>The visuals about it</th></tr>
 {rows}
 </table></div>
 <p>Of what moment the data are stands in a visual's corner, as before: this generation, the last step of the recursion, the last
 epoch of the GPU, the run so far. Running, stepping and going back change it; <kbd>F</kbd> <kbd>H</kbd> holds it
-(<span data-badge="vis.freeze"></span>).</p>"""
+(<span data-badge="vis.freeze"></span>).</p>
+<h3 id="vis-lock">Holding a panel on its cells</h3>
+<p>A panel about the word or the tile under the cursor shows something else as soon as the cursor moves, and the cursor moves
+whenever the pointer crosses the cells: on its way to another panel, to a tool, to the panel itself. So such a panel can be locked
+on the cells it shows. Of the {len(VIS)} drawn, {len(held)} follow the cursor or the selection and have a <b>padlock</b> in their
+head, before the five buttons: {", ".join(link(v) for v in held)}. {called["viseng.work"]} only marks the cursor's tile among its
+points, and {called["vismemo.node"]} keeps the node picked until another is: neither needs one.</p>
+<div class="tw"><table>
+<tr><th>To</th><th>By the pointer</th><th>By keys</th><th>What follows</th></tr>
+<tr><td>Lock a panel on what it shows <span data-badge="vis.lock"></span></td><td>A click on its padlock</td><td><kbd>P</kbd> <kbd>K</kbd>, the panel focused</td>
+<td>The panel keeps that word, tile or rectangle, and goes on with the run. Its padlock is shut and warm and stays in the head, the
+place named before it. In the viewport the place is framed, with the same padlock at its corner, and the lines that join the panel
+to its cells go there</td></tr>
+<tr><td>Lock every such panel at once <span data-badge="vis.lock-all"></span></td><td>None: the pointer stays on the cells</td><td><kbd>F</kbd> <kbd>K</kbd></td>
+<td>Each open panel that follows the cursor or the selection is locked on what it shows. This is how to keep what the pointer is
+on: on its way to a padlock it would cross other cells</td></tr>
+<tr><td>Lock a panel on another place <span data-badge="vis.lock-aim"></span></td><td>A drag from its padlock onto the cells</td>
+<td><kbd>C</kbd> and the arrows to the place, then <kbd>P</kbd> <kbd>K</kbd> or <kbd>F</kbd> <kbd>K</kbd></td>
+<td>While the padlock is dragged a line joins it to the pointer and the word or the tile under the pointer is framed; let go, the
+panel is locked there. The other panels do not follow the pointer meanwhile</td></tr>
+<tr><td>Go to the cells a panel holds <span data-badge="vis.lock-find"></span></td><td>A click on the place named before the padlock</td>
+<td><kbd>P</kbd> <kbd>G</kbd></td><td>The viewport centres on them; the cursor and the lock stay as they were</td></tr>
+<tr><td>Let a panel follow the cursor again</td><td>A click on its shut padlock</td><td><kbd>P</kbd> <kbd>K</kbd>; <kbd>F</kbd> <kbd>K</kbd> while all are shut</td>
+<td>The panel shows what is under the cursor in the next frame</td></tr>
+</table></div>
+<p>A lock is of cells, by their coordinates: the panel shows whatever the pattern does there, and a pattern that moves away leaves
+it empty. It holds the place and not the moment: the panel goes on with the run, and <kbd>F</kbd> <kbd>H</kbd> holds the moment;
+the two together make a still. {called["viseng.selection"]}, locked, keeps its rectangle while another is selected, so one part can be
+watched while another is edited. {called["visrule.table"]} has two parts: its padlock holds the lines on their word, and its entries go
+on with the view. A board keeps its panels' locks, and another pattern opens them all. An open padlock is in a panel only while
+the pointer is over it, as the five buttons are: the drawings below show it so, and {called["viseng.selection"]}'s shut, on the
+rectangle of its drawing.</p>
+<h3 id="vis-light">Light</h3>
+<p>On a display in HDR a visual spends the range above paper white on what is happening, as the universe does
+(<a href="#s-light">Light</a>), at three levels. A <b>spark</b> is a point of white at the peak, 1000 nits at a paper white of
+200: it stands where something happens now, at the newest sample, the end of a series that grows, the window or the gate being
+looked at. Every step of every visual has something at the peak, a spark or cells that changed, but a step that is a reading
+alone. The <b>peak</b> in a mark's own colour, five times its
+light at paper white, is for what changed in the generation shown: a cell that changed glows so in its state's colour and falls
+back over a tenth of a second, as it does in the viewport, and so does a slot just filled or a bar of this step. <b>Lit</b>,
+three times, is for what carries: a series' line, a wire that carries a one, a leader, the frame of what a panel follows.
+Everything else, a grid, an axis, a word, stays at paper white or under, so that what is lit stands out; a spark and a peak spread
+a little light around them, a cell spreads none. The line <i>Lit</i> over each drawing says what is lit in it. Without HDR nothing
+is lit and nothing is lost: each lit thing is also the newest, the warmest or the one marked.</p>
+<p>In the program the light is the renderer's own. On these pages it is made two ways, both only on a display in HDR: cells go to
+the screen through the GPU, into a canvas of half floats whose tone mapping is extended, every pixel lit by its own factor; and a
+mark of a drawing is covered by its own colour as a picture with a gain map, cut to the mark and moving with it
+(<code>ui/tools/vis/vis.js</code>). The page that holds the drawings passes its own switch of light on to them.</p>"""
 
 
 VIS_STYLE = """<style>
@@ -838,6 +1053,12 @@ VIS_SCRIPT = """<script>
     const url = on ? new URL(f.dataset.src, document.baseURI).href : "about:blank";
     try { f.contentWindow.location.replace(url); } catch (e) { f.src = url; }      // replaced: a frame leaves no entry in the history
   };
+  /* the page's switch of light (its HDR: full, soft or off, and off in the light theme) goes to the drawings, which light
+     their marks and cells by it: when a frame's page has loaded, and when the switch moves */
+  const root = document.documentElement;
+  const mode = () => root.classList.contains("no-hdr") || !root.classList.contains("hdr-on") ? "off" : root.classList.contains("hdr-soft") ? "soft" : "full";
+  const tell = (f) => { if (f.dataset.on) try { f.contentWindow.postMessage({ ghlLight: mode() }, "*"); } catch (e) {} };
+  new MutationObserver(() => frames().forEach(tell)).observe(root, { attributes: true, attributeFilter: ["class"] });
   const due = new Map();
   const reach = new IntersectionObserver((es) => {
     for (const e of es) {
@@ -847,7 +1068,7 @@ VIS_SCRIPT = """<script>
     }
   }, { rootMargin: "25% 0px" });
   const far = new IntersectionObserver((es) => { for (const e of es) if (!e.isIntersecting) go(e.target, false); }, { rootMargin: "300% 0px" });
-  const begin = () => { size(); for (const f of frames()) { reach.observe(f); far.observe(f); } };
+  const begin = () => { size(); for (const f of frames()) { reach.observe(f); far.observe(f); f.addEventListener("load", () => tell(f)); } };
   addEventListener("resize", size);
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", begin); else begin();
 })();
@@ -914,12 +1135,13 @@ never left: what a visual keeps of the run, a history or a sum since the run beg
 otherwise after frames it was not drawn in.</p>
 <div class="tw"><table>
 <tr><th>What plays</th><th>Its data</th><th>Begins again after</th></tr>
-<tr><td>The rule's visuals; plain cells: <code>viseng.strips</code>, <code>viseng.tile</code>, <code>viseng.work</code></td><td>The cells as the engine held them at generation 20,480, with every tile's strips and the network's signals for the word under the cursor. The page steps the cells on with the rule's network, a generation a frame; the packing checks each generation against the engine's cells</td><td>{LOOP_A} generations</td></tr>
+<tr><td>The rule's visuals; plain cells: <code>viseng.strips</code>, <code>viseng.selection</code>, <code>viseng.work</code></td><td>The cells as the engine held them at generation 20,480, with every tile's strips and the network's signals for the word under the cursor. The page steps the cells on with the rule's network, a generation a frame; the packing checks each generation against the engine's cells</td><td>{LOOP_A} generations</td></tr>
 <tr><td>The memo's visuals</td><td>The recursion in steps of 8 generations, as the engine reported them: every request with its place, the nodes' IDs, the floor's table slot by slot, the run's history</td><td>{LOOP_B} steps</td></tr>
 <tr><td><code>viseng.epoch</code>, <code>viseng.cone</code></td><td>One epoch of the GPU's active tiles, 32 dispatches of 16 generations: the paper's own record</td><td>32 dispatches</td></tr>
 <tr><td><code>viseng.lanes</code></td><td>One tile's window from that record, stepped by the page with the rule's network</td><td>16 generations</td></tr>
 <tr><td><code>viseng.events</code></td><td>A turmite on the events engine, a generation a frame, over the series of the paper's whole run</td><td>its recorded generations</td></tr>
 <tr><td><code>viseng.holder</code>, <code>viseng.race</code>, <code>viseng.film</code></td><td>A session at full speed, sampled twenty times a second: generation, rate, holder, stride, races; and the cells at each power of two of the run</td><td>90 s; the film, 8 s</td></tr>
+<tr><td><code>viseng.machine</code></td><td>A session resting for 5 s, at full speed for a minute and resting again, with the machine's own counters ten times a second: every core's busy time, the memory in use, the card's load, memory, power and clocks, the bytes over its link; and the rate of every memory and link as the paper measured them, from <code>research/logs/2026-11-30</code></td><td>70 s</td></tr>
 <tr><td><code>viseng.lengths</code></td><td>Each engine alone and the race at 2<sup>10</sup> to 2<sup>20</sup> generations, from <code>research/logs/2026-11-29</code></td><td>96 s</td></tr>
 </table></div>
 <p>Left out are the visuals whose data do not move while a universe runs, the paper's measurements and the things a rule
@@ -955,6 +1177,8 @@ def main():
         print("w", write_pack("w", jw, bw))
         je, be = pack_e()
         print("e", write_pack("e", je, be))
+        jm, bm = pack_m()
+        print("m", write_pack("m", jm, bm))
     if "pages" in what:
         print("pages", pages())
     if "spec" in what:

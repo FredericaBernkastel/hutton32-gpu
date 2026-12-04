@@ -1,11 +1,12 @@
 /* GHL: the runs the visuals' mockups are drawn from. Copied to ui/mock/vis by ui/tools/mock_vis.py: edit ui/tools/vis/env.js.
 
-   A run is what a visual would fetch from the universe, frame by frame. Five of them:
+   A run is what a visual would fetch from the universe, frame by frame. Six of them:
      envA   plain cells, a generation a frame: the page steps `squares.rle` from generation 20,480 with the rule's network
      envB   the recursion, a step of 8 generations a frame: the same cells, with the engine's record of every request
      envC   the GPU's active tiles, a dispatch of 16 generations a frame (or a generation a frame, for one workgroup)
      envE   a turmite on the events, a generation a frame
      envW   wall time: a session, the races, the film, the timing by run length
+     envM   wall time: a session with the machine's own counters beside it, ten samples a second
    Each checks the cells it computes against the engine's before anything is drawn, and again as it plays. */
 'use strict';
 (() => {
@@ -58,10 +59,29 @@ V.envA = async (want = {}, every = 1) => {
   const row = new Uint8Array(32);
   /* the 32 cells of the word, `dy` rows from it; `next`: one generation on */
   env.wordRow = (dy = 0, next = false) => Uint8Array.from(next ? sim.other(env.word.q * 32, env.word.r + dy, 32, 1, row) : sim.read(env.word.q * 32, env.word.r + dy, 32, 1, row));
+  /* The generation before, around the word: its traced signals (env.S0) and the words of the five planes in the word's
+     row and the rows and words beside it (env.wordPrev). What a visual shows as having turned on is weighed against
+     these, so it is the same whether the visual was drawn in the generation before or not. Neither is there for the
+     first generation of the run, nor where the run begins again. */
+  const P0 = new Uint32Array(5 * 9), S0 = new Uint32Array(sim.S.length);
+  let before = false;
+  env.S0 = null;
+  env.wordPrev = (k, dr = 0, dq = 0) => before ? P0[k * 9 + (dr + 1) * 3 + dq + 1] : null;
+  /* the word's 32 cells the generation before, or null */
+  env.wordRowPrev = () => { if (!before) return null; const o = new Uint8Array(32); for (let i = 0; i < 32; i++) for (let k = 0; k < 5; k++) o[i] |= (P0[k * 9 + 4] >>> i & 1) << k; return o; };
   env.next = () => {
-    if (env.f >= 0) sim.advance();
+    if (env.f >= 0) {
+      for (let k = 0; k < 5; k++) for (let dr = -1; dr <= 1; dr++) for (let dq = -1; dq <= 1; dq++) {
+        const q = env.word.q + dq, r = env.word.r + dr;
+        P0[k * 9 + (dr + 1) * 3 + dq + 1] = q < 0 || q >= sim.nw || r < 0 || r >= sim.H ? 0 : sim.P[k][r * sim.nw + q];
+      }
+      S0.set(sim.S);
+      sim.advance();
+    }
     env.f++;
-    if (env.f >= env.loop) { env.f = 0; sim.load(A.b.cells0); } else checkAt(sim, j, env.f);
+    before = env.f > 0;
+    if (env.f >= env.loop) { env.f = 0; before = false; sim.load(A.b.cells0); } else checkAt(sim, j, env.f);
+    env.S0 = before ? S0 : null;
     env.g = j.at + env.f;
     const w = Object.assign({}, env.want);
     if (w.count && env.f % env.every) delete w.count; else if (w.count) env.counted = env.g;
@@ -212,6 +232,21 @@ V.envW = async (loop, still, from = 0) => {                         // from: the
     if (V.still) { env.t = still; return; }
     const s = (performance.now() - env.t0) / 1000 + from;
     env.turn = Math.floor(s / loop); env.t = s - env.turn * loop;
+  };
+  return env;
+};
+// ---- the machine while a session plays ------------------------------------------------------------------------------------------
+/* `still`: the moment shown when nothing moves; `from`: the second of the recording a page begins to play at. A row
+   of the recording is `env.r`, its columns by name in `env.col`; `env.t` is the session's second, negative before
+   it plays. */
+V.envM = async (still, from = 0) => {
+  const M = V.packs.m, j = M.j, col = {}, loop = j.before + j.seconds + j.after;
+  j.columns.forEach((c, i) => { col[c] = i; });
+  const env = { M, j, col, loop, t: 0, t0: performance.now(), file: j.pattern };
+  env.index = (t = env.t) => Math.min(j.rows.length - 1, Math.max(0, Math.round((t + j.before) / j.every)));
+  env.next = () => {
+    env.t = V.still ? still : ((performance.now() - env.t0) / 1000 + from) % loop - j.before;
+    env.r = j.rows[env.index()]; env.g = env.r[col.generation];
   };
   return env;
 };

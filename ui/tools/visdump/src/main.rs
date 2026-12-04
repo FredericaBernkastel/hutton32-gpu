@@ -19,7 +19,11 @@
 //! * `session`: a session playing at full speed for a minute and a half, sampled twenty times a second:
 //!   who holds the state, the rate, the races held;
 //! * `events`: a turmite of Golly's collection on the event engine, a generation a frame: the cells and
-//!   the cells the next generation evaluates.
+//!   the cells the next generation evaluates;
+//! * `machine`: a session resting, playing at full speed for a minute and resting again, with what the
+//!   machine did meanwhile: every processor's time, the memory in use, this process's share of both,
+//!   the card's load, memory, power and temperature and the bytes over its link as its driver counts
+//!   them (`nvidia-smi`), what the engines hold, and the tiles each dispatch of the GPU steps.
 
 mod tree;
 
@@ -486,6 +490,249 @@ fn session(root: &Path, out: &Path) {
   eprintln!("session: {i} samples, generation {}, races {:?}", st.generation, st.races);
 }
 
+// ---- the machine while a session plays: the system's own counters beside the session's ------------------------
+/// What the operating system counts, asked as a front end will ask it.
+#[cfg(windows)]
+mod sys {
+  use std::ffi::c_void;
+
+  #[repr(C)]
+  #[derive(Clone, Copy, Default)]
+  struct Core {
+    idle: i64,
+    kernel: i64,
+    user: i64,
+    dpc: i64,
+    interrupt: i64,
+    interrupts: u32,
+    pad: u32,
+  }
+  #[repr(C)]
+  #[derive(Default)]
+  struct Mem {
+    len: u32,
+    load: u32,
+    total: u64,
+    avail: u64,
+    total_page: u64,
+    avail_page: u64,
+    total_virtual: u64,
+    avail_virtual: u64,
+    avail_extended: u64,
+  }
+  #[repr(C)]
+  #[derive(Default)]
+  struct ProcMem {
+    cb: u32,
+    faults: u32,
+    peak_set: usize,
+    set: usize,
+    peak_paged: usize,
+    paged: usize,
+    peak_nonpaged: usize,
+    nonpaged: usize,
+    pagefile: usize,
+    peak_pagefile: usize,
+  }
+  #[link(name = "ntdll")]
+  extern "system" {
+    fn NtQuerySystemInformation(class: u32, info: *mut c_void, len: u32, ret: *mut u32) -> i32;
+  }
+  #[link(name = "kernel32")]
+  extern "system" {
+    fn GlobalMemoryStatusEx(m: *mut Mem) -> i32;
+    fn GetCurrentProcess() -> isize;
+    fn GetProcessTimes(h: isize, created: *mut u64, exited: *mut u64, kernel: *mut u64, user: *mut u64) -> i32;
+    fn K32GetProcessMemoryInfo(h: isize, m: *mut ProcMem, cb: u32) -> i32;
+  }
+
+  /// Per logical processor: the time it worked and the time that passed, both in units of 100 ns
+  /// since the system started.
+  pub fn cores() -> Vec<(i64, i64)> {
+    let mut v = [Core::default(); 256];
+    let mut got = 0u32;
+    let r = unsafe { NtQuerySystemInformation(8, v.as_mut_ptr() as *mut c_void, std::mem::size_of_val(&v) as u32, &mut got) };
+    if r != 0 {
+      return Vec::new();
+    }
+    v[..got as usize / std::mem::size_of::<Core>()].iter().map(|c| (c.kernel + c.user - c.idle, c.kernel + c.user)).collect()
+  }
+
+  /// The host's memory: all of it, and what is free, in bytes.
+  pub fn memory() -> (u64, u64) {
+    let mut m = Mem { len: std::mem::size_of::<Mem>() as u32, ..Default::default() };
+    unsafe { GlobalMemoryStatusEx(&mut m) };
+    (m.total, m.avail)
+  }
+
+  /// This process: the time its threads worked, in units of 100 ns, and the memory it has in use.
+  pub fn process() -> (u64, u64) {
+    let (mut c, mut e, mut k, mut u) = (0u64, 0u64, 0u64, 0u64);
+    let mut m = ProcMem { cb: std::mem::size_of::<ProcMem>() as u32, ..Default::default() };
+    unsafe {
+      let h = GetCurrentProcess();
+      GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u);
+      K32GetProcessMemoryInfo(h, &mut m, m.cb);
+    }
+    (k + u, m.set as u64)
+  }
+}
+#[cfg(not(windows))]
+mod sys {
+  pub fn cores() -> Vec<(i64, i64)> {
+    Vec::new()
+  }
+  pub fn memory() -> (u64, u64) {
+    (0, 0)
+  }
+  pub fn process() -> (u64, u64) {
+    (0, 0)
+  }
+}
+
+type Lines = std::sync::Arc<std::sync::Mutex<Vec<(f64, String)>>>;
+
+/// The card's counters as its driver's own tool prints them, a line a sample, each with the time it
+/// came at. Without the tool there are none, and the record says so.
+fn listen(args: &[&str], b0: Instant) -> Option<(std::process::Child, Lines)> {
+  use std::io::BufRead;
+  let mut c = std::process::Command::new("nvidia-smi").args(args).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().ok()?;
+  let out = c.stdout.take()?;
+  let lines: Lines = Default::default();
+  let l = lines.clone();
+  std::thread::spawn(move || {
+    for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+      l.lock().unwrap().push((b0.elapsed().as_secs_f64(), line));
+    }
+  });
+  Some((c, lines))
+}
+
+/// The tiles of the GPU's grid that changed in the last dispatch, that hold a live cell, and that
+/// the next dispatch steps: the kernel's own test of the flags (`gpu::kernels`, `wakes`).
+fn woken(g: &ghl::inspect::GpuTiles) -> (u32, u32, u32) {
+  let (nx, ny) = (g.nx as i64, g.ny as i64);
+  let f = |x: i64, y: i64| if x < 0 || y < 0 || x >= nx || y >= ny { 0 } else { g.flags[(y * nx + x) as usize] };
+  let (mut changed, mut live, mut wake) = (0, 0, 0);
+  for y in 0..ny {
+    for x in 0..nx {
+      let own = f(x, y);
+      let (n, s, w, e) = (f(x, y - 1), f(x, y + 1), f(x - 1, y), f(x + 1, y));
+      let (nw, ne, sw, se) = (f(x - 1, y - 1), f(x + 1, y - 1), f(x - 1, y + 1), f(x + 1, y + 1));
+      changed += own & 1;
+      live += (own >> 1) & 1;
+      wake += (own | (n >> 3) | (s >> 2) | (w >> 5) | (e >> 4) | ((nw >> 3) & (nw >> 5)) | ((ne >> 3) & (ne >> 4)) | ((sw >> 2) & (sw >> 5)) | ((se >> 2) & (se >> 4))) & 1;
+    }
+  }
+  (changed, live, wake)
+}
+
+fn machine(root: &Path, out: &Path) {
+  let (rule, pattern) = squares(root);
+  let mut u = Universe::new(rule.clone(), Config::default()).unwrap();
+  u.load(&pattern, (0, 0)).unwrap();
+  let s = Session::new(u, SessionConfig { view: View::cells(0, 0, 650, 423), frame_interval: Duration::from_millis(2), ..Default::default() });
+  s.settle();
+  s.attach_gpu(None);
+  let t = Instant::now();
+  let gpu = loop {
+    match s.status().gpu {
+      GpuState::Ready { seconds } => break format!("{seconds:.2}"),
+      GpuState::Failed(e) => {
+        eprintln!("machine: no GPU ({e})");
+        break "null".into();
+      }
+      _ if t.elapsed() > Duration::from_secs(180) => break "null".into(),
+      _ => std::thread::sleep(Duration::from_millis(5)),
+    }
+  };
+  // the session rests, then plays at full speed, then rests again: the counters are read through all three
+  const BEFORE: f64 = 5.0;
+  const SECONDS: f64 = 60.0;
+  const AFTER: f64 = 5.0;
+  const EVERY: Duration = Duration::from_millis(50);
+  const QUERY: &str = "utilization.gpu,utilization.memory,memory.used,memory.total,power.draw,temperature.gpu,clocks.current.graphics,clocks.current.memory,fan.speed";
+  let b0 = Instant::now();
+  let smi = listen(&[&format!("--query-gpu={QUERY}"), "--format=csv,noheader,nounits", "-lms", "200"], b0);
+  let dmon = listen(&["dmon", "-s", "t"], b0);
+  let (mut rows, mut stats) = (String::new(), String::new());
+  let (mut i, mut played, mut paused) = (0u32, false, false);
+  // every how many samples the universe is asked what it holds: once a second, which costs it 0.4 ms each time
+  // (GHL_MACHINE_ASK; 0: never, to see what the asking costs)
+  let ask: u32 = std::env::var("GHL_MACHINE_ASK").ok().and_then(|v| v.parse().ok()).unwrap_or(20);
+  let frame_bytes = match &s.frame().pixels {
+    ghl::live::Pixels::Cells(c) => c.len(),
+    ghl::live::Pixels::Counts(c) => c.len() * 4,
+  };
+  loop {
+    let t = b0.elapsed().as_secs_f64() - BEFORE;
+    if t >= 0.0 && !played {
+      s.set_speed(Speed::Max);
+      s.play();
+      played = true;
+    }
+    if t >= SECONDS && !paused {
+      s.pause();
+      paused = true;
+    }
+    if t >= SECONDS + AFTER {
+      break;
+    }
+    let st = s.status();
+    let (cpu, set) = sys::process();
+    let (_, free) = sys::memory();
+    let cores = sys::cores().iter().map(|c| format!("{},{}", c.0, c.1)).collect::<Vec<_>>().join(",");
+    let sep = if rows.is_empty() { "" } else { ",\n" };
+    let _ = write!(rows, "{sep}[{t:.3},{},{:.4e},\"{}\",{:.3},{cpu},{set},{free},[{cores}]]", st.generation, st.rate, engine(st.holder), st.frame_rate);
+    if ask > 0 && i % ask == 0 {
+      // what the engines hold and did, and the GPU's tiles: asked of the universe between two strides
+      let t1 = Instant::now();
+      let (us, gt) = s.with(|u| (u.stats(), u.gpu_tiles()));
+      let took = t1.elapsed().as_secs_f64() * 1e6;
+      let m = us.memory;
+      let tiles = match &gt {
+        Some(g) => {
+          let (changed, live, wake) = woken(g);
+          let r = g.dispatched.unwrap_or((0, 0, 0, 0));
+          format!("[{},{},{},{},{},{changed},{live},{wake},{},{},{},{}]", g.nx, g.ny, g.tile.0, g.tile.1, g.k, r.0, r.1, r.2, r.3)
+        }
+        None => "null".into(),
+      };
+      let engines = us.engines.iter().map(|(e, t)| format!("\"{}\":[{},{:.6e},{:.6}]", engine(*e), t.generations, t.cell_updates, t.wall.as_secs_f64())).collect::<Vec<_>>().join(",");
+      let sep = if stats.is_empty() { "" } else { ",\n" };
+      let _ = write!(stats, "{sep}[{:.3},{},{},{},{},{},{},{tiles},{{{engines}}},{took:.1}]", b0.elapsed().as_secs_f64() - BEFORE, m.host, m.grids, m.tables, m.tile_store, m.atlas, us.population);
+    }
+    i += 1;
+    if let Some(d) = (EVERY * i).checked_sub(b0.elapsed()) {
+      std::thread::sleep(d);
+    }
+  }
+  let st = s.status();
+  let lines = |l: Option<(std::process::Child, Lines)>| match l {
+    Some((mut c, lines)) => {
+      let _ = c.kill();
+      let v = lines.lock().unwrap();
+      format!("[{}]", v.iter().map(|(t, s)| format!("[{:.3},\"{}\"]", t - BEFORE, s.trim().replace('"', "'"))).collect::<Vec<_>>().join(",\n"))
+    }
+    None => "null".into(),
+  };
+  let (smi, dmon) = (lines(smi), lines(dmon));
+  let (total, _) = sys::memory();
+  fs::write(
+    out.join("machine.json"),
+    format!(
+      "{{\"pattern\":\"squares.rle\",\"before\":{BEFORE},\"seconds\":{SECONDS},\"after\":{AFTER},\"every\":{},\"gpu_ready_s\":{gpu},\"processors\":{},\"memory\":{total},\"frame_bytes\":{frame_bytes},\"view\":[650,423],\n\
+       \"columns\":[\"t\",\"generation\",\"rate\",\"holder\",\"frame_rate\",\"process_time\",\"process_set\",\"memory_free\",\"cores\"],\n\"rows\":[\n{rows}\n],\n\
+       \"stats_columns\":[\"t\",\"host\",\"grids\",\"tables\",\"tile_store\",\"atlas\",\"population\",\"tiles\",\"engines\",\"asked_us\"],\n\"stats\":[\n{stats}\n],\n\
+       \"card_columns\":\"{QUERY}\",\n\"card\":{smi},\n\"link\":{dmon}}}\n",
+      EVERY.as_secs_f64(),
+      std::thread::available_parallelism().map_or(0, |n| n.get()),
+    ),
+  )
+  .unwrap();
+  eprintln!("machine: {i} samples, generation {}, races {:?}", st.generation, st.races);
+}
+
 // ---- a turmite on the event engine, a generation a frame ---------------------------------------------------
 fn events(golly: &Path, out: &Path) {
   const FROM: u64 = 60_000;
@@ -567,5 +814,8 @@ fn main() {
   }
   if want("session") {
     session(&root, &dir("session"));
+  }
+  if want("machine") {
+    machine(&root, &dir("machine"));
   }
 }

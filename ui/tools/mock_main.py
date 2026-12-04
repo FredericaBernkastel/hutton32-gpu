@@ -30,8 +30,8 @@ of generation 20,480, the strips drawn as stepped and as changed are as many as 
 that are lit are those of the visuals and overlays the window shows, and no instrument lies over a live cell.
 The layout of the network is research/tools/ddgraph.py, as in the paper's figures.
 
-The drawing answers two things, because its reader asked for them: while Alt is held down the keys of the
-focused place are shown, and a button under it opens it over the whole screen.
+The drawing answers two things, because its reader asked for them: while Alt is held down the keys panel stands in
+its middle (the keyboard of ui/tools/keyboard.py), and a button under it opens it over the whole screen.
 """
 import base64
 import csv
@@ -52,6 +52,7 @@ DATA = os.path.join(ROOT, "research", "out", "figparts")
 sys.path.insert(0, os.path.join(ROOT, "research", "tools"))
 from ddgraph import layered  # noqa: E402
 import icons  # noqa: E402
+import keyboard  # noqa: E402
 import kit  # noqa: E402
 import pictos  # noqa: E402
 from kit import arc, ic, polar, stage  # noqa: E402
@@ -75,11 +76,9 @@ WORK_H = 236                 # the height of the chart of the tiles at work
 TY = 302                     # the top of the left column: 16 under the readout's lines about the pattern
 GAP = 16                     # the least room between two panels that are not snapped (more than the snap's 10)
 # the lamps that are lit: the visuals and overlays the window shows (checked against what it draws)
-LIT = {"overlay.tiles", "visrule.word", "visrule.cells", "visrule.planes", "viseng.tile", "viseng.strips", "viseng.work", "viseng.holder"}
+LIT = {"overlay.tiles", "visrule.word", "visrule.cells", "visrule.planes", "viseng.selection", "viseng.strips", "viseng.work", "viseng.holder"}
 PANEL = kit.PANEL_BUTTONS
-# the keys shown while Alt is held: those of the viewport, where the focus is
-KEYS = ("run.play", "run.step", "run.faster", "run.rewind", "view.cursor", "view.fit", "probe.race", "light.glow",
-        "vis.find", "probe.hud", "light.hdr", "keys.palette")
+KU = 64                      # the keys panel's keyboard, while Alt is held: the pixels of a unit (ui/tools/keyboard.py)
 # how a cell glows in the frame it changed, before it falls back to once over the frames after: five times its colour's
 # light at paper white, or as many as the display's peak lets that colour have without paling it (kit.glow_times)
 GLOW = kit.GLOW_MAX
@@ -219,6 +218,12 @@ def ctl(cls="", n=None):
     b = (f'<span class="k-ctl{" " + cls if cls else ""}">'
          + "".join(f'<i data-act="{a}">{ic(icons.of_action(a))}</i>' for a in PANEL) + "</span>")
     return f'<span class="ctlw" data-item="frame.panel-hover"><span class="cl">{n}</span>{b}</span>' if n else b
+
+
+def lock(cls=""):
+    """The padlock of a panel that follows the cursor (`vis.lock`), open: it stands before the five buttons and, like them,
+    is drawn only while the pointer is over its panel. Shut, it would be warm and there at all times."""
+    return f'<span class="k-lock{" " + cls if cls else ""}" data-item="vis.lock"><i data-act="panel.lock">{ic("lock-open")}</i></span>'
 
 
 def head(icon, name, n=None, tag=False):
@@ -720,11 +725,17 @@ def main():
     # the console has no plate and a lamp no ground: nothing lies behind them but the window's own ground
     console = at(0, H - 12 - ch, 296, ch, item="vis.lamps", n=17, cls="cl-r", inner=(
         '<div class="fill lamps">' + head("layers", "Overlays") + hive + "</div>"))
-    # the keys of the place the focus is in, over the drawer: in the window only while Alt is held down
-    fxl.append(at(0, dy, 288, item="keys.help", n=11, cls="alt-only cl-r", box=(288, 520), inner=(
+    # The keys panel: in the window only while Alt is held down, and then in its middle, over everything. It is the
+    # keyboard of the specification's Keys, on its first layer: every key that means something where the focus is, the
+    # viewport here, with the action's icon and name on it. It lies over cells, as it may: it is gone when Alt is let go.
+    kw, kh = keyboard.size(KU)
+    kpw, kph = kw + 2 * 26, kh + 112
+    fxl.append(at((W - kpw) // 2, (H - kph) // 2, kpw, kph, item="keys.help", n=11, cls="alt-only cl-r keysw", keep=False, inner=(
         '<div class="k-plate k-s2 k-cut-tl k-cut-br k-bar-r k-panel keysp">'
-        f'<div class="k-head">{ic("keyboard")}Keys</div><div class="k-rows keys">' + "".join(
-            f'<div class="k-row k-act" data-act="{a}">{ic(icons.of_action(a))}{named(a)}</div>' for a in KEYS) + "</div></div>")))
+        f'<div class="hd"><div class="k-head">{ic("keyboard")}Keys</div><span class="k-cap keys-w">for where the focus is: the viewport</span></div>'
+        + keyboard.panel(KU)
+        + '<div class="keys-f"><span class="k-cap">a warm bar: a key that opens a group, whose second keys then take the board’s place</span>'
+        f'<span class="keys-p">{named("keys.palette")}</span></div></div>')))
 
     # ---- right: every frame's time, the boards, who holds the state, the probe's readings, the tile under the cursor
     fxl.append(at(W - 256, 68, 256, 190, item="probe.frames", n=8, inner=(
@@ -773,11 +784,12 @@ def main():
     tile_svg = (f'<path class="o-line" style="stroke-opacity:.2" d="{d_l}"/><path class="o-fill" style="fill-opacity:.45" d="{d_s}"/><path class="o-fill" d="{d_c}"/>'
                 f'<rect class="k-g-tick" x="9.5" y="-.5" width="{es + 1}" height="{es + 1}"/>'
                 f'<rect data-lit="focus" x="{wxx - .5}" y="{wyy - 1.5}" width="{32 * TZ + 1}" height="{TZ + 3}" style="fill:none;stroke:var(--c-accent)"/>')
-    fxl.append(at(ex - 10, ey, es + 10, es, item="viseng.tile", n=9, cls="tile", more=' data-pair="probe"', inner=(
-        f'<div class="hd tile-hd"><div class="k-cap tile-h">{ic("grid-lines", "k-small")}Tile {tcx}, {tcy} · {TZ} pixels a cell</div>{ctl()}</div>'
+    # nothing is selected, so Selection shows the tile under the cursor; it follows the cursor, and has a padlock
+    fxl.append(at(ex - 10, ey, es + 10, es, item="viseng.selection", n=9, cls="tile", more=' data-pair="probe"', inner=(
+        f'<div class="hd tile-hd"><div class="k-cap tile-h">{ic("grid-lines", "k-small")}Selection · tile {tcx}, {tcy}</div>{lock()}{ctl()}</div>'
         f'<img class="cells" alt="" src="{uri(png_indexed(trow, pal))}" style="left:10px;top:0;width:{es}px;height:{es}px">'
         + stage(es + 10, es, tile_svg, ";position:absolute;left:0;top:0;overflow:visible")
-        + '<div class="k-tag tile-k"><i class="o-k1"></i>stepped<i class="o-k2"></i>changed</div>')))
+        + f'<div class="k-tag tile-k"><i class="o-k1"></i>stepped<i class="o-k2"></i>changed<span class="tile-z">{TZ} pixels a cell</span></div>')))
 
     # ---- bottom: the rule as its gate network, lit by the 32 cells under the cursor; the strips ------------
     net_svg, where = circuit(net, val, ones, word, nxt, pal, cpw, cph, row_x)
@@ -791,7 +803,7 @@ def main():
         + stage(cpw, cph, net_svg, ";position:absolute;left:0;top:0")
         + f'<div class="k-head circuit-h">{ic("circuit-board")}Circuit</div>'
         f'<div class="circuit-c"><span class="k-cap">Hutton32 · {len(net.order)} gates · depth {net.depth()}</span>'
-        '<span class="k-cap k-dim">lit by how many of the 32 cells give a one</span></div>' + ctl("circuit-b") + "</div>"
+        '<span class="k-cap k-dim">lit by how many of the 32 cells give a one</span></div>' + lock("circuit-l") + ctl("circuit-b") + "</div>"
         + zone("visrule.word", where["graph"], 10) + zone("visrule.planes", where["planes"]) + zone("visrule.cells", where["rows"]))))
     meter_svg, m_gen, m_every = kit.meter(316, 132, caption=False)
     assert m_gen == gen
@@ -844,7 +856,8 @@ def main():
 {gen:,}, at full speed on the CPU alone, in its second run after a rewind; the overlay of tiles and strips is on, the cursor is on a
 word of 32 cells in the lower array, and the pointer rests on a tool. The button opens the drawing over the whole screen, where on a
 display of {W}×{H} it is at its true size, and Esc leaves; <a href="#mock-main">this link</a> shows it at the size of the browser's
-window. Hold <kbd>Alt</kbd> down, here or there, and the keys of the place the focus is in are shown for as long as it is held.</figcaption>
+window. Hold <kbd>Alt</kbd> down, here or there, and the keys panel stands in the middle of the window for as long as it is held: the keyboard, with every key that means something
+where the focus is on its key.</figcaption>
 <ul class="clkey">
 <li><span class="cl">1</span><span>The universe, edge to edge: there is no frame around it, and every instrument floats over it. {snap["population"]:,} live cells at {PX} pixels a cell; the rulers along the window's top and left edges are in cells.</span></li>
 <li><span class="cl">2</span><span>The overlay of the CPU's tiles: {snap["held"]} tiles held, {snap["stepped"]} stepped in the last generation, {snap["strips"]} strips of them, a mark at the left of each of the {snap["changed"]} that changed.</span></li>
@@ -854,16 +867,16 @@ window. Hold <kbd>Alt</kbd> down, here or there, and the keys of the place the f
 <li><span class="cl">6</span><span>The strips stepped in every {m_every}th generation up to this one, the engine's own count, the newest lit.</span></li>
 <li><span class="cl">7</span><span>The tiles at work, a visual that moves with every generation: each of the {snap["held"]} tiles the CPU holds is a point, its live cells across and the strips of it stepped in the last generation up, on a fibre from the root of the {snap["stepped"]} stepped or of the {snap["held"] - snap["stepped"]} asleep ({empty} of those hold no live cell and share one point). The tile under the cursor is in the warm colour.</span></li>
 <li><span class="cl">8</span><span>A bar a frame, the newest lit.</span></li>
-<li><span class="cl">9</span><span>The tile under the cursor at {TZ} pixels a cell, joined to its place in the universe by two dashed lines, with its strips at its left edge; above it the probe's readings.</span></li>
+<li><span class="cl">9</span><span>The selection's miniature. Nothing is selected, so it shows the tile under the cursor, at {TZ} pixels a cell, joined to its place in the universe by two dashed lines, with its strips at its left edge; above it the probe's readings.</span></li>
 <li><span class="cl">10</span><span>The rule's network in full, every wire and gate lit by how many of the 32 cells of the word give a one there; at the left the word's bit-planes and its neighbours', at the right the next generation's. Above them the word itself, three times enlarged and joined to the universe, and the word it becomes.</span></li>
-<li><span class="cl">11</span><span>Not in the window until <kbd>Alt</kbd> is held down, and gone when it is let go: the keys of the place the focus is in, each with its icon and its name, all three from the key table. It lies over the drawer while it is there.</span></li>
+<li><span class="cl">11</span><span>The keys panel. Not in the window until <kbd>Alt</kbd> is held down, and gone when it is let go: then it stands in the middle of the window, over everything, and is the keyboard on the desk with every key that means something where the focus is, here the viewport, its action's icon and name on it, all from the key table. A key with a warm bar opens a group; pressing it puts the group's second keys on the board. It is the board of <a href="#fig-keys">Keys</a>, on its first layer.</span></li>
 <li><span class="cl">12</span><span>The boards, by their digits: the third is the one shown.</span></li>
 <li><span class="cl">13</span><span>Light what changed: the {changed:,} cells that are not what they were two generations ago changed in this frame, and glow as a cell does in the frame it changed. Hutton32 has {len(pal)} states, so each glows in its state's own colour, {GLOW:g} times as bright as that colour is at paper white, which for a colour with a full primary is the peak; a rule of two states would glow white. Over the next tenth of a second they fall back to their own light. The {changed - len(chg)} that died have the ground's colour and nothing to glow in. A few give off sparks. On a display without the light they are drawn as they are.</span></li>
 <li><span class="cl">14</span><span>The main menu: a menu for each group of the key table, and every action of the group a row in it.</span></li>
 <li><span class="cl">15</span><span>The tools, for a person with a pointer: the run, editing, the view, and a few switches, {len(flat)} in all. A switch that is on is warm, a tool that cannot run now is faint: nothing is selected and nothing has been drawn, so there is nothing to copy, paste, undo or redo. The pointer rests on one, and its tip gives the action's name, its key and where it stands; rest the pointer on any control of this drawing and the page does the same.</span></li>
 <li><span class="cl">16</span><span>The drawer of patterns: the project's folder as it is on disk, {n_own} patterns, with the open pattern marked and each file's rule at the right, and Golly's collection under it; typing narrows the list. The grip at its edge puts the drawer away and brings it back, as its key does.</span></li>
 <li><span class="cl">17</span><span>The console: a lamp for every visual and every overlay, {len(all_lamps)} of them under the head Overlays, packed as a honeycomb with no cell empty: an area is a region of touching cells with its name, one word, in cells of its own, and each region is an island with a hairline round it, {pictos.GAP} pixels from the next. Each lamp is a pictogram in the colour of what it reads, on no plate and no ground of its own: the window's ground is behind them. The {len(LIT)} that are on are lit at the top of the display's range, with a bar under each; the others keep half their colour. A click on a lamp turns its thing on or off.</span></li>
-<li><span class="cl">18</span><span>Where a panel's five small buttons come while the pointer is over the panel, and only then: its settings (the gear, which opens the settings window at the panel's section), into a window of its own, down to its head, as large as the window, and away. In this drawing the pointer rests on a tool, so no panel shows them; rest the pointer on any panel here and they come. A panel with a head has them at the head's right; the generation and the dial, which have none, in their corner.</span></li>
+<li><span class="cl">18</span><span>Where a panel's five small buttons come while the pointer is over the panel, and only then: its settings (the gear, which opens the settings window at the panel's section), into a window of its own, down to its head, as large as the window, and away. In this drawing the pointer rests on a tool, so no panel shows them; rest the pointer on any panel here and they come. A panel with a head has them at the head's right; the generation and the dial, which have none, in their corner. The two panels that follow the cursor, the circuit and the selection, have a padlock before the five, which comes with them: shut, it stays, and the panel keeps the cells it showed.</span></li>
 <li><span class="cl">19</span><span>The drawer of patterns and the tiles at work under it are snapped, edge on edge, and linked: the chain on their seam is lit, and dragging either moves both. Between snapped panels that are not linked the chain is not lit, and is there only while the pointer is over one of them.</span></li>
 </ul>
 </figure>'''
@@ -922,15 +935,18 @@ STYLE = '''<style>
 .hero :is(.menuw,.barw)>.cl{top:calc(100% + 14px)}
 /* a pair snapped and not linked: the chain on their seam comes with the pointer over either */
 .win:has([data-pair="probe"]:hover) .k-link[data-pair="probe"]{opacity:1;visibility:visible;transition-delay:0s}
-.win .circuit-b{position:absolute;left:424px;top:16px}
+.win .circuit-b{position:absolute;left:424px;top:16px} .win .circuit-l{position:absolute;left:398px;top:16px}
 /* placing inside the pieces */
 .win .about{display:grid;gap:3px}
 .win .k-plate>.k-stage{margin-top:8px}
 .win .drawer{padding:14px 4px 14px 0} .win .drawer>.hd{padding:0 12px 0 20px}
 .win .drawer .filter{display:flex;gap:8px;margin:8px 12px 8px 20px}
 .win .lamps{padding:10px 6px} .win .lamps>.k-hive{margin:12px 0 0 4px}
-.win .keys{margin-top:12px;gap:6px}
-.win .keysp{background:linear-gradient(color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent) 0 0),var(--c-bg)}
+.win .keysp{position:absolute;inset:0;padding:20px 26px 0;background:linear-gradient(color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent) 0 0),var(--c-bg)}
+.win .keysw{filter:drop-shadow(0 0 48px #000)}
+.win .keysp>.hd{align-items:baseline;justify-content:flex-start;gap:18px} .win .keysp .k-kb{margin-top:16px}
+.win .keys-f{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.win .keys-p{display:inline-flex;align-items:center;gap:10px;font:500 var(--k-t-body)/1 var(--c-font);color:var(--c-ink2)}
 .win .tile-h{display:flex;align-items:center;gap:8px}
 .win .boards{display:grid;grid-template-columns:repeat(3,44px);justify-content:space-between;gap:8px;margin-top:10px}
 .win .engs{gap:2px;margin-top:8px}
@@ -938,10 +954,10 @@ STYLE = '''<style>
 .win .tile{background:linear-gradient(var(--c-sunk),var(--c-sunk)) 10px 0/256px 256px no-repeat}
 .win .tile-hd{position:absolute;left:10px;right:0;top:-28px;align-items:center;padding-bottom:10px} .win .tile-h{white-space:nowrap}
 .win .tile-k{position:absolute;left:10px;top:262px;display:flex;align-items:center;gap:6px}
-.win .o-k1,.win .o-k2{width:4px;height:10px;background:var(--c-eng-tiles)} .win .o-k1{opacity:.45} .win .o-k2{width:3px;margin-left:12px}
+.win .tile-z{margin-left:12px} .win .o-k1,.win .o-k2{width:4px;height:10px;background:var(--c-eng-tiles)} .win .o-k1{opacity:.45} .win .o-k2{width:3px;margin-left:12px}
 .win .circuit-h{position:absolute;left:22px;top:16px} .win .circuit-c{position:absolute;left:176px;top:17px;display:grid;gap:3px}
 .win .strips-n{display:flex;align-items:flex-end;gap:12px;margin-top:10px}
-/* the keys of the focused place: in the window only while Alt is held down (the script under the drawing) */
+/* the keys panel: in the window only while Alt is held down (the script under the drawing) */
 .win .alt-only{display:none} .win.alt .alt-only{display:block}
 /* a control's name and its key come from the key table, through the page */
 .hero .nm::before{content:attr(data-tip)} .hero .ky{font:inherit} .hero .ky::before{content:attr(data-key)}
@@ -964,7 +980,7 @@ figure.mock.whole:fullscreen>button.tool,figure.mock.whole:fullscreen .whole-clo
 figure.mock.whole::backdrop{background:#000}
 </style>'''
 
-# The two things the drawing answers. Alt: the keys of the focused place are in the window while it is held (the
+# The two things the drawing answers. Alt: the keys panel is in the middle of the window while it is held (the
 # browser's own use of the key is kept from it only while the drawing is on screen). The button: the figure over
 # the whole screen, or, where the browser will not, at the size of its window; the page's tips go with it.
 SCRIPT = '''<script>
@@ -1015,7 +1031,7 @@ the left is a panel too, linked to the tiles at work under it, and can be put aw
 drawn for a display of 2560×1440, one unit a device pixel; a board for a smaller display, down to 1920×1080, holds fewer
 instruments, and is not drawn here. The drawing moves a little, as the program would: rings turn about the cursor and the
 dial, sparks leave the cells that changed, dust drifts; it rests when it is scrolled away. And it answers two things: a button under it opens it over the
-whole screen, and the keys of the focused place are in it only while <kbd>Alt</kbd> is held down.</p>
+whole screen, and the keys panel stands in its middle only while <kbd>Alt</kbd> is held down.</p>
 __STYLE__
 __FIGURE__
 __SCRIPT__
@@ -1086,7 +1102,7 @@ reference library of <a href="#look">the look</a>, which the kit was then cut fr
 <tr><td>The subject twice, whole and enlarged, side by side</td><td>The tile under the cursor at four pixels a cell, with its strips; the word at nine</td></tr>
 <tr><td>Rows of small charts in one ink, with hardly a word</td><td>Strips and frames: two meters, labels of a few words</td></tr>
 <tr><td>Line art in one colour on black; a wall of small lit parts</td><td>The rule's network: every gate, lit by the cells</td></tr>
-<tr><td>A numbered strip to choose from; a row of named keys</td><td>The boards by digit; the keys of the focused place, with their names, while Alt is held</td></tr>
+<tr><td>A numbered strip to choose from; a row of named keys</td><td>The boards by digit; while Alt is held, the keyboard itself in the middle of the window, every key that means something there named on it</td></tr>
 <tr><td>A console of small lit signs, one for each system of the ship, the working ones bright</td><td>The lamps: every visual and overlay a pictogram, the ones that are on lit</td></tr>
 </table></div>
 <p>The cross at every corner of a tile, the bands across the tiles and the rulers look like dressing and are each a

@@ -87,15 +87,21 @@ window.visAway = async (ids) => {
   };
   /* the time a fetch took in this page is measured, and is never twice the same */
   const said = t => t.replace(/[0-9.,]+ (ms|\u00b5s|s) in this page/g, '');
+  /* The light of a drawing (vis.js, V.lights) is the page's own: its pictures are made in each page and its masks are
+     named in the order the panels were first drawn, so it is left out, and the names it gives the marks with it. A
+     canvas the GPU draws reads back empty after its frame: it is compared by the pixels it was given to draw (c.__px). */
   const snap = f => {
-    const o = {};
+    const o = {}, dark = e => !e.closest('.v-light');
     f.contentDocument.querySelectorAll('.v-step').forEach(s => {
       const n = 'step ' + s.dataset.step, b = s.querySelector('.v-panel');
       o[n + ', its words'] = said(b.textContent);
-      [...b.querySelectorAll('canvas')].forEach((c, i) => { o[`${n}, canvas ${i + 1}`] = c.toDataURL(); });
-      [...b.querySelectorAll('svg')].forEach((c, i) => { o[`${n}, drawing ${i + 1}`] = c.outerHTML; });
-      o[n + ', its classes'] = [...b.querySelectorAll('[class]')].map(e => e.getAttribute('class')).join('|');
-      o[n + ', its styles'] = [...b.querySelectorAll('[style]')].map(e => e.getAttribute('style').replace(/min-width:[^;]*;?/g, '')).join('|');
+      [...b.querySelectorAll('canvas')].forEach((c, i) => { o[`${n}, canvas ${i + 1}`] = c.__px ? String(f.contentWindow.V.fnv(c.__px())) : c.toDataURL(); });
+      [...b.querySelectorAll('svg')].filter(c => !c.ownerSVGElement && dark(c)).forEach((c, i) => {
+        const k = c.cloneNode(true); k.querySelectorAll('.v-light').forEach(x => x.remove());
+        o[`${n}, drawing ${i + 1}`] = k.outerHTML.replace(/ id="v[lm]\d+"/g, '');
+      });
+      o[n + ', its classes'] = [...b.querySelectorAll('[class]')].filter(dark).map(e => e.getAttribute('class')).join('|');
+      o[n + ', its styles'] = [...b.querySelectorAll('[style]')].filter(dark).map(e => e.getAttribute('style').replace(/min-width:[^;]*;?/g, '')).join('|');
     });
     return o;
   };

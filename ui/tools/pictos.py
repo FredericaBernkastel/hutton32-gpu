@@ -74,7 +74,7 @@ VISUALS = (
     ("viseng.lanes", "gpu", p("M5 3V21M9.7 3V21M14.3 3V21M19 3V21") + dots((5, 7), (9.7, 11), (14.3, 15), (19, 19), r=1.6)),
     ("viseng.machine", "gpu", box(3, 4, 7, 6) + box(14, 4, 7, 6) + box(8.5, 14, 7, 6) + p("M10 7H14M6.5 10V17H8.5M17.5 10V17H15.5")),
     ("viseng.cost", "gpu", p(AXES) + p("M6 17L11 14L15 10L20 6") + p("M6 9.5H13", ' stroke-dasharray="2 2.5"')),
-    ("viseng.tile", "tiles", box(3, 15, 5, 5) + box(11, 3, 10, 10) + p("M3 15L11 3M8 20L21 13", ' stroke-dasharray="2 2.5"')),
+    ("viseng.selection", "tiles", box(3, 15, 5, 5) + box(11, 3, 10, 10) + p("M3 15L11 3M8 20L21 13", ' stroke-dasharray="2 2.5"')),
     ("viseng.strips", "tiles", box(3, 3.5, 18, 3, True) + p("M3 10H21M3 13.5H21") + box(3, 16.5, 18, 3, True) + p("M3 21.5H21", ' stroke-width=".6"')),
     ("viseng.work", "tiles", p("M12 21C12 14 5 12 5 6M12 21C12 14 10 10 10 4M12 21C12 14 15 11 16 7M12 21C12 15 19 13 20 9") + dots((5, 6), (10, 4), (16, 7), (20, 9), (12, 21))),
     ("viseng.events", "events", p("M4 20V14H9V9H14V5H18.5") + dot(19.5, 5, 2)),

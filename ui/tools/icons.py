@@ -109,6 +109,7 @@ ICONS = (
         ("file-chart-column", L, ("vis.paper",), None),
         ("focus", L, ("vis.middle",), None),
         ("list-x", L, ("vis.none",), None),
+        ("lock-keyhole", L, ("vis.lock-all",), "Lock every panel that follows the cursor"),
     )),
     ("Panel", (
         ("minus", L, ("panel.min",), "Minimize a panel to its head"),
@@ -118,6 +119,9 @@ ICONS = (
         ("settings", L, ("panel.settings",), "A panel's settings: its gear"),
         ("link", L, ("panel.link",), "Link two snapped panels, or unlink them"),
         ("scaling", L, ("panel.move",), "Move and size a panel by keys"),
+        ("lock", L, ("panel.lock",), "A panel locked on the cells it shows: its padlock, shut"),
+        ("lock-open", L, (), "A panel that follows the cursor: its padlock, open"),
+        ("locate-fixed", L, ("panel.goto",), "Go to the cells a panel is locked on"),
     )),
     ("Light", (
         ("sun", L, ("light.hdr",), "HDR output"),
@@ -152,7 +156,7 @@ ICONS = (
     ("Things", (
         ("circuit-board", L, (), "The rule as a circuit"),
         ("rows-3", L, (), "Strips of plain cells"),
-        ("grid-lines", B, (), "A tile, cell by cell"),
+        ("grid-lines", B, (), "The selection or a tile, cell by cell"),
         ("cpu", L, (), "The engines of the host"),
         ("database", L, (), "The memo"),
         ("binary", L, (), "A row of cells as a word"),

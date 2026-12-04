@@ -100,6 +100,12 @@ table.v-t tr.is-on td{background:color-mix(in srgb,var(--k-chrome) var(--k-s3),t
 .v-terms>div>dd{margin:2px 0 0;font:500 var(--k-t-body)/1.3 var(--c-font);color:var(--c-ink2)}
 .v-side{flex:none;display:flex;flex-direction:column;gap:18px}
 
+/* light (vis.js, V.lights): over a drawing, a layer a lit colour, each cut to the marks it lights. Only on a display in
+   HDR, and not while the page that holds the frame has it off */
+foreignObject.v-light{overflow:visible;pointer-events:none}
+html.v-sdr foreignObject.v-light{display:none}
+svg .v-spark{fill:#fff;stroke:none}
+
 /* marks that move: the newest sample, the thing under the cursor */
 .v-now{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;pointer-events:none}
 .v-wait{font:600 var(--k-t-cap)/1.2 var(--c-font);color:var(--c-ink3)}

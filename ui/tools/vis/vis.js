@@ -205,40 +205,307 @@ V.Sim = class {
   population() { let n = 0; const [a, b, c, d, e] = this.P; for (let i = 0; i < a.length; i++) n += V.pop(a[i] | b[i] | c[i] | d[i] | e[i]); return n; }
 };
 
+// ---- light -------------------------------------------------------------------------------------------------------------
+/* A display in HDR gives more than paper white to draw with. The levels are the kit's tokens, as multiples of paper
+   white: lit 3 and the peak 5, which are 600 and 1000 nits at a paper white of 200. A visual spends them on what is
+   happening, and has two ways to it:
+   - Cells, and whatever else is drawn on a canvas, go to the display through the GPU: a canvas of half floats whose tone
+     mapping is extended, so that every pixel can be lit by its own factor (V.gpu). A cell that changed glows at the
+     peak in its own colour in the frame it changed, and falls back to paper white over --k-fall: the specification's
+     Light, done as the program does it.
+   - A mark of a drawing (a line, a dot, a bar) is lit the kit's way: over it lies its colour as a picture with a gain
+     map (V.swatch), cut to the mark by a mask that holds the mark itself, so it follows the mark as it moves. A mark says
+     how it is lit by data-lit: "lit", its own colour at 3 times; "peak", its own colour at 5; "spark", white at 5, which
+     is 1000 nits; "hot", "glow", "focus", the kit's lit colours.
+   Off a display in HDR, or with #sdr in the address, or while the page that holds the frame says so, nothing is lit
+   and nothing else changes. */
+const LT = V.light = { on: false, lit: 3, peak: 5, fall: 100, gain: 1 };
+const lightLevels = () => {
+  const n = (k, d) => { const v = parseFloat(V.css(k)); return isFinite(v) ? v : d; };
+  LT.lit = n('--k-l-lit', 3); LT.peak = n('--k-l-peak', 5);
+  const f = V.css('--k-fall'); LT.fall = /ms$/.test(f) ? parseFloat(f) : (parseFloat(f) || .1) * 1000;
+};
+/* a flat colour that a display in HDR shows `times` as bright (hdr_swatch.py of the specification's skill, line for
+   line): a JPEG of the colour, and beside it a grey one that tells the display to multiply every pixel. As a CSS url. */
+const JPG = (() => {
+  const DCB = [0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], DCV = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const ACB = [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7D];
+  const ACV = [0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12, 0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07, 0x22, 0x71, 0x14, 0x32,
+    0x81, 0x91, 0xA1, 0x08, 0x23, 0x42, 0xB1, 0xC1, 0x15, 0x52, 0xD1, 0xF0, 0x24, 0x33, 0x62, 0x72, 0x82, 0x09, 0x0A];
+  for (const [hs, l0] of [[[1], 6], [[2], 5], [[3], 4], [[4, 5, 6, 7, 8], 3], [[9, 10, 11, 12, 13], 2], [[14, 15], 1]]) for (const h of hs) for (let l = l0; l <= 10; l++) ACV.push(h * 16 + l);
+  const codes = (bits, vals) => { const o = {}; let code = 0, k = 0; bits.forEach((n, i) => { for (let j = 0; j < n; j++) o[vals[k++]] = [code++, i + 1]; code <<= 1; }); return o; };
+  const DC = codes(DCB, DCV), AC = codes(ACB, ACV), te = new TextEncoder();
+  const seg = (m, body) => [0xFF, m, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+  const u16 = v => [v >> 8 & 255, v & 255], u32 = v => [v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255];
+  const flat = samples => {
+    const n = samples.length, out = [0xFF, 0xD8, ...seg(0xE0, [...te.encode('JFIF'), 0, 1, 1, 0, 0, 1, 0, 1, 0, 0]), ...seg(0xDB, [0, ...new Array(64).fill(1)])];
+    out.push(...seg(0xC0, [8, ...u16(16), ...u16(16), n, ...samples.flatMap((_, i) => [i + 1, 0x11, 0])]));
+    out.push(...seg(0xC4, [0x00, ...DCB, ...DCV]), ...seg(0xC4, [0x10, ...ACB, ...ACV]));
+    out.push(...seg(0xDA, [n, ...samples.flatMap((_, i) => [i + 1, 0]), 0, 0x3F, 0]));
+    let acc = 0, nb = 0;
+    const put = (code, len) => { acc = acc * (1 << len) + code; nb += len; while (nb >= 8) { const b = Math.floor(acc / 2 ** (nb - 8)) & 255; out.push(b); if (b === 255) out.push(0); nb -= 8; acc %= 2 ** nb; } };
+    const last = new Array(n).fill(0);
+    for (let blk = 0; blk < 4; blk++) samples.forEach((v, c) => {
+      const co = 8 * (v - 128), diff = co - last[c], size = diff ? 32 - Math.clz32(Math.abs(diff)) : 0; last[c] = co;
+      put(...DC[size]); if (size) put(diff > 0 ? diff : diff + (1 << size) - 1, size); put(...AC[0]);
+    });
+    if (nb) put((1 << (8 - nb)) - 1, 8 - nb);
+    out.push(0xFF, 0xD9); return out;
+  };
+  const XMP = [...te.encode('http://ns.adobe.com/xap/1.0/'), 0], ISO = [...te.encode('urn:iso:std:iso:ts:21496:-1'), 0];
+  const PRI = n => '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 5.1.2"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+    + '<rdf:Description xmlns:Container="http://ns.google.com/photos/1.0/container/" xmlns:Item="http://ns.google.com/photos/1.0/container/item/" '
+    + 'xmlns:hdrgm="http://ns.adobe.com/hdr-gain-map/1.0/" hdrgm:Version="1.0"><Container:Directory><rdf:Seq>'
+    + '<rdf:li rdf:parseType="Resource"><Container:Item Item:Semantic="Primary" Item:Mime="image/jpeg"/></rdf:li>'
+    + `<rdf:li rdf:parseType="Resource"><Container:Item Item:Semantic="GainMap" Item:Mime="image/jpeg" Item:Length="${n}"/></rdf:li>`
+    + '</rdf:Seq></Container:Directory></rdf:Description></rdf:RDF></x:xmpmeta>\n';
+  const GAIN = s => '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 5.1.2"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+    + '<rdf:Description rdf:about="" xmlns:hdrgm="http://ns.adobe.com/hdr-gain-map/1.0/" hdrgm:Version="1.0" hdrgm:GainMapMin="0" '
+    + `hdrgm:GainMapMax="${s}" hdrgm:Gamma="1" hdrgm:OffsetSDR="0" hdrgm:OffsetHDR="0" hdrgm:HDRCapacityMin="0" hdrgm:HDRCapacityMax="${s}" `
+    + 'hdrgm:BaseRenditionIsHDR="False"/></rdf:RDF></x:xmpmeta>\n';
+  const ycc = (r, g, b) => [0.299 * r + 0.587 * g + 0.114 * b, 128 - 0.168736 * r - 0.331264 * g + 0.5 * b, 128 + 0.5 * r - 0.418688 * g - 0.081312 * b].map(v => Math.max(0, Math.min(255, Math.round(v))));
+  return (hex, boost) => {
+    const [r, g, b] = V.rgb(hex), base = flat(ycc(r, g, b)), gain = flat([255]);
+    const stops = Math.log2(boost), shown = String(+stops.toPrecision(6)), num = Math.round(stops * 2 ** 22), den = 2 ** 22;
+    const iso = [0, 0, 0, 0, 0x40, ...u32(0), ...u32(1), ...u32(num), ...u32(den), ...u32(0), ...u32(1), ...u32(num), ...u32(den), ...u32(1), ...u32(1), ...u32(0), ...u32(1), ...u32(0), ...u32(1)];
+    const second = [...gain.slice(0, 2), ...seg(0xE1, [...XMP, ...te.encode(GAIN(shown))]), ...seg(0xE2, [...ISO, ...iso]), ...gain.slice(2)];
+    const a0 = 4 + (base[4] << 8 | base[5]);
+    let sos = 2; while (!(base[sos] === 0xFF && base[sos + 1] === 0xDA)) sos++;
+    const head = [...base.slice(0, a0), ...seg(0xE1, [...XMP, ...te.encode(PRI(second.length))]), ...seg(0xE2, [...ISO, 0, 0, 0, 0])];
+    const mid = base.slice(a0, sos), tail = base.slice(sos), plen = head.length + mid.length + 4 + 86 + tail.length, mark = head.length + mid.length + 8;
+    const mpf = [...te.encode('MPF'), 0, ...te.encode('MM'), ...u16(0x2A), ...u32(8), ...u16(3), ...u16(0xB000), ...u16(7), ...u32(4), ...te.encode('0100'),
+      ...u16(0xB001), ...u16(4), ...u32(1), ...u32(2), ...u16(0xB002), ...u16(7), ...u32(32), ...u32(50), ...u32(0),
+      ...u32(0x00030000), ...u32(plen), ...u32(0), ...u32(0), ...u32(0), ...u32(second.length), ...u32(plen - mark), ...u32(0)];
+    return new Uint8Array([...head, ...mid, ...seg(0xE2, mpf), ...tail, ...second]);
+  };
+})();
+const swatches = new Map();
+V.swatch = (hex, times) => {
+  const k = hex.toUpperCase() + '@' + times;
+  if (!swatches.has(k)) swatches.set(k, `url("${URL.createObjectURL(new Blob([JPG(hex, times)], { type: 'image/jpeg' }))}")`);
+  return swatches.get(k);
+};
+/* the marks of a drawing marked data-lit, lit: per <svg>, a mask a lit colour holding the marks themselves (<use>), and over
+   the drawing one layer a colour, cut by its mask. A mark that leaves the page leaves its mask; one whose class or style
+   changes is weighed again. */
+const XH = 'http://www.w3.org/1999/xhtml';
+/* a computed colour, whatever its notation (a colour mixed by color-mix() comes back as color(srgb …)), as #rrggbb: drawn
+   into a pixel and read back. Nothing, for no paint or one that is transparent */
+const hexes = new Map(), px1 = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+const hexOf = s => {
+  if (!s || s === 'none') return null;
+  if (!hexes.has(s)) {
+    px1.clearRect(0, 0, 1, 1); px1.fillStyle = '#000'; px1.fillStyle = s; px1.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = px1.getImageData(0, 0, 1, 1).data;
+    hexes.set(s, a < 8 ? null : '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''));
+  }
+  return hexes.get(s);
+};
+let litN = 0;
+const KIT_LIT = { hot: '--c-hot', glow: '--c-glow', focus: '--c-accent' };
+function litKey(e) {
+  const how = e.getAttribute('data-lit');
+  if (how === 'spark') return '#FFFFFF@' + LT.peak;
+  if (KIT_LIT[how]) return V.css(KIT_LIT[how]) + '@' + LT.lit;
+  const cs = getComputedStyle(e), paint = cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 ? cs.stroke : cs.fill, hex = hexOf(paint);
+  return hex ? hex + '@' + (how === 'peak' ? LT.peak : LT.lit) : null;
+}
+V.lights = root => {
+  if (!LT.on) return;
+  for (const svg of root.querySelectorAll('svg')) {
+    if (svg.ownerSVGElement) continue;
+    const marks = svg.querySelectorAll('[data-lit]');
+    let S = svg.__lit;
+    if (!marks.length && !S) continue;
+    if (!S) {
+      const vb = svg.viewBox && svg.viewBox.baseVal, w = vb && vb.width || +svg.getAttribute('width') || svg.clientWidth, h = vb && vb.height || +svg.getAttribute('height') || svg.clientHeight;
+      const defs = sv('defs', { class: 'v-light' }), fo = sv('foreignObject', { x: vb ? vb.x : 0, y: vb ? vb.y : 0, width: w, height: h, class: 'v-light' }), box = document.createElementNS(XH, 'div');
+      box.style.cssText = `position:relative;width:${w}px;height:${h}px`; fo.append(box);
+      S = svg.__lit = { defs, fo, box, w, h, x: vb ? vb.x : 0, y: vb ? vb.y : 0, groups: new Map(), marks: new Set() };
+      svg.prepend(defs);
+    }
+    for (const e of marks) if (!S.marks.has(e)) { S.marks.add(e); e.__lit = { sig: null, key: null, use: null }; }
+    for (const e of S.marks) {
+      const L = e.__lit;
+      if (!e.isConnected || !e.hasAttribute('data-lit')) { if (L.use) L.use.remove(); S.marks.delete(e); continue; }
+      const sig = e.getAttribute('data-lit') + '|' + e.getAttribute('class') + '|' + e.getAttribute('style');
+      if (sig === L.sig) continue;
+      L.sig = sig;
+      const key = litKey(e);
+      if (key === L.key && L.use) continue;
+      if (L.use) L.use.remove();
+      L.key = key; L.use = null;
+      if (!key) continue;
+      let G = S.groups.get(key);
+      if (!G) {
+        const id = 'vl' + (++litN), [hex, t] = key.split('@');
+        const m = sv('mask', { id, maskUnits: 'userSpaceOnUse', x: S.x - S.w, y: S.y - S.h, width: 3 * S.w, height: 3 * S.h, style: 'mask-type:alpha' });
+        // the layer is laid out from the drawing's corner, the mask from the layer's: the marks are moved by the corner
+        const g = sv('g', { transform: `translate(${-S.x},${-S.y})` }); m.append(g); S.defs.append(m);
+        const lay = () => { const i = document.createElementNS(XH, 'i'); i.style.cssText = `position:absolute;inset:0;pointer-events:none;background:${V.swatch(hex, +t)} 0 0/100% 100% no-repeat;-webkit-mask:url(#${id});mask:url(#${id})`; return i; };
+        /* what stands at the peak spreads a little light around it, as the program's glow does: the same layer again,
+           blurred (a filter comes before a mask, so the blur is of a box that holds the cut layer). Lines lit at 3
+           times have a narrower one. Cells have none */
+        const halo = document.createElementNS(XH, 'b');
+        halo.style.cssText = `position:absolute;inset:0;pointer-events:none;filter:blur(${+t >= LT.peak ? 3 : 1.5}px);opacity:${+t >= LT.peak ? .8 : .45}`;
+        halo.append(lay());
+        S.box.append(halo, lay()); G = { g, n: 0 }; S.groups.set(key, G);
+      }
+      if (!e.id) e.id = 'vm' + (++litN);
+      L.use = sv('use', { href: '#' + e.id });
+      const tf = []; for (let a = e.parentNode; a && a !== svg; a = a.parentNode) if (a.getAttribute && a.getAttribute('transform')) tf.unshift(a.getAttribute('transform'));
+      if (tf.length) L.use.setAttribute('transform', tf.join(' '));
+      G.g.append(L.use);
+    }
+    if (svg.lastChild !== S.fo) svg.append(S.fo);
+  }
+};
+/* The GPU's part: a canvas the display shows is a canvas of half floats, tone mapping extended; what is drawn into it is
+   an image of the picture (its colours as sRGB) and an image of its light, two values a pixel: what is lit and stays
+   lit, and what changed and falls back. The light is weighed in linear light, all three primaries by one factor, so a
+   colour keeps its hue; the result is written as extended sRGB, which is what a canvas of half floats in 'srgb' holds. */
+const WGSL = `struct U { size: vec2f, gain: f32, fall: f32, cell: vec2f, pad: vec2f };
+@group(0) @binding(0) var src: texture_2d<f32>;
+@group(0) @binding(1) var lit: texture_2d<f32>;
+@group(0) @binding(2) var<uniform> u: U;
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  var p = array<vec2f, 3>(vec2f(-1.0, -3.0), vec2f(-1.0, 1.0), vec2f(3.0, 1.0));
+  return vec4f(p[i], 0.0, 1.0);
+}
+fn enc(x: f32) -> f32 { if (x <= 0.0031308) { return 12.92 * x; } return 1.055 * pow(x, 1.0 / 2.4) - 0.055; }
+@fragment fn fs(@builtin(position) q: vec4f) -> @location(0) vec4f {
+  let ss = vec2f(textureDimensions(src)); let ls = vec2f(textureDimensions(lit));
+  let sp = q.xy * ss / u.size;
+  let c = textureLoad(src, vec2i(sp), 0);
+  var lp = floor(q.xy * ls / u.size);
+  if (u.cell.x > 0.0) {
+    let k = sp - 1.0; let m = k - floor(k / u.cell.x) * u.cell.x;
+    lp = floor(k / u.cell.x);
+    if (k.x < 0.0 || k.y < 0.0 || m.x >= u.cell.y || m.y >= u.cell.y) { lp = vec2f(-1.0); }
+  }
+  var g = 0.0;
+  if (lp.x >= 0.0 && lp.y >= 0.0 && lp.x < ls.x && lp.y < ls.y) { let l = textureLoad(lit, vec2i(lp), 0); g = max(l.r, l.g * u.fall); }
+  let rgb = c.rgb * (1.0 + u.gain * g);
+  return vec4f(vec3f(enc(rgb.r), enc(rgb.g), enc(rgb.b)) * c.a, c.a);
+}`;
+V.gpu = null;
+async function gpuInit() {
+  if (!LT.on || !navigator.gpu) return;
+  try {
+    const ad = await navigator.gpu.requestAdapter();
+    if (!ad) return;
+    const dev = await ad.requestDevice(), mod = dev.createShaderModule({ code: WGSL });
+    const pipe = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mod, entryPoint: 'vs' }, fragment: { module: mod, entryPoint: 'fs', targets: [{ format: 'rgba16float' }] } });
+    const probe = el('canvas').getContext('webgpu');
+    probe.configure({ device: dev, format: 'rgba16float', toneMapping: { mode: 'extended' }, alphaMode: 'premultiplied' });
+    if ((probe.getConfiguration().toneMapping || {}).mode !== 'extended') return;
+    V.gpu = { dev, pipe, auto: new Set(), always: new Set() };
+  } catch (e) { console.warn('the GPU will not light the canvases:', e); }
+}
+/* a canvas the GPU draws: `c` is in the page, the picture is sw x sh, its light lw x lh; `cell` [pitch, size] where the light
+   is a value a cell of a grid of icons */
+function gpuTarget(c, sw, sh, lw, lh, cell) {
+  const { dev, pipe } = V.gpu, U = GPUTextureUsage, ctx = c.getContext('webgpu');
+  ctx.configure({ device: dev, format: 'rgba16float', colorSpace: 'srgb', toneMapping: { mode: 'extended' }, alphaMode: 'premultiplied' });
+  const src = dev.createTexture({ size: [sw, sh], format: 'rgba8unorm-srgb', usage: U.TEXTURE_BINDING | U.COPY_DST | U.RENDER_ATTACHMENT });
+  const lit = dev.createTexture({ size: [lw, lh], format: 'rg8unorm', usage: U.TEXTURE_BINDING | U.COPY_DST | U.RENDER_ATTACHMENT });
+  const ub = dev.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const bind = dev.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: src.createView() }, { binding: 1, resource: lit.createView() }, { binding: 2, resource: { buffer: ub } }] });
+  const u = new Float32Array([c.width, c.height, 0, 0, cell ? cell[0] : 0, cell ? cell[1] : 0, 0, 0]);
+  let t0 = 0, falling = false;
+  const render = f => {
+    if (!c.isConnected) return;
+    u[2] = LT.on ? (LT.peak - 1) * LT.gain : 0; u[3] = f; dev.queue.writeBuffer(ub, 0, u);
+    const enc = dev.createCommandEncoder(), pass = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }] });
+    pass.setPipeline(pipe); pass.setBindGroup(0, bind); pass.draw(3); pass.end(); dev.queue.submit([enc.finish()]);
+  };
+  const step = () => {
+    const f = Math.max(0, 1 - (performance.now() - t0) / LT.fall);
+    render(f);
+    if (f > 0) requestAnimationFrame(step); else falling = false;
+  };
+  return {
+    pixels(bytes) { dev.queue.writeTexture({ texture: src }, bytes, { bytesPerRow: sw * 4 }, [sw, sh]); },
+    image(source) { dev.queue.copyExternalImageToTexture({ source }, { texture: src }, [sw, sh]); },
+    light(bytes) { dev.queue.writeTexture({ texture: lit }, bytes, { bytesPerRow: lw * 2 }, [lw, lh]); },
+    lightImage(source) { dev.queue.copyExternalImageToTexture({ source }, { texture: lit }, [lw, lh]); },
+    /* draw it; what changed is at its brightest now and falls back over the fall */
+    show(fall) { if (fall && !V.still) { t0 = performance.now(); if (!falling) { falling = true; requestAnimationFrame(step); } render(1); } else render(falling ? Math.max(0, 1 - (performance.now() - t0) / LT.fall) : 0); },
+  };
+}
+/* the light of a canvas drawn with the 2D context: what is drawn into `lit` lights the picture there, its red as what
+   stays lit (128 is lit, 255 the peak), its green as what changed (255 the peak, falling back) */
+V.LIT = { lit: 'rgb(128,0,0)', peak: 'rgb(255,0,0)', flash: 'rgb(0,255,0)' };
+
 // ---- cells as pixels ---------------------------------------------------------------------------------------------------
 V.pal32 = pal => { const p = new Uint32Array(256); pal.forEach((c, i) => { p[i] = i ? V.abgr(c[0], c[1], c[2]) : 0; }); return p; };
-/* a raster of cols x rows cells, `px` device pixels a cell: one pixel a cell on the canvas, enlarged whole */
-V.raster = (cols, rows, px = 1, cls) => {
+/* A raster of cols x rows cells, `px` device pixels a cell: one pixel a cell on the canvas, enlarged whole. On a display in
+   HDR a pixel whose colour changed since the last flush glows at the peak in its new colour and falls back; `o.changed`
+   false keeps that from a raster that is not of cells. `o.src`: a raster that is drawn into another canvas, not shown
+   itself; its `chg` is a canvas of what changed, green, to light that canvas with. `lit(i, level)` lights a pixel and keeps
+   it lit: 128 lit, 255 the peak, 0 not. */
+V.raster = (cols, rows, px = 1, cls, o = {}) => {
   const c = el('canvas', 'v-px' + (cls ? ' ' + cls : ''), null, { width: cols, height: rows, style: `width:${cols * px}px;height:${rows * px}px;background:#000` });
-  const ctx = c.getContext('2d'), img = ctx.createImageData(cols, rows), d = new Uint32Array(img.data.buffer);
+  const img = new ImageData(cols, rows), d = new Uint32Array(img.data.buffer), n = cols * rows;
+  const G = !o.src && V.gpu ? gpuTarget(c, cols, rows, cols, rows) : null, ctx = G ? null : c.getContext('2d');
+  const track = (G || (o.src && V.gpu)) && o.changed !== false, was = track ? new Uint32Array(n) : null, L = G ? new Uint8Array(2 * n) : null;
+  let chg = null, ci = null, first = true;
+  c.__px = () => img.data;                  // what it was given to draw, for the mockups' audit (vis_audit.js)
+  if (o.src && track) { chg = el('canvas', null, null, { width: cols, height: rows }); ci = new ImageData(cols, rows); }
   return {
-    c, cols, rows, px, d,
+    c, cols, rows, px, d, chg,
     /* cells of a grid `stride` wide, from (x0, y0) */
     cells(src, stride, x0, y0, pal) {
       for (let y = 0; y < rows; y++) { const o = (y0 + y) * stride + x0, t = y * cols; for (let x = 0; x < cols; x++) d[t + x] = pal[src[o + x]]; }
       return this;
     },
-    flush() { ctx.putImageData(img, 0, 0); return this; },
+    lit(i, level) { if (L) L[2 * i] = level; },
+    flush() {
+      let any = false;
+      if (was) {
+        const cd = ci && new Uint32Array(ci.data.buffer);
+        for (let i = 0; i < n; i++) {
+          const v = d[i], on = !first && v !== was[i] && v >>> 24 ? 255 : 0;
+          was[i] = v; if (on) any = true;
+          if (L) L[2 * i + 1] = on; else cd[i] = on ? 0xFF00FF00 : 0;
+        }
+        first = false;
+      }
+      if (!G) { ctx.putImageData(img, 0, 0); if (chg) chg.getContext('2d').putImageData(ci, 0, 0); return this; }
+      G.pixels(img.data); G.light(L); G.show(any);
+      return this;
+    },
   };
 };
-/* cells as Golly draws them enlarged: every state its icon, at 7, 15 or 31 pixels, a line of one pixel between */
-V.iconCells = (cols, rows, size) => {
-  const p = size + 1, c = el('canvas', 'v-px', null, { width: cols * p + 1, height: rows * p + 1, style: `width:${cols * p + 1}px;height:${rows * p + 1}px;background:#000` });
-  const ctx = c.getContext('2d');
-  return {
+/* cells as Golly draws them enlarged: every state its icon, at 7, 15 or 31 pixels, a line of one pixel between. On a
+   display in HDR a cell that changed glows as in V.raster, its icon at the peak and falling back. */
+V.iconCells = (cols, rows, size, o = {}) => {
+  const p = size + 1, W = cols * p + 1, H = rows * p + 1, c = el('canvas', 'v-px', null, { width: W, height: H, style: `width:${W}px;height:${H}px;background:#000` });
+  const G = V.gpu ? gpuTarget(c, W, H, cols, rows, [p, size]) : null, s = G ? new OffscreenCanvas(W, H) : c, ctx = s.getContext('2d');
+  const was = G && o.changed !== false ? new Uint8Array(cols * rows) : null, L = G ? new Uint8Array(2 * cols * rows) : null;
+  let first = true, any = false;
+  c.__px = () => ctx.getImageData(0, 0, W, H).data;
+  const I = {
     c, cols, rows, pitch: p,
     draw(cells, grid) {
-      ctx.clearRect(0, 0, c.width, c.height);
-      if (grid) { ctx.fillStyle = grid; for (let x = 0; x <= cols; x++) ctx.fillRect(x * p, 0, 1, rows * p + 1); for (let y = 0; y <= rows; y++) ctx.fillRect(0, y * p, cols * p + 1, 1); }
+      ctx.clearRect(0, 0, W, H);
+      if (grid) { ctx.fillStyle = grid; for (let x = 0; x <= cols; x++) ctx.fillRect(x * p, 0, 1, H); for (let y = 0; y <= rows; y++) ctx.fillRect(0, y * p, W, 1); }
       const sp = V.icons[size];
+      any = false;
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-        const s = cells[y * cols + x];
-        if (s) ctx.drawImage(sp, (s - 1) * size, 0, size, size, x * p + 1, y * p + 1, size, size);
+        const i = y * cols + x, v = cells[i];
+        if (v) ctx.drawImage(sp, (v - 1) * size, 0, size, size, x * p + 1, y * p + 1, size, size);
+        if (was) { const on = !first && v !== was[i] && v ? 255 : 0; L[2 * i + 1] = on; if (on) any = true; was[i] = v; }
       }
+      first = false;
+      if (G) V.gpu.auto.add(I);
     },
     /* a line around a cell */
-    frame(x, y, colour) { ctx.fillStyle = colour; ctx.fillRect(x * p, y * p, p + 1, 1); ctx.fillRect(x * p, y * p + p, p + 1, 1); ctx.fillRect(x * p, y * p, 1, p + 1); ctx.fillRect(x * p + p, y * p, 1, p + 1); },
+    frame(x, y, colour) { ctx.fillStyle = colour; ctx.fillRect(x * p, y * p, p + 1, 1); ctx.fillRect(x * p, y * p + p, p + 1, 1); ctx.fillRect(x * p, y * p, 1, p + 1); ctx.fillRect(x * p + p, y * p, 1, p + 1); if (G) V.gpu.auto.add(I); },
+    lit(i, level) { if (L) { L[2 * i] = level; V.gpu.auto.add(I); } },
+    present() { G.image(s); G.light(L); G.show(any); any = false; },
   };
+  return I;
 };
 V.loadIcons = () => {
   const I = V.packs.icons;
@@ -345,9 +612,14 @@ V.table = (head, cls, rows = 0) => {
   return t;
 };
 V.td = (t, cls) => el('td', cls, t);
-/* bars, one a sample, the newest at the right and lit: `bw` pixels a bar with a pixel between */
-V.meter = (w, h, bw = 3) => {
-  const n = Math.floor(w / bw), svg = sv('svg', { width: n * bw, height: h, viewBox: `0 0 ${n * bw} ${h}` }), p = sv('path', { class: 'k-c-bar' }), q = sv('path', { class: 'k-c-bar is-now' });
+/* a spark: a point of white at the peak, 1000 nits, where something is happening now (the newest sample, the cell being
+   evaluated); placed with cx and cy */
+V.spark = (r = 1.6, a) => sv('circle', Object.assign({ class: 'v-spark', r, 'data-lit': 'spark' }, a));
+/* bars, one a sample, the newest at the right and lit, a spark: `bw` pixels a bar with a pixel between. `last`: how the
+   last bar is lit where the bars are not samples of time but parts of one whole (a histogram, its top class): "lit",
+   "peak", or null for not at all */
+V.meter = (w, h, bw = 3, last = 'spark') => {
+  const n = Math.floor(w / bw), svg = sv('svg', { width: n * bw, height: h, viewBox: `0 0 ${n * bw} ${h}` }), p = sv('path', { class: 'k-c-bar' }), q = sv('path', { class: 'k-c-bar is-now', 'data-lit': last });
   svg.append(p, q);
   return { svg, n, w: n * bw, set(vals, max, left) {                // left: a bar a fixed place from the left, where the bars are parts of one whole
     let d = '', last = '';
@@ -376,7 +648,22 @@ V.wide = (body, left, mid, right, lw = 300, rw = 340) => {
   return { L, M, R, mw: body.clientWidth - lw - rw - 72 };
 };
 V.stage = (w, h, kids, a) => el('div', 'v-stage', kids, Object.assign({ style: `width:${w}px;height:${h}px` }, a));
-V.canvas = (w, h, cls) => { const c = el('canvas', cls || null, null, { width: w, height: h, style: `width:${w}px;height:${h}px` }); c.ctx = c.getContext('2d'); return c; };
+/* a canvas to draw on. `o.light`: one that can be lit (V.LIT), into `c.lit`, the same size; it goes to the display with the
+   frame of the page it was drawn in. `o.fall`: what it lights in green changed in that frame, and falls back. */
+V.canvas = (w, h, cls, o = {}) => {
+  const c = el('canvas', cls || null, null, { width: w, height: h, style: `width:${w}px;height:${h}px` });
+  if (!o.light || !V.gpu) { c.ctx = c.getContext('2d'); c.lit = o.light ? new OffscreenCanvas(1, 1).getContext('2d') : null; return c; }
+  const s = new OffscreenCanvas(w, h), lc = new OffscreenCanvas(w, h), G = gpuTarget(c, w, h, w, h);
+  /* it goes to the display only in a frame something was drawn on it, and what it lights falls back from the frame its
+     light was drawn: a call on either context says so */
+  let drawn = true, lit = false;
+  const watch = (x, f) => new Proxy(x, { get(t, k) { const v = t[k]; return typeof v === 'function' ? (...a) => { f(); return v.apply(t, a); } : v; }, set(t, k, v) { t[k] = v; return true; } });
+  c.ctx = watch(s.getContext('2d'), () => { drawn = true; }); c.lit = watch(lc.getContext('2d'), () => { drawn = lit = true; });
+  c.__px = () => s.getContext('2d').getImageData(0, 0, w, h).data;
+  c.present = () => { if (!drawn) return; G.image(s); G.lightImage(lc); G.show(!!o.fall && lit); drawn = lit = false; };
+  V.gpu.always.add(c);
+  return c;
+};
 
 /* the layout, checked (a tool of the mockups' maker): what leaves its panel's body, and words that lie on words */
 V.audit = () => {
@@ -413,7 +700,16 @@ const NOTES = { 1: 'its one reading', 2: 'its picture, with axes and a legend', 
 function panel(conf, n, w, h) {
   const lamp = el('i', `k-lamp is-${conf.family} is-on`, null, { style: `--p:${conf.mask}` });
   const ctl = el('span', 'k-ctl', conf.buttons.map(([icon, label]) => { const i = el('i', null, null, { title: label }); i.innerHTML = `<svg class="k-icon" aria-hidden="true"><use href="#i-${icon}"/></svg>`; return i; }));
-  const head = n === 1 ? el('div', 'hd', [el('p', 'k-tag th', [lamp, conf.name]), ctl]) : el('div', 'hd', [el('div', 'k-head', [lamp, conf.name]), ctl]);
+  /* the padlock of a panel that follows the cursor or the selection (conf.lock, the kit's .k-lock): open, it comes with the
+     five buttons; shut, it is there at all times, and from step 2 the place the panel is locked on stands before it */
+  const K = conf.lock, name = n === 1 ? el('p', 'k-tag th', [lamp, conf.name]) : el('div', 'k-head', [lamp, conf.name]);
+  let lock = null;
+  if (K) {
+    const pad = el('i', null, null, { title: K.label + (K.shut ? ': ' + K.place : '') });
+    pad.innerHTML = `<svg class="k-icon" aria-hidden="true"><use href="#i-${K.shut ? 'lock' : 'lock-open'}"/></svg>`;
+    lock = el('span', 'k-lock' + (K.shut ? ' is-on' : ''), K.shut && n > 1 ? [el('b', null, K.place), pad] : pad);
+  }
+  const head = el('div', 'hd', lock ? [name, lock, ctl] : [name, ctl]);
   const body = el('div', 'v-body'), gen = el('span', null, ' '), cost = el('span', null, ' ');   // the foot has its height before the body is measured
   const p = el('div', 'v-panel k-plate k-float k-s2 k-cut-tl k-cut-br k-bar-r k-panel k-pane', [head, body, el('div', 'v-foot k-cap', [gen, cost])],
     { style: `width:${w}px;height:${h}px`, 'data-step': n });
@@ -425,6 +721,15 @@ V.noted = (env, fn) => { const next = env.next; env.next = () => { next(); fn(en
 V.start = async () => {
   const conf = V.conf, def = V.defs[conf.id], page = document.querySelector('.v-page');
   const hash = location.hash, mode = (hash.match(/small|max|embed/) || ['all'])[0];   // embed: all four in a frame of another page, each fitted to its width
+  /* the light of the page that holds this one in a frame: full, soft (half the factor, as the browser's softer limit does
+     with pictures) or off; listened for before anything else, as that page says it as soon as this one has loaded */
+  addEventListener('message', e => {
+    const m = e.data && e.data.ghlLight;
+    if (!m) return;
+    LT.gain = m === 'off' ? 0 : m === 'soft' ? .5 : 1;
+    document.documentElement.classList.toggle('v-sdr', m === 'off');
+    document.documentElement.style.dynamicRangeLimit = m === 'off' ? 'standard' : m === 'soft' ? 'constrained' : '';
+  });
   document.body.dataset.mode = mode;
   const still = V.still = /still/.test(hash) || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fail = e => { console.error(e); page.prepend(el('pre', 'v-err', String(e && e.stack || e))); };
@@ -460,6 +765,11 @@ V.start = async () => {
     /* what starting the page takes, part by part, in ms */
     const T = V.times = { t: performance.now() }, lap = k => { const t = performance.now(); T[k] = Math.round(t - T.t); T.t = t; };
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    /* light: on a display in HDR, unless the address or the page that holds the frame says no (`soft` gives half the
+       factor, as the browser's softer limit does with pictures) */
+    lightLevels();
+    LT.on = matchMedia('(dynamic-range: high)').matches && !/sdr/.test(hash);
+    await gpuInit();
     await V.load(Object.keys(V.packs));
     V.loadIcons(); lap('load');
     const env = await def.env(); lap('env');
@@ -476,6 +786,13 @@ V.start = async () => {
         V.set(s.gen, def.gen ? def.gen(env, s.n) : 'generation ' + V.n(env.g));
         const c = def.cost ? def.cost(env, s.n) : '';
         V.set(s.cost, s.n === 1 && typeof c === 'string' ? c.split(' · ').pop() : c);
+        V.lights(s.body);
+      }
+      // the canvases the GPU draws whose picture was drawn with the 2D context: to the display with the frame
+      if (V.gpu) {
+        for (const I of V.gpu.auto) I.present();
+        V.gpu.auto.clear();
+        for (const c of V.gpu.always) if (c.isConnected) c.present();
       }
     };
     env.next(); lap('next'); draw(); lap('draw');
