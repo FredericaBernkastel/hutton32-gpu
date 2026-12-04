@@ -1,0 +1,9 @@
+[package]
+name = "spike-common"
+version = "0.1.0"
+edition = "2021"
+description = "What the three spike windows share: the counter's session, the stats, the keys sent to the window, the logs"
+
+[dependencies]
+ghl = { path = "../../../ghl" }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_SystemInformation", "Win32_System_Threading"] }

@@ -1,0 +1,12 @@
+[package]
+name = "spike-gpui"
+version = "0.1.0"
+edition = "2021"
+description = "The spike window in GPUI, as it is on Windows (Direct3D 11)"
+
+[dependencies]
+spike-common = { path = "../common" }
+gpui = { version = "0.2.2", default-features = false, features = ["windows-manifest"] }   # no wayland, x11, font-kit: they bring blade and Vulkan to Windows too
+raw-window-handle = "0.6"
+image = { version = "0.25", default-features = false }
+smallvec = "1"

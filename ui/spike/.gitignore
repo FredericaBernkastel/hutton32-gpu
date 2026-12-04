@@ -1,0 +1,2 @@
+# the spike's own build (a workspace apart from the library's)
+/target

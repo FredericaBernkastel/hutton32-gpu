@@ -1,0 +1,13 @@
+[package]
+name = "spike-wgpu"
+version = "0.1.0"
+edition = "2021"
+description = "The spike window on winit and wgpu alone"
+
+[dependencies]
+spike-common = { path = "../common" }
+wgpu = "30"
+winit = "0.30.13"
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+font8x8 = "0.3"

@@ -1,0 +1,9 @@
+spike: gpui (present FlipSequential, DwmFlush-paced), 2026-12-05
+surface: B8G8R8A8_UNORM (GPUI's Direct3D 11 renderer) / sRGB, fixed; HDR off; display not asked: GPUI has no HDR path
+pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
+playing 120.0 s: 49248 frames presented, 410.4 a second
+frame time ms: median 2.389, p99 3.671, worst 10.061; 4919 of 49247 over 3 ms (9.988 %)
+session: 458 frames published a second (median of samples), 9.43e13 generations a second
+keys: 40 of 40 shown; key to frame presented ms: median 2.38, p99 3.48, worst 3.48; key to its arrival in the toolkit: median 0.13, worst 0.77
+CPU while playing, in cores of 4: this program 1.92 (the thread that draws 0.91, the rest: the session's engines and the driver's threads 1.01); the machine 3.57 busy (89 %), of which other programs 1.65
+wall clock: 128.5 s

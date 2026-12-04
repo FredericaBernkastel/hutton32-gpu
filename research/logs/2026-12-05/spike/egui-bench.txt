@@ -1,0 +1,14 @@
+egui 0.38, one thread, no window, 2560x1440 points, 1000 frames after 100 of warm-up; 2026-12-05 on the evaluation machine (i5-6600K)
+spike   shapes    208, vertices    1912: build median 0.066 ms, p99 0.282; tessellate median 0.064, p99 0.197; both median 0.148, p99 0.418 ms
+window  shapes   2063, vertices   33996: build median 1.013 ms, p99 1.653; tessellate median 0.739, p99 1.886; both median 1.888, p99 3.214 ms
+heavy   shapes   5321, vertices   33996: build median 2.369 ms, p99 3.493; tessellate median 0.686, p99 1.554; both median 3.074, p99 4.805 ms
+with egui's rayon feature (tessellation in parallel):
+spike   both median 0.200 ms, p99 0.451; window both median 1.922, p99 3.743; heavy both median 3.848, p99 6.194 (run of 2026-12-05)
+the first run of the same binary, earlier the same day (as printed):
+spike   shapes    208, vertices    1912: build median 0.057 ms, p99 0.147; tessellate median 0.044, p99 0.147; both median 0.102, p99 0.260 ms
+window  shapes   2063, vertices   33996: build median 0.995 ms, p99 1.826; tessellate median 1.123, p99 1.927; both median 2.130, p99 3.542 ms
+heavy   shapes   5321, vertices   33996: build median 2.443 ms, p99 3.806; tessellate median 0.762, p99 1.935; both median 3.226, p99 5.300 ms
+with egui's default fonts loaded (the runs above drew text with no font: every glyph a box), rerun 2026-12-05:
+spike   shapes    208, vertices    1868: build median 0.103 ms, p99 0.318; tessellate median 0.052, p99 0.192; both median 0.184, p99 0.443 ms
+window  shapes   2068, vertices   33056: build median 1.072 ms, p99 1.689; tessellate median 0.722, p99 1.684; both median 1.895, p99 3.176 ms
+heavy   shapes   5326, vertices   33056: build median 2.554 ms, p99 3.854; tessellate median 0.726, p99 1.708; both median 3.309, p99 5.163 ms
