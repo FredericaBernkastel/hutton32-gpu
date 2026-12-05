@@ -3,7 +3,7 @@
 # lock file: build and run it from this folder (see README.md).
 [workspace]
 resolver = "2"
-members = ["common", "wgpu-raw", "egui", "gpui", "egui-bench", "egui-hdr"]
+members = ["common", "wgpu-raw", "egui", "gpui", "egui-bench", "egui-hdr", "egui-board", "probe"]
 
 [profile.release]
 opt-level = 3

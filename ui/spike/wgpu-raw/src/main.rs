@@ -143,9 +143,9 @@ impl Gpu {
     let (paper, peak) = if hdr { (sdr_white / 80.0, max.min(1000.0) / 80.0) } else { (1.0, 1.0) };
     spike.surface.format = format!("{format:?}");
     spike.surface.color_space = format!("{color_space:?}");
-    spike.surface.present_mode = format!("{present_mode:?} {:?}", adapter.get_info().backend);
+    spike.surface.present_mode = format!("{present_mode:?} {:?}{}", adapter.get_info().backend, if spike.args.fullscreen { " fullscreen" } else { "" });
     spike.surface.hdr = hdr;
-    spike.surface.display = format!("max {:?} nits, full frame {:?}, SDR white {:?}, {:?} bits; scRGB formats: {}", lum.max_nits, lum.max_full_frame_nits, lum.sdr_white_nits, hdr_info.bits_per_color,
+    spike.surface.display = format!("refresh {:?} mHz, max {:?} nits, full frame {:?}, SDR white {:?}, {:?} bits; scRGB formats: {}", window.current_monitor().and_then(|m| m.refresh_rate_millihertz()), lum.max_nits, lum.max_full_frame_nits, lum.sdr_white_nits, hdr_info.bits_per_color,
       caps.format_capabilities.iter().map(|f| format!("{:?} {:?}", f.format, f.color_spaces)).collect::<Vec<_>>().join(", "));
     println!("surface: {} / {} ({}), {}", spike.surface.format, spike.surface.color_space, spike.surface.present_mode, spike.surface.display);
 
@@ -179,7 +179,8 @@ impl Gpu {
       cache: None,
     });
     let ubuf = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: 16, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-    queue.write_buffer(&ubuf, 0, bytemuck::cast_slice(&[WIN.0 as f32, WIN.1 as f32, 0.0, 0.0]));
+    // the surface's own size: the window's, or the display's when fullscreen
+    queue.write_buffer(&ubuf, 0, bytemuck::cast_slice(&[size.width as f32, size.height as f32, 0.0, 0.0]));
     let screen = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &screen_layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: ubuf.as_entire_binding() }] });
     let sampler = device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Nearest, min_filter: wgpu::FilterMode::Nearest, ..Default::default() });
     let cells = texture(&device, SIDE, SIDE, &tex_layout, &sampler);
@@ -292,7 +293,8 @@ impl ApplicationHandler for App {
     if self.gpu.is_some() {
       return;
     }
-    let window = Arc::new(el.create_window(Window::default_attributes().with_title("GHL spike: winit + wgpu").with_inner_size(PhysicalSize::new(WIN.0, WIN.1)).with_resizable(false)).expect("a window"));
+    let fullscreen = self.spike.args.fullscreen.then_some(winit::window::Fullscreen::Borderless(None));
+    let window = Arc::new(el.create_window(Window::default_attributes().with_title("GHL spike: winit + wgpu").with_inner_size(PhysicalSize::new(WIN.0, WIN.1)).with_resizable(false).with_fullscreen(fullscreen)).expect("a window"));
     if let Ok(h) = window.window_handle() {
       if let RawWindowHandle::Win32(w) = h.as_raw() {
         self.spike.set_hwnd(w.hwnd.get());
@@ -305,6 +307,8 @@ impl ApplicationHandler for App {
   fn window_event(&mut self, el: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
     match event {
       WindowEvent::CloseRequested => el.exit(),
+      WindowEvent::Focused(f) => self.spike.note(if f { "focused" } else { "lost the focus" }),
+      WindowEvent::Occluded(o) => self.spike.note(if o { "covered" } else { "uncovered" }),
       WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed && !event.repeat && event.physical_key == PhysicalKey::Code(KeyCode::Period) => self.spike.on_key(),
       WindowEvent::RedrawRequested => {
         let Some(gpu) = self.gpu.as_mut() else { return };

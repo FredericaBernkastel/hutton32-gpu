@@ -186,12 +186,63 @@ same.
 
 Months, and the result is another toolkit.
 
+### Measured: a board the size of the main window
+
+`ui/spike/egui-board` puts egui-bench's main-window board (12 panels of ten readings, a line of
+512 points and 128 bars each, a table of 40 rows, 60 tools, 49 lamps, the generation at 100
+points) beside the counter's frame, in a window of 2400 × 1300 pixels on the HDR surface of option
+B. Every frame changes 101 numbers (61 of them on screen) and the twelve charts. It is built five
+ways: egui as it is (`inline`); option A on the frame's thread (`inline-120`); option A with egui on
+a thread of its own (`thread`), where the frame's thread only uploads a finished build and draws
+the last meshes; the changing numbers and charts drawn by our renderer into slots egui leaves for
+them, from egui's own font atlas with egui's blending, so that egui builds only when input comes
+(`numbers`); and both (`thread-numbers`). Keys go to their command from the event loop, as the
+specification has it, and egui is given them too. 60 s of play and 40 keys a run, 2026-12-05,
+`research/logs/2026-12-05/spike-board.tsv` and `spike/egui-board-*.txt`; the machine was in use
+(other programs 0.9 to 1.5 cores of 4).
+
+| Way | Frames a second, DX12 / Vulkan | p99 frame, ms | Frames over 3 ms | egui builds a second while playing | Key to the universe's step, median ms | Key to egui's answer, median / p99 ms |
+|---|---|---|---|---|---|---|
+| `inline` | 202 / 250 | 7.1 / 5.9 | 100 % / 99.9 % | every frame, 2.3–2.6 ms each | 9.5 / 8.5 | 3.5 / 4.4; 3.1 / 7.0 |
+| `inline-120` | 327 / 493 | 8.5 / 5.6 | 37 % / 21 % | 103, on the frame's thread | 7.3 / 5.7 | 3.5 / 6.7; 3.3 / 5.6 |
+| `thread` | 482 / 491 | 3.4 / 3.5 | 2.5 % / 1.9 % | 104, on its own thread (0.3 of a core) | 5.0 / 5.0 | 4.3 / 7.2; 4.4 / 7.9 |
+| `numbers` | 482 / 495 | 3.2 / 3.2 | 1.8 % / 1.3 % | none | 6.2 / 6.0 | 2.2 / 3.5; 2.1 / 3.7 |
+| `thread-numbers` | 484 / 495 | 3.2 / 3.1 | 1.9 % / 1.1 % | none | 5.2 / 5.0 | 3.9 / 6.0; 3.9 / 6.1 |
+| the spike's small egui window, Vulkan, the same hour | 500 | 2.6 | 0.19 % | (a small interface every frame) | 4.8 | |
+
+What it shows:
+
+* **Option A alone does not hold the frame.** Every frame that carries a build (2.3 to 3.0 ms
+  median, p99 up to 6.5 ms for 2,020 shapes and 37,750 vertices) misses the display: a fifth of all
+  frames on Vulkan, more than a third on DX12.
+* **A thread of egui's own takes the build out of the frame** at no cost to the universe's keys,
+  for 0.3 of a core. egui's answer to a key comes a frame later (4.3 ms median, p99 7 to 8 ms).
+* **Our own numbers and charts leave egui nothing to do while the universe plays**: no build at
+  all in 60 s, egui's board down to 411 shapes and 11,892 vertices, and egui's answer to a key the
+  fastest of all (2.1 to 2.2 ms), because a build of what is left takes about a millisecond. That
+  millisecond is paid in the frame the key arrives in: the universe's step shows 1 ms later than
+  with egui on its own thread.
+* **Both** keep keys as fast as the small window, egui's answer at 3.9 ms, and the best tail.
+* **None reaches the small window's 500 frames a second with 0.2 % late**: the board's frames are
+  1 to 2.5 % over 3 ms with p99 3.1 to 3.5 ms, against the specification's "every other frame
+  within 3 ms" (view.rate). The frame's thread still spends 1.1 to 1.3 ms median of its own work
+  (p99 2.0 to 2.2) with no egui build in it: drawing egui's last meshes again, our marks, the
+  universe's frame. Which part costs what, and how much the window's size and its half-float
+  surface add, is not measured yet.
+
 ### Which
 
-**A**, decided 2026-12-05 (ui/spec.html, How it is built and held), and B only if the panels of a full board still take more than their share at the rate they
-are drawn. A newer CPU would perhaps halve the times measured here (an estimate, not measured);
-even so the main window would take half of a 500 Hz frame, so drawing egui less often is needed
-whatever the machine.
+**A with egui on a thread of its own and our own numbers and charts** (`thread-numbers`), decided
+2026-12-05 (ui/spec.html, How it is built and held). A newer CPU would perhaps halve the times
+measured here (an estimate, not measured); even so the main window would take half of a 500 Hz
+frame, so drawing egui less often is needed whatever the machine.
+
+The board's measurements say A needs one of two companions to hold a 500 Hz frame: egui on a
+thread of its own, or the numbers and charts that change every frame drawn by our renderer.
+Together they do best on every count but the latency of egui's own answer to a key. Neither is a
+fork of egui: the thread uses egui as it is (`Context` is `Send + Sync`), and our numbers read
+egui's font atlas through `egui_wgpu::Renderer::texture`. B stays in reserve, for a board whose
+input-time builds turn out too slow.
 
 ## Reproducing
 
@@ -201,5 +252,6 @@ whatever the machine.
     WGPU_BACKEND=vulkan ./target/release/spike-egui.exe --seconds 60
     ./target/release/spike-egui-bench.exe               # egui alone, the three sizes (about 10 seconds)
     ./target/release/spike-egui-hdr.exe [--check]       # HDR option B: the grid of light levels, or its read-back
+    ./measure-board.sh                                  # the board, five ways, DX12 and Vulkan (about 12 minutes)
 
 `ui/spike/README.md` says what each window is and what is logged.

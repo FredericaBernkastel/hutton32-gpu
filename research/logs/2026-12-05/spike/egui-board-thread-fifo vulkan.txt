@@ -1,0 +1,13 @@
+spike: egui-board-thread (present Fifo Vulkan), 2026-12-05
+surface: Rgba16Float / ExtendedSrgbLinear (egui straight in, paper white, the fork); HDR on; display max Some(1037.507) nits, full frame Some(329.1726), SDR white Some(280.0)
+pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
+playing 60.0 s: 29430 frames presented, 490.5 a second
+frame time ms: median 2.004, p99 3.505, worst 43.452; 562 of 29429 over 3 ms (1.910 %)
+session: 454 frames published a second (median of samples), 9.75e13 generations a second
+keys: 40 of 40 shown; key to frame presented ms: median 5.01, p99 6.73, worst 6.73; key to its arrival in the toolkit: median 1.13, worst 2.60
+CPU while playing, in cores of 4: this program 1.77 (the thread that draws 0.52, the rest: the session's engines and the driver's threads 1.25); the machine 3.24 busy (81 %), of which other programs 1.46
+wall clock: 68.5 s
+board: --ui thread; window 2400x1300 px, 1 px a point; egui's last build 2020 shapes, 37752 vertices
+egui builds while playing: 6213 (103.5 a second), each (build and tessellate) ms median 3.010, p99 6.204, worst 29.160, on egui's own thread: 0.336 of a core
+the frame thread's own work (not its waits for the display) ms: median 0.889, p99 1.919, worst 10.150; frames that took a new build: 6212 of 29430
+keys: key to the first frame presented with egui's answer to it ms: median 4.35, p99 7.93, worst 7.93 (39 keys)

@@ -1,0 +1,13 @@
+spike: egui-board-numbers (present Fifo Dx12), 2026-12-05
+surface: Rgba16Float / ExtendedSrgbLinear (egui straight in, paper white, the fork); HDR on; display max Some(1037.507) nits, full frame Some(329.1726), SDR white Some(280.0)
+pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
+playing 60.0 s: 28939 frames presented, 482.3 a second
+frame time ms: median 2.012, p99 3.208, worst 38.101; 522 of 28938 over 3 ms (1.804 %)
+session: 497 frames published a second (median of samples), 1.57e14 generations a second
+keys: 40 of 40 shown; key to frame presented ms: median 6.19, p99 9.68, worst 9.68; key to its arrival in the toolkit: median 1.03, worst 2.28
+CPU while playing, in cores of 4: this program 1.74 (the thread that draws 0.80, the rest: the session's engines and the driver's threads 0.94); the machine 2.80 busy (70 %), of which other programs 1.06
+wall clock: 68.5 s
+board: --ui numbers; window 2400x1300 px, 1 px a point; egui's last build 411 shapes, 11892 vertices; ours a frame: 61 numbers, 1345 glyph and bar quads, 8176 line vertices
+egui builds while playing: 0 (0.0 a second), each (build and tessellate) ms median 0.000, p99 0.000, worst 0.000, on the frame's thread: -0.000 of a core
+the frame thread's own work (not its waits for the display) ms: median 1.284, p99 2.181, worst 26.460; frames that took a new build: 0 of 28939
+keys: key to the first frame presented with egui's answer to it ms: median 2.23, p99 3.48, worst 3.48 (40 keys)

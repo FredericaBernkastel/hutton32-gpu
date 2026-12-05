@@ -42,17 +42,21 @@ const WARMUP: Duration = Duration::from_secs(2);
 const KEY_EVERY: Duration = Duration::from_millis(150);
 
 /// The run's options: `--seconds S` of playing (120), `--keys N` presses (40), `--present
-/// fifo|mailbox|immediate` (the toolkits that let a window choose), `--sdr` (no HDR surface).
+/// fifo|mailbox|immediate` (the toolkits that let a window choose), `--sdr` (no HDR surface),
+/// `--ui MODE` (a window that is built more than one way: which; egui-board), `--fullscreen`
+/// (borderless, on the display the window opens on; wgpu has no exclusive fullscreen).
 #[derive(Clone, Debug)]
 pub struct Args {
   pub seconds: f64,
   pub keys: u32,
   pub present: String,
   pub hdr: bool,
+  pub ui: String,
+  pub fullscreen: bool,
 }
 
 pub fn args() -> Args {
-  let mut a = Args { seconds: 120.0, keys: 40, present: "fifo".into(), hdr: true };
+  let mut a = Args { seconds: 120.0, keys: 40, present: "fifo".into(), hdr: true, ui: String::new(), fullscreen: false };
   let v: Vec<String> = std::env::args().skip(1).collect();
   let mut i = 0;
   while i < v.len() {
@@ -61,6 +65,8 @@ pub fn args() -> Args {
       "--keys" => { a.keys = v[i + 1].parse().expect("--keys N"); i += 1; }
       "--present" => { a.present = v[i + 1].clone(); i += 1; }
       "--sdr" => a.hdr = false,
+      "--ui" => { a.ui = v[i + 1].clone(); i += 1; }
+      "--fullscreen" => a.fullscreen = true,
       x => panic!("unknown argument {x}"),
     }
     i += 1;
@@ -134,6 +140,10 @@ pub struct Spike {
   rates: Vec<f64>,
   /// CPU time at the start and the end of playing
   cpu: [Cpu; 2],
+  /// what the window was told while it ran (focus, occlusion), and when
+  notes: Vec<(Instant, String)>,
+  /// where the run's summary went, once it is written
+  pub summary: Option<PathBuf>,
 }
 
 impl Spike {
@@ -152,6 +162,12 @@ impl Spike {
     let view = View::cells(b.x + (b.w as i64 - SIDE as i64) / 2, b.y + (b.h as i64 - SIDE as i64) / 2, SIDE, SIDE);
     let session = Session::new(u, SessionConfig { view, speed: Speed::Max, frame_interval: FRAME_INTERVAL, ..Default::default() });
     session.play();
+    // the display stays on while the window plays: Windows turns it off after its idle time (300 s
+    // here) with nobody at the keys, and then presents at about 64 frames a second
+    unsafe {
+      use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED};
+      SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
+    }
     let frame = session.frame();
     let now = Instant::now();
     Spike {
@@ -179,6 +195,8 @@ impl Spike {
       session_fps: Vec::new(),
       rates: Vec::new(),
       cpu: [Cpu::default(); 2],
+      notes: Vec::new(),
+      summary: None,
     }
   }
 
@@ -221,6 +239,23 @@ impl Spike {
       format!("{} {}", self.surface.toolkit, self.phase_name()),
       format!("{} {}", self.surface.format, self.surface.color_space),
     ]
+  }
+
+  /// Something the window was told (it lost the focus, it was covered): kept with its time, and
+  /// written beside the per-second timeline, so that a stretch of late frames can be told from
+  /// the program's own.
+  pub fn note(&mut self, what: impl Into<String>) {
+    self.notes.push((Instant::now(), what.into()));
+  }
+
+  /// Whether the counter is playing and its frames are being timed.
+  pub fn playing(&self) -> bool {
+    self.phase == Phase::Play
+  }
+
+  /// Whether the keys are being sent and timed.
+  pub fn in_keys(&self) -> bool {
+    self.phase == Phase::Keys
   }
 
   fn phase_name(&self) -> String {
@@ -368,11 +403,43 @@ impl Spike {
     let c = Cpu::share(&self.cpu);
     let _ = writeln!(s, "CPU while playing, in cores of {}: this program {:.2} (the thread that draws {:.2}, the rest: the session's engines and the driver's threads {:.2}); the machine {:.2} busy ({:.0} %), of which other programs {:.2}",
       c.cores, c.app, c.ui, c.app - c.ui, c.machine, 100.0 * c.machine / c.cores as f64, c.machine - c.app);
+    // a line a second of play: frames presented, the worst gap, the gaps over 3 ms
+    let mut timeline = String::from("second	frames	worst_ms	over_3ms
+");
+    let mut slow = 0;
+    if let Some(&t0) = self.presents.first() {
+      let mut sec = vec![(0u32, 0f64, 0u32); secs.ceil() as usize + 1];
+      for w in self.presents.windows(2) {
+        let i = ((w[1] - t0).as_secs_f64() as usize).min(sec.len() - 1);
+        let g = (w[1] - w[0]).as_secs_f64() * 1e3;
+        sec[i].0 += 1;
+        sec[i].1 = sec[i].1.max(g);
+        sec[i].2 += u32::from(g > 3.0);
+      }
+      let whole = secs.floor() as usize;
+      for (i, (n, worst, over)) in sec.iter().enumerate() {
+        if i < whole && *n < 480 {
+          slow += 1;
+        }
+        let _ = writeln!(timeline, "{i}	{n}	{worst:.3}	{over}");
+      }
+      for (t, what) in &self.notes {
+        let at = if *t >= t0 { (*t - t0).as_secs_f64() } else { -(t0 - *t).as_secs_f64() };
+        let _ = writeln!(timeline, "# {at:.3} s: {what}");
+      }
+    }
+    let noted: Vec<String> = self.notes.iter().map(|(t, w)| format!("{:.1} s {w}", (*t - self.started).as_secs_f64())).collect();
+    let _ = writeln!(s, "seconds of play with fewer than 480 frames: {slow} of {:.0}; the window was told: {}", secs.floor(), if noted.is_empty() { "nothing".to_string() } else { noted.join(", ") });
     let _ = writeln!(s, "wall clock: {:.1} s", self.started.elapsed().as_secs_f64());
     print!("{s}");
     let dir = root().join("research/logs").join(date());
     let _ = std::fs::create_dir_all(dir.join("spike"));
-    let _ = std::fs::write(dir.join("spike").join(format!("{}-{}.txt", self.name, self.surface.present_mode.to_lowercase())), &s);
+    // a run of the same window and present mode as an earlier one gets a name of its own (", 2", ...)
+    let base = format!("{}-{}", self.name, self.surface.present_mode.to_lowercase());
+    let free = (1..).map(|n| if n == 1 { base.clone() } else { format!("{base}, {n}") }).find(|b| !dir.join("spike").join(format!("{b}.txt")).exists()).unwrap();
+    let _ = std::fs::write(dir.join("spike").join(format!("{free}.txt")), &s);
+    let _ = std::fs::write(dir.join("spike").join(format!("{free}.timeline.tsv")), &timeline);
+    self.summary = Some(dir.join("spike").join(format!("{free}.txt")));
     let tsv = dir.join("spike.tsv");
     let new = !tsv.exists();
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&tsv) {
@@ -390,6 +457,9 @@ impl Spike {
 impl Drop for Spike {
   fn drop(&mut self) {
     self.stop.store(true, Ordering::SeqCst);
+    unsafe {
+      windows_sys::Win32::System::Power::SetThreadExecutionState(windows_sys::Win32::System::Power::ES_CONTINUOUS);
+    }
   }
 }
 

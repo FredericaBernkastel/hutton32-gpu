@@ -5588,6 +5588,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "spike-egui-board"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui-wgpu",
+ "egui-winit",
+ "pollster 0.4.0",
+ "spike-common",
+ "wgpu",
+ "winit",
+]
+
+[[package]]
 name = "spike-egui-hdr"
 version = "0.1.0"
 dependencies = [
@@ -5608,6 +5621,16 @@ dependencies = [
  "raw-window-handle",
  "smallvec",
  "spike-common",
+]
+
+[[package]]
+name = "spike-probe"
+version = "0.1.0"
+dependencies = [
+ "pollster 0.4.0",
+ "spike-common",
+ "wgpu",
+ "winit",
 ]
 
 [[package]]

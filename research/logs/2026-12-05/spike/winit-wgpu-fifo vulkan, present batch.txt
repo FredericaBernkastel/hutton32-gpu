@@ -1,0 +1,8 @@
+spike: winit-wgpu (present Fifo Vulkan), 2026-12-05
+pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
+playing 60.0 s: 29589 frames presented, 493.1 a second
+frame time ms: median 2.002, p99 3.392, worst 10.211; 510 of 29588 over 3 ms (1.724 %)
+session: 468 frames published a second (median of samples), 1.04e14 generations a second
+keys: 40 of 40 shown; key to frame presented ms: median 5.10, p99 7.24, worst 7.24; key to its arrival in the toolkit: median 1.25, worst 3.12
+CPU while playing, in cores of 4: this program 1.69 (the thread that draws 0.69, the rest: the session's engines and the driver's threads 1.01); the machine 3.10 busy (78 %), of which other programs 1.41
+wall clock: 68.5 s

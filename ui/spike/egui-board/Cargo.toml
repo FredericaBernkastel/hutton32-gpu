@@ -1,0 +1,14 @@
+[package]
+name = "spike-egui-board"
+version = "0.1.0"
+edition = "2021"
+description = "A main-window-sized egui board at 500 Hz: egui on the frame's thread or its own, its changing numbers by egui or by our renderer"
+
+[dependencies]
+spike-common = { path = "../common" }
+egui = { version = "0.38", features = ["default_fonts"] }   # 0.38 has no default features: no fonts without it
+egui-wgpu = { version = "0.38", features = ["winit"] }
+egui-winit = "0.38"
+wgpu = "30"
+winit = "0.30.13"
+pollster = "0.4"
