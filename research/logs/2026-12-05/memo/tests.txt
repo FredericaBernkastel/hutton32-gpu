@@ -1,0 +1,73 @@
+== 2026-12-06 02:14, working tree on fbc9e5c, machine idle, display held
+-- latency::a_growing_memo_holds_no_frame_up
+test a_growing_memo_holds_no_frame_up ... a soup of Life, 512 x 512, the memory limit as it is: 443 frames/s, 2.037e13 generations/s; frame gaps 2.21 / 2.84 / 11.81 ms; 2 reclaims
+a soup of Life, 512 x 512, a memory limit of 1024 MB: 446 frames/s, 1.248e13 generations/s; frame gaps 2.20 / 3.20 / 7.34 ms; 25 reclaims
+a soup of Life, 2560 x 1440, the memory limit as it is: 440 frames/s, 2.330e13 generations/s; frame gaps 2.23 / 2.83 / 12.71 ms; 2 reclaims
+a soup of Life, 2560 x 1440, a memory limit of 1024 MB: 440 frames/s, 1.528e13 generations/s; frame gaps 2.23 / 3.16 / 8.54 ms; 25 reclaims
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 67.56s
+-- latency::the_recursion_alone_gets_its_frames
+test the_recursion_alone_gets_its_frames ... a soup of Life, 512 x 512, the recursion alone: 437 frames/s, 2.387e13 generations/s; frame gaps 2.26 / 2.90 / 10.48 ms; frames cut in 0.26 / 0.62 / 2.04 ms
+a soup of Hutton32b, 256 x 256, the recursion alone: 498 frames/s, 1.907e14 generations/s; frame gaps 1.95 / 2.38 / 4.20 ms; frames cut in 0.17 / 0.38 / 2.19 ms
+presets/hutton32b_8bit_counter.rle, the recursion alone: 509 frames/s, 1.976e14 generations/s; frame gaps 1.94 / 2.35 / 2.96 ms; frames cut in 0.10 / 0.27 / 0.84 ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 16.83s
+-- latency::a_reclaimed_memo_holds_no_frame_up
+test a_reclaimed_memo_holds_no_frame_up ... a soup of Life, 512 x 512, memo limit 64 MB: 431 frames/s, 9.762e12 generations/s by Some(Host); frame gaps 2.22 / 3.48 / 4.92 ms; 144 reclaims in parts
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 5.52s
+-- latency::a_reclaim_in_parts_keeps_to_its_slice
+test a_reclaim_in_parts_keeps_to_its_slice ... a memo of 1361262 nodes (85099352 bytes): 43683 nodes kept; at once 10.2 ms; in 24 turns of 0.79 ms at the longest, 7.3 ms in all
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 1.24s
+-- latency::a_500_hz_display_gets_its_frames
+test a_500_hz_display_gets_its_frames ... a soup of Life, 512 x 512: 442 frames/s, 2.447e13 generations/s by Some(Host); frame gaps 2.24 / 2.74 / 11.21 ms; frames cut in 0.23 / 0.57 / 1.09 ms
+a soup of Hutton32b, 256 x 256: 504 frames/s, 1.886e14 generations/s by Some(Host); frame gaps 1.94 / 2.33 / 2.82 ms; frames cut in 0.16 / 0.35 / 0.74 ms
+misc/squares.rle: 487 frames/s, 3.255e4 generations/s by Some(HostCells); frame gaps 2.02 / 2.63 / 12.27 ms; frames cut in 0.13 / 0.28 / 0.65 ms
+presets/hutton32b_8bit_counter.rle: 509 frames/s, 1.789e14 generations/s by Some(Host); frame gaps 1.94 / 2.27 / 3.00 ms; frames cut in 0.10 / 0.24 / 0.56 ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 22.38s
+-- latency::a_pace_is_kept
+test a_pace_is_kept ... a soup of Life, 512 x 512: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.41 / 101.41 ms
+a soup of Life, 512 x 512: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.84 / 18.01 ms
+a soup of Life, 512 x 512: asked 1000 generations/s: 999.84 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.48 / 18.04 ms
+a soup of Hutton32b, 256 x 256: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.53 / 101.53 ms
+a soup of Hutton32b, 256 x 256: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.90 / 18.02 ms
+a soup of Hutton32b, 256 x 256: asked 1000 generations/s: 999.91 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.38 / 17.58 ms
+misc/squares.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 99.99 / 101.94 / 101.94 ms
+misc/squares.rle: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.66 / 17.31 / 18.28 ms
+misc/squares.rle: asked 1000 generations/s: 999.80 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.89 / 17.77 ms
+presets/hutton32b_8bit_counter.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.29 / 101.29 ms
+presets/hutton32b_8bit_counter.rle: asked 60 generations/s: 60.00 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.97 / 18.00 ms
+presets/hutton32b_8bit_counter.rle: asked 1000 generations/s: 999.92 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.19 / 17.26 ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 39.92s
+-- latency::the_speed_changes_while_it_plays
+test the_speed_changes_while_it_plays ... a soup of Life, 512 x 512: PerSecond(240.0): in force after 0.96 ms; 92 generations in the next 0.4 s
+a soup of Life, 512 x 512: Max: in force after 16.75 ms; 759851406934 generations in the next 0.4 s
+a soup of Life, 512 x 512: PerSecond(60.0): in force after 5.41 ms; 24 generations in the next 0.4 s
+a soup of Life, 512 x 512: Stride(6): in force after 6.13 ms; 1536 generations in the next 0.4 s
+a soup of Life, 512 x 512: PerSecond(1.0): in force after 5.66 ms; 0 generations in the next 0.4 s
+a soup of Hutton32b, 256 x 256: PerSecond(240.0): in force after 0.96 ms; 96 generations in the next 0.4 s
+a soup of Hutton32b, 256 x 256: Max: in force after 17.75 ms; 79946521247744 generations in the next 0.4 s
+a soup of Hutton32b, 256 x 256: PerSecond(60.0): in force after 14.26 ms; 24 generations in the next 0.4 s
+a soup of Hutton32b, 256 x 256: Stride(6): in force after 0.76 ms; 1536 generations in the next 0.4 s
+a soup of Hutton32b, 256 x 256: PerSecond(1.0): in force after 1.32 ms; 0 generations in the next 0.4 s
+misc/squares.rle: PerSecond(240.0): in force after 0.95 ms; 96 generations in the next 0.4 s
+misc/squares.rle: Max: in force after 15.66 ms; 16768 generations in the next 0.4 s
+misc/squares.rle: PerSecond(60.0): in force after 0.03 ms; 23 generations in the next 0.4 s
+misc/squares.rle: Stride(6): in force after 8.40 ms; 1536 generations in the next 0.4 s
+misc/squares.rle: PerSecond(1.0): in force after 9.39 ms; 0 generations in the next 0.4 s
+presets/hutton32b_8bit_counter.rle: PerSecond(240.0): in force after 1.04 ms; 96 generations in the next 0.4 s
+presets/hutton32b_8bit_counter.rle: Max: in force after 17.67 ms; 58215 generations in the next 0.4 s
+presets/hutton32b_8bit_counter.rle: PerSecond(60.0): in force after 15.01 ms; 24 generations in the next 0.4 s
+presets/hutton32b_8bit_counter.rle: Stride(6): in force after 0.46 ms; 1472 generations in the next 0.4 s
+presets/hutton32b_8bit_counter.rle: PerSecond(1.0): in force after 3.24 ms; 0 generations in the next 0.4 s
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 10.42s
+-- latency::a_pause_never_waits_for_a_stride
+test a_pause_never_waits_for_a_stride ... a soup of 2048 x 2048, engines None: the slowest of nine pauses took 0.92 ms
+a soup of 2048 x 2048, engines Some(HostRecursion): the slowest of nine pauses took 13.04 ms
+a soup of 2048 x 2048, engines Some(PlainCells): the slowest of nine pauses took 1.19 ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 1.89s

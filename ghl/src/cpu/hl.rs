@@ -170,16 +170,20 @@ pub struct Level {
   pub(super) short: bool,
   /// the level grew since the engine last looked
   pub(super) grew: bool,
+  /// the table and the node array at twice their size, made in parts between strides
+  /// ([`super::ahead`])
+  pub(super) table_ahead: Option<Box<super::ahead::TableAhead>>,
+  pub(super) nodes_ahead: Option<Box<super::ahead::NodesAhead>>,
 }
 
 impl Default for Level {
   fn default() -> Level {
-    Level { nodes: Vec::new(), slots: Vec::new(), shift: 0, stats: LevelStats::default(), allow: u64::MAX, short: false, grew: false }
+    Level { nodes: Vec::new(), slots: Vec::new(), shift: 0, stats: LevelStats::default(), allow: u64::MAX, short: false, grew: false, table_ahead: None, nodes_ahead: None }
   }
 }
 
 /// Bytes of one node in a level's node array.
-const NODE_BYTES: u64 = std::mem::size_of::<Node>() as u64;
+pub(super) const NODE_BYTES: u64 = std::mem::size_of::<Node>() as u64;
 /// Growth below this many bytes is never refused: a small table may always start.
 const SMALL_GROWTH: u64 = 1 << 16;
 
@@ -219,7 +223,7 @@ impl Level {
     self.nodes.iter().filter(|n| n.slow != NONE).count()
   }
   pub fn memory_bytes(&self) -> u64 {
-    (self.nodes.capacity() * std::mem::size_of::<Node>() + self.slots.len() * 8) as u64
+    (self.nodes.capacity() * std::mem::size_of::<Node>() + self.slots.len() * 8) as u64 + self.ahead_bytes()
   }
 
   /// The table as it lies in memory, for figures and diagnostics: per slot `None` if it is empty,
@@ -378,6 +382,8 @@ impl Level {
     if !self.may(n as u64 * 8) {
       return false;
     }
+    // (what was made ahead for this doubling, in parts, was not ready in time)
+    self.drop_table_ahead();
     let mut slots = Vec::new();
     if slots.try_reserve_exact(n).is_err() {
       return false;
@@ -517,8 +523,16 @@ pub struct Engine {
   pub(super) tiles: Vec<u32>,
   pub(super) tile_pop: Vec<u32>,
   pub(super) tile_slots: Vec<u32>,
+  /// the tile store's table and arrays at twice their size, made in parts between strides
+  /// ([`super::ahead`])
+  pub(super) tile_table_ahead: Option<Box<super::ahead::TileTableAhead>>,
+  pub(super) tile_arrays_ahead: Option<Box<super::ahead::TileArraysAhead>>,
   /// `levels[l]` for `l > a`; lower indices are unused
   pub levels: Vec<Level>,
+  /// the nodes the last steps took the results of (the root with its padding, level and ID): a
+  /// reclaim that keeps results keeps what those steps made as well ([`super::reclaim::Job`]),
+  /// which the next steps mostly ask for again
+  pub(crate) last_steps: Vec<(usize, u32)>,
   empty: Vec<u32>,
   pub stats: EngineStats,
   /// brute-forced windows per level, and their cell-updates (whole windows every generation)
@@ -577,7 +591,10 @@ impl Engine {
       tiles: Vec::new(),
       tile_pop: Vec::new(),
       tile_slots: vec![NONE; 1024],
+      tile_table_ahead: None,
+      tile_arrays_ahead: None,
       levels: Vec::new(),
+      last_steps: Vec::new(),
       empty: Vec::new(),
       stats: EngineStats::default(),
       brute_win: Vec::new(),
@@ -622,6 +639,10 @@ impl Engine {
   }
   pub(crate) fn count_reclaim(&mut self) {
     self.reclaims += 1;
+    // (their IDs were of before the reclaim)
+    self.last_steps.clear();
+    // (the tiles were renumbered: what was made ahead for the old store is of no use)
+    self.drop_tiles_ahead(true, true);
   }
   /// Change the step to `2^k` generations. A level up to `k + 2` asks for full results, a level
   /// above for slow ones, which are results of this step only: a slow result is memoized with the
@@ -761,6 +782,7 @@ impl Engine {
     if table.try_reserve_exact(slots).is_err() {
       return false;
     }
+    self.drop_tiles_ahead(true, false);
     table.resize(slots, NONE);
     self.tile_slots = table;
     let mask = slots - 1;
@@ -825,9 +847,11 @@ impl Engine {
   pub(crate) fn into_tile_parts(self) -> (Vec<u32>, Vec<u32>, Vec<u32>) {
     (self.tiles, self.tile_pop, self.tile_slots)
   }
-  pub(crate) fn remap_empty(&mut self, levels: &[Vec<u32>]) {
+  pub(crate) fn remap_empty(&mut self, map: &super::reclaim::Remap) {
     for l in self.a + 1..self.empty.len() {
-      self.empty[l] = levels[l][self.empty[l] as usize];
+      if self.empty[l] != NONE {
+        self.empty[l] = map.get(l, self.empty[l]).unwrap_or(NONE);
+      }
     }
   }
   /// Is `id` the empty node of level `l`? Never creates a node.
@@ -918,7 +942,7 @@ impl Engine {
   }
   /// Bytes held by tiles, nodes, results and node tables (an estimate for the tables).
   pub fn memory_bytes(&self) -> u64 {
-    let tiles = (self.tiles.len() * 4 + self.tile_pop.len() * 4 + self.tile_slots.len() * 4) as u64;
+    let tiles = (self.tiles.len() * 4 + self.tile_pop.len() * 4 + self.tile_slots.len() * 4) as u64 + self.tiles_ahead_bytes();
     let nodes: u64 = self.levels.iter().map(|l| l.memory_bytes()).sum();
     tiles + nodes
   }
@@ -1642,6 +1666,7 @@ impl Engine {
       level += 1;
       pads += 1;
     }
+    self.stepping(level, root);
     let mut q = vec![root];
     self.solve(level, &mut q);
     let res = self.result(level, root);
@@ -1736,6 +1761,17 @@ impl Engine {
   pub fn set_memory_limit(&mut self, bytes: u64) {
     self.mem_limit = bytes;
     self.refresh_allow();
+  }
+  /// A step of node `(level, id)` begins: kept in [`Engine::last_steps`], with the seven before.
+  pub(crate) fn stepping(&mut self, level: usize, id: u32) {
+    if self.last_steps.len() == 8 {
+      self.last_steps.remove(0);
+    }
+    self.last_steps.push((level, id));
+  }
+  /// The bytes the engine may hold ([`Engine::set_memory_limit`]).
+  pub fn memory_limit(&self) -> u64 {
+    self.mem_limit
   }
   /// A table could not grow, by the limit or for want of memory, since the last reclaim: the step
   /// that was running gave up, and a reclaim and a shorter step are due.
@@ -1885,6 +1921,7 @@ impl Engine {
       level += 1;
       pads += 1;
     }
+    self.stepping(level, root);
     let res = self.result_fast(level, root);
     if res == NONE {
       return None;
@@ -1995,6 +2032,7 @@ impl Engine {
       level += 1;
       pads += 1;
     }
+    self.stepping(level, root);
     let res = self.result_at(level, root, ox, oy, pol);
     let c = 1i64 << (level - 2);
     let (n, l, x, y) = self.strip(res, level - 1, ox + c, oy + c, min_level);
@@ -2013,6 +2051,7 @@ impl Engine {
       level += 1;
       pads += 1;
     }
+    self.stepping(level, root);
     let mut q = vec![root];
     self.solve(level, &mut q);
     let res = self.result(level, root);

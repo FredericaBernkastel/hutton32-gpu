@@ -240,6 +240,11 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   store's slots, a session's frames decoded after it played on.
   `examples/framebench.rs` times a session's frames at 512×512 and 2560×1440 cells, on the device
   and cut cell by cell, with a window thread drawing every frame.
+* `examples/reclaimbench.rs`: the recursion's frame gaps on settled soups at full speed and at
+  strides of 2^30 generations, with the memo's limit as it is and one that forces reclaims (it
+  holds the display on while it runs). `tests/latency.rs` `a_growing_memo_holds_no_frame_up`: a soup
+  of Life at full speed, its memo growing and reclaimed, gets no frame more than 20 ms after the one
+  before; `cpu::ahead`'s unit test grows a level and the tile store in parts while nodes are added.
 * `examples/overview.rs`: the keys `palette`, `patterns`, `structures`, `structures_life`, `sweep`,
   `table`, `table_life`, `learning`, `waves` and `controller` equal the harness's.
 

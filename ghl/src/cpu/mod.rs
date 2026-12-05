@@ -3,6 +3,7 @@
 //! sweep that is the GPU hit path's oracle ([`flat`]), and the reclaiming of unreachable nodes
 //! ([`reclaim`]).
 
+mod ahead;
 pub mod cellwin;
 pub mod flat;
 pub mod hl;

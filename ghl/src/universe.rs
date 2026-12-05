@@ -425,6 +425,9 @@ pub struct Core {
   striding: bool,
   /// a run within a time budget is in progress ([`Core::run_for`]): the memo is reclaimed in parts
   slicing: bool,
+  /// some table of the host's memo is to be made larger ahead of need, in parts between strides
+  /// ([`crate::cpu::Engine::grow_turn`])
+  grow_due: bool,
   /// the reclaim in parts under way ([`Core::reclaim_turn`]), and the bytes the host held after
   /// the last reclaim
   reclaim_job: Option<ReclaimJob>,
@@ -625,6 +628,7 @@ impl Universe {
       long_now: false,
       striding: false,
       slicing: false,
+      grow_due: false,
       reclaim_job: None,
       held_after_reclaim: 0,
       reclaims_in_parts: 0,
@@ -2052,6 +2056,9 @@ impl Core {
     } else if self.slicing && self.reclaim_job.is_none() && used > self.reclaim_mark() {
       self.begin_reclaim(true);
     }
+    if self.slicing {
+      self.grow_due = self.host.growth_due();
+    }
   }
 
   /// A reclaim in parts begins: what it keeps is marked within the turns it gets.
@@ -2097,7 +2104,7 @@ impl Core {
     for m in self.marks.iter_mut().flatten() {
       m.root.id = map.node(m.root.level, m.root.id);
     }
-    let map_bytes = map.levels.iter().map(|v| v.len() as u64 * 4).sum();
+    let map_bytes = map.bytes();
     reclaim::drop_later(map, map_bytes);
     if tracing() {
       eprintln!("{:10.3} reclaim in parts done (results {}): {} turns, {:.3} ms of them in {:.3} ms, nodes {} -> {}, tiles {} -> {}", trace_ms(), if rj.keep_results { "kept" } else { "dropped" }, rj.turns, rj.spent.as_secs_f64() * 1e3, rj.began.elapsed().as_secs_f64() * 1e3, stats.nodes_before, stats.nodes_after, stats.tiles_before, stats.tiles_after);
@@ -4475,7 +4482,15 @@ impl Core {
     let mut fill: Option<u32> = None;
     self.chase.budget = budget;
     self.slicing = true;
+    // the memo's tables made larger ahead of need take a part of the frame, once a call, and the
+    // strides the rest (a reclaim under way builds tables of its own)
+    let mut grown = false;
     while left > 0 && self.generation < 1 << 62 {
+      if self.grow_due && !grown && self.reclaim_job.is_none() && !self.host_out() {
+        grown = true;
+        let slice = (budget.saturating_sub(t0.elapsed()) / 2).max(Duration::from_micros(300));
+        self.grow_due = !self.host.grow_turn(Instant::now() + slice);
+      }
       // a reclaim of the memo in parts takes what is left of the frame (a little at the least),
       // and nothing runs meanwhile: the frame is cut, and the next call takes the next turn
       if self.reclaim_job.is_some() {
@@ -4620,8 +4635,8 @@ impl Core {
           self.look_failed(dt);
         } else if on_host && !look && !long && r.generations == 0 {
           // the recursion gave its step up at the deadline. What it memoized of it stays, so the
-          // same stride is taken up again in the next frame and gets further each time (the
-          // frames come on time meanwhile, with the same generation); a stride that has not
+          // same stride is taken up again in the next call and gets further each time (no frame
+          // comes meanwhile: nothing changed, and the session cuts none); a stride that has not
           // been finished for a second is made half as long, and gets a second in its turn
           match self.host_stalled {
             Some(t) if t.elapsed() >= Duration::from_secs(1) => {
@@ -4638,6 +4653,14 @@ impl Core {
               self.host_stalled = Some(Instant::now());
             }
           }
+        } else if on_host && !look && !long && r.generations > 0 {
+          // the recursion finished its stride past the deadline (what a reclaim had dropped,
+          // content new to it): its step stays, since a shorter one is another step, of which it
+          // has learned nothing at the levels above it, and whose first strides would be the
+          // longer (tens of milliseconds where this one took a few; a stride it cannot finish is
+          // made shorter after a second, above)
+          self.host_stalled = None;
+          self.pace_k = k;
         } else if !look && !long {
           self.pace_k = k.saturating_sub(2);
         }

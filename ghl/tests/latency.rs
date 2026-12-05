@@ -160,8 +160,9 @@ fn a_reclaimed_memo_holds_no_frame_up() {
 }
 
 /// A reclaim in parts holds no longer than its slice, however large the memo: the memo of a soup
-/// stepped far enough to hold millions of nodes is reclaimed at once, then in slices of a
-/// millisecond, and the engine comes out the same.
+/// stepped far enough to hold millions of nodes is reclaimed at once, then in slices of a quarter
+/// of a millisecond, and the engine comes out the same. (A reclaim's work is that of what it keeps
+/// and a bit per node it drops: a couple of milliseconds here.)
 #[test]
 #[ignore]
 fn a_reclaim_in_parts_keeps_to_its_slice() {
@@ -186,7 +187,7 @@ fn a_reclaim_in_parts_keeps_to_its_slice() {
   let at_once = t.elapsed();
   let kept = whole.expand(map.node(level, root), level);
   let (mut parts, root, level) = build();
-  let slice = Duration::from_millis(1);
+  let slice = Duration::from_micros(250);
   let (mut turns, mut longest, mut total) = (0, Duration::ZERO, Duration::ZERO);
   let mut job = Job::new(&parts, &[(level, root)], true, false);
   let done = loop {
@@ -204,7 +205,39 @@ fn a_reclaim_in_parts_keeps_to_its_slice() {
   assert_eq!(done.1.nodes_after, stats.nodes_after);
   assert_eq!(parts.expand(done.0.node(level, root), level), kept, "the engine after a reclaim in parts holds the same universe");
   assert!(turns >= 4, "{nodes} nodes in {turns} turns");
-  assert!(longest.as_secs_f64() < slice.as_secs_f64() + ms(1.5), "a turn took {:.2} ms for a slice of 1 ms", longest.as_secs_f64() * 1e3);
+  assert!(longest.as_secs_f64() < slice.as_secs_f64() + ms(1.5), "a turn took {:.2} ms for a slice of {:?}", longest.as_secs_f64() * 1e3, slice);
+}
+
+/// A soup of Life played by the recursion at full speed, its memo growing by millions of nodes a
+/// second and reclaimed when it is full, at the memory limit as it is and at 1 GB: no frame comes
+/// more than 20 ms after the one before (the UI's `run.max-memo`). The memo's tables are doubled
+/// ahead of need in parts between strides, and a reclaim keeps what the last stride made, which
+/// the next asks for again.
+#[test]
+#[ignore]
+fn a_growing_memo_holds_no_frame_up() {
+  let rule = Rule::named("B3/S23").unwrap();
+  for (name, g) in [("a soup of Life, 512 x 512", soup(512, 512, 2, 1)), ("a soup of Life, 2560 x 1440", soup(2560, 1440, 2, 0x5EED))] {
+    for limit in [None, Some(1u64 << 30)] {
+      let config = Config { regime: Some(Regime::HostRecursion), host_memory_limit: limit.unwrap_or(Config::default().host_memory_limit), ..Config::default() };
+      let s = session(&rule, &g, config, Duration::from_millis(2));
+      // settled: two strides of 2^30 generations behind it (the first of the large soup take seconds)
+      let t = Instant::now();
+      while s.frame().generation < 1 << 31 && t.elapsed() < Duration::from_secs(60) {
+        drive::play(&s, Speed::Max, Duration::from_millis(2), 0.5);
+      }
+      let before = s.with(|u| u.stats().reclaims);
+      let p = drive::play(&s, Speed::Max, Duration::from_millis(2), 15.0);
+      let reclaims = s.with(|u| u.stats().reclaims) - before;
+      let what = format!("{name}, {}", limit.map_or("the memory limit as it is".to_string(), |l| format!("a memory limit of {} MB", l >> 20)));
+      println!("{what}: {:.0} frames/s, {:.3e} generations/s; frame gaps {} ms; {reclaims} reclaims", p.fps(), p.rate(), p.gaps.ms());
+      assert!(p.fps() > 300.0 / ms(1000.0), "{what}: {:.0} frames a second", p.fps());
+      assert!(p.gaps.max < ms(20.0), "{what}: a frame came {:.2} ms after the one before", p.gaps.max * 1e3);
+      if limit.is_some() {
+        assert!(reclaims >= 3, "{what}: {reclaims} reclaims in fifteen seconds");
+      }
+    }
+  }
 }
 
 /// While it plays, the engine stayed with is raced again, the GPU from its own grid, in the

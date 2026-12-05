@@ -1,0 +1,21 @@
+reclaimbench: 8 s a run after a second of play, a display of 500 frames a second (frames every 2 ms at most), a view of 512 x 512 cells cut on the session's thread
+universe | engines | speed | frames/s | generations/s | engine | gaps ms: median / p99 / longest | over 12 ms | over 40 ms | three longest ms | reclaims whole / in parts | nodes at the end | step at the end
+Life soup 512x512 | recursion | max | 405 | 1.885e13 | Host | 2.25 / 3.45 / 89.28 | 16 of 3243 | 8 | 89.3, 87.8, 86.2 | 0 / 0 | 14264112 | 1073741824
+Life soup 512x512 | recursion | 2^30 | 455 | 5.368e11 | Host | 2.20 / 2.54 / 4.88 | 0 of 3638 | 0 | 4.9, 4.7, 3.7 | 0 / 0 | 702218 | 1073741824
+Life soup 512x512 | recursion, memo 64 MB | max | 390 | 8.785e12 | Host | 2.22 / 6.22 / 9.50 | 0 of 3121 | 0 | 9.5, 8.7, 7.6 | 237 / 237 | 68121 | 1073741824
+Life soup 512x512 | recursion, memo 64 MB | 2^30 | 454 | 5.368e11 | Host | 2.20 / 2.61 / 5.85 | 0 of 3637 | 0 | 5.9, 3.9, 3.8 | 0 / 0 | 702422 | 1073741824
+Life soup 512x512 | every engine | max | 411 | 1.887e13 | Host | 2.21 / 3.21 / 90.90 | 17 of 3292 | 8 | 90.9, 87.0, 86.5 | 0 / 0 | 14441773 | 1073741824
+Life soup 512x512 | every engine | 2^30 | 454 | 5.369e11 | Host | 2.20 / 2.49 / 3.20 | 0 of 3634 | 0 | 3.2, 3.1, 2.9 | 0 / 0 | 702422 | 1073741824
+Life soup 2560x1440 | recursion | max | 311 | 1.755e13 | Host | 2.27 / 11.55 / 315.63 | 25 of 2485 | 16 | 315.6, 253.8, 229.4 | 0 / 0 | 14939110 | 1073741824
+Life soup 2560x1440 | recursion | 2^30 | 310 | 3.671e11 | Host | 2.21 / 2.61 / 1785.56 | 3 of 2806 | 2 | 1785.6, 1062.5, 13.5 | 0 / 0 | 6076725 | 1073741824
+Life soup 2560x1440 | recursion, memo 64 MB | max | 75 | 1.858e12 | Host | 2.26 / 68.29 / 93.97 | 207 of 601 | 36 | 94.0, 82.9, 82.1 | 198 / 198 | 105062 | 1073741824
+Life soup 2560x1440 | recursion, memo 64 MB | 2^30 | 1 | 0.000e0 | - | 1076.57 / 1076.57 / 1076.57 | 1 of 1 | 1 | 1076.6 | 2 / 0 | 102257 | 1024
+Life soup 2560x1440 | every engine | max | 421 | 2.198e13 | Host | 2.21 / 4.04 / 85.93 | 13 of 3367 | 7 | 85.9, 85.3, 48.1 | 0 / 0 | 11633980 | 1073741824
+Life soup 2560x1440 | every engine | 2^30 | 409 | 4.703e11 | Host | 2.19 / 2.42 / 1102.07 | 2 of 3719 | 1 | 1102.1, 29.8, 3.1 | 0 / 0 | 2479674 | 1073741824
+Hutton32b soup 256x256 | recursion | max | 490 | 1.912e14 | Host | 1.96 / 2.41 / 4.82 | 0 of 3919 | 0 | 4.8, 3.6, 3.4 | 0 / 0 | 15300 | 1073741824
+Hutton32b soup 256x256 | recursion | 2^30 | 491 | 5.369e11 | Host | 2.00 / 2.29 / 3.27 | 0 of 3932 | 0 | 3.3, 3.2, 2.9 | 0 / 0 | 13306 | 1073741824
+Hutton32b soup 256x256 | recursion, memo 64 MB | max | 490 | 1.955e14 | Host | 1.96 / 2.43 / 3.35 | 0 of 3923 | 0 | 3.3, 3.2, 3.1 | 0 / 0 | 15300 | 1073741824
+Hutton32b soup 256x256 | recursion, memo 64 MB | 2^30 | 484 | 5.370e11 | Host | 2.01 / 2.34 / 3.46 | 0 of 3870 | 0 | 3.5, 3.3, 3.0 | 0 / 0 | 13306 | 1073741824
+Hutton32b soup 256x256 | every engine | max | 501 | 1.924e14 | Host | 1.94 / 2.39 / 3.81 | 0 of 4008 | 0 | 3.8, 3.5, 3.2 | 0 / 0 | 10423 | 1073741824
+Hutton32b soup 256x256 | every engine | 2^30 | 491 | 5.370e11 | Host | 2.00 / 2.30 / 3.37 | 0 of 3925 | 0 | 3.4, 2.7, 2.5 | 0 / 0 | 13306 | 1073741824
+(these runs were timed after one second of play: the first strides of 2^30 generations of the 2560 x 1440 soup take 2.8 s, so its rows include its settling; and a memo limit of 64 MB is below what one stride of that soup makes. The runs in reclaimbench.txt wait for two strides of 2^30 and give that soup 1 GB.)

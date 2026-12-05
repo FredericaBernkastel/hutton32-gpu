@@ -1,0 +1,10 @@
+reclaimbench: 60 s a run after a second of play, a display of 500 frames a second (frames every 2 ms at most), a view of 512 x 512 cells cut on the session's thread
+universe | engines | speed | settled after s | frames/s | generations/s | engine | gaps ms: median / p99 / longest | over 12 ms | over 40 ms | three longest ms | reclaims whole / in parts | nodes at the end | step at the end
+Life soup 512x512 | recursion | max | 1.0 | 442 | 1.159e13 | Host | 2.19 / 3.05 / 83.19 | 25 of 26515 | 14 | 83.2, 82.3, 75.2 | 12 / 12 | 4661246 | 1073741824
+Life soup 512x512 | recursion, memo 1024 MB | max | 1.0 | 433 | 9.373e12 | Host | 2.19 / 6.47 / 43.73 | 64 of 25955 | 3 | 43.7, 40.4, 40.0 | 150 / 150 | 593400 | 1073741824
+Life soup 2560x1440 | recursion | max | 3.1 | 437 | 1.488e13 | Host | 2.20 / 2.87 / 117.55 | 22 of 26199 | 12 | 117.6, 115.4, 112.4 | 12 / 12 | 7127583 | 1073741824
+Life soup 2560x1440 | recursion, memo 1024 MB | max | 2.9 | 402 | 1.084e13 | Host | 2.21 / 6.51 / 111.00 | 150 of 24104 | 33 | 111.0, 87.0, 76.9 | 127 / 127 | 609069 | 1073741824
+Life soup 512x512 | recursion | max | 1.0 | 437 | 1.067e13 | Host | 2.21 / 3.04 / 84.01 | 23 of 26210 | 11 | 84.0, 83.5, 80.0 | 11 / 11 | 2633731 | 1073741824
+Life soup 512x512 | recursion, memo 1024 MB | max | 1.0 | 432 | 8.633e12 | Host | 2.21 / 5.79 / 37.54 | 60 of 25939 | 0 | 37.5, 34.5, 29.5 | 136 / 136 | 727861 | 1073741824
+Life soup 2560x1440 | recursion | max | 3.2 | 428 | 1.302e13 | Host | 2.23 / 3.03 / 117.40 | 34 of 25709 | 11 | 117.4, 117.0, 115.4 | 11 / 11 | 438311 | 1073741824
+Life soup 2560x1440 | recursion, memo 1024 MB | max | 3.2 | 405 | 1.034e13 | Host | 2.23 / 5.36 / 51.66 | 130 of 24277 | 56 | 51.7, 49.8, 49.4 | 120 / 120 | 943947 | 1073741824

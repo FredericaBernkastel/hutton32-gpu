@@ -702,6 +702,7 @@ impl Engine {
       level += 1;
       pads += 1;
     }
+    self.stepping(level, root);
     let (res, full, paused) = self.par_result(level, root, threads, cancel, slice.map_or(0.0, |d| d.as_secs_f64()));
     if res == NONE {
       return if cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
