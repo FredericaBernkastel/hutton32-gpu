@@ -75,6 +75,12 @@ promise:
   and the whole steps it had made (a run that its memory limit cut into shorter steps stops
   between two of them), plain cells stop after the generation they are in. A rewind sets the root
   back to a kept one (`Universe::snapshot`, `restore`), which costs nothing and drops nothing.
+* **A long step is no mode.** A `step` runs in strides that fill a frame, as at full speed
+  (`Universe::step_within`, capped at what is left; its strides grow beyond full speed's 2^30
+  generations up to that, so a step far ahead is crossed in strides the recursion makes as long as
+  it can), with a frame and a status after each: the frames show how far it is, a moved view is
+  shown as while it plays, and a pause stops it where it is and drops the rest. A key's single
+  generation is one stride, on the screen at once.
 * **Nothing is carried between engines for a frame.** A frame is cut from whatever holds the state
   (the quadtree, the tiles of plain cells, the GPU's grid) at the cost of the cells in view
   (`read_region`, `coverage`). An edit is made where the state is. Strides stay with the engine
@@ -217,7 +223,10 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   chases cut short by an edit, a rewind, a read of the quadtree and a `step`.
 * `tests/session.rs`: a `Session` played, paused, stepped, edited, rewound and run at changing
   speeds, every frame against the recursion at the frame's generation; a stride that never ends
-  cut short by a pause and by a new view; overlays; the GPU attached while the session plays.
+  cut short by a pause and by a new view; a step of 2^40 generations that shows how far it is
+  (frames of rising generations, the status adding up to the step, a new view meanwhile), stopped
+  where it is by a pause with nothing of it left to run, and a step to 2^44 + 12345 that ends
+  there exactly; overlays; the GPU attached while the session plays.
 * `tests/latency.rs` (ignored by default; an idle machine): keys and strokes within a frame of a
   500 Hz display, a frame every 2 ms at full speed (every other frame from any engine; the late
   ones within 12 ms one in a hundred and 60 ms at the worst from plain cells, the GPU and the
@@ -226,7 +235,8 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   create), races of the
   engines while it plays, with and without the GPU, none holding a stride up beyond two slices
   of `CHASE_SLICE`, paces kept to 3 %, a change of speed in force
-  within 40 ms, a pause within 60 ms whatever the stride, a rewind within 10 ms and the run after
+  within 40 ms, a pause within 60 ms whatever the stride or step, a long step's frames as those
+  of full speed and a moved view during it as while it plays, a rewind within 10 ms and the run after
   it twice as fast as the first, a moved view within 15 ms, kernels from the cache four times as
   fast as compiled.
 * `tests/gpu.rs`: every rule class's kernels, the memo engine with the host learning and with the

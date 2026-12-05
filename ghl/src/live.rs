@@ -194,7 +194,7 @@ pub struct Status {
   pub stride: (u64, Duration),
   /// live cells; refreshed a few times a second
   pub population: u64,
-  /// generations still to run of the steps asked for
+  /// generations still to run of the steps asked for, falling stride by stride (a pause drops them)
   pub pending_steps: u64,
   /// the generation a rewind goes back to
   pub origin: u64,
@@ -405,11 +405,20 @@ impl Session {
   pub fn play(&self) {
     self.send(Cmd::Play, false);
   }
-  /// Stop after the stride in progress is cut short: at once, as a front end sees it.
+  /// Stop after the stride in progress is cut short: at once, as a front end sees it. A step
+  /// that is still running stops too: the generations it has not run are dropped
+  /// ([`Status::pending_steps`] reads 0 from the next status on), and the universe stays at the
+  /// generation it reached.
   pub fn pause(&self) {
     self.send(Cmd::Pause, true);
   }
-  /// Advance exactly `generations` and stay paused (a playing session pauses first).
+  /// Advance exactly `generations` and stay paused (a playing session pauses first). A step runs
+  /// in strides that fill a frame, as at full speed, the last ending at the generation asked for:
+  /// a frame and a status after each show how far it is ([`Status::generation`],
+  /// [`Status::pending_steps`]), and a new view is shown meanwhile as while it plays. A key's
+  /// single generation is one stride, on the screen at once. Steps asked for while one runs add
+  /// up; [`Session::pause`] drops what is left of them, so a step of a million generations is no
+  /// mode: it stops where it is.
   pub fn step(&self, generations: u64) {
     self.send(Cmd::Step(generations), true);
   }
@@ -689,7 +698,11 @@ impl Sim {
             self.window_reset();
           }
         }
-        Cmd::Pause => self.running = false,
+        Cmd::Pause => {
+          // a long step stops where it is: the generations it has not run are dropped
+          self.running = false;
+          self.pending = 0;
+        }
         Cmd::Step(n) => {
           self.running = false;
           self.pending = self.pending.saturating_add(n);
@@ -806,14 +819,16 @@ impl Sim {
     let now = Instant::now();
     let rep = if self.pending > 0 {
       self.keep_origin();
-      let rep = self.stride(|u| u.advance_exactly());
-      Some(rep)
+      // the steps asked for, in strides that fill a frame as at full speed, up to what is left of
+      // them: a frame after each shows how far a long step is, and a pause or a new view is taken
+      // between them (a key's generation is one stride, at once)
+      let budget = self.frame_budget();
+      Some(self.stride(|u| u.steps(budget)))
     } else if self.running {
       match self.speed {
         Speed::Max => {
           self.keep_origin();
-          // what the frame's cutting takes comes off the stride's budget
-          let budget = self.interval.saturating_sub(self.render_avg + Duration::from_micros(60)).max(self.interval / 4);
+          let budget = self.frame_budget();
           Some(self.stride(|u| u.budget(budget)))
         }
         Speed::PerSecond(r) => {
@@ -834,7 +849,7 @@ impl Sim {
             } else {
               // behind its pace: a frame's time of strides at once, as at full speed (where the
               // engine that keeps the pace is looked for), the generations owed at most
-              let budget = self.interval.saturating_sub(self.render_avg + Duration::from_micros(60)).max(self.interval / 4);
+              let budget = self.frame_budget();
               self.stride(|u| u.within(budget, owed))
             };
             let have = self.u.generation();
@@ -885,6 +900,11 @@ impl Sim {
       self.interrupts += 1;
     }
     true
+  }
+
+  /// The time a frame leaves for strides: what the frame's cutting takes comes off the interval.
+  fn frame_budget(&self) -> Duration {
+    self.interval.saturating_sub(self.render_avg + Duration::from_micros(60)).max(self.interval / 4)
   }
 
   /// One stride with the bookkeeping around it: a new view may interrupt it once it ran long.
@@ -1091,9 +1111,10 @@ impl Stride<'_> {
   fn gens(&mut self, n: u64) -> StepReport {
     self.u.advance(n)
   }
-  fn advance_exactly(&mut self) -> StepReport {
-    // strides, a single generation by a key as well: the engine that holds the state runs it
-    self.u.advance(self.pending)
+  fn steps(&mut self, d: Duration) -> StepReport {
+    // strides within the budget, the steps asked for at most; a single generation by a key as
+    // well: the engine that holds the state runs it
+    self.u.step_within(d, self.pending)
   }
   fn budget(&mut self, d: Duration) -> StepReport {
     self.u.step_for(d)

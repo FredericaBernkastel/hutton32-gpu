@@ -260,6 +260,149 @@ fn commands_interrupt_a_long_stride() {
   check(&g2, &mut reference, "a step after an interrupted stride");
 }
 
+/// A step that would take hours stops where it is at a pause: nothing of it is left to run, and
+/// the universe stays at the generation it reached (plain cells alone, which never cross 2^40
+/// generations in a test's time, whatever the memo knows).
+#[test]
+fn a_pause_drops_what_is_left_of_a_step() {
+  let rule = Rule::named("B3/S23").unwrap();
+  let g = soup(600, 600, 2, 35, 83);
+  let mut reference = Reference::new(&rule, &g);
+  let view = View::cells(200, 200, 200, 200);
+  let s = Session::new(
+    universe(&rule, &g, Config { regime: Some(Regime::PlainCells), detect_cycles: false, ..Config::cpu() }),
+    SessionConfig { view, frame_interval: Duration::from_millis(4), ..Default::default() },
+  );
+  settled(&s);
+  s.step(1 << 40);
+  std::thread::sleep(Duration::from_millis(60));
+  assert!(s.status().pending_steps > 0, "no step under way: {:?}", s.status());
+  let t = Instant::now();
+  s.pause();
+  // (a settle would wait for the step's end, were what is left of it not dropped)
+  while s.status().pending_steps > 0 {
+    assert!(t.elapsed() < Duration::from_secs(5), "steps left {:?} after a pause: {:?}", t.elapsed(), s.status());
+    std::thread::sleep(Duration::from_millis(1));
+  }
+  let f = settled(&s);
+  assert!(t.elapsed() < Duration::from_secs(5), "a pause of a long step took {:?}", t.elapsed());
+  let st = s.status();
+  assert!(st.generation > 0 && st.generation < 1 << 40, "the step stopped at {}", st.generation);
+  assert_eq!(f.generation, st.generation);
+  check(&f, &mut reference, "a long step stopped by a pause");
+  // paused means paused
+  std::thread::sleep(Duration::from_millis(50));
+  assert_eq!(s.status().generation, f.generation, "the step went on after the pause");
+  // and a step after it runs as many generations as it asks for, no more
+  s.step(3);
+  let f3 = settled(&s);
+  assert_eq!(f3.generation, f.generation + 3);
+  check(&f3, &mut reference, "a step after a pause of a long step");
+}
+
+/// A long step shows how far it is: frames come while it runs, their generations rising, and the
+/// status follows them, what has run and what is left adding up to the step. A new view is shown
+/// meanwhile, a pause stops the step where it is, and a short step after it lands exactly (plain
+/// cells alone, whose step of 2^40 generations runs for as long as the test looks).
+#[test]
+fn a_long_step_shows_how_far_it_is() {
+  let rule = Rule::named("B3/S23").unwrap();
+  let g = soup(600, 600, 2, 35, 89);
+  let mut reference = Reference::new(&rule, &g);
+  let view = View::cells(200, 200, 200, 200);
+  let s = Session::new(
+    universe(&rule, &g, Config { regime: Some(Regime::PlainCells), detect_cycles: false, ..Config::cpu() }),
+    SessionConfig { view, frame_interval: Duration::from_millis(4), ..Default::default() },
+  );
+  let start = settled(&s).generation;
+  let step = 1u64 << 40;
+  s.step(step);
+  let t = Instant::now();
+  let mut seq = s.frame().seq;
+  let (mut last, mut rising, mut checked) = (start, 0, 0);
+  let mut moved = None;
+  while t.elapsed() < Duration::from_millis(400) {
+    let st = s.status();
+    // (until the step's command is carried out the status is the one before it)
+    if st.pending_steps > 0 {
+      assert_eq!(st.generation - start + st.pending_steps, step, "what has run and what is left: {st:?}");
+    }
+    let Some(f) = s.frame_after(seq, Duration::from_millis(100)) else { continue };
+    seq = f.seq;
+    assert!(f.generation >= last, "frame {} at generation {} after one at {last}", f.seq, f.generation);
+    if f.generation > last {
+      rising += 1;
+    }
+    last = f.generation;
+    // a few frames of the step against the reference, one of them in a new view
+    if rising == 3 && checked == 0 || rising >= 8 && checked == 1 {
+      checked += 1;
+      check(&f, &mut reference, &format!("frame {} of a long step", f.seq));
+      if moved.is_none() {
+        let v = View::cells(100, 300, 180, 160);
+        s.set_view(v);
+        moved = Some(v);
+      }
+    }
+    if moved.is_some_and(|v| f.view == v) && checked == 2 {
+      checked += 1;
+      check(&f, &mut reference, "a new view during a long step");
+    }
+  }
+  assert!(rising >= 10, "{rising} frames with a new generation in 0.4 s of a long step");
+  assert_eq!(checked, 3, "the new view during the step never came");
+  s.pause();
+  while s.status().pending_steps > 0 {
+    assert!(t.elapsed() < Duration::from_secs(5), "steps left after a pause: {:?}", s.status());
+    std::thread::sleep(Duration::from_millis(1));
+  }
+  let f = settled(&s);
+  assert!(f.generation >= last && f.generation < start + step);
+  check(&f, &mut reference, "a long step stopped by a pause");
+  s.step(5);
+  let f5 = settled(&s);
+  assert_eq!(f5.generation, f.generation + 5);
+  check(&f5, &mut reference, "a short step after a long one");
+}
+
+/// A step to a generation far ahead ends there exactly, after frames on the way: the recursion's
+/// strides grow up to what is left (beyond 2^30), and the last of them make up the odd rest.
+#[test]
+fn a_far_step_ends_where_it_was_asked() {
+  let rule = Rule::named("B3/S23").unwrap();
+  let g = soup(256, 256, 2, 35, 97);
+  let mut reference = Reference::new(&rule, &g);
+  let view = View::cells(0, 0, 256, 256);
+  let s = Session::new(
+    universe(&rule, &g, Config { regime: Some(Regime::HostRecursion), detect_cycles: false, ..Config::cpu() }),
+    SessionConfig { view, frame_interval: Duration::from_millis(4), ..Default::default() },
+  );
+  settled(&s);
+  let target = (1u64 << 44) + 12345;
+  s.step(target);
+  let t = Instant::now();
+  let mut seq = s.frame().seq;
+  let mut seen = Vec::new();
+  let f = loop {
+    if let Some(f) = s.frame_after(seq, Duration::from_millis(100)) {
+      seq = f.seq;
+      assert!(seen.last().is_none_or(|&g| f.generation >= g) && f.generation <= target, "frame at generation {} after {seen:?}", f.generation);
+      seen.push(f.generation);
+      if f.generation == target {
+        break f;
+      }
+    }
+    assert!(t.elapsed() < Duration::from_secs(60), "the step is at {:?} after a minute (frames at {seen:?})", s.status());
+  };
+  seen.dedup();
+  assert!(seen.len() >= 3, "frames on the way to {target}: {seen:?}");
+  // (the status is refreshed just after the frame goes out)
+  s.settle();
+  let st = s.status();
+  assert!(st.pending_steps == 0 && st.generation == target, "{st:?}");
+  check(&f, &mut reference, "the end of a far step");
+}
+
 /// What the engines show of themselves, frame by frame.
 #[test]
 fn overlays_come_with_the_frames() {

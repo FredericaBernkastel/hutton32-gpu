@@ -16,8 +16,8 @@
 //! over every node (80 ms for a memo of ten million nodes of which seven thousand were kept).
 //!
 //! With `keep_results`, what the last steps made is kept as well: the windows through which a
-//! slow result was made ([`four_windows`]), from the nodes those steps took the results of
-//! ([`Engine::last_steps`]). The next step asks for most of them again, and made them anew
+//! slow result was made (`four_windows`), from the nodes those steps took the results of
+//! (`Engine::last_steps`). The next step asks for most of them again, and made them anew
 //! after every reclaim (40 to 50 ms on a soup of 2560×1440 cells).
 
 use std::time::Instant;

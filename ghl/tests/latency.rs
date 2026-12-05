@@ -85,6 +85,10 @@ fn keys_and_strokes_are_answered_within_a_frame() {
     // and steps after edits cost what steps cost: an edit does not load the state anew
     let after = drive::key_steps(&s, 100);
     assert!(after.median < key.median * 2.0 + ms(0.3), "{name}: a key step after edits took {} ms, before them {} ms", after.ms(), key.ms());
+    // a tick of the counter (272 generations) by a key, to the frame of its last generation (not
+    // asserted: its time is the engine's)
+    let tick = drive::steps(&s, 50, 272);
+    println!("{name}: a step of 272 generations {} ms", tick.ms());
   }
 }
 
@@ -345,6 +349,144 @@ fn a_pause_never_waits_for_a_stride() {
       }
     }
     println!("a soup of 2048 x 2048, engines {only:?}: the slowest of nine pauses took {:.2} ms", worst * 1e3);
+  }
+}
+
+/// A pause stops a long step where it is, as fast as it stops a run: a step of 2^40 generations
+/// paused after 50 ms stays at the generation it reached, with nothing left of it to run. A
+/// fresh soup, whose first strides the recursion takes seconds over.
+#[test]
+#[ignore]
+fn a_pause_stops_a_long_step() {
+  let rule = Rule::named("B3/S23").unwrap();
+  let g = soup(2048, 2048, 2, 5);
+  for (name, config) in [
+    ("Config::cpu()", Config::cpu()),
+    ("the recursion alone", Config { regime: Some(Regime::HostRecursion), ..Config::cpu() }),
+    ("plain cells alone", Config { regime: Some(Regime::PlainCells), ..Config::cpu() }),
+  ] {
+    let s = session(&rule, &g, config, Duration::from_millis(2));
+    let start = s.status().generation;
+    s.step(1 << 40);
+    std::thread::sleep(Duration::from_millis(50));
+    // (the status follows the step stride by stride)
+    assert!(s.status().pending_steps > 0, "{name}: no step under way 50 ms after it was asked for: {:?}", s.status());
+    // from the pause to the frame of the generation the step stopped at (a settle alone would
+    // wait for the step's end, were what is left of it not dropped)
+    let t = Instant::now();
+    s.pause();
+    while s.status().pending_steps > 0 {
+      assert!(t.elapsed() < Duration::from_secs(1), "{name}: steps left a second after a pause: {:?}", s.status());
+      std::thread::sleep(Duration::from_micros(200));
+    }
+    s.settle();
+    let dt = t.elapsed().as_secs_f64();
+    let st = s.status();
+    let f = s.frame();
+    println!(
+      "a soup of 2048 x 2048, {name}: a step of 2^40 generations paused after 50 ms at generation {} ({} run); its frame {:.2} ms after the pause",
+      st.generation,
+      st.generation - start,
+      dt * 1e3
+    );
+    assert_eq!(st.pending_steps, 0, "{name}: steps left after a pause");
+    assert!(st.generation < start + (1 << 40), "{name}: the step ran to its end ({}) in 50 ms", st.generation);
+    assert_eq!(f.generation, st.generation, "{name}: the frame after the pause");
+    // paused means paused: the step does not go on
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(s.status().generation, st.generation, "{name}: the step went on after the pause");
+    assert_eq!(s.frame().generation, st.generation, "{name}: a frame of the step went out after the pause");
+    assert!(dt < ms(60.0), "{name}: a pause of a long step took {:.2} ms", dt * 1e3);
+  }
+}
+
+/// A long step on a 500 Hz display gets its frames as a run at full speed does, a moved view is
+/// shown as while it plays, and its status follows it: plain cells alone, whose step of 2^40
+/// generations runs as long as the test looks. Then a step to a generation far ahead by the
+/// recursion alone, whose strides grow up to what is left: it ends there exactly, with frames on
+/// the way.
+#[test]
+#[ignore]
+fn a_long_step_shows_how_far_it_is() {
+  for (name, rule, g) in cases() {
+    let s = session(&rule, &g, Config { regime: Some(Regime::PlainCells), ..Config::default() }, Duration::from_millis(2));
+    s.step(1 << 40);
+    std::thread::sleep(Duration::from_millis(500));
+    let (g0, p0) = (s.status().generation, s.status().pending_steps);
+    let mut last = s.frame();
+    let first = last.clone();
+    let mut gaps = Vec::new();
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(3) {
+      let Some(f) = s.frame_after(last.seq, Duration::from_millis(100)) else { continue };
+      if f.seq == last.seq + 1 {
+        gaps.push(f.at.duration_since(last.at).as_secs_f64());
+      }
+      assert!(f.generation >= last.generation, "{name}: frame at generation {} after one at {}", f.generation, last.generation);
+      last = f;
+    }
+    let fps = (last.seq - first.seq) as f64 / last.at.duration_since(first.at).as_secs_f64();
+    let st = s.status();
+    assert!(
+      st.generation > g0 && st.pending_steps < p0 && st.pending_steps + st.generation == g0 + p0,
+      "{name}: the status of a long step: {st:?}, 3 s before at {g0} with {p0} left"
+    );
+    let gaps = drive::Dist::of(gaps);
+    // views moved while it steps (drive::pans settles at its end, which a step of 2^40 never does)
+    let home = s.frame().view;
+    let mut pans = Vec::new();
+    for i in 0..100 {
+      let before = s.frame();
+      let v = View { x: home.x + 8 * ((i as i64 % 9) - 4), y: home.y + 8 * ((i as i64 % 5) - 2), ..home };
+      if v == before.view {
+        continue;
+      }
+      let t = Instant::now();
+      s.set_view(v);
+      drive::frame_when(&s, before.seq, |f| f.view == v);
+      pans.push(t.elapsed().as_secs_f64());
+    }
+    let pan = drive::Dist::of(pans);
+    let pause = drive::pause(&s);
+    println!(
+      "{name}, plain cells alone: a step of 2^40 generations at {:.0} frames/s, {:.3e} generations/s; frame gaps {} ms; a moved view shown after {} ms; paused in {:.2} ms",
+      fps,
+      (st.generation - g0) as f64 / 3.0,
+      gaps.ms(),
+      pan.ms(),
+      pause * 1e3
+    );
+    let (frames, p99, max) = bounds();
+    assert!(fps > frames && gaps.p99 < ms(p99) && gaps.max < ms(max), "{name}: frames of a long step at {fps:.0} a second, gaps {} ms", gaps.ms());
+    assert!(pan.median < ms(6.0) && pan.p99 < ms(60.0), "{name}: a moved view during a long step took {} ms", pan.ms());
+    assert!(pause < ms(60.0), "{name}: a pause of a long step took {:.2} ms", pause * 1e3);
+    // the recursion alone, to a generation far ahead (not squares.rle, which grows without
+    // settling: plain cells run it faster than the recursion, whose steps cross nothing there)
+    if name.contains("squares") {
+      continue;
+    }
+    let s = session(&rule, &g, Config { regime: Some(Regime::HostRecursion), ..Config::default() }, Duration::from_millis(2));
+    let target = (1u64 << 50) + 272;
+    let t = Instant::now();
+    s.step(target);
+    let mut seq = s.frame().seq;
+    let mut on_the_way = 0;
+    loop {
+      if let Some(f) = s.frame_after(seq, Duration::from_millis(100)) {
+        seq = f.seq;
+        if f.generation == target {
+          break;
+        }
+        on_the_way += 1;
+      }
+      assert!(t.elapsed() < Duration::from_secs(60), "{name}: a step to 2^50 + 272 is at {:?} after a minute", s.status());
+    }
+    let took = t.elapsed().as_secs_f64();
+    // (the status is refreshed just after the frame goes out)
+    s.settle();
+    let st = s.status();
+    assert!(st.generation == target && st.pending_steps == 0, "{name}: {st:?}");
+    println!("{name}, the recursion alone: a step to generation 2^50 + 272 in {took:.3} s, {on_the_way} frames on the way");
   }
 }
 

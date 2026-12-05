@@ -1,0 +1,211 @@
+new: C:\git\rust\hutton32-gpu\target\release\deps\latency-dcbf07735c3859dc.exe
+old: C:\Users\bernkastel\AppData\Local\Temp\claude\s\881722337800\scratchpad\target-ab\release\deps\latency-dcbf07735c3859dc.exe
+timer: 1.000 ms
+===== round 1 keys_and_strokes_are_answered_within_a_frame [new] ok  (04:33:41 to 04:33:42; cpu before 17 %)
+test keys_and_strokes_are_answered_within_a_frame ... a soup of Life, 512 x 512: key step 0.27 / 0.41 / 0.51 ms, edit 0.23 / 0.39 / 0.54 ms (median / p99 / max)
+a soup of Life, 512 x 512: a step of 272 generations 1.78 / 8.48 / 8.48 ms
+a soup of Hutton32b, 256 x 256: key step 0.08 / 0.43 / 0.47 ms, edit 0.09 / 0.30 / 0.32 ms (median / p99 / max)
+a soup of Hutton32b, 256 x 256: a step of 272 generations 0.46 / 0.68 / 0.68 ms
+misc/squares.rle: key step 0.33 / 0.66 / 0.74 ms, edit 0.14 / 0.35 / 0.38 ms (median / p99 / max)
+misc/squares.rle: a step of 272 generations 7.84 / 18.55 / 18.55 ms
+presets/hutton32b_8bit_counter.rle: key step 0.07 / 0.28 / 0.41 ms, edit 0.08 / 0.36 / 0.52 ms (median / p99 / max)
+presets/hutton32b_8bit_counter.rle: a step of 272 generations 2.05 / 2.71 / 2.71 ms
+===== round 1 keys_and_strokes_are_answered_within_a_frame [old] ok  (04:33:48 to 04:33:50; cpu before 16 %)
+test keys_and_strokes_are_answered_within_a_frame ... a soup of Life, 512 x 512: key step 0.27 / 0.44 / 0.54 ms, edit 0.23 / 0.31 / 0.32 ms (median / p99 / max)
+a soup of Life, 512 x 512: a step of 272 generations 1.88 / 7.05 / 7.05 ms
+a soup of Hutton32b, 256 x 256: key step 0.08 / 0.30 / 0.44 ms, edit 0.22 / 0.33 / 0.38 ms (median / p99 / max)
+a soup of Hutton32b, 256 x 256: a step of 272 generations 0.57 / 0.86 / 0.86 ms
+misc/squares.rle: key step 0.50 / 0.82 / 0.88 ms, edit 0.15 / 0.46 / 0.57 ms (median / p99 / max)
+misc/squares.rle: a step of 272 generations 6.17 / 13.21 / 13.21 ms
+presets/hutton32b_8bit_counter.rle: key step 0.06 / 0.21 / 0.23 ms, edit 0.08 / 0.37 / 0.43 ms (median / p99 / max)
+presets/hutton32b_8bit_counter.rle: a step of 272 generations 1.81 / 2.62 / 2.62 ms
+===== round 1 a_500_hz_display_gets_its_frames [new] ok  (04:33:53 to 04:34:15; cpu before 19 %)
+test a_500_hz_display_gets_its_frames ... a soup of Life, 512 x 512: 443 frames/s, 2.309e13 generations/s by Some(Host); frame gaps 2.23 / 2.68 / 11.23 ms; frames cut in 0.22 / 0.52 / 1.49 ms
+a soup of Hutton32b, 256 x 256: 505 frames/s, 1.913e14 generations/s by Some(Host); frame gaps 1.94 / 2.31 / 4.00 ms; frames cut in 0.16 / 0.35 / 0.72 ms
+misc/squares.rle: 487 frames/s, 3.336e4 generations/s by Some(HostCells); frame gaps 2.01 / 2.78 / 12.66 ms; frames cut in 0.13 / 0.25 / 0.97 ms
+presets/hutton32b_8bit_counter.rle: 507 frames/s, 1.866e14 generations/s by Some(Host); frame gaps 1.94 / 2.33 / 5.91 ms; frames cut in 0.10 / 0.23 / 0.52 ms
+===== round 1 a_500_hz_display_gets_its_frames [old] ok  (04:34:21 to 04:34:44; cpu before 19 %)
+test a_500_hz_display_gets_its_frames ... a soup of Life, 512 x 512: 444 frames/s, 2.472e13 generations/s by Some(Host); frame gaps 2.22 / 2.78 / 11.81 ms; frames cut in 0.22 / 0.52 / 1.11 ms
+a soup of Hutton32b, 256 x 256: 502 frames/s, 1.900e14 generations/s by Some(Host); frame gaps 1.94 / 2.30 / 6.28 ms; frames cut in 0.17 / 0.34 / 0.54 ms
+misc/squares.rle: 490 frames/s, 3.372e4 generations/s by Some(HostCells); frame gaps 2.01 / 2.53 / 7.31 ms; frames cut in 0.14 / 0.27 / 0.45 ms
+presets/hutton32b_8bit_counter.rle: 508 frames/s, 1.519e14 generations/s by Some(Host); frame gaps 1.94 / 2.30 / 4.65 ms; frames cut in 0.10 / 0.24 / 0.63 ms
+===== round 1 a_pace_is_kept [new] ok  (04:34:47 to 04:35:27; cpu before 18 %)
+test a_pace_is_kept ... a soup of Life, 512 x 512: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.36 / 101.36 ms
+a soup of Life, 512 x 512: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 17.19 / 18.03 ms
+a soup of Life, 512 x 512: asked 1000 generations/s: 999.82 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.38 / 17.71 ms
+a soup of Hutton32b, 256 x 256: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 99.99 / 101.76 / 101.76 ms
+a soup of Hutton32b, 256 x 256: asked 60 generations/s: 60.00 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.96 / 17.96 ms
+a soup of Hutton32b, 256 x 256: asked 1000 generations/s: 999.91 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.45 / 17.27 ms
+misc/squares.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 99.98 / 101.65 / 101.65 ms
+misc/squares.rle: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.66 / 17.17 / 18.32 ms
+misc/squares.rle: asked 1000 generations/s: 999.80 generations/s, 62.5 frames/s; frame gaps 16.01 / 16.57 / 17.85 ms
+presets/hutton32b_8bit_counter.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.35 / 101.35 ms
+presets/hutton32b_8bit_counter.rle: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 17.02 / 17.92 ms
+presets/hutton32b_8bit_counter.rle: asked 1000 generations/s: 999.93 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.25 / 17.25 ms
+===== round 1 a_pace_is_kept [old] FAILED  (04:35:36 to 04:36:06; cpu before 19 %)
+test a_pace_is_kept ... a soup of Life, 512 x 512: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.01 / 101.38 / 101.38 ms
+a soup of Life, 512 x 512: asked 60 generations/s: 60.00 generations/s, 60.0 frames/s; frame gaps 16.67 / 17.03 / 18.26 ms
+a soup of Life, 512 x 512: asked 1000 generations/s: 999.91 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.43 / 17.73 ms
+a soup of Hutton32b, 256 x 256: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.58 / 101.58 ms
+a soup of Hutton32b, 256 x 256: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.86 / 17.90 ms
+a soup of Hutton32b, 256 x 256: asked 1000 generations/s: 999.96 generations/s, 62.2 frames/s; frame gaps 16.00 / 17.04 / 18.58 ms
+misc/squares.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.01 / 101.64 / 101.64 ms
+misc/squares.rle: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 17.16 / 18.36 ms
+misc/squares.rle: asked 1000 generations/s: 992.36 generations/s, 55.4 frames/s; frame gaps 16.01 / 83.52 / 169.45 ms
+thread 'a_pace_is_kept' (20920) panicked at ghl\tests\latency.rs:297:7:
+===== round 1 races_hold_no_frame_up [new] ok  (04:36:12 to 04:37:14; cpu before 16 %)
+test races_hold_no_frame_up ... a soup of Life, 512 x 512: 443 frames/s, 2.540e13 generations/s by Some(Host); frame gaps 2.21 / 2.94 / 16.03 ms; Races { held: 2, chased: 2, from_gpu: 0, changed: 1, leapt: 1, not_held: 3, longest_hold: 153.1µs }
+a soup of Life, 512 x 512, with the GPU: 466 frames/s, 2.689e13 generations/s by Some(Host); frame gaps 2.18 / 2.42 / 9.26 ms; Races { held: 4, chased: 3, from_gpu: 0, changed: 2, leapt: 1, not_held: 3, longest_hold: 94µs }
+a soup of Hutton32b, 256 x 256: 510 frames/s, 2.069e14 generations/s by Some(Host); frame gaps 1.94 / 2.17 / 2.57 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 158.6µs }
+a soup of Hutton32b, 256 x 256, with the GPU: 477 frames/s, 1.835e14 generations/s by Some(Host); frame gaps 1.94 / 4.26 / 44.20 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 133.8µs }
+misc/squares.rle: 491 frames/s, 3.749e4 generations/s by Some(HostCells); frame gaps 2.03 / 2.26 / 6.62 ms; Races { held: 5, chased: 5, from_gpu: 0, changed: 0, leapt: 0, not_held: 0, longest_hold: 113.3µs }
+misc/squares.rle, with the GPU: 331 frames/s, 7.746e4 generations/s by Some(GpuSharedTile); frame gaps 2.99 / 3.86 / 6.56 ms; Races { held: 6, chased: 6, from_gpu: 3, changed: 2, leapt: 1, not_held: 0, longest_hold: 130µs }
+presets/hutton32b_8bit_counter.rle: 512 frames/s, 2.020e14 generations/s by Some(Host); frame gaps 1.94 / 2.13 / 4.13 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 87.6µs }
+presets/hutton32b_8bit_counter.rle, with the GPU: 511 frames/s, 1.905e14 generations/s by Some(Host); frame gaps 1.94 / 2.17 / 5.24 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 169.8µs }
+===== round 1 races_hold_no_frame_up [old] ok  (04:37:17 to 04:38:19; cpu before 11 %)
+test races_hold_no_frame_up ... a soup of Life, 512 x 512: 448 frames/s, 2.644e13 generations/s by Some(Host); frame gaps 2.20 / 2.58 / 8.55 ms; Races { held: 2, chased: 2, from_gpu: 0, changed: 1, leapt: 1, not_held: 3, longest_hold: 170.7µs }
+a soup of Life, 512 x 512, with the GPU: 455 frames/s, 2.656e13 generations/s by Some(Host); frame gaps 2.19 / 2.46 / 8.29 ms; Races { held: 4, chased: 3, from_gpu: 0, changed: 2, leapt: 1, not_held: 3, longest_hold: 93.3µs }
+a soup of Hutton32b, 256 x 256: 510 frames/s, 2.080e14 generations/s by Some(Host); frame gaps 1.94 / 2.18 / 2.41 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 124.2µs }
+a soup of Hutton32b, 256 x 256, with the GPU: 510 frames/s, 2.065e14 generations/s by Some(Host); frame gaps 1.94 / 2.18 / 2.45 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 132.3µs }
+misc/squares.rle: 492 frames/s, 3.566e4 generations/s by Some(HostCells); frame gaps 2.01 / 2.26 / 16.21 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 0, leapt: 0, not_held: 0, longest_hold: 39.6µs }
+misc/squares.rle, with the GPU: 332 frames/s, 9.091e4 generations/s by Some(GpuSharedTile); frame gaps 2.96 / 3.53 / 4.61 ms; Races { held: 5, chased: 5, from_gpu: 4, changed: 1, leapt: 0, not_held: 0, longest_hold: 326.1µs }
+presets/hutton32b_8bit_counter.rle: 510 frames/s, 1.929e14 generations/s by Some(Host); frame gaps 1.94 / 2.15 / 7.15 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 82.3µs }
+presets/hutton32b_8bit_counter.rle, with the GPU: 511 frames/s, 1.922e14 generations/s by Some(Host); frame gaps 1.94 / 2.14 / 5.08 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 89.9µs }
+===== round 1 a_reclaimed_memo_holds_no_frame_up [new] ok  (04:38:22 to 04:38:28; cpu before 11 %)
+test a_reclaimed_memo_holds_no_frame_up ... a soup of Life, 512 x 512, memo limit 64 MB: 436 frames/s, 1.106e13 generations/s by Some(Host); frame gaps 2.21 / 3.13 / 4.12 ms; 169 reclaims in parts
+===== round 1 a_reclaimed_memo_holds_no_frame_up [old] ok  (04:38:31 to 04:38:36; cpu before 5 %)
+test a_reclaimed_memo_holds_no_frame_up ... a soup of Life, 512 x 512, memo limit 64 MB: 436 frames/s, 1.112e13 generations/s by Some(Host); frame gaps 2.21 / 3.19 / 3.58 ms; 169 reclaims in parts
+===== round 1 a_growing_memo_holds_no_frame_up [new] ok  (04:38:39 to 04:39:47; cpu before 10 %)
+test a_growing_memo_holds_no_frame_up ... a soup of Life, 512 x 512, the memory limit as it is: 453 frames/s, 2.198e13 generations/s; frame gaps 2.20 / 2.60 / 10.34 ms; 2 reclaims
+a soup of Life, 512 x 512, a memory limit of 1024 MB: 451 frames/s, 1.356e13 generations/s; frame gaps 2.19 / 3.14 / 4.79 ms; 28 reclaims
+a soup of Life, 2560 x 1440, the memory limit as it is: 448 frames/s, 2.551e13 generations/s; frame gaps 2.21 / 2.61 / 11.79 ms; 3 reclaims
+a soup of Life, 2560 x 1440, a memory limit of 1024 MB: 446 frames/s, 1.696e13 generations/s; frame gaps 2.20 / 3.18 / 8.39 ms; 28 reclaims
+===== round 1 a_growing_memo_holds_no_frame_up [old] ok  (04:39:50 to 04:40:57; cpu before 9 %)
+test a_growing_memo_holds_no_frame_up ... a soup of Life, 512 x 512, the memory limit as it is: 450 frames/s, 2.183e13 generations/s; frame gaps 2.20 / 2.60 / 10.54 ms; 2 reclaims
+a soup of Life, 512 x 512, a memory limit of 1024 MB: 449 frames/s, 1.347e13 generations/s; frame gaps 2.19 / 3.06 / 7.33 ms; 28 reclaims
+a soup of Life, 2560 x 1440, the memory limit as it is: 447 frames/s, 2.544e13 generations/s; frame gaps 2.21 / 2.60 / 10.77 ms; 3 reclaims
+a soup of Life, 2560 x 1440, a memory limit of 1024 MB: 445 frames/s, 1.638e13 generations/s; frame gaps 2.20 / 3.29 / 7.18 ms; 28 reclaims
+===== round 1 a_pause_never_waits_for_a_stride [new] ok  (04:41:01 to 04:41:02; cpu before 8 %)
+test a_pause_never_waits_for_a_stride ... a soup of 2048 x 2048, engines None: the slowest of nine pauses took 3.14 ms
+a soup of 2048 x 2048, engines Some(HostRecursion): the slowest of nine pauses took 11.86 ms
+a soup of 2048 x 2048, engines Some(PlainCells): the slowest of nine pauses took 0.97 ms
+===== round 1 a_pause_never_waits_for_a_stride [old] ok  (04:41:05 to 04:41:07; cpu before 12 %)
+test a_pause_never_waits_for_a_stride ... a soup of 2048 x 2048, engines None: the slowest of nine pauses took 2.56 ms
+a soup of 2048 x 2048, engines Some(HostRecursion): the slowest of nine pauses took 23.15 ms
+a soup of 2048 x 2048, engines Some(PlainCells): the slowest of nine pauses took 3.08 ms
+===== round 1 a_long_step_shows_how_far_it_is [new] FAILED  (04:41:17 to 04:41:21; cpu before 14 %)
+test a_long_step_shows_how_far_it_is ... a soup of Life, 512 x 512, plain cells alone: a step of 2^40 generations at 428 frames/s, 1.185e5 generations/s; frame gaps 1.95 / 4.46 / 211.80 ms; a moved view shown after 1.94 / 2.35 / 3.42 ms; paused in 0.09 ms
+thread 'a_long_step_shows_how_far_it_is' (16532) panicked at ghl\tests\latency.rs:460:5:
+===== round 1 a_pause_stops_a_long_step [new] ok  (04:41:24 to 04:41:24; cpu before 18 %)
+test a_pause_stops_a_long_step ... a soup of 2048 x 2048, Config::cpu(): a step of 2^40 generations paused after 50 ms at generation 222 (222 run); its frame 0.52 ms after the pause
+a soup of 2048 x 2048, the recursion alone: a step of 2^40 generations paused after 50 ms at generation 1 (1 run); its frame 0.48 ms after the pause
+a soup of 2048 x 2048, plain cells alone: a step of 2^40 generations paused after 50 ms at generation 211 (211 run); its frame 0.52 ms after the pause
+===== round 2 keys_and_strokes_are_answered_within_a_frame [new] ok  (04:41:27 to 04:41:29; cpu before 15 %)
+test keys_and_strokes_are_answered_within_a_frame ... a soup of Life, 512 x 512: key step 0.26 / 0.38 / 0.48 ms, edit 0.23 / 0.60 / 1.35 ms (median / p99 / max)
+a soup of Life, 512 x 512: a step of 272 generations 1.81 / 8.42 / 8.42 ms
+a soup of Hutton32b, 256 x 256: key step 0.09 / 0.42 / 0.45 ms, edit 0.09 / 0.34 / 0.49 ms (median / p99 / max)
+a soup of Hutton32b, 256 x 256: a step of 272 generations 0.51 / 0.94 / 0.94 ms
+misc/squares.rle: key step 0.40 / 0.95 / 1.17 ms, edit 0.14 / 0.35 / 0.36 ms (median / p99 / max)
+misc/squares.rle: a step of 272 generations 7.93 / 11.34 / 11.34 ms
+presets/hutton32b_8bit_counter.rle: key step 0.06 / 0.24 / 0.44 ms, edit 0.08 / 0.25 / 0.39 ms (median / p99 / max)
+presets/hutton32b_8bit_counter.rle: a step of 272 generations 1.92 / 5.39 / 5.39 ms
+===== round 2 keys_and_strokes_are_answered_within_a_frame [old] ok  (04:41:32 to 04:41:33; cpu before 16 %)
+test keys_and_strokes_are_answered_within_a_frame ... a soup of Life, 512 x 512: key step 0.26 / 0.42 / 0.44 ms, edit 0.10 / 0.16 / 0.22 ms (median / p99 / max)
+a soup of Life, 512 x 512: a step of 272 generations 2.03 / 7.70 / 7.70 ms
+a soup of Hutton32b, 256 x 256: key step 0.10 / 0.65 / 1.04 ms, edit 0.11 / 0.59 / 0.63 ms (median / p99 / max)
+a soup of Hutton32b, 256 x 256: a step of 272 generations 0.54 / 1.18 / 1.18 ms
+misc/squares.rle: key step 0.51 / 1.48 / 3.30 ms, edit 0.15 / 0.48 / 0.74 ms (median / p99 / max)
+misc/squares.rle: a step of 272 generations 5.78 / 11.74 / 11.74 ms
+presets/hutton32b_8bit_counter.rle: key step 0.07 / 0.41 / 0.54 ms, edit 0.08 / 0.28 / 0.30 ms (median / p99 / max)
+presets/hutton32b_8bit_counter.rle: a step of 272 generations 1.81 / 2.47 / 2.47 ms
+===== round 2 a_500_hz_display_gets_its_frames [new] ok  (04:41:39 to 04:42:02; cpu before 16 %)
+test a_500_hz_display_gets_its_frames ... a soup of Life, 512 x 512: 443 frames/s, 2.481e13 generations/s by Some(Host); frame gaps 2.23 / 2.75 / 9.07 ms; frames cut in 0.23 / 0.55 / 0.94 ms
+a soup of Hutton32b, 256 x 256: 505 frames/s, 1.934e14 generations/s by Some(Host); frame gaps 1.94 / 2.30 / 4.06 ms; frames cut in 0.16 / 0.31 / 0.69 ms
+misc/squares.rle: 490 frames/s, 3.265e4 generations/s by Some(HostCells); frame gaps 2.01 / 2.59 / 8.24 ms; frames cut in 0.13 / 0.28 / 0.56 ms
+presets/hutton32b_8bit_counter.rle: 509 frames/s, 1.918e14 generations/s by Some(Host); frame gaps 1.94 / 2.31 / 3.96 ms; frames cut in 0.10 / 0.24 / 0.78 ms
+===== round 2 a_500_hz_display_gets_its_frames [old] ok  (04:42:08 to 04:42:30; cpu before 19 %)
+test a_500_hz_display_gets_its_frames ... a soup of Life, 512 x 512: 445 frames/s, 2.498e13 generations/s by Some(Host); frame gaps 2.22 / 2.66 / 8.95 ms; frames cut in 0.22 / 0.50 / 3.06 ms
+a soup of Hutton32b, 256 x 256: 500 frames/s, 1.892e14 generations/s by Some(Host); frame gaps 1.94 / 2.34 / 7.54 ms; frames cut in 0.17 / 0.34 / 0.80 ms
+misc/squares.rle: 489 frames/s, 3.141e4 generations/s by Some(HostCells); frame gaps 2.01 / 2.60 / 12.23 ms; frames cut in 0.14 / 0.29 / 0.60 ms
+presets/hutton32b_8bit_counter.rle: 508 frames/s, 1.466e14 generations/s by Some(Host); frame gaps 1.94 / 2.33 / 5.63 ms; frames cut in 0.10 / 0.24 / 1.32 ms
+===== round 2 a_pace_is_kept [new] ok  (04:42:33 to 04:43:13; cpu before 19 %)
+test a_pace_is_kept ... a soup of Life, 512 x 512: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.35 / 101.35 ms
+a soup of Life, 512 x 512: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.88 / 18.01 ms
+a soup of Life, 512 x 512: asked 1000 generations/s: 999.86 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.31 / 17.67 ms
+a soup of Hutton32b, 256 x 256: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.57 / 101.57 ms
+a soup of Hutton32b, 256 x 256: asked 60 generations/s: 60.00 generations/s, 60.0 frames/s; frame gaps 16.67 / 17.06 / 17.99 ms
+a soup of Hutton32b, 256 x 256: asked 1000 generations/s: 999.92 generations/s, 62.2 frames/s; frame gaps 16.01 / 16.91 / 18.20 ms
+misc/squares.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 99.98 / 101.74 / 101.74 ms
+misc/squares.rle: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 17.14 / 18.25 ms
+misc/squares.rle: asked 1000 generations/s: 999.79 generations/s, 62.5 frames/s; frame gaps 16.02 / 16.44 / 17.73 ms
+presets/hutton32b_8bit_counter.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.25 / 101.25 ms
+presets/hutton32b_8bit_counter.rle: asked 60 generations/s: 60.00 generations/s, 60.0 frames/s; frame gaps 16.67 / 17.13 / 17.91 ms
+presets/hutton32b_8bit_counter.rle: asked 1000 generations/s: 999.92 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.17 / 17.25 ms
+===== round 2 a_pace_is_kept [old] ok  (04:43:16 to 04:43:56; cpu before 15 %)
+test a_pace_is_kept ... a soup of Life, 512 x 512: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.00 / 101.36 / 101.36 ms
+a soup of Life, 512 x 512: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.90 / 18.02 ms
+a soup of Life, 512 x 512: asked 1000 generations/s: 999.83 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.29 / 17.74 ms
+a soup of Hutton32b, 256 x 256: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 99.99 / 101.58 / 101.58 ms
+a soup of Hutton32b, 256 x 256: asked 60 generations/s: 60.00 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.90 / 17.94 ms
+a soup of Hutton32b, 256 x 256: asked 1000 generations/s: 999.95 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.18 / 17.27 ms
+misc/squares.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 99.99 / 101.64 / 101.64 ms
+misc/squares.rle: asked 60 generations/s: 59.99 generations/s, 60.0 frames/s; frame gaps 16.69 / 17.27 / 18.33 ms
+misc/squares.rle: asked 1000 generations/s: 999.77 generations/s, 62.5 frames/s; frame gaps 16.01 / 16.50 / 17.78 ms
+presets/hutton32b_8bit_counter.rle: asked 10 generations/s: 10.00 generations/s, 10.0 frames/s; frame gaps 100.01 / 101.26 / 101.26 ms
+presets/hutton32b_8bit_counter.rle: asked 60 generations/s: 60.00 generations/s, 60.0 frames/s; frame gaps 16.67 / 16.88 / 17.91 ms
+presets/hutton32b_8bit_counter.rle: asked 1000 generations/s: 999.90 generations/s, 62.5 frames/s; frame gaps 16.00 / 16.18 / 16.25 ms
+===== round 2 races_hold_no_frame_up [new] ok  (04:44:03 to 04:45:05; cpu before 15 %)
+test races_hold_no_frame_up ... a soup of Life, 512 x 512: 447 frames/s, 2.464e13 generations/s by Some(Host); frame gaps 2.21 / 2.65 / 10.52 ms; Races { held: 2, chased: 2, from_gpu: 0, changed: 1, leapt: 1, not_held: 3, longest_hold: 473.2µs }
+a soup of Life, 512 x 512, with the GPU: 452 frames/s, 2.544e13 generations/s by Some(Host); frame gaps 2.20 / 2.66 / 11.43 ms; Races { held: 4, chased: 3, from_gpu: 0, changed: 2, leapt: 1, not_held: 3, longest_hold: 201µs }
+a soup of Hutton32b, 256 x 256: 505 frames/s, 1.900e14 generations/s by Some(Host); frame gaps 1.94 / 2.33 / 3.00 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 134.4µs }
+a soup of Hutton32b, 256 x 256, with the GPU: 505 frames/s, 1.877e14 generations/s by Some(Host); frame gaps 1.94 / 2.30 / 5.52 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 166.3µs }
+misc/squares.rle: 484 frames/s, 3.172e4 generations/s by Some(HostCells); frame gaps 2.03 / 2.61 / 10.12 ms; Races { held: 5, chased: 5, from_gpu: 0, changed: 0, leapt: 0, not_held: 0, longest_hold: 52.6µs }
+misc/squares.rle, with the GPU: 482 frames/s, 3.110e4 generations/s by Some(HostCells); frame gaps 2.04 / 2.67 / 11.38 ms; Races { held: 8, chased: 8, from_gpu: 0, changed: 0, leapt: 0, not_held: 0, longest_hold: 109.7µs }
+presets/hutton32b_8bit_counter.rle: 509 frames/s, 1.830e14 generations/s by Some(Host); frame gaps 1.94 / 2.30 / 3.57 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 109.9µs }
+presets/hutton32b_8bit_counter.rle, with the GPU: 508 frames/s, 1.776e14 generations/s by Some(Host); frame gaps 1.94 / 2.30 / 5.20 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 126.3µs }
+===== round 2 races_hold_no_frame_up [old] ok  (04:45:08 to 04:46:10; cpu before 19 %)
+test races_hold_no_frame_up ... a soup of Life, 512 x 512: 446 frames/s, 2.454e13 generations/s by Some(Host); frame gaps 2.22 / 2.68 / 9.40 ms; Races { held: 2, chased: 2, from_gpu: 0, changed: 1, leapt: 1, not_held: 3, longest_hold: 642.4µs }
+a soup of Life, 512 x 512, with the GPU: 449 frames/s, 2.529e13 generations/s by Some(Host); frame gaps 2.20 / 2.50 / 10.81 ms; Races { held: 6, chased: 4, from_gpu: 0, changed: 3, leapt: 1, not_held: 3, longest_hold: 386.9µs }
+a soup of Hutton32b, 256 x 256: 501 frames/s, 1.893e14 generations/s by Some(Host); frame gaps 1.94 / 2.37 / 4.00 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 135.8µs }
+a soup of Hutton32b, 256 x 256, with the GPU: 503 frames/s, 1.867e14 generations/s by Some(Host); frame gaps 1.94 / 2.30 / 3.29 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 132.9µs }
+misc/squares.rle: 475 frames/s, 2.704e4 generations/s by Some(HostCells); frame gaps 2.05 / 3.11 / 14.06 ms; Races { held: 8, chased: 8, from_gpu: 0, changed: 0, leapt: 0, not_held: 0, longest_hold: 78µs }
+misc/squares.rle, with the GPU: 477 frames/s, 2.858e4 generations/s by Some(HostCells); frame gaps 2.07 / 2.80 / 9.64 ms; Races { held: 8, chased: 8, from_gpu: 0, changed: 0, leapt: 0, not_held: 0, longest_hold: 75.8µs }
+presets/hutton32b_8bit_counter.rle: 508 frames/s, 1.848e14 generations/s by Some(Host); frame gaps 1.94 / 2.29 / 3.00 ms; Races { held: 4, chased: 4, from_gpu: 0, changed: 1, leapt: 1, not_held: 0, longest_hold: 107.7µs }
+presets/hutton32b_8bit_counter.rle, with the GPU: 497 frames/s, 1.815e14 generations/s by Some(Host); frame gaps 1.94 / 3.04 / 29.51 ms; Races { held: 4, chased: 4, from_gpu: 1, changed: 2, leapt: 1, not_held: 0, longest_hold: 276.1µs }
+===== round 2 a_reclaimed_memo_holds_no_frame_up [new] ok  (04:46:13 to 04:46:19; cpu before 18 %)
+test a_reclaimed_memo_holds_no_frame_up ... a soup of Life, 512 x 512, memo limit 64 MB: 410 frames/s, 9.254e12 generations/s by Some(Host); frame gaps 2.23 / 4.26 / 42.39 ms; 135 reclaims in parts
+===== round 2 a_reclaimed_memo_holds_no_frame_up [old] ok  (04:46:22 to 04:46:27; cpu before 15 %)
+test a_reclaimed_memo_holds_no_frame_up ... a soup of Life, 512 x 512, memo limit 64 MB: 429 frames/s, 9.833e12 generations/s by Some(Host); frame gaps 2.24 / 3.47 / 4.41 ms; 146 reclaims in parts
+===== round 2 a_growing_memo_holds_no_frame_up [new] ok  (04:46:30 to 04:47:38; cpu before 17 %)
+test a_growing_memo_holds_no_frame_up ... a soup of Life, 512 x 512, the memory limit as it is: 444 frames/s, 2.052e13 generations/s; frame gaps 2.21 / 2.74 / 11.51 ms; 2 reclaims
+a soup of Life, 512 x 512, a memory limit of 1024 MB: 446 frames/s, 1.270e13 generations/s; frame gaps 2.20 / 3.18 / 5.57 ms; 25 reclaims
+a soup of Life, 2560 x 1440, the memory limit as it is: 441 frames/s, 2.358e13 generations/s; frame gaps 2.23 / 2.77 / 12.45 ms; 2 reclaims
+a soup of Life, 2560 x 1440, a memory limit of 1024 MB: 441 frames/s, 1.502e13 generations/s; frame gaps 2.23 / 3.17 / 8.19 ms; 25 reclaims
+===== round 2 a_growing_memo_holds_no_frame_up [old] FAILED  (04:47:41 to 04:48:12; cpu before 15 %)
+test a_growing_memo_holds_no_frame_up ... a soup of Life, 512 x 512, the memory limit as it is: 442 frames/s, 2.051e13 generations/s; frame gaps 2.22 / 2.76 / 11.22 ms; 2 reclaims
+a soup of Life, 512 x 512, a memory limit of 1024 MB: 438 frames/s, 1.235e13 generations/s; frame gaps 2.21 / 3.52 / 37.99 ms; 25 reclaims
+thread 'a_growing_memo_holds_no_frame_up' (21088) panicked at ghl\tests\latency.rs:239:7:
+a soup of Life, 512 x 512, a memory limit of 1024 MB: a frame came 37.99 ms after the one before
+===== round 2 a_pause_never_waits_for_a_stride [new] ok  (04:48:15 to 04:48:17; cpu before 16 %)
+test a_pause_never_waits_for_a_stride ... a soup of 2048 x 2048, engines None: the slowest of nine pauses took 2.04 ms
+a soup of 2048 x 2048, engines Some(HostRecursion): the slowest of nine pauses took 21.87 ms
+a soup of 2048 x 2048, engines Some(PlainCells): the slowest of nine pauses took 1.35 ms
+===== round 2 a_pause_never_waits_for_a_stride [old] ok  (04:48:27 to 04:48:29; cpu before 19 %)
+test a_pause_never_waits_for_a_stride ... a soup of 2048 x 2048, engines None: the slowest of nine pauses took 1.20 ms
+a soup of 2048 x 2048, engines Some(HostRecursion): the slowest of nine pauses took 12.91 ms
+a soup of 2048 x 2048, engines Some(PlainCells): the slowest of nine pauses took 4.50 ms
+===== round 2 a_long_step_shows_how_far_it_is [new] ok  (04:48:32 to 04:48:47; cpu before 16 %)
+test a_long_step_shows_how_far_it_is ... a soup of Life, 512 x 512, plain cells alone: a step of 2^40 generations at 510 frames/s, 1.696e5 generations/s; frame gaps 1.94 / 2.40 / 2.94 ms; a moved view shown after 1.94 / 2.59 / 2.73 ms; paused in 0.09 ms
+a soup of Life, 512 x 512, the recursion alone: a step to generation 2^50 + 272 in 0.226 s, 37 frames on the way
+a soup of Hutton32b, 256 x 256, plain cells alone: a step of 2^40 generations at 512 frames/s, 7.018e5 generations/s; frame gaps 1.91 / 2.21 / 3.15 ms; a moved view shown after 1.94 / 2.08 / 2.55 ms; paused in 0.07 ms
+a soup of Hutton32b, 256 x 256, the recursion alone: a step to generation 2^50 + 272 in 0.020 s, 25 frames on the way
+misc/squares.rle, plain cells alone: a step of 2^40 generations at 491 frames/s, 3.419e4 generations/s; frame gaps 2.02 / 2.47 / 5.60 ms; a moved view shown after 2.01 / 2.42 / 2.62 ms; paused in 0.19 ms
+presets/hutton32b_8bit_counter.rle, plain cells alone: a step of 2^40 generations at 511 frames/s, 1.439e5 generations/s; frame gaps 1.93 / 2.28 / 2.46 ms; a moved view shown after 1.93 / 2.19 / 2.29 ms; paused in 0.05 ms
+presets/hutton32b_8bit_counter.rle, the recursion alone: a step to generation 2^50 + 272 in 0.319 s, 34 frames on the way
+===== round 2 a_pause_stops_a_long_step [new] ok  (04:48:50 to 04:48:51; cpu before 12 %)
+test a_pause_stops_a_long_step ... a soup of 2048 x 2048, Config::cpu(): a step of 2^40 generations paused after 50 ms at generation 208 (208 run); its frame 0.55 ms after the pause
+a soup of 2048 x 2048, the recursion alone: a step of 2^40 generations paused after 50 ms at generation 1 (1 run); its frame 0.55 ms after the pause
+a soup of 2048 x 2048, plain cells alone: a step of 2^40 generations paused after 50 ms at generation 212 (212 run); its frame 0.55 ms after the pause
+sampler log: C:\Users\BERNKA~1\AppData\Local\Temp\claude\s\881722337800\scratchpad\ab-sampler.log
+
+[exited with code 0]

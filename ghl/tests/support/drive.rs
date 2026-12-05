@@ -55,16 +55,22 @@ pub fn frame_when(s: &Session, mut seq: u64, want: impl Fn(&Frame) -> bool) -> A
 /// A generation per keypress on a paused session, `n` times: from the key to the frame that shows
 /// the generation.
 pub fn key_steps(s: &Session, n: usize) -> Dist {
+  steps(s, n, 1)
+}
+
+/// A step of `generations` on a paused session, `n` times: from the key to the frame that shows
+/// the generation it ends at.
+pub fn steps(s: &Session, n: usize, generations: u64) -> Dist {
   s.pause();
   s.settle();
   let mut times = Vec::with_capacity(n);
   for _ in 0..n {
     let before = s.frame();
     let t = Instant::now();
-    s.step(1);
-    let f = frame_when(s, before.seq, |f| f.generation == before.generation + 1);
+    s.step(generations);
+    let f = frame_when(s, before.seq, |f| f.generation >= before.generation + generations);
     times.push(t.elapsed().as_secs_f64());
-    assert_eq!(f.generation, before.generation + 1);
+    assert_eq!(f.generation, before.generation + generations, "a step of {generations} from generation {}", before.generation);
   }
   Dist::of(times)
 }

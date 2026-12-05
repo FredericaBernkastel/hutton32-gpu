@@ -283,9 +283,15 @@ pub(crate) fn trace_ms() -> f64 {
   T0.get_or_init(Instant::now).elapsed().as_secs_f64() * 1e3
 }
 
-/// The longest stride (log2 of generations) a run within a time budget takes: a universe in which
-/// nothing happens any more would otherwise double its strides without end.
+/// The longest stride (log2 of generations) a run within a time budget takes when it has no end of
+/// its own ([`Universe::step_for`]): a universe in which nothing happens any more would otherwise
+/// double its strides without end. A run with an end ([`Universe::step_within`]) grows its strides
+/// up to that end.
 const MAX_PACE_LOG2: u32 = 30;
+
+/// The generations a run within a time budget that has no end of its own is given
+/// ([`Universe::step_for`]): more than any run reaches.
+const UNENDING: u64 = u64::MAX >> 2;
 
 /// Strides in a row that ran twice as fast or half as fast as strides of their length had, after
 /// which the engine stayed with is raced again (one stride's time says little on a busy machine).
@@ -840,11 +846,12 @@ impl Universe {
   /// too large for the budget still advances. A cycle that was detected is not skipped here:
   /// within a time budget it would be skipped without end.
   pub fn step_for(&mut self, budget: Duration) -> StepReport {
-    self.step_within(budget, u64::MAX >> 2)
+    self.step_within(budget, UNENDING)
   }
 
   /// [`Universe::step_for`] that stops after `generations` at the latest: what a paced run that
-  /// fell behind uses to catch up, a frame's time at a time.
+  /// fell behind uses to catch up, and a session's step to show how far it is, a frame's time at a
+  /// time. Its strides grow up to what is left, beyond the 2^30 generations of `step_for`'s.
   pub fn step_within(&mut self, budget: Duration, generations: u64) -> StepReport {
     let hub = self.hub.clone();
     let watch = self.watch.get_or_insert_with(|| Watch::new(hub.interrupt.clone())).clone();
@@ -4478,6 +4485,11 @@ impl Core {
     let t0 = Instant::now();
     let mut rep = StepReport::default();
     let mut left = cap;
+    // the longest stride: a run with an end of its own (a session's step, a pace caught up) stops
+    // there, and its strides may grow up to it (a step to a generation far ahead is crossed in
+    // strides the recursion makes as long as it can, not in strides of 2^30)
+    // (62: the generation a run stops at is below 2^62)
+    let max_pace = if cap >= UNENDING { MAX_PACE_LOG2 } else { 62 };
     // a shorter stride that fills what the budget leaves
     let mut fill: Option<u32> = None;
     self.chase.budget = budget;
@@ -4505,7 +4517,7 @@ impl Core {
       let on_host = matches!(self.pin, Some(p) if p.engine == EngineKind::Host) || (self.pin.is_none() && self.host_alone && !self.tiles_ahead);
       // (the recursion's pace is that of its step: a generation at a time costs it every cell,
       // so it takes a duel's 64 generations at the least)
-      let pace = self.pace_k.min(MAX_PACE_LOG2).max(if on_gpu { GPU_PACE_LOG2 } else if on_host { 6 } else { 0 });
+      let pace = self.pace_k.min(max_pace).max(if on_gpu { GPU_PACE_LOG2 } else if on_host { 6 } else { 0 });
       // a look: nobody is stayed with, single generations set the pace, and there is somebody to
       // find (the recursion and the GPU beside plain cells; the GPU beside the recursion)
       // (a look is a chase: plain cells go on with their single generations while the others
@@ -4697,7 +4709,9 @@ impl Core {
             // (the recursion's stride grows fourfold: a stride of another length is another step,
             // of which it has learned nothing at the levels above the step's, and it gets from 64
             // generations to 2^30 in half the strides that it would else)
-            self.pace_k = (k + if on_host { 2 } else { 1 }).min(MAX_PACE_LOG2);
+            // (a stride the end of the run made shorter than the pace's says nothing of the pace:
+            // a key's single generation leaves the pace of the run before it as it was)
+            self.pace_k = (k + if on_host { 2 } else { 1 }).min(max_pace).max(self.pace_k);
           } else if dt > budget.mul_f64(shrink) && k > 0 && !on_host {
             self.pace_k = k - 1;
           }
@@ -4708,7 +4722,7 @@ impl Core {
       }
       // what is next: the pace's stride if it fits what is left, else the longest shorter one
       let rest = budget.saturating_sub(t0.elapsed()).as_secs_f64();
-      let want = self.pace_k.min(MAX_PACE_LOG2);
+      let want = self.pace_k.min(max_pace);
       if per * (1u64 << want) as f64 <= rest {
         fill = None;
         continue;
