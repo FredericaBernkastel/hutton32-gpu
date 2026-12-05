@@ -25,6 +25,7 @@ import struct
 import sys
 import urllib.parse
 
+import controls
 import icons
 import pictos
 
@@ -436,6 +437,8 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 @media (prefers-reduced-motion:reduce){[class*="k-in"],.k-turn,.k-pulse{animation:none!important} .k-changed::after{animation:none!important;opacity:0}}
 '''
 
+# the controls (ui/tools/controls.py), before the motion
+CSS = CSS.replace("\n/* ---- motion ---", "\n" + controls.CSS.strip("\n") + "\n\n/* ---- motion ---", 1)
 CSS = CSS.replace("__LAMP_CSS__", " ".join(
     f'.k-lamp.is-{fam}{{--e:var({tok});--lamp:url("light/lamp-{tok[4:]}.jpg")}}' for fam, tok in pictos.FAMILIES))
 # in the specification the icons' rules stand in their own block, and the pictures of light lie one directory down
@@ -648,6 +651,41 @@ def bars_and_lines(w, h):
 # ---- the page ---------------------------------------------------------------------------------------------
 def top(pairs, n=6, unit=""):
     return ", ".join(f"{k}{unit} ({v})" for k, v in pairs[:n])
+
+
+def hutton32():
+    """Hutton32's 32 colours, as the rule's palette gives them to the drawings (research/out/figparts)."""
+    d = json.load(open(os.path.join(ROOT, "research", "out", "figparts", "figparts.json"), encoding="utf-8"))["tiles"]["squares"]
+    assert d["rule"] == "Hutton32" and len(d["palette"]) == 32
+    return ["#%02x%02x%02x" % tuple(c) for c in d["palette"]]
+
+
+def controls_page(comp):
+    """The controls on the kit's page: one block of every control in a state that shows it, their measures, and the
+    map from shadcn/ui's components to the kit."""
+    c = controls.counts()
+    m, o = controls.map_rows()
+    rows = (
+        ("Input", "<code>.k-input</code>: 23 high at 15 %, one corner cut 6; an icon of 14, the words in Medium 12, a hint in the third ink; <code>.k-large</code>, 32 high in Medium 15, for the field that is a place's way in, as the settings' search is; a caret of one pixel in the focus colour; its own small buttons of 18", "ours, from the field"),
+        ("Switch, check", "<code>.k-switch</code>: 34 × 16 at 30 %, a slab of 12 × 10; on, warm with the slab dark at its end. <code>.k-check</code>: 14 square with a hairline; on, warm with a dark tick; some of a group, a warm bar. The radio is the kit's ring (<code>.k-radio</code>)", "ours: on is warm, as a tool that is on"),
+        ("Slider, figure", "<code>.k-slider</code>: the progress bar's ticks, 1.4 every 5.8 and 6 high, pale up to the value; the value a post of 3 × 18 in the glow colour, warm when changed; the shipped value a small mark over the track (<code>--s</code>). <code>.k-number</code>: the figure in Semibold 12, its unit in the third ink, two steps of 14", "ours, from the progress bar"),
+        ("Select, list", "<code>.k-select</code>: a field with its arrow; <code>.k-list</code>: rows of 24 on the tip's ground with its pale line on top, the chosen one with a warm tick, the one the keys are on at 30 %", "ours, from the tip"),
+        ("Choices, buttons", "<code>.k-seg</code>: 23 high at 10 %, the chosen one warm. <code>.k-btn</code>: 28 high at 30 %, one corner cut 7; the one action a place asks for warm (<code>.is-main</code>), quiet, outlined, a warning", "ours, from the tool"),
+        ("Badge, changed, the way back", "<code>.k-badge</code>: 16 high, Semibold 10; teal for what a search found, warm for what is changed. <code>.k-mod</code>: a warm diamond of 7. <code>.k-reset</code>: the shipped value and a small button that puts it back", "ours"),
+        ("A state", "<code>.k-chip</code>: 46 × 22, the state's colour in a square of 13 and its number; on, a warm line under it; off, its colour at a third", "ours, from the state"),
+        ("Setting", "<code>.k-set</code>: a row: an icon, the name in Semibold 15, what it changes in Medium 12; the control; the shipped value where it is changed. Changed, a warm bar at its left; found by a search, a teal ground and a teal bar at its right; not found while a search is on, dimmed", "ours, after IntelliJ IDEA's settings and Zed's"),
+        ("Crumbs, fold, tabs", "<code>.k-crumbs</code>: a page's groups from the top, chevrons of 10 between; <code>.k-fold</code>: a group's head in Semibold 15 in the glow colour, a hairline to the edge; <code>.k-tabs</code>: names in Semibold 15, the one shown with a warm line of 2", "ours"),
+        ("Found, note, nothing", "<code>.k-hl</code>: what a search found, teal on a teal ground with a teal hairline under it; <code>.k-note</code>: a line about the place on 5 % with a bar; <code>.k-empty</code>: what was looked for, and the way out", "ours: teal is the look's accent for small marks"),
+        ("Light", "chrome and paper white. A control is a fill, and no fill is lit: only the caret and the focus's hairline are, at the lit level", "ours: the specification's levels"),
+    )
+    what = ("The pieces a person sets a value with, which the kit had none of until the settings window was drawn. They are cut from the field and keep its rules: "
+            "what is on or chosen is a warm fill, the keyboard's focus is its hairline and nothing else is in that colour, and what a search found is teal. "
+            "The program builds them from egui_component (MIT; its release 0.4.0, for egui 0.37), restyled to these measures, and carries them to the set shadcn/ui has.")
+    return comp("controls", "Controls", what, controls.specimens(ic, hutton32()), rows, third="From") + f'''<section class="kc" id="controls-map"><h3>From egui_component, to shadcn/ui's set</h3>
+<p>For each of shadcn/ui's {len(controls.MAP)} components: the module of egui_component it starts from, the kit's piece, and where it stands: {c.get("drawn", 0)} drawn with the controls,
+{c.get("kit", 0)} pieces of the kit already, {c.get("to draw", 0)} to draw, {c.get("no", 0)} not needed here. Then what the kit has that shadcn/ui has no component for.</p>
+<table><tr><th>shadcn/ui</th><th>egui_component</th><th>The kit</th><th>Here</th><th>What for</th></tr>{m}</table>
+<table style="margin-top:12px"><tr><th>Ours</th><th>egui_component</th><th>The kit</th><th>Here</th><th>What for</th></tr>{o}</table></section>'''
 
 
 def page(tokens):
@@ -1092,6 +1130,7 @@ themselves from their far end in the same second. Rings turn slowly, five degree
          ("Off", "half its colour and eight tenths of its light", "ours"),
          ("On", "<code>.is-on</code>: all its colour, and a bar of 2 under it", "ours"),
          ("Light", f"on, the pictogram and its bar stand at the top of the display's range: the colour as bright as a peak of {NITS['peak']:.0f} nits lets that colour be, which is {lamp_nits} nits. Only white comes to the peak itself", "ours: the specification's peak")), third="From")
+    html += controls_page(comp)
     html += '''
 <h2>What is not in the kit</h2>
 <p>The reference's own icons, which are few and its author's: the kit's are Lucide's. Its particle renders, maps and
@@ -1135,6 +1174,11 @@ def main():
     block = block.rstrip()[:-1].rstrip() + "\n" + KIT_TOKENS + "\n}"
     s = s[:m.start(2)] + block + s[m.end(2):]
     section = SECTION.replace("__XC__", f"{TIMES['chrome']:g}").replace("__XL__", f"{TIMES['lit']:g}").replace("__XP__", f"{TIMES['peak']:g}")
+    cm = controls.counts()
+    mrows, orows = controls.map_rows()
+    section = (section.replace("__NMAP__", str(len(controls.MAP))).replace("__NDRAWN__", str(cm.get("drawn", 0))).replace("__NKIT__", str(cm.get("kit", 0)))
+               .replace("__NTODRAW__", str(cm.get("to draw", 0))).replace("__NNO__", str(cm.get("no", 0)))
+               .replace("__MAPROWS__", mrows.replace("</tr><tr", "</tr>\n<tr")).replace("__OURROWS__", orows.replace("</tr><tr", "</tr>\n<tr")))
     k = re.search(r'<section id="kit"[^>]*>.*?</section>\n', s, flags=re.S)
     if k:
         s = s[:k.start()] + section + s[k.end():]
@@ -1193,6 +1237,27 @@ to the measures in the table.</p>
 <tr><td>Leader, callout</td><td><code>.k-lead</code></td><td>What joins an instrument to the thing it reads</td><td>One elbow, warm; a ring of 12.6 with a point of 3 where it lands</td></tr>
 <tr><td>Marks</td><td><code>.k-cross</code>, <code>.k-corner</code>, <code>.k-dots</code>, <code>.k-rule</code>, <code>.k-frame</code></td><td>The lattice, corners, bullets, rulers</td><td>Crosses with arms of 6, squares of 2</td></tr>
 <tr><td>Motion</td><td><code>.k-in</code>, <code>.k-in-draw</code>, <code>.k-turn</code></td><td>Arriving, drawing on, turning</td><td>One second at 84 % and 84 %; rows 0.2 s apart; fades of 0.4 s</td></tr>
+<tr><td>Input, figure, select, list</td><td><code>.k-input</code>, <code>.k-number</code>, <code>.k-select</code>, <code>.k-list</code></td><td>A name, a path, a search; an amount with its unit; one of many, and the list it opens</td><td>The field's 23 at 15 %, one corner cut; 32 for a place's way in; rows of 24 on the tip's ground</td></tr>
+<tr><td>Switch, check, slider, choices, state</td><td><code>.k-switch</code>, <code>.k-check</code>, <code>.k-radio</code>, <code>.k-slider</code>, <code>.k-seg</code>, <code>.k-chip</code></td><td>On or off; one of several; an amount in a range with the shipped value marked on its track; a few choices side by side; a state of the rule to switch</td><td>On is warm; the slider is the progress bar's ticks with a post of 3 × 18</td></tr>
+<tr><td>Button, badge, changed</td><td><code>.k-btn</code>, <code>.k-badge</code>, <code>.k-mod</code>, <code>.k-reset</code></td><td>An action, the one a place asks for warm; a count or a kind; a value that is not the shipped one, and the way back to it</td><td>28 high at 30 %; 16 high; a warm diamond of 7</td></tr>
+<tr><td>Setting, crumbs, fold, tabs, found, note, nothing</td><td><code>.k-set</code>, <code>.k-crumbs</code>, <code>.k-fold</code>, <code>.k-tabs</code>, <code>.k-hl</code>, <code>.k-note</code>, <code>.k-empty</code></td><td>The settings window's rows and their groups; where a page stands; what a search found, in teal</td><td>Ours, after IntelliJ IDEA's settings and Zed's</td></tr>
+</table></div>
+<h3>Controls, and where they come from</h3>
+<p>The kit had no controls for ordinary input until <a href="#s-own">the settings window</a> was drawn; they are the rows above from
+<i>Input</i> on, cut from the field. The program builds them from <a href="https://github.com/March-mitsuki/egui_component">egui_component</a>
+(MIT; headless components with every visual attribute a style, its release 0.4.0 for egui 0.37, so it is carried to the
+egui 0.38 of our fork), restyled from the kit's tokens and measures, and widened to the set
+<a href="https://ui.shadcn.com/docs/components">shadcn/ui</a> has (work <code>kit-controls</code>). For each of shadcn/ui's
+__NMAP__ components the table says the module it starts from, the kit's piece and where it stands: __NDRAWN__ drawn,
+__NKIT__ pieces of the kit already, __NTODRAW__ to draw, __NNO__ not needed here (chat, dates, sign-in and paging have no
+place in this program).</p>
+<div class="tw"><table class="cmap">
+<tr><th>shadcn/ui</th><th>egui_component</th><th>The kit</th><th>Here</th><th>What for</th></tr>
+__MAPROWS__
+</table></div>
+<div class="tw"><table class="cmap">
+<tr><th>Ours</th><th>egui_component</th><th>The kit</th><th>Here</th><th>What for</th></tr>
+__OURROWS__
 </table></div>
 <p>Each piece stands at one of the levels of light of <a href="#look">the look</a>, which the kit keeps as multiples of
 paper white (<code>--k-l-chrome</code>, <code>--k-l-lit</code>, <code>--k-l-peak</code>), so that they follow the white a person

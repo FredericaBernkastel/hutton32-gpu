@@ -57,9 +57,10 @@ NAMED = {"Space": "Space", "Tab": "Tab", "Home": "Home", "End": "End", "Delete":
          ",": "Comma", ".": "Period", "/": "Slash", "←": "ArrowLeft", "↑": "ArrowUp", "↓": "ArrowDown", "→": "ArrowRight"}
 # a group's first key, and the layer it opens
 PREFIX = {"O": "o", "F": "f", "L": "l", "P": "p", "M": "m", "'": "q"}
-WHERE = {"anywhere": "a", "anywhere but a text field": "t", "viewport": "v"}
+WHERE = {"anywhere": "a", "anywhere but a text field": "t", "viewport": "v", "the settings window": "s"}
 # where the focus can be, and which of the table's places mean something there
-PLACES = (("viewport", "The viewport", "avt"), ("panel", "A panel or a list", "at"), ("text", "A text field", "a"))
+# the settings window is a panel: its keys mean something where a panel has the focus
+PLACES = (("viewport", "The viewport", "avt"), ("panel", "A panel or a list", "ats"), ("text", "A text field", "a"))
 
 
 def codes(tok):

@@ -1014,9 +1014,8 @@ VIS_STYLE = """<style>
 /* a visual at its steps of detail: a page of ui/mock/vis in a frame as tall as that page needs */
 figure.visfig{margin:22px 0 34px}
 figure.visfig>iframe{display:block;width:100%;height:920px;border:1px solid var(--rule);border-radius:8px;background:#04070B}
-figure.visfig>figcaption{max-width:96ch}
 /* over a drawing: where the visual is drawn, the part of the universe its data are of, what changes that part */
-figure.visfig>dl.vis-where{display:grid;grid-template-columns:max-content minmax(0,96ch);gap:4px 16px;margin:0 0 10px;font-size:12.5px;line-height:1.45;color:var(--ink2)}
+figure.visfig>dl.vis-where{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0 0 10px;font-size:12.5px;line-height:1.45;color:var(--ink2)}
 figure.visfig>dl.vis-where>dt{color:var(--ink3);font-size:10px;line-height:1.82;letter-spacing:.09em;text-transform:uppercase;font-weight:600;white-space:nowrap}
 figure.visfig>dl.vis-where>dd{margin:0}
 b.vis-kind{color:var(--ink);font-weight:600} b.vis-kind[data-kind="overlay"]{color:var(--accent)}

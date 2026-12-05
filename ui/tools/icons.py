@@ -80,6 +80,8 @@ ICONS = (
         ("wand-sparkles", L, ("own.dressing",), None),
         ("camera", L, ("own.shot",), None),
         ("sliders-horizontal", L, ("own.window",), "The settings"),
+        ("check", L, ("own.ok",), "OK: close the settings window and keep what was changed"),
+        ("rotate-ccw", L, ("own.cancel",), "Cancel: take back what was changed since the settings window opened"),
     )),
     ("File", (
         ("folder-open", L, ("file.open",), None),
@@ -165,7 +167,7 @@ ICONS = (
         ("file", L, (), "A pattern file"),
         ("chevron-right", L, (), "A folder, closed"),
         ("chevron-down", L, (), "A folder, open"),
-        ("list-filter", L, (), "Narrow a list by typing"),
+        ("list-filter", L, ("own.find",), "Narrow a list by typing: the settings window's field, the drawer's"),
         ("chart-scatter", L, (), "The tiles at work"),
     )),
 )
