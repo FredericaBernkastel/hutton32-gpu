@@ -158,6 +158,10 @@ pub(crate) struct Mark {
   serial: u64,
 }
 
+/// The serial of the mark that keeps the host's last state while a GPU is attached
+/// ([`Core::note_host`]); the snapshots' serials begin at 1.
+const ANCHOR: u64 = 0;
+
 /// A kept state of a universe ([`Universe::snapshot`]): a handle, cheap to copy. The state itself
 /// stays in the universe's quadtree, where it shares every node with the states around it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -642,24 +646,58 @@ impl Universe {
   }
 
   /// The core to read from, its quadtree current: a state the tiles are ahead with is brought
-  /// over first.
+  /// over first (and a GPU whose device is known to be lost is given up, [`Core::settle_gpu`]).
   fn core(&self) -> std::sync::RwLockReadGuard<'_, Core> {
     {
       let c = self.core.read().unwrap();
-      if !c.tiles_ahead {
+      if !c.tiles_ahead && !c.gpu_lost() {
         return c;
       }
     }
-    self.core.write().unwrap().sync_host();
+    {
+      let mut c = self.core.write().unwrap();
+      c.settle_gpu();
+      c.sync_host();
+    }
     self.core.read().unwrap()
   }
   fn core_mut(&mut self) -> std::sync::RwLockWriteGuard<'_, Core> {
-    self.core.write().unwrap()
+    let mut c = self.core.write().unwrap();
+    c.settle_gpu();
+    c
   }
 
   /// The core as it is, for what does not depend on where the state lies.
   fn peek(&self) -> std::sync::RwLockReadGuard<'_, Core> {
     self.core.read().unwrap()
+  }
+
+  /// The core as it is, a GPU whose device is known to be lost given up first.
+  fn settled(&self) -> std::sync::RwLockReadGuard<'_, Core> {
+    {
+      let c = self.core.read().unwrap();
+      if !c.gpu_lost() {
+        return c;
+      }
+    }
+    self.core.write().unwrap().settle_gpu();
+    self.core.read().unwrap()
+  }
+
+  /// `f` of the core, `sync`: with its quadtree current ([`Universe::core`]), else as it is. A
+  /// read that finds the GPU's device lost (its read-backs failed) is made again by the host,
+  /// once the universe went on there.
+  fn ask<R>(&self, sync: bool, mut f: impl FnMut(&Core) -> R) -> R {
+    {
+      let c = if sync { self.core() } else { self.settled() };
+      let r = f(&c);
+      if !c.gpu_lost() {
+        return r;
+      }
+    }
+    self.core.write().unwrap().settle_gpu();
+    let c = if sync { self.core() } else { self.settled() };
+    f(&c)
   }
 
   pub fn rule(&self) -> Rule {
@@ -675,8 +713,8 @@ impl Universe {
   pub fn has_gpu(&self) -> bool {
     #[cfg(feature = "gpu")]
     {
-      // (its engines may be out on a chase)
-      let c = self.peek();
+      // (its engines may be out on a chase; a lost device's are given up)
+      let c = self.settled();
       c.gpu.is_some() || c.gpu_out()
     }
     #[cfg(not(feature = "gpu"))]
@@ -948,24 +986,26 @@ impl Universe {
     }
   }
 
+  /// The generation of the state (where the GPU's device is known to be lost, of the state the
+  /// universe went back to: [`Universe::gpu_error`]).
   pub fn generation(&self) -> u64 {
-    self.peek().generation
+    self.settled().generation
   }
 
   // ---- queries --------------------------------------------------------------------------------
 
   pub fn population(&self) -> u64 {
-    self.core.read().unwrap().population()
+    self.ask(false, |c| c.population())
   }
   /// The bounding box of the live cells, `None` for an empty universe.
   pub fn bounding_box(&self) -> Option<Rect> {
-    self.core.read().unwrap().bounding_box()
+    self.ask(false, |c| c.bounding_box())
   }
   /// One state per cell of `rect`, row-major, into `out` (`rect.w * rect.h`). Read from whatever
   /// holds the state (the quadtree, the tiles of plain cells, the GPU's grid) at the cost of the
   /// rectangle: nothing is carried over to the quadtree for it.
   pub fn read_region(&self, rect: Rect, out: &mut [u8]) {
-    self.core.read().unwrap().read_region(rect, out)
+    self.ask(false, |c| c.read_region(rect, out))
   }
   /// Live cells per block of `2^level` cells a side, for a zoomed-out view: block `(i, j)` of
   /// `nx × ny`, row-major in `out`, starts at cell `((bx0 + i) << level, (by0 + j) << level)`.
@@ -984,11 +1024,16 @@ impl Universe {
         return t.population_cached();
       }
     }
+    let n = c.population();
+    if !c.gpu_lost() {
+      return n;
+    }
+    c.settle_gpu();
     c.population()
   }
   /// What holds the state now: the engine whose structures a read comes from.
   pub fn holder(&self) -> EngineKind {
-    let c = self.core.read().unwrap();
+    let c = self.settled();
     #[cfg(feature = "gpu")]
     if c.gpu.as_ref().is_some_and(|g| g.holds_state()) {
       return c.last_engine.filter(|e| e.on_gpu()).unwrap_or(EngineKind::GpuSharedTile);
@@ -1002,13 +1047,13 @@ impl Universe {
   /// A summary per tile of side `2^level` on the absolute lattice, row-major over
   /// [`Rect::tiles`].
   pub fn tile_summary(&self, rect: Rect, level: u32, out: &mut [TileSummary]) {
-    self.core().tile_summary(rect, level, out)
+    self.ask(true, |c| c.tile_summary(rect, level, out))
   }
   pub fn fingerprint(&self) -> Fingerprint {
-    self.core().fingerprint()
+    self.ask(true, |c| c.fingerprint())
   }
   pub fn stats(&self) -> Stats {
-    self.core().stats()
+    self.ask(true, |c| c.stats())
   }
 
   // ---- introspection --------------------------------------------------------------------------
@@ -1065,7 +1110,7 @@ impl Universe {
   /// The GPU's dense grid with the flags of its active tiles, while it holds the state.
   #[cfg(feature = "gpu")]
   pub fn gpu_tiles(&self) -> Option<inspect::GpuTiles> {
-    self.core.read().unwrap().gpu.as_ref().and_then(|g| g.tiles())
+    self.ask(false, |c| c.gpu.as_ref().and_then(|g| g.tiles()))
   }
 
   /// The ID of the empty node of side `2^level`, where the quadtree has made one.
@@ -1112,11 +1157,15 @@ impl Universe {
     c.gpu = Some(gpu);
     c.gpu_error = None;
     c.pin = None;
+    // (the host's state, kept from here on: where plain cells are ahead, from their next sync)
+    if !c.tiles_ahead {
+      c.note_host();
+    }
   }
 
   /// The error after which the GPU's engines stopped and the host's took over, if that happened.
   pub fn gpu_error(&self) -> Option<String> {
-    self.peek().gpu_error.clone()
+    self.settled().gpu_error.clone()
   }
 
   /// Take the GPU's engines away again; the state comes to the host first.
@@ -1127,7 +1176,9 @@ impl Universe {
     c.sync_host();
     c.pin = None;
     c.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion]);
-    c.gpu.take()
+    let gpu = c.gpu.take();
+    c.note_host();
+    gpu
   }
 
   /// The GPU buffers a UI on the same device can draw from (feature `gpu`).
@@ -1171,8 +1222,20 @@ impl Core {
     self.host.is_empty(self.root.level, self.root.id)
   }
 
-  /// Make the host's quadtree hold the state (the GPU's state is read back).
+  /// Make the host's quadtree hold the state (the GPU's state is read back). Where the GPU's
+  /// read-back fails, its engines stop and the host takes over ([`Core::gpu_failed`]: on a lost
+  /// device, at the last state the host held).
   pub(crate) fn sync_host(&mut self) {
+    #[allow(unused_variables)]
+    if let Err(e) = self.try_sync_host() {
+      #[cfg(feature = "gpu")]
+      self.gpu_failed(&e);
+    }
+  }
+
+  /// [`Core::sync_host`], a failed read-back its `Err`: the GPU keeps its engines and its state
+  /// (within the GPU's own epochs, whose caller gives it up).
+  pub(crate) fn try_sync_host(&mut self) -> Result<()> {
     // (the recursion's engine comes back from a chase first)
     if self.host_out() {
       self.chase_end();
@@ -1184,10 +1247,135 @@ impl Core {
     #[cfg(feature = "gpu")]
     if let Some(g) = self.gpu.as_mut() {
       if g.holds_state() {
-        let r = g.download(&mut self.host, self.config.align_log2 as usize);
+        let r = g.download(&mut self.host, self.config.align_log2 as usize)?;
         self.root = self.normalise(r);
       }
     }
+    self.note_host();
+    Ok(())
+  }
+
+  /// Whether a GPU's engines are the universe's (here, or out on a chase).
+  fn gpu_attached(&self) -> bool {
+    #[cfg(feature = "gpu")]
+    {
+      self.gpu.is_some() || self.gpu_out()
+    }
+    #[cfg(not(feature = "gpu"))]
+    {
+      false
+    }
+  }
+
+  /// The host's quadtree holds the state of the generation: kept as the state to go back to,
+  /// should the GPU's device be lost while the GPU holds a newer one ([`Core::gpu_failed`]). A
+  /// mark like a snapshot's, so that reclaims and chases keep it, and replaced by the next (it
+  /// holds the nodes the root holds when it is made, nothing more); none while no GPU is
+  /// attached.
+  fn note_host(&mut self) {
+    // (the marks are out on a chase with the recursion's engine)
+    if self.host_out() {
+      return;
+    }
+    let slot = self.marks.iter().position(|m| m.is_some_and(|m| m.serial == ANCHOR));
+    if !self.gpu_attached() {
+      if let Some(i) = slot {
+        self.marks[i] = None;
+      }
+      return;
+    }
+    let mark = Mark { root: self.root, generation: self.generation, serial: ANCHOR };
+    match slot.or_else(|| self.marks.iter().position(|m| m.is_none())) {
+      Some(i) => self.marks[i] = Some(mark),
+      None => self.marks.push(Some(mark)),
+    }
+  }
+
+  /// The host's state as [`Core::note_host`] kept it last.
+  #[cfg(feature = "gpu")]
+  fn anchor(&self) -> Option<Mark> {
+    self.marks.iter().flatten().find(|m| m.serial == ANCHOR).copied()
+  }
+
+  /// Whether the GPU's device is known to be lost while its engines are the universe's.
+  pub(crate) fn gpu_lost(&self) -> bool {
+    #[cfg(feature = "gpu")]
+    {
+      self.gpu.as_ref().is_some_and(|g| g.ctx.is_lost())
+    }
+    #[cfg(not(feature = "gpu"))]
+    {
+      false
+    }
+  }
+
+  /// A GPU whose device is known to be lost is given up ([`Core::gpu_failed`]).
+  pub(crate) fn settle_gpu(&mut self) {
+    #[cfg(feature = "gpu")]
+    if self.gpu_lost() {
+      self.gpu_failed(&Error::Gpu(crate::gpu::context::LOST.into()));
+    }
+  }
+
+  /// The GPU's engines stop for good after `e`, and the host takes the universe over. Where the
+  /// GPU held the state and its device still answers, the state is read back, as after any
+  /// error. Where the device is lost (or the read-back fails), nothing comes back: the universe
+  /// goes back to the last state the host's quadtree held and its generation, the state synced or
+  /// lent to the host last ([`Core::note_host`]; at least as new as any snapshot taken since the
+  /// GPU took the state). [`Universe::gpu_error`] says what happened and where the universe went
+  /// back to; snapshots stay. `true` where the universe went back to an earlier generation.
+  #[cfg(feature = "gpu")]
+  pub(crate) fn gpu_failed(&mut self, e: &Error) -> bool {
+    if self.host_out() {
+      self.chase_end();
+    }
+    let Some(g) = self.gpu.as_mut() else { return false };
+    let mut lost = g.ctx.probe_lost();
+    let from = self.generation;
+    let mut kept = !g.holds_state();
+    if !kept && !lost {
+      match g.download(&mut self.host, self.config.align_log2 as usize) {
+        Ok(r) => {
+          self.root = self.normalise(r);
+          kept = true;
+        }
+        Err(_) => lost = g.ctx.is_lost(),
+      }
+    }
+    let cause = if lost { crate::gpu::context::LOST.to_string() } else { e.to_string() };
+    let mut back = false;
+    let what = if kept {
+      if lost {
+        format!("{cause}; the host held the state (generation {from}): nothing was lost")
+      } else {
+        cause
+      }
+    } else {
+      // the host's own last state: the anchor, else the newest snapshot not past the generation
+      let newest = || self.marks.iter().flatten().filter(|m| m.serial != ANCHOR && m.serial != u64::MAX && m.generation <= from).max_by_key(|m| (m.generation, m.serial)).copied();
+      match self.anchor().filter(|m| m.generation <= from).or_else(newest) {
+        Some(m) => {
+          self.root = m.root;
+          self.generation = m.generation;
+          self.tiles_ahead = false;
+          self.forget_course();
+          back = m.generation < from;
+          if back {
+            format!("{cause}; the universe went back from generation {from} to {}, the last state the host held", m.generation)
+          } else {
+            format!("{cause}; the host held the state (generation {from}): nothing was lost")
+          }
+        }
+        None => format!("{cause}; the host held no state of the universe since the GPU took it: the universe is what the host held last (generation {from} is not its own)"),
+      }
+    };
+    eprintln!("ghl: GPU engine disabled after an error: {what}");
+    self.gpu_error = Some(what);
+    self.gpu = None;
+    self.pin = None;
+    self.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion]);
+    self.note_host();
+    back
   }
 
   /// Grow a root to at least the minimum level, keeping its corner.
@@ -1243,6 +1431,8 @@ impl Core {
         if let Some(g) = self.gpu.as_mut() {
           g.invalidate();
         }
+        // (the quadtree took the edit as well)
+        self.note_host();
         return;
       }
     }
@@ -1293,6 +1483,21 @@ impl Core {
   }
 
   fn after_edit(&mut self, hub: &Hub) {
+    self.forget_course();
+    #[cfg(feature = "gpu")]
+    if let Some(g) = self.gpu.as_mut() {
+      g.invalidate();
+    }
+    // (the quadtree holds the state: the edit's, the pattern's, the snapshot's)
+    if !self.tiles_ahead {
+      self.note_host();
+    }
+    hub.serve(self);
+  }
+
+  /// What the course of the run taught, forgotten: an edit's, and a lost GPU's way back to the
+  /// host's last state.
+  fn forget_course(&mut self) {
     self.chase_stop();
     self.chase.rest_until = None;
     self.tiles_at = None;
@@ -1317,11 +1522,6 @@ impl Core {
     }
     self.trace = None;
     self.gpu_trace = None;
-    #[cfg(feature = "gpu")]
-    if let Some(g) = self.gpu.as_mut() {
-      g.invalidate();
-    }
-    hub.serve(self);
   }
 
   // ---- edits --------------------------------------------------------------------------------
@@ -1445,8 +1645,10 @@ impl Core {
     if let Some(g) = self.gpu.as_ref() {
       if g.holds_state() {
         let mut e = Engine::new(&self.rule, self.host.a, 1);
-        let r = g.download_copy(&mut e, self.config.align_log2 as usize);
-        return HostView::Owned(Box::new(e), r);
+        // (a lost device copies nothing: the universe asks again from the host, [`Universe::ask`])
+        if let Ok(r) = g.download_copy(&mut e, self.config.align_log2 as usize) {
+          return HostView::Owned(Box::new(e), r);
+        }
       }
     }
     HostView::Borrowed(&self.host, self.root)
@@ -1532,12 +1734,11 @@ impl Core {
         Ok(Some(out)) => return out,
         Ok(None) => {}
         Err(e) => {
-          // a GPU failure: fall back to the host for good
-          eprintln!("ghl: GPU engine disabled after an error: {e}");
-          self.gpu_error = Some(e.to_string());
-          self.sync_host();
-          self.gpu = None;
-          self.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion]);
+          // a GPU failure: fall back to the host for good. A lost device takes the universe back
+          // to the host's last state, and the step ends there
+          if self.gpu_failed(&e) {
+            return (0, EngineKind::Host, 0.0, t.elapsed());
+          }
         }
       }
     }
@@ -1848,6 +2049,7 @@ impl Core {
     if self.host_out() {
       return;
     }
+    self.anchor_to_root();
     let roots = reclaim_roots(&self.root, &self.marks);
     let job = cpu::reclaim::Job::new(&self.host, &roots, keep_results, false);
     if tracing() {
@@ -1903,6 +2105,7 @@ impl Core {
   /// Drop the host's unreachable nodes.
   pub(crate) fn reclaim(&mut self) {
     self.reclaim_job = None;
+    self.anchor_to_root();
     reclaim_keeping(&mut self.host, &mut [&mut self.root], &mut self.marks, true);
     if self.host.memory_bytes() > self.config.host_memory_limit / 2 {
       // results kept too much alive: drop them as well
@@ -1911,6 +2114,18 @@ impl Core {
     self.held_after_reclaim = self.host.memory_bytes();
     self.reclaims += 1;
     self.renumbered();
+  }
+
+  /// The host's state kept for a lost GPU ([`Core::note_host`]) moves up to the root where the
+  /// root holds the state, so that a reclaim keeps no older one.
+  fn anchor_to_root(&mut self) {
+    #[cfg(feature = "gpu")]
+    let gpu_holds = self.gpu.as_ref().is_some_and(|g| g.holds_state());
+    #[cfg(not(feature = "gpu"))]
+    let gpu_holds = false;
+    if !self.tiles_ahead && !gpu_holds {
+      self.note_host();
+    }
   }
 
   /// After a run of the recursion ([`host_run`]) that began at `start` when the engine had
@@ -3030,6 +3245,10 @@ impl Core {
     let tp = Instant::now();
     #[cfg(feature = "gpu")]
     let gpu_side = gpu_wanted && !self.interrupt.load(SeqCst) && (twin || self.race_until.is_none_or(|t| Instant::now() < t)) && {
+      if !twin {
+        // the GPU takes the state from the root, which holds this generation's
+        self.note_host();
+      }
       let (h, r, until) = (&self.host, self.root, self.race_until);
       let ready = self.gpu.as_mut().map(|g| {
         if twin {
@@ -4028,6 +4247,8 @@ impl Core {
         self.root = self.normalise(root);
         self.tiles_ahead = false;
         self.tiles_at = plain.then_some((self.root, self.generation));
+        // (the quadtree holds the state the GPU lent it)
+        self.note_host();
       }
       None if plain => {
         // the quadtree would not have been made in time: plain cells hold the copy alone, and
@@ -4090,11 +4311,7 @@ impl Core {
               rep.epochs += 1;
             }
             Err(e) => {
-              eprintln!("ghl: GPU engine disabled after an error: {e}");
-              self.gpu_error = Some(e.to_string());
-              self.sync_host();
-              self.gpu = None;
-              self.pin = None;
+              self.gpu_failed(&e);
               break;
             }
           }

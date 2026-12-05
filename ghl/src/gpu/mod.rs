@@ -332,7 +332,16 @@ impl GpuCore {
     let t0 = Instant::now();
     // a round trip to the GPU comes first whatever the content
     let most = pause.map_or(usize::MAX, |p| (p.saturating_sub(Duration::from_micros(400)).as_secs_f64() / 2e-6) as usize);
-    match dense_blocks(&self.ctx, &self.kernels, &mut self.gather, d, most) {
+    if self.ctx.is_lost() {
+      return Lent::No;
+    }
+    let w = self.ctx.watch();
+    let got = dense_blocks(&self.ctx, &self.kernels, &mut self.gather, d, most);
+    if w.end().is_err() {
+      // a lost device (or wgpu's error) lends nothing: the GPU's next work says what happened
+      return Lent::No;
+    }
+    match got {
       Ok(blocks) => {
         if std::env::var("GHL_GPU_TRACE").is_ok() {
           eprintln!("gpu: grid lent to the host: {} live blocks of 64x64 gathered in {:.3} ms", blocks.len(), t0.elapsed().as_secs_f64() * 1e3);
@@ -373,9 +382,14 @@ impl GpuCore {
   /// One epoch of the active tiles on the dense grid the GPU holds, with nobody racing it: the
   /// generations run, the cell-updates they stand for and the time.
   pub(crate) fn dense_epoch_alone(&mut self, left: u64, gen0: u64) -> Result<(u64, f64, Duration)> {
-    let (ran, b0, b1, wall) = self.dense_advance(left, gen0, None)?.expect("an epoch without a cancel");
-    let area = b0.or(b1).map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
-    Ok((ran, area * ran as f64, wall))
+    self.ctx.check()?;
+    let w = self.ctx.watch();
+    let out = self.dense_advance(left, gen0, None).map(|r| {
+      let (ran, b0, b1, wall) = r.expect("an epoch without a cancel");
+      let area = b0.or(b1).map(|b| ((b.2 - b.0) * (b.3 - b.1)) as f64).unwrap_or(0.0);
+      (ran, area * ran as f64, wall)
+    });
+    w.end().and(out)
   }
   /// The state of the dense grid the GPU holds, on its way to the host without anybody waiting
   /// for it: the live blocks of 64×64 cells are gathered and copied into a buffer that is mapped
@@ -384,7 +398,7 @@ impl GpuCore {
   /// host can take block by block.
   pub(crate) fn snap_start(&mut self) -> bool {
     self.snap = None;
-    if self.lent.is_some() {
+    if self.lent.is_some() || self.ctx.is_lost() {
       return false;
     }
     let State::Dense(d) = &self.state else { return false };
@@ -393,10 +407,15 @@ impl GpuCore {
     }
     let (cw, ch) = d.cells();
     let inner = d.live_box().map(|(x0, y0, x1, y1)| Rect::new(d.x0, d.y0, cw, ch).intersect(&Rect::from_corners(x0, y0, x1, y1)));
-    self.snap = Some(match inner {
+    let w = self.ctx.watch();
+    let snap = match inner {
       Some(inner) if !inner.is_empty() => Snap::Gathering(d.gather_submit(&self.ctx, &self.kernels, &mut self.gather, &inner, self.snap_cap)),
       _ => Snap::Empty,
-    });
+    };
+    if w.end().is_err() {
+      return false;
+    }
+    self.snap = Some(snap);
     true
   }
   /// What became of [`GpuCore::snap_start`], without a wait.
@@ -405,7 +424,7 @@ impl GpuCore {
     let out = match &self.snap {
       None => Snapped::Failed,
       Some(Snap::Empty) => Snapped::Ready(Blocks { planes, pos: Vec::new(), words: Vec::new() }),
-      Some(Snap::Gathering(p)) => match p.poll(&self.ctx) {
+      Some(Snap::Gathering(p)) => match self.ctx.quietly(Some(Err(0)), || p.poll(&self.ctx)) {
         None => return Snapped::Waiting,
         Some(Ok((pos, words))) => Snapped::Ready(Blocks { planes, pos, words }),
         Some(Err(0)) => Snapped::Failed,
@@ -635,6 +654,13 @@ impl GpuCore {
   /// With `until`, also where the grid would not be made by then (a few nanoseconds a word of the
   /// box: a grid is cleared whatever it holds).
   pub(crate) fn prepare_dense(&mut self, host: &Engine, root: Root, gens: u64, until: Option<Instant>) -> Result<bool> {
+    self.ctx.check()?;
+    let w = self.ctx.watch();
+    let out = self.prepare_dense_in(host, root, gens, until);
+    w.end().and(out)
+  }
+
+  fn prepare_dense_in(&mut self, host: &Engine, root: Root, gens: u64, until: Option<Instant>) -> Result<bool> {
     // a universe beyond one binding is not taken (its upload alone would cost more than the host's
     // run)
     let Some((x0, y0, x1, y1)) = host.bbox(root.id, root.level, root.x, root.y) else { return Ok(false) };
@@ -667,6 +693,13 @@ impl GpuCore {
   /// ([`GpuCore::lend`]): a duel takes it from there. `false` where the grid would not fit one
   /// binding, or its words would not be written by `until`.
   pub(crate) fn feed_dense(&mut self, bbox: (i64, i64, i64, i64), gens: u64, generation: u64, until: Option<Instant>, fill: &mut dyn FnMut(&mut [u32], usize, usize, i64)) -> Result<bool> {
+    self.ctx.check()?;
+    let w = self.ctx.watch();
+    let out = self.feed_dense_in(bbox, gens, generation, until, fill);
+    w.end().and(out)
+  }
+
+  fn feed_dense_in(&mut self, bbox: (i64, i64, i64, i64), gens: u64, generation: u64, until: Option<Instant>, fill: &mut dyn FnMut(&mut [u32], usize, usize, i64)) -> Result<bool> {
     let (x0, y0, x1, y1) = bbox;
     let planes = self.rule.planes() as usize;
     let (bw, bh) = ((x1 - x0) as u64, (y1 - y0) as u64);
@@ -700,6 +733,14 @@ impl GpuCore {
   /// set: between two epochs, where the grid keeps the state of the generations in `ran`, or
   /// within one, where it holds none any more.
   pub(crate) fn dense_side(&mut self, gens: u64, gen0: u64, cancel: &std::sync::atomic::AtomicBool, ran: &std::sync::atomic::AtomicU64) -> Result<bool> {
+    // (on the duel's thread: its errors are watched there)
+    self.ctx.check()?;
+    let w = self.ctx.watch();
+    let out = self.dense_side_in(gens, gen0, cancel, ran);
+    w.end().and(out)
+  }
+
+  fn dense_side_in(&mut self, gens: u64, gen0: u64, cancel: &std::sync::atomic::AtomicBool, ran: &std::sync::atomic::AtomicU64) -> Result<bool> {
     let mut done = 0u64;
     while done < gens {
       if cancel.load(std::sync::atomic::Ordering::Relaxed) {
@@ -857,13 +898,17 @@ impl GpuCore {
     Ok(())
   }
 
-  /// The GPU's state into the host's quadtree; the GPU holds nothing afterwards.
-  pub fn download(&mut self, host: &mut Engine, align: usize) -> Root {
+  /// The GPU's state into the host's quadtree; the GPU holds nothing afterwards. `Err` where the
+  /// device is lost (or wgpu raised an error): the GPU keeps what it held, and the host's quadtree
+  /// holds what it did (the nodes made of what came back are of no harm until the next reclaim).
+  pub fn download(&mut self, host: &mut Engine, align: usize) -> Result<Root> {
+    self.ctx.check()?;
+    let w = self.ctx.watch();
     let state = std::mem::replace(&mut self.state, State::None);
-    match state {
+    let root = match &state {
       State::None => Root { id: host.empty(align + 2), level: align + 2, x: 0, y: 0 },
-      State::Dense(d) => dense_to_host(&self.ctx, &self.kernels, &mut self.gather, &d, host, align),
-      State::Sharded(s) => sharded_to_host(&self.ctx, &s, host, align),
+      State::Dense(d) => dense_to_host(&self.ctx, &self.kernels, &mut self.gather, d, host, align),
+      State::Sharded(s) => sharded_to_host(&self.ctx, s, host, align),
       State::Ids(g) => {
         let memo = self.memo.as_mut().expect("an ID grid has tables");
         let gpu = g.read_a(&self.ctx);
@@ -871,28 +916,45 @@ impl GpuCore {
         let (id, level) = sweep::build_from_ids(host, &ids, g.nx as usize, g.ny as usize, g.lt as usize);
         Root { id, level, x: g.x0, y: g.y0 }
       }
-    }
-  }
-
-  /// A copy of the GPU's state in a fresh host engine `e`.
-  pub fn download_copy(&self, e: &mut Engine, align: usize) -> Root {
-    match &self.state {
-      State::None => Root { id: e.empty(align + 2), level: align + 2, x: 0, y: 0 },
-      State::Dense(d) => dense_to_host(&self.ctx, &self.kernels, &mut None, d, e, align),
-      State::Sharded(s) => sharded_to_host(&self.ctx, s, e, align),
-      State::Ids(g) => {
-        let memo = self.memo.as_ref().expect("an ID grid has tables");
-        let gpu = g.read_a(&self.ctx);
-        let ids = fresh_download(&self.ctx, memo, e, g.lt as usize, &gpu);
-        let (id, level) = sweep::build_from_ids(e, &ids, g.nx as usize, g.ny as usize, g.lt as usize);
-        Root { id, level, x: g.x0, y: g.y0 }
+    };
+    match w.end() {
+      Ok(()) => Ok(root),
+      Err(e) => {
+        self.state = state;
+        Err(e)
       }
     }
   }
 
+  /// A copy of the GPU's state in a fresh host engine `e`; `Err` where the device is lost (or
+  /// wgpu raised an error).
+  pub fn download_copy(&self, e: &mut Engine, align: usize) -> Result<Root> {
+    self.ctx.watched(|| {
+      Ok(match &self.state {
+        State::None => Root { id: e.empty(align + 2), level: align + 2, x: 0, y: 0 },
+        State::Dense(d) => dense_to_host(&self.ctx, &self.kernels, &mut None, d, e, align),
+        State::Sharded(s) => sharded_to_host(&self.ctx, s, e, align),
+        State::Ids(g) => {
+          let memo = self.memo.as_ref().expect("an ID grid has tables");
+          let gpu = g.read_a(&self.ctx);
+          let ids = fresh_download(&self.ctx, memo, e, g.lt as usize, &gpu);
+          let (id, level) = sweep::build_from_ids(e, &ids, g.nx as usize, g.ny as usize, g.lt as usize);
+          Root { id, level, x: g.x0, y: g.y0 }
+        }
+      })
+    })
+  }
+
   // ---- queries while the GPU holds the state ------------------------------------------------------
+  //
+  // On a lost device (or after wgpu's error) a query answers nothing: zero, `None`, cells left as
+  // they were. A universe asks again once it went on on the host.
 
   pub fn population(&self) -> u64 {
+    self.ctx.quietly(0, || self.population_in())
+  }
+
+  fn population_in(&self) -> u64 {
     match &self.state {
       State::Dense(d) => d.census(&self.ctx, &self.kernels).population,
       State::Sharded(s) => s.last.population,
@@ -914,32 +976,37 @@ impl GpuCore {
   }
 
   pub fn bounding_box(&self) -> Option<Rect> {
-    match &self.state {
+    self.ctx.quietly(None, || match &self.state {
       State::Dense(d) => d.census(&self.ctx, &self.kernels).bbox.map(|(a, b, c, e)| Rect::from_corners(a, b, c, e)),
       State::Sharded(s) => s.last.bbox.map(|(a, b, c, e)| Rect::from_corners(a, b, c, e)),
       State::Ids(_) => {
         let mut e = Engine::new(&self.rule, self.a as usize, 1);
-        let r = self.download_copy(&mut e, 10);
+        let r = self.download_copy(&mut e, 10).ok()?;
         e.bbox(r.id, r.level, r.x, r.y).map(|(a, b, c, d)| Rect::from_corners(a, b, c, d))
       }
       State::None => None,
-    }
+    })
   }
 
   pub fn read_region(&self, rect: Rect, out: &mut [u8]) {
-    match &self.state {
+    self.ctx.quietly((), || match &self.state {
       State::Dense(d) => d.read_rect(&self.ctx, rect, out),
       State::Sharded(_) | State::Ids(_) => {
         let mut e = Engine::new(&self.rule, self.a as usize, 1);
-        let r = self.download_copy(&mut e, 10);
-        e.read_rect(r.id, r.level, r.x, r.y, rect.x, rect.y, rect.w as usize, rect.h as usize, out);
+        if let Ok(r) = self.download_copy(&mut e, 10) {
+          e.read_rect(r.id, r.level, r.x, r.y, rect.x, rect.y, rect.w as usize, rect.h as usize, out);
+        }
       }
       State::None => {}
-    }
+    })
   }
 
   /// IDs at the sweep level, read from VRAM (`None` for other levels or a dense state).
   pub fn ids(&self, rect: Rect, level: u32) -> Option<Vec<u32>> {
+    self.ctx.quietly(None, || self.ids_in(rect, level))
+  }
+
+  fn ids_in(&self, rect: Rect, level: u32) -> Option<Vec<u32>> {
     let State::Ids(g) = &self.state else { return None };
     if level != g.lt {
       return None;
@@ -962,6 +1029,10 @@ impl GpuCore {
   /// A tile of the GPU's tables: the cells of a base tile (a slot of the tile store) or the four
   /// children of a node (a slot of the node table). `None` while the GPU holds no ID grid.
   pub fn tile(&self, level: u32, id: u32) -> Option<Option<crate::inspect::Tile>> {
+    self.ctx.quietly(None, || self.tile_in(level, id))
+  }
+
+  fn tile_in(&self, level: u32, id: u32) -> Option<Option<crate::inspect::Tile>> {
     let State::Ids(_) = &self.state else { return None };
     let memo = self.memo.as_ref()?;
     if level as usize == memo.a {
@@ -988,6 +1059,10 @@ impl GpuCore {
 
   /// The outcome of the windows of the sweep that would run now, from the GPU's tables.
   pub fn outcomes(&self, rect: Rect) -> Option<Vec<crate::inspect::Outcome>> {
+    self.ctx.quietly(None, || self.outcomes_in(rect))
+  }
+
+  fn outcomes_in(&self, rect: Rect) -> Option<Vec<crate::inspect::Outcome>> {
     let State::Ids(g) = &self.state else { return None };
     let memo = self.memo.as_ref()?;
     let all = g.read_a(&self.ctx);
@@ -1021,6 +1096,10 @@ impl GpuCore {
 
   /// Occupancy and probe lengths of the GPU table's entries of `level`.
   pub fn memo_stats(&self, level: u32) -> Option<MemoStats> {
+    self.ctx.quietly(None, || self.memo_stats_in(level))
+  }
+
+  fn memo_stats_in(&self, level: u32) -> Option<MemoStats> {
     let memo = self.memo.as_ref()?;
     let table = memo.read_slots(&self.ctx, 0, 1u64 << memo.node_log2);
     let mask = (1u32 << memo.node_log2) - 1;
@@ -1041,6 +1120,10 @@ impl GpuCore {
   }
 
   pub fn memo_map(&self, level: u32, slots: std::ops::Range<u64>) -> Option<Vec<Slot>> {
+    self.ctx.quietly(None, || self.memo_map_in(level, slots))
+  }
+
+  fn memo_map_in(&self, level: u32, slots: std::ops::Range<u64>) -> Option<Vec<Slot>> {
     let memo = self.memo.as_ref()?;
     let n = (1u64 << memo.node_log2).min(slots.end).saturating_sub(slots.start);
     let words = memo.read_slots(&self.ctx, slots.start, n);
@@ -1067,6 +1150,10 @@ impl GpuCore {
   }
 
   pub fn memo_lookup(&self, level: u32, key: [u32; 4]) -> Option<Option<MemoEntry>> {
+    self.ctx.quietly(None, || self.memo_lookup_in(level, key))
+  }
+
+  fn memo_lookup_in(&self, level: u32, key: [u32; 4]) -> Option<Option<MemoEntry>> {
     let memo = self.memo.as_ref()?;
     let mask = (1u32 << memo.node_log2) - 1;
     let mut slot = memo::node_home(key, level, mask);
@@ -1085,6 +1172,10 @@ impl GpuCore {
 
   /// The dense grid's tiles with their flags, for introspection (a read-back of a word per tile).
   pub fn tiles(&self) -> Option<crate::inspect::GpuTiles> {
+    self.ctx.quietly(None, || self.tiles_in())
+  }
+
+  fn tiles_in(&self) -> Option<crate::inspect::GpuTiles> {
     let State::Dense(d) = &self.state else { return None };
     let (w, h) = d.cells();
     let (tw, th) = d.tile_cells();
@@ -1380,24 +1471,40 @@ fn fresh_download(ctx: &GpuContext, memo: &Memo, e: &mut Engine, l: usize, ids: 
 
 impl Core {
   /// One epoch on the GPU, or `None` when the regime does not run there.
+  ///
+  /// Its GPU work is watched ([`super::context::Watch`]): a lost device, and any error wgpu raises
+  /// meanwhile, is this call's `Err`, whatever the epoch made of the zeros it read back (its
+  /// generations do not count: [`Core::gpu_failed`] sets the generation the host's state is at).
   pub(crate) fn gpu_epoch(&mut self, regime: Regime, left: u64, budget: Option<Duration>, hub: &Hub) -> Result<Option<(u64, EngineKind, f64, Duration)>> {
     let _ = budget;
-    match regime {
+    let w = {
+      let ctx = &self.gpu.as_ref().expect("a GPU").ctx;
+      ctx.check()?;
+      ctx.watch()
+    };
+    let gen0 = self.generation;
+    let out = match regime {
       Regime::PlainCells | Regime::SharedTile => self.dense_epoch(regime, left, hub).map(Some),
       Regime::Memo => self.memo_epoch(left, hub),
       Regime::HostRecursion => Ok(None),
+    };
+    let out = w.end().and(out);
+    if out.is_err() {
+      // (generations counted of what came back as zeros are none)
+      self.generation = gen0;
     }
+    out
   }
 
   fn dense_epoch(&mut self, regime: Regime, left: u64, hub: &Hub) -> Result<(u64, EngineKind, f64, Duration)> {
     // a sharded grid grows through the host, which keeps the state if the new upload fails
     let gens_next = self.gpu.as_ref().unwrap().dense_gens.min(left).max(1) as i64;
     if matches!(&self.gpu.as_ref().unwrap().state, State::Sharded(s) if s.margin() <= gens_next + 1) {
-      self.sync_host();
+      self.try_sync_host()?;
     }
     let needs_upload = !matches!(self.gpu.as_ref().unwrap().state, State::Dense(_) | State::Sharded(_));
     if needs_upload {
-      self.sync_host();
+      self.try_sync_host()?;
       let (root, gens) = (self.root, self.gpu.as_ref().unwrap().dense_gens);
       let g = self.gpu.as_mut().unwrap();
       let t = Instant::now();
@@ -1500,7 +1607,7 @@ impl Core {
     if !grow_n && !grow_t {
       return Err(Error::Gpu(format!("the memo tables are full at their largest size (2^{nl} nodes, 2^{tl} tiles)")));
     }
-    self.sync_host();
+    self.try_sync_host()?;
     let g = self.gpu.as_mut().unwrap();
     g.memo = None;
     g.miss = None;
@@ -1553,7 +1660,7 @@ impl Core {
     // the ID grid
     let need_grid = !matches!(&self.gpu.as_ref().unwrap().state, State::Ids(gr) if gr.lt as usize == lt);
     if need_grid {
-      self.sync_host();
+      self.try_sync_host()?;
       // the host's results at the sweep's windows must be natural for the sweep's step
       if self.host.step_log2() < lt - 1 {
         self.host.set_step(lt - 1);
@@ -1707,9 +1814,9 @@ impl Core {
     self.account(engine, gens, cu, wall);
     if let Some(new_lt) = self.sched.sweep.report(windows.0, windows.1) {
       let _ = new_lt;
-      self.sync_host();
+      self.try_sync_host()?;
     } else if ring {
-      self.sync_host();
+      self.try_sync_host()?;
     }
     let eu = EngineUse { engine, kernel: format!("sweep {0}x{0}", 1u32 << lt), tile: (1 << lt, 1 << lt), k: (1 << (lt - 1)) as u32, generations: gens, cell_updates: cu, micros: wall.as_secs_f64() * 1e6 };
     let s = self.sample(Regime::Memo, gens, vec![eu], levels, wall);

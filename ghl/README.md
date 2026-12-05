@@ -133,6 +133,12 @@ promise:
   network here (4,210 gates) takes the driver 58 s to compile and 1 s to load. A session that
   starts without a GPU gets one when its kernels are ready (`Session::attach_gpu`,
   `Universe::attach_gpu`), so that nothing waits for a compiler.
+* **A lost device costs the GPU, not the session.** A driver reset or a destroyed device makes no
+  call panic: the universe gives the GPU up and goes on on the host, from the last state the
+  host held where the GPU held a newer one (`Universe::gpu_error` says which generation it went
+  back to), `Status::gpu` says `Failed`, frames keep coming, and `attach_gpu(None)` brings a new
+  device. A front end that made the device tells the library from its lost callback
+  (`GpuContext::set_lost`); otherwise the library finds out at its next read-back.
 * **The engines show themselves.** `Overlay` puts into every frame, for the cells in view: the
   tiles of plain cells with the strips the last generation stepped, the cells the events evaluate
   next, the quadtree's nodes by ID, the GPU's grid with the flags of its active tiles, the
@@ -218,7 +224,9 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   fast as compiled.
 * `tests/gpu.rs`: every rule class's kernels, the memo engine with the host learning and with the
   GPU's miss path, sparse universes on active blocks, sharded tables and grids, cycles, racing; all
-  against the host recursion.
+  against the host recursion. A device that takes fewer workgroups a dispatch; a device lost under
+  the dense grid and the memo engine, for a universe and for a session, with wgpu's own handler of
+  uncaptured errors.
 * `examples/overview.rs`: the keys `palette`, `patterns`, `structures`, `structures_life`, `sweep`,
   `table`, `table_life`, `learning`, `waves` and `controller` equal the harness's.
 

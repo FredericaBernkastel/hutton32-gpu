@@ -6,7 +6,7 @@
 use std::{
   path::PathBuf,
   sync::{
-    atomic::{AtomicBool, AtomicU64, Ordering},
+    atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
     Arc,
   },
   time::Instant,
@@ -27,6 +27,72 @@ pub struct GpuContext {
   scope: Arc<()>,
   /// the kernels compiled in earlier runs, where the backend keeps them
   kernels: Option<Arc<Kernels>>,
+  /// the device is lost, as far as the library knows ([`GpuContext::is_lost`])
+  lost: Arc<AtomicBool>,
+}
+
+/// The message of every error a lost device comes to.
+pub(crate) const LOST: &str = "the GPU device was lost";
+
+/// Whether the device is lost: a buffer of four words is mapped (a round trip), which fails on a
+/// lost device whatever else wgpu says of it. Sets `lost` where it is.
+fn probe(device: &wgpu::Device, lost: &AtomicBool) -> bool {
+  if lost.load(Ordering::SeqCst) {
+    return true;
+  }
+  let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("probe"), size: 16, usage: wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+  let done = Arc::new(AtomicU8::new(0));
+  let flag = done.clone();
+  b.slice(..).map_async(wgpu::MapMode::Read, move |r| flag.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
+  let _ = device.poll(wgpu::PollType::wait_indefinitely());
+  if done.load(Ordering::Acquire) == 1 {
+    b.unmap();
+    return false;
+  }
+  lost.store(true, Ordering::SeqCst);
+  true
+}
+
+/// A stretch of GPU work whose wgpu errors are its own: they come back from
+/// [`Watch::end`] instead of going to wgpu's handler of uncaptured errors, which panics unless a
+/// front end set another. On a lost device wgpu keeps silent about the loss itself, but the
+/// buffers made after it are invalid, and every use of one is a validation error: the stretch then
+/// ends with the loss. wgpu's error scopes belong to the thread that opens them, so a stretch is
+/// watched on the thread that does the work. Dropped without [`Watch::end`], its errors are let go.
+pub(crate) struct Watch {
+  device: wgpu::Device,
+  lost: Arc<AtomicBool>,
+  scopes: Vec<wgpu::ErrorScopeGuard>,
+}
+
+impl Drop for Watch {
+  fn drop(&mut self) {
+    // a stretch given up (an early return): its scopes are let go of, last pushed first
+    while let Some(s) = self.scopes.pop() {
+      drop(s);
+    }
+  }
+}
+
+impl Watch {
+  /// The stretch's outcome: the loss of the device where it happened (the latch is set, or an
+  /// error came and a probe finds the device lost), else wgpu's first error in it.
+  pub(crate) fn end(mut self) -> Result<()> {
+    // (wgpu pops scopes last pushed first)
+    let mut errors = Vec::new();
+    while let Some(s) = self.scopes.pop() {
+      errors.extend(pollster::block_on(s.pop()));
+    }
+    // the first error of the stretch: the scopes' are of different kinds, so any one of them
+    errors.reverse();
+    if self.lost.load(Ordering::SeqCst) || (!errors.is_empty() && probe(&self.device, &self.lost)) {
+      return Err(Error::Gpu(LOST.into()));
+    }
+    match errors.into_iter().next() {
+      Some(e) => Err(Error::Gpu(format!("wgpu: {}", e.to_string().lines().filter(|l| !l.trim().is_empty()).collect::<Vec<_>>().join(" / ")))),
+      None => Ok(()),
+    }
+  }
 }
 
 /// Compiled kernels kept from run to run: the driver's pipeline cache as wgpu hands it out
@@ -144,18 +210,102 @@ impl GpuContext {
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("ghl"), required_features, required_limits: limits.clone(), ..Default::default() }))
       .map_err(|e| Error::Gpu(format!("request_device failed: {e}")))?;
     // a lost device (a driver reset, or a submission past the operating system's timeout) is said
-    // once; the next read-back then fails
-    device.set_device_lost_callback(|reason, msg| eprintln!("ghl: the GPU device was lost ({reason:?}): {msg}"));
+    // once, and the library's engines stop using it (the next read-back would fail anyway)
+    let lost = Arc::new(AtomicBool::new(false));
+    let latch = lost.clone();
+    device.set_device_lost_callback(move |reason, msg| {
+      latch.store(true, Ordering::SeqCst);
+      eprintln!("ghl: the GPU device was lost ({reason:?}): {msg}");
+    });
     let kernels = Kernels::open(&device, &info);
-    Ok(GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()), kernels })
+    Ok(GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()), kernels, lost })
   }
 
   /// A context on a device the caller owns (shared with a UI). Kernels are kept from run to run
   /// if the device was made with `wgpu::Features::PIPELINE_CACHE` (where the adapter has it).
+  ///
+  /// The device's lost callback is the caller's: one that calls [`GpuContext::set_lost`] from it
+  /// has the library stop using the device at once; else the library finds out at its next
+  /// read-back.
   pub fn from_device(device: wgpu::Device, queue: wgpu::Queue, info: wgpu::AdapterInfo) -> GpuContext {
     let limits = device.limits();
     let kernels = Kernels::open(&device, &info);
-    GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()), kernels }
+    GpuContext { device, queue, info, limits, trusted: true, scope: Arc::new(()), kernels, lost: Arc::new(AtomicBool::new(false)) }
+  }
+
+  /// Whether the device is lost, as far as the library knows: a read-back failed, the device's
+  /// lost callback came (the library's own devices), or [`GpuContext::set_lost`] was called. A
+  /// universe whose GPU is lost goes on on the host ([`crate::Universe::gpu_error`] says how).
+  pub fn is_lost(&self) -> bool {
+    self.lost.load(Ordering::SeqCst)
+  }
+
+  /// Tell the library that the device is lost: for a front end that made the device and set its
+  /// lost callback ([`GpuContext::from_device`]). Every context of the device sees it.
+  pub fn set_lost(&self) {
+    self.lost.store(true, Ordering::SeqCst);
+  }
+
+  /// Whether the device is lost, found out where the library does not know it yet: a buffer of
+  /// four words is mapped, a round trip to the GPU.
+  pub fn probe_lost(&self) -> bool {
+    probe(&self.device, &self.lost)
+  }
+
+  /// `Err` once the device is lost.
+  pub(crate) fn check(&self) -> Result<()> {
+    if self.is_lost() {
+      Err(Error::Gpu(LOST.into()))
+    } else {
+      Ok(())
+    }
+  }
+
+  /// Watch the GPU work that follows on this thread ([`Watch`]).
+  pub(crate) fn watch(&self) -> Watch {
+    let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::OutOfMemory, wgpu::ErrorFilter::Internal].into_iter().map(|f| self.device.push_error_scope(f)).collect();
+    Watch { device: self.device.clone(), lost: self.lost.clone(), scopes }
+  }
+
+  /// `f`, watched: its result, or the loss of the device or wgpu's error that came meanwhile.
+  /// Nothing is asked of a device known to be lost.
+  pub(crate) fn watched<T>(&self, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    self.check()?;
+    let w = self.watch();
+    let out = f();
+    w.end().and(out)
+  }
+
+  /// A query's answer, watched: `default` where the device is lost or wgpu raised an error (a
+  /// universe asks again once it went on on the host).
+  pub(crate) fn quietly<T>(&self, default: T, f: impl FnOnce() -> T) -> T {
+    if self.is_lost() {
+      return default;
+    }
+    let w = self.watch();
+    let out = f();
+    match w.end() {
+      Ok(()) => out,
+      Err(_) => default,
+    }
+  }
+
+  /// Map `slice` for reading and wait for it: `false` where the mapping failed, which it does
+  /// on a lost device (the context then knows it is). Nothing is mapped on a device known to be
+  /// lost.
+  pub(crate) fn map_read(&self, slice: &wgpu::BufferSlice<'_>) -> bool {
+    if self.is_lost() {
+      return false;
+    }
+    let done = Arc::new(AtomicU8::new(0));
+    let flag = done.clone();
+    slice.map_async(wgpu::MapMode::Read, move |r| flag.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
+    self.wait();
+    if done.load(Ordering::Acquire) == 1 {
+      return true;
+    }
+    self.set_lost();
+    false
   }
 
   /// The file of compiled kernels and what this context made of it; `None` where the backend
@@ -249,24 +399,43 @@ impl GpuContext {
     }
   }
 
-  /// Read `words` words at a word offset (blocks).
+  /// Read `words` words at a word offset (blocks). On a lost device the words are zeros and the
+  /// context knows it is lost ([`GpuContext::is_lost`]): whoever reads checks that before the
+  /// words count.
   pub fn read_u32(&self, buf: &wgpu::Buffer, offset_words: u64, words: u64) -> Vec<u32> {
     if words == 0 {
       return Vec::new();
     }
     // an ID past a table reaches here: say so, rather than as a validation error of the copy
     assert!((offset_words + words) * 4 <= buf.size(), "read of words {offset_words}..{} past a buffer of {} words", offset_words + words, buf.size() / 4);
+    if self.is_lost() {
+      return vec![0; words as usize];
+    }
     let size = words * 4;
     let staging = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("staging"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     let mut enc = self.device.create_command_encoder(&Default::default());
     enc.copy_buffer_to_buffer(buf, offset_words * 4, &staging, 0, size);
     self.queue.submit(Some(enc.finish()));
     let slice = staging.slice(..);
-    slice.map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
-    self.wait();
-    let data = bytemuck::pod_collect_to_vec(&slice.get_mapped_range().expect("mapped range"));
-    staging.unmap();
-    data
+    if !self.map_read(&slice) {
+      return vec![0; words as usize];
+    }
+    self.take_mapped(&staging, &slice).unwrap_or_else(|| vec![0; words as usize])
+  }
+
+  /// The words of `slice`, mapped by [`GpuContext::map_read`], and `buf` unmapped: `None` where
+  /// the buffer went with its device meanwhile (`wgpu::Device::destroy` takes every buffer along;
+  /// the context then knows the device is lost).
+  pub(crate) fn take_mapped(&self, buf: &wgpu::Buffer, slice: &wgpu::BufferSlice<'_>) -> Option<Vec<u32>> {
+    let words = match slice.get_mapped_range() {
+      Ok(data) => bytemuck::pod_collect_to_vec(&data),
+      Err(_) => {
+        self.set_lost();
+        return None;
+      }
+    };
+    buf.unmap();
+    Some(words)
   }
 
   /// A shader module. `trusted` drops naga's runtime checks, where this context allows it

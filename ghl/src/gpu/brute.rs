@@ -222,14 +222,25 @@ impl PendingGather {
   /// more than the copy held (0: the mapping failed).
   #[allow(clippy::type_complexity)]
   pub fn poll(&self, ctx: &GpuContext) -> Option<std::result::Result<(Vec<(i32, i32)>, Vec<u32>), u64>> {
+    if ctx.is_lost() {
+      return Some(Err(0));
+    }
     let _ = ctx.device.poll(wgpu::PollType::Poll);
     match self.done.load(std::sync::atomic::Ordering::Acquire) {
       0 => return None,
-      2 => return Some(Err(0)),
+      2 => {
+        // the mapping fails on a lost device
+        ctx.set_lost();
+        return Some(Err(0));
+      }
       _ => {}
     }
     let (count, ids, words) = {
-      let data = self.staging.slice(..).get_mapped_range().expect("mapped");
+      let Ok(data) = self.staging.slice(..).get_mapped_range() else {
+        // the buffer went with its device (`wgpu::Device::destroy`)
+        ctx.set_lost();
+        return Some(Err(0));
+      };
       let all: &[u32] = bytemuck::cast_slice(&data);
       let count = all[0] as u64;
       if count > self.cap {
@@ -722,15 +733,14 @@ impl DenseGrid {
     enc.copy_buffer_to_buffer(buf, 0, &self.small_staging, 0, words * 4);
     ctx.queue.submit(Some(enc.finish()));
     let slice = self.small_staging.slice(..words * 4);
-    slice.map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
-    ctx.wait();
     let mut out = [0u32; 8];
-    {
-      let data = slice.get_mapped_range().expect("mapped range");
-      let w: &[u32] = bytemuck::cast_slice(&data);
-      out[..w.len()].copy_from_slice(w);
+    // (zeros on a lost device: the context knows it is lost, and whoever stepped the grid sees it)
+    if !ctx.map_read(&slice) {
+      return out;
     }
-    self.small_staging.unmap();
+    if let Some(w) = ctx.take_mapped(&self.small_staging, &slice) {
+      out[..w.len()].copy_from_slice(&w);
+    }
     out
   }
 
@@ -920,10 +930,11 @@ impl DenseGrid {
       enc.copy_buffer_to_buffer(&g.out, 0, &staging, (1 + first) * 4, first * block_words * 4);
       ctx.queue.submit(Some(enc.finish()));
       let slice = staging.slice(..);
-      slice.map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
-      ctx.wait();
-      let both: Vec<u32> = bytemuck::pod_collect_to_vec(&slice.get_mapped_range().expect("mapped"));
-      staging.unmap();
+      if !ctx.map_read(&slice) {
+        // a lost device: no blocks (the context knows it is lost, and the caller sees it)
+        return Ok((Vec::new(), Vec::new()));
+      }
+      let Some(both) = ctx.take_mapped(&staging, &slice) else { return Ok((Vec::new(), Vec::new())) };
       let count = both[0] as u64;
       if count > most as u64 || count > room {
         return Err(count as usize);
@@ -1011,10 +1022,11 @@ impl DenseGrid {
       }
       ctx.queue.submit(Some(enc.finish()));
       let slice = staging.slice(..);
-      slice.map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
-      ctx.wait();
-      let words: Vec<u32> = bytemuck::pod_collect_to_vec(&slice.get_mapped_range().expect("mapped"));
-      staging.unmap();
+      if !ctx.map_read(&slice) {
+        // (zeros on a lost device, as `GpuContext::read_u32` reads)
+        return (vec![0; rows * gw * b], gw * b, gx0, gw);
+      }
+      let words = ctx.take_mapped(&staging, &slice).unwrap_or_else(|| vec![0; rows * gw * b]);
       (words, gw * b, gx0, gw)
     }
   }

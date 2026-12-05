@@ -358,9 +358,11 @@ fn sharded_grid_equals_one_binding() {
   }
 }
 
-/// A context on a device that takes `groups` workgroups a dimension in a dispatch (a front end
-/// hands in a device of its own making, with its limits); `None` on a machine with no GPU.
-fn narrow_context(groups: u32) -> Option<ghl::GpuContext> {
+/// A device of the test's own making, shared with the library as a front end shares its own: the
+/// device (for the test to lose) and the library's context on it, with the adapter's limits as
+/// `limits` makes them; `None` on a machine with no GPU. wgpu's handler of uncaptured errors is
+/// left as it is: it panics.
+fn own_device(limits: impl FnOnce(wgpu::Limits) -> wgpu::Limits) -> Option<(wgpu::Device, ghl::GpuContext)> {
   let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
   desc.backends = wgpu::Backends::from_env().unwrap_or(wgpu::Backends::PRIMARY);
   let instance = wgpu::Instance::new(desc);
@@ -369,10 +371,181 @@ fn narrow_context(groups: u32) -> Option<ghl::GpuContext> {
   if info.device_type == wgpu::DeviceType::Cpu {
     return None;
   }
-  let required_limits = wgpu::Limits { max_compute_workgroups_per_dimension: groups, ..adapter.limits() };
+  let required_limits = limits(adapter.limits());
   let required_features = adapter.features() & wgpu::Features::PIPELINE_CACHE;
-  let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("narrow"), required_features, required_limits, ..Default::default() })).ok()?;
-  Some(ghl::GpuContext::from_device(device, queue, info))
+  let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("the test's"), required_features, required_limits, ..Default::default() })).ok()?;
+  Some((device.clone(), ghl::GpuContext::from_device(device, queue, info)))
+}
+
+/// A context on a device that takes `groups` workgroups a dimension in a dispatch (a front end
+/// hands in a device of its own making, with its limits); `None` on a machine with no GPU.
+fn narrow_context(groups: u32) -> Option<ghl::GpuContext> {
+  own_device(|l| wgpu::Limits { max_compute_workgroups_per_dimension: groups, ..l }).map(|d| d.1)
+}
+
+/// A test universe's GPU context and its device, for the test to lose: a device of the test's own
+/// (a front end's, whose lost callback the library does not hear: it finds the loss out when a
+/// read-back fails), or one the library made (whose callback it set).
+fn lost_contexts() -> Vec<(&'static str, wgpu::Device, ghl::GpuContext)> {
+  let mut out = Vec::new();
+  if let Some((device, ctx)) = own_device(|l| l) {
+    out.push(("a device of the test's own", device, ctx));
+  }
+  if let Ok(ctx) = ghl::GpuContext::new() {
+    out.push(("a device the library made", ctx.device.clone(), ctx));
+  }
+  out
+}
+
+/// The generation a lost device took the universe back to, as its error says it.
+fn went_back_to(e: &str) -> u64 {
+  let at = e.find(" to ").unwrap_or_else(|| panic!("no generation went back to: {e}"));
+  e[at + 4..].split(|c: char| !c.is_ascii_digit()).next().unwrap().parse().unwrap()
+}
+
+/// A device lost under the GPU, which holds the state (the dense grid and the memo engine): no
+/// panic, and the universe goes on on the host, from the last state the host held. Here that is
+/// the snapshot's: the GPU took the state from the host there, and ran on alone. Snapshots and a
+/// new GPU work as before.
+#[test]
+fn a_lost_device_leaves_the_universe_on_the_host() {
+  let (g, rule) = load("presets/hutton32b_8bit_counter.rle");
+  let mut ran = 0;
+  for regime in [Regime::PlainCells, Regime::Memo] {
+    for (whose, device, ctx) in lost_contexts() {
+      let what = format!("{regime:?}, {whose}");
+      let mut u = Universe::with_gpu(rule.clone(), gpu_config(regime), ctx.clone()).unwrap();
+      u.load(&Pattern::Cells(g.clone()), (0, 0)).unwrap();
+      u.step(544);
+      let snap = u.snapshot();
+      u.step(272);
+      assert!(u.holder().on_gpu(), "{what}: held by {:?}", u.holder());
+      device.destroy();
+      if whose == "a device the library made" {
+        // its lost callback (it comes when the device is polled) tells the library: the universe
+        // is on the host before any step, whatever is read first
+        let _ = device.poll(wgpu::PollType::Poll);
+        assert!(ctx.is_lost(), "{what}: the lost callback did not come");
+        assert_eq!((u.generation(), u.has_gpu()), (544, false), "{what}: read before any step");
+      } else {
+        // the library finds the loss out in the step, which ends at the generation the universe
+        // went back to
+        let rep = u.step(272);
+        assert_eq!(rep.generation, 544, "{what}: the step that met the loss");
+      }
+      let e = u.gpu_error().unwrap_or_else(|| panic!("{what}: no error"));
+      assert!(e.starts_with("the GPU device was lost"), "{what}: {e}");
+      assert!(e.contains("from generation 816 to 544"), "{what}: {e}");
+      assert_eq!(u.generation(), 544, "{what}");
+      assert!(!u.has_gpu(), "{what}");
+      assert!(ctx.is_lost(), "{what}");
+      assert_eq!(u.holder(), ghl::EngineKind::Host, "{what}");
+      assert_eq!(u.fingerprint(), host_run(&rule, &g, (0, 0), 544), "{what}: the state went back to");
+      // on the host from there; a snapshot taken now, and the one taken before
+      u.step(272);
+      assert_eq!(u.fingerprint(), host_run(&rule, &g, (0, 0), 816), "{what}: on the host");
+      let later = u.snapshot();
+      u.restore(&snap).unwrap();
+      assert_eq!((u.generation(), u.fingerprint()), (544, host_run(&rule, &g, (0, 0), 544)), "{what}: restored");
+      u.restore(&later).unwrap();
+      assert_eq!(u.generation(), 816, "{what}");
+      // a new device, and the GPU holds the state again
+      let core = ghl::GpuCore::new(ghl::GpuContext::new().unwrap(), &rule, &gpu_config(regime)).unwrap();
+      u.attach_gpu(core);
+      u.step(272);
+      let s = u.stats();
+      assert_eq!(s.gpu_error, None, "{what}: the new GPU stopped");
+      assert!(u.holder().on_gpu(), "{what}: held by {:?} after a new GPU came", u.holder());
+      assert_eq!(u.fingerprint(), host_run(&rule, &g, (0, 0), 1088), "{what}: with the new GPU");
+      ran += 1;
+    }
+  }
+  if ran == 0 {
+    eprintln!("no GPU, skipping");
+  }
+}
+
+/// A session whose device is lost while it plays at full speed: it plays on on the host from
+/// the generation the universe went back to, its status says the GPU failed and why, frames keep
+/// coming, and a new GPU attaches and plays.
+#[test]
+fn a_session_plays_on_when_its_device_is_lost() {
+  use ghl::live::{GpuState, Session, SessionConfig, Speed, View};
+  use std::time::{Duration, Instant};
+  let (g, rule) = load("presets/hutton32b_8bit_counter.rle");
+  for regime in [Regime::PlainCells, Regime::Memo] {
+    let Some((device, ctx)) = own_device(|l| l) else {
+      eprintln!("no GPU, skipping");
+      return;
+    };
+    let mut u = Universe::with_gpu(rule.clone(), gpu_config(regime), ctx).unwrap();
+    u.load(&Pattern::Cells(g.clone()), (0, 0)).unwrap();
+    let b = u.bounding_box().unwrap();
+    let s = Session::new(u, SessionConfig { view: View::cells(b.x - 8, b.y - 8, b.w as u32 + 16, b.h as u32 + 16), speed: Speed::Max, frame_interval: Duration::from_millis(2), ..Default::default() });
+    s.play();
+    // frames of the GPU's state first
+    let t = Instant::now();
+    let last_gpu = loop {
+      let f = s.frame();
+      if f.holder.on_gpu() && f.generation >= 2048 {
+        break f.generation;
+      }
+      assert!(t.elapsed() < Duration::from_secs(60), "{regime:?}: no frame of the GPU's state at 2048 generations");
+      std::thread::sleep(Duration::from_millis(2));
+    };
+    device.destroy();
+    let t = Instant::now();
+    let e = loop {
+      if let GpuState::Failed(e) = s.status().gpu {
+        break e;
+      }
+      assert!(t.elapsed() < Duration::from_secs(10), "{regime:?}: the session did not see the loss");
+      std::thread::sleep(Duration::from_millis(2));
+    };
+    assert!(e.starts_with("the GPU device was lost"), "{regime:?}: {e}");
+    let back = if e.contains("went back") { went_back_to(&e) } else { last_gpu };
+    // frames keep coming, from the host, on from the generation the universe went back to
+    let (mut seq, mut frames, mut gens) = (s.frame().seq, 0, Vec::new());
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_millis(500) {
+      if let Some(f) = s.frame_after(seq, Duration::from_millis(250)) {
+        seq = f.seq;
+        frames += 1;
+        assert!(!f.holder.on_gpu(), "{regime:?}: a frame of the GPU's state after the loss");
+        gens.push(f.generation);
+      }
+    }
+    assert!(frames >= 10, "{regime:?}: {frames} frames in half a second after the loss");
+    assert!(gens.windows(2).all(|w| w[0] <= w[1]) && gens[0] >= back, "{regime:?}: went back to {back}, then frames of {:?}..", &gens[..gens.len().min(8)]);
+    s.pause();
+    s.settle();
+    let (at, fp, has) = s.with(|u| (u.generation(), u.fingerprint(), u.has_gpu()));
+    assert!(!has, "{regime:?}");
+    assert_eq!(fp, host_run(&rule, &g, (0, 0), at), "{regime:?}: the session's state at generation {at}");
+    // a new GPU, from the library's own device and the kernel cache
+    s.play();
+    let t = Instant::now();
+    s.attach_gpu(None);
+    let state = loop {
+      match s.status().gpu {
+        GpuState::Compiling => std::thread::sleep(Duration::from_millis(1)),
+        other => break other,
+      }
+      assert!(t.elapsed() < Duration::from_secs(300), "{regime:?}: the kernels never got ready");
+    };
+    assert!(matches!(state, GpuState::Ready { .. }), "{regime:?}: {state:?}");
+    eprintln!("{regime:?}: went back to generation {back} (the last frame of the GPU's state {last_gpu}); a new GPU ready in {:.0} ms", t.elapsed().as_secs_f64() * 1e3);
+    let seq = s.frame().seq;
+    let t = Instant::now();
+    while !s.frame_after(seq, Duration::from_millis(250)).is_some_and(|f| f.holder.on_gpu()) {
+      assert!(t.elapsed() < Duration::from_secs(10), "{regime:?}: no frame of the new GPU's state");
+    }
+    s.pause();
+    s.settle();
+    let (at, fp, has) = s.with(|u| (u.generation(), u.fingerprint(), u.has_gpu()));
+    assert!(has, "{regime:?}");
+    assert_eq!(fp, host_run(&rule, &g, (0, 0), at), "{regime:?}: the state with the new GPU at generation {at}");
+  }
 }
 
 /// No dispatch is larger than the device takes. A device of 65,535 workgroups a dimension is
