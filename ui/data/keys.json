@@ -1,0 +1,871 @@
+[
+ {
+  "action": "run.play",
+  "label": "Play or pause",
+  "key": "Space",
+  "where": "anywhere but a text field",
+  "group": "Run",
+  "item": "run.play",
+  "icon": "play"
+ },
+ {
+  "action": "run.step",
+  "label": "Step one generation",
+  "key": ".",
+  "where": "anywhere",
+  "group": "Run",
+  "item": "run.step",
+  "icon": "step-forward"
+ },
+ {
+  "action": "run.tick",
+  "label": "Step one tick of the pattern's clock",
+  "key": "T",
+  "where": "anywhere",
+  "group": "Run",
+  "item": "run.tick",
+  "icon": "skip-forward"
+ },
+ {
+  "action": "run.set-tick",
+  "label": "Set the pattern's tick…",
+  "where": "palette",
+  "group": "Run",
+  "item": "run.tick",
+  "icon": "timer"
+ },
+ {
+  "action": "run.step-n",
+  "label": "Step a number of generations…",
+  "where": "palette",
+  "group": "Run",
+  "item": "run.step-n",
+  "icon": "chevrons-right"
+ },
+ {
+  "action": "run.slower",
+  "label": "Half the speed",
+  "key": "[",
+  "where": "anywhere",
+  "group": "Run",
+  "item": "run.speed",
+  "icon": "turtle"
+ },
+ {
+  "action": "run.faster",
+  "label": "Twice the speed",
+  "key": "]",
+  "where": "anywhere",
+  "group": "Run",
+  "item": "run.speed",
+  "icon": "rabbit"
+ },
+ {
+  "action": "run.max",
+  "label": "As fast as the frames allow",
+  "key": "\\",
+  "where": "anywhere",
+  "group": "Run",
+  "item": "run.max",
+  "icon": "rocket"
+ },
+ {
+  "action": "run.stride",
+  "label": "Set the generations per frame…",
+  "where": "palette",
+  "group": "Run",
+  "item": "run.stride",
+  "icon": "gearbox"
+ },
+ {
+  "action": "run.rewind",
+  "label": "Back to the start",
+  "key": "Home",
+  "where": "anywhere",
+  "group": "Run",
+  "item": "run.rewind",
+  "icon": "skip-back"
+ },
+ {
+  "action": "run.origin",
+  "label": "Make this generation the start",
+  "key": "Shift+Home",
+  "where": "anywhere",
+  "group": "Run",
+  "item": "run.origin",
+  "icon": "anchor"
+ },
+ {
+  "action": "run.goto",
+  "label": "Run to a generation…",
+  "where": "palette",
+  "group": "Run",
+  "item": "run.goto",
+  "icon": "milestone"
+ },
+ {
+  "action": "view.pan",
+  "label": "Pan",
+  "key": "← ↑ ↓ →",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.pan",
+  "icon": "move"
+ },
+ {
+  "action": "view.page",
+  "label": "Pan by a screen",
+  "key": "Shift+← ↑ ↓ →",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.page",
+  "icon": "chevrons-left-right"
+ },
+ {
+  "action": "view.zoom-in",
+  "label": "Zoom in",
+  "key": "=",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.zoom",
+  "icon": "zoom-in"
+ },
+ {
+  "action": "view.zoom-out",
+  "label": "Zoom out",
+  "key": "-",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.zoom",
+  "icon": "zoom-out"
+ },
+ {
+  "action": "view.fit",
+  "label": "Fit the pattern",
+  "key": "0",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.fit",
+  "icon": "scan"
+ },
+ {
+  "action": "view.one",
+  "label": "One cell a pixel",
+  "key": "1",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.one",
+  "icon": "square-dot"
+ },
+ {
+  "action": "view.cursor",
+  "label": "Cell cursor on or off",
+  "key": "C",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.cursor",
+  "icon": "crosshair-2-dot"
+ },
+ {
+  "action": "view.follow",
+  "label": "Follow what moves",
+  "key": "W",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.follow",
+  "icon": "radar"
+ },
+ {
+  "action": "view.goto",
+  "label": "Go to a cell…",
+  "where": "palette",
+  "group": "View",
+  "item": "view.goto",
+  "icon": "crosshair-plus-dot"
+ },
+ {
+  "action": "view.keep",
+  "label": "Keep this view as 1 to 9",
+  "key": "M 1–9",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.keep",
+  "icon": "bookmark-plus"
+ },
+ {
+  "action": "view.recall",
+  "label": "Back to view 1 to 9",
+  "key": "' 1–9",
+  "where": "viewport",
+  "group": "View",
+  "item": "view.keep",
+  "icon": "bookmark"
+ },
+ {
+  "action": "keys.palette",
+  "label": "Find a command",
+  "key": "Ctrl+K",
+  "where": "anywhere",
+  "group": "Palette and focus",
+  "item": "keys.palette",
+  "icon": "search"
+ },
+ {
+  "action": "keys.help",
+  "label": "Every key, for where I am",
+  "key": "Alt, held",
+  "where": "anywhere",
+  "group": "Palette and focus",
+  "item": "keys.help",
+  "icon": "keyboard"
+ },
+ {
+  "action": "keys.hints",
+  "label": "Name every control with a letter",
+  "key": "H",
+  "where": "anywhere but a text field",
+  "group": "Palette and focus",
+  "item": "keys.hints",
+  "icon": "type-square"
+ },
+ {
+  "action": "keys.repeat",
+  "label": "The last command again",
+  "key": ",",
+  "where": "anywhere but a text field",
+  "group": "Palette and focus",
+  "item": "keys.repeat",
+  "icon": "repeat"
+ },
+ {
+  "action": "keys.pointer",
+  "label": "Work with the pointer switched off",
+  "where": "palette",
+  "group": "Palette and focus",
+  "item": "keys.pointer-off",
+  "icon": "mouse-pointer-ban"
+ },
+ {
+  "action": "own.dressing",
+  "label": "Choose the dressing…",
+  "where": "palette",
+  "group": "Window",
+  "item": "own.dressing",
+  "icon": "wand-sparkles"
+ },
+ {
+  "action": "frame.next",
+  "label": "Focus the next region",
+  "key": "Tab",
+  "where": "anywhere",
+  "group": "Palette and focus",
+  "item": "frame.focus",
+  "icon": "arrow-right-to-line"
+ },
+ {
+  "action": "frame.prev",
+  "label": "Focus the region before",
+  "key": "Shift+Tab",
+  "where": "anywhere",
+  "group": "Palette and focus",
+  "item": "frame.focus",
+  "icon": "arrow-left-to-line"
+ },
+ {
+  "action": "frame.left",
+  "label": "The drawer of patterns",
+  "key": "Ctrl+1",
+  "where": "anywhere",
+  "group": "Window",
+  "item": "frame.panels",
+  "icon": "panel-left"
+ },
+ {
+  "action": "full.toggle",
+  "label": "Fullscreen",
+  "key": "F11",
+  "where": "anywhere",
+  "group": "Window",
+  "item": "full.toggle",
+  "icon": "fullscreen"
+ },
+ {
+  "action": "full.clean",
+  "label": "Nothing but the universe",
+  "key": "F10",
+  "where": "anywhere",
+  "group": "Window",
+  "item": "full.clean",
+  "icon": "planet"
+ },
+ {
+  "action": "full.saver",
+  "label": "Start the screensaver",
+  "key": "F9",
+  "where": "anywhere",
+  "group": "Window",
+  "item": "full.saver",
+  "icon": "monitor-play"
+ },
+ {
+  "action": "frame.quit",
+  "label": "Quit",
+  "key": "Ctrl+Q",
+  "where": "anywhere",
+  "group": "Window",
+  "item": "frame.quit",
+  "icon": "power"
+ },
+ {
+  "action": "file.open",
+  "label": "Open a pattern…",
+  "key": "Ctrl+O",
+  "where": "anywhere",
+  "group": "File",
+  "item": "file.open",
+  "icon": "folder-open"
+ },
+ {
+  "action": "file.reload",
+  "label": "Read the file again",
+  "key": "Ctrl+R",
+  "where": "anywhere",
+  "group": "File",
+  "item": "file.reload",
+  "icon": "refresh-cw"
+ },
+ {
+  "action": "file.recent",
+  "label": "Open a recent pattern…",
+  "where": "palette",
+  "group": "File",
+  "item": "file.recent",
+  "icon": "folder-clock"
+ },
+ {
+  "action": "file.library",
+  "label": "Open from the library…",
+  "key": "Ctrl+L",
+  "where": "anywhere",
+  "group": "File",
+  "item": "file.library",
+  "icon": "library"
+ },
+ {
+  "action": "file.rule",
+  "label": "Choose the rule…",
+  "where": "palette",
+  "group": "File",
+  "item": "file.rule",
+  "icon": "square-function"
+ },
+ {
+  "action": "file.soup",
+  "label": "A random soup…",
+  "where": "palette",
+  "group": "File",
+  "item": "file.soup",
+  "icon": "dices"
+ },
+ {
+  "action": "file.save",
+  "label": "Save the pattern",
+  "key": "Ctrl+S",
+  "where": "anywhere",
+  "group": "File",
+  "item": "edit.save",
+  "icon": "floppy-disk"
+ },
+ {
+  "action": "overlay.bbox",
+  "label": "Bounding box",
+  "key": "O B",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.bbox",
+  "icon": "square-dashed"
+ },
+ {
+  "action": "overlay.tiles",
+  "label": "Tiles and strips of plain cells",
+  "key": "O T",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.tiles",
+  "icon": "layout-grid"
+ },
+ {
+  "action": "overlay.events",
+  "label": "Cells the events evaluate next",
+  "key": "O E",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.events",
+  "icon": "zap"
+ },
+ {
+  "action": "overlay.nodes",
+  "label": "Quadtree nodes by ID",
+  "key": "O N",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.nodes",
+  "icon": "network"
+ },
+ {
+  "action": "overlay.gpu",
+  "label": "The GPU's grid and active tiles",
+  "key": "O G",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.gpu",
+  "icon": "gpu"
+ },
+ {
+  "action": "overlay.outcomes",
+  "label": "Hit or missed in the last step",
+  "key": "O H",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.outcomes",
+  "icon": "target"
+ },
+ {
+  "action": "overlay.changed",
+  "label": "Cells that changed since the last frame",
+  "key": "O D",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.changed",
+  "icon": "diff"
+ },
+ {
+  "action": "overlay.legend",
+  "label": "What the colours mean",
+  "key": "O L",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.legend",
+  "icon": "palette"
+ },
+ {
+  "action": "overlay.set",
+  "label": "Overlay set 1 to 9",
+  "key": "O 1–9",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.sets",
+  "icon": "layers"
+ },
+ {
+  "action": "overlay.none",
+  "label": "No overlays",
+  "key": "O 0",
+  "where": "viewport",
+  "group": "Overlays (O, then)",
+  "item": "overlay.stack",
+  "icon": "eye-off"
+ },
+ {
+  "action": "vis.find",
+  "label": "Find a visual…",
+  "key": "F F",
+  "where": "anywhere but a text field",
+  "group": "Visuals (F, then)",
+  "item": "vis.open",
+  "icon": "chart-network"
+ },
+ {
+  "action": "vis.board",
+  "label": "Board 1 to 9",
+  "key": "F 1–9",
+  "where": "anywhere but a text field",
+  "group": "Visuals (F, then)",
+  "item": "vis.boards",
+  "icon": "layout-dashboard"
+ },
+ {
+  "action": "vis.hold",
+  "label": "Hold the visuals still",
+  "key": "F H",
+  "where": "anywhere but a text field",
+  "group": "Visuals (F, then)",
+  "item": "vis.freeze",
+  "icon": "snowflake"
+ },
+ {
+  "action": "vis.paper",
+  "label": "As the paper printed it, or live",
+  "key": "F P",
+  "where": "anywhere but a text field",
+  "group": "Visuals (F, then)",
+  "item": "vis.paper",
+  "icon": "file-chart-column"
+ },
+ {
+  "action": "vis.middle",
+  "label": "Give the focused visual the middle",
+  "key": "F M",
+  "where": "anywhere but a text field",
+  "group": "Visuals (F, then)",
+  "item": "vis.middle",
+  "icon": "focus"
+ },
+ {
+  "action": "vis.none",
+  "label": "Close every visual",
+  "key": "F 0",
+  "where": "anywhere but a text field",
+  "group": "Visuals (F, then)",
+  "item": "vis.open",
+  "icon": "list-x"
+ },
+ {
+  "action": "vis.lock-all",
+  "label": "Lock every panel that follows the cursor, or let them all follow it",
+  "key": "F K",
+  "where": "anywhere but a text field",
+  "group": "Visuals (F, then)",
+  "item": "vis.lock-all",
+  "icon": "lock-keyhole"
+ },
+ {
+  "action": "light.hdr",
+  "label": "HDR output on or off",
+  "key": "L H",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.hdr",
+  "icon": "sun"
+ },
+ {
+  "action": "light.paper-up",
+  "label": "Paper white up",
+  "key": "L ↑",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.paper",
+  "icon": "sunrise"
+ },
+ {
+  "action": "light.paper-down",
+  "label": "Paper white down",
+  "key": "L ↓",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.paper",
+  "icon": "sunset"
+ },
+ {
+  "action": "light.peak",
+  "label": "Set the peak…",
+  "key": "L P",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.peak",
+  "icon": "arrow-up-to-line"
+ },
+ {
+  "action": "light.activity",
+  "label": "Light what changed",
+  "key": "L A",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.activity",
+  "icon": "lightbulb"
+ },
+ {
+  "action": "light.glow",
+  "label": "Glow, more or less…",
+  "key": "L G",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.glow",
+  "icon": "sun-dim"
+ },
+ {
+  "action": "light.sparks",
+  "label": "Sparks from what changed",
+  "key": "L K",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.sparks",
+  "icon": "star-north"
+ },
+ {
+  "action": "light.card",
+  "label": "Test card",
+  "key": "L C",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.card",
+  "icon": "monitor-check"
+ },
+ {
+  "action": "light.states",
+  "label": "Choose which states glow…",
+  "key": "L S",
+  "where": "anywhere but a text field",
+  "group": "Light (L, then)",
+  "item": "light.states",
+  "icon": "list-checks"
+ },
+ {
+  "action": "light.limit",
+  "label": "Set the mean limit…",
+  "where": "palette",
+  "group": "Light (L, then)",
+  "item": "light.limit",
+  "icon": "thermometer-sun"
+ },
+ {
+  "action": "light.flash",
+  "label": "Keep large areas from flashing",
+  "where": "palette",
+  "group": "Light (L, then)",
+  "item": "light.flash",
+  "icon": "zap-off"
+ },
+ {
+  "action": "probe.hud",
+  "label": "Instruments",
+  "key": "I",
+  "where": "anywhere but a text field",
+  "group": "Instruments",
+  "item": "probe.hud",
+  "icon": "gauge"
+ },
+ {
+  "action": "probe.frames",
+  "label": "Every frame's time",
+  "key": "Shift+I",
+  "where": "anywhere but a text field",
+  "group": "Instruments",
+  "item": "probe.frames",
+  "icon": "activity"
+ },
+ {
+  "action": "probe.race",
+  "label": "Race the engines now",
+  "key": "X",
+  "where": "anywhere but a text field",
+  "group": "Instruments",
+  "item": "probe.race",
+  "icon": "flag"
+ },
+ {
+  "action": "probe.engine",
+  "label": "Hold the run on one engine…",
+  "where": "palette",
+  "group": "Instruments",
+  "item": "probe.engine",
+  "icon": "pin"
+ },
+ {
+  "action": "probe.log",
+  "label": "What the engines did",
+  "key": "Ctrl+`",
+  "where": "anywhere",
+  "group": "Instruments",
+  "item": "probe.log",
+  "icon": "logs"
+ },
+ {
+  "action": "edit.draw",
+  "label": "Draw",
+  "key": "D",
+  "where": "viewport",
+  "group": "Edit",
+  "item": "edit.draw",
+  "icon": "pencil"
+ },
+ {
+  "action": "edit.state",
+  "label": "Choose the state to draw…",
+  "key": "E",
+  "where": "viewport",
+  "group": "Edit",
+  "item": "edit.state",
+  "icon": "swatch-book"
+ },
+ {
+  "action": "edit.select",
+  "label": "Select",
+  "key": "S",
+  "where": "viewport",
+  "group": "Edit",
+  "item": "edit.select",
+  "icon": "square-dashed-mouse-pointer"
+ },
+ {
+  "action": "edit.clear",
+  "label": "Clear the selection",
+  "key": "Delete",
+  "where": "viewport",
+  "group": "Edit",
+  "item": "edit.clear",
+  "icon": "eraser"
+ },
+ {
+  "action": "edit.copy",
+  "label": "Copy",
+  "key": "Ctrl+C",
+  "where": "viewport",
+  "group": "Edit",
+  "item": "edit.copy",
+  "icon": "copy"
+ },
+ {
+  "action": "edit.paste",
+  "label": "Paste",
+  "key": "Ctrl+V",
+  "where": "viewport",
+  "group": "Edit",
+  "item": "edit.paste",
+  "icon": "clipboard-paste"
+ },
+ {
+  "action": "edit.undo",
+  "label": "Undo",
+  "key": "Ctrl+Z",
+  "where": "anywhere",
+  "group": "Edit",
+  "item": "edit.undo",
+  "icon": "undo-2"
+ },
+ {
+  "action": "edit.redo",
+  "label": "Redo",
+  "key": "Ctrl+Y",
+  "where": "anywhere",
+  "group": "Edit",
+  "item": "edit.undo",
+  "icon": "redo-2"
+ },
+ {
+  "action": "own.shot",
+  "label": "Save what is on screen",
+  "key": "F12",
+  "where": "anywhere",
+  "group": "Window",
+  "item": "own.shot",
+  "icon": "camera"
+ },
+ {
+  "action": "own.window",
+  "label": "Settings…",
+  "key": "Ctrl+,",
+  "where": "anywhere",
+  "group": "Window",
+  "item": "own.window",
+  "icon": "sliders-horizontal"
+ },
+ {
+  "action": "own.find",
+  "label": "Find a setting by its name",
+  "key": "Ctrl+F",
+  "where": "the settings window",
+  "group": "Window",
+  "item": "own.find",
+  "icon": "list-filter"
+ },
+ {
+  "action": "own.ok",
+  "label": "OK: close the settings and keep what was changed",
+  "key": "Ctrl+Enter",
+  "where": "the settings window",
+  "group": "Window",
+  "item": "own.ok",
+  "icon": "check"
+ },
+ {
+  "action": "own.cancel",
+  "label": "Cancel: take back what was changed since the settings opened",
+  "key": "Esc",
+  "where": "the settings window",
+  "group": "Window",
+  "item": "own.cancel",
+  "icon": "rotate-ccw"
+ },
+ {
+  "action": "panel.settings",
+  "label": "The panel's settings",
+  "key": "P S",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "frame.panel-settings",
+  "icon": "settings"
+ },
+ {
+  "action": "panel.min",
+  "label": "Minimize the panel to its head, or open it",
+  "key": "P ↓",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "frame.panel-min",
+  "icon": "minus"
+ },
+ {
+  "action": "panel.max",
+  "label": "Maximize the panel, or put it back",
+  "key": "P ↑",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "frame.panel-max",
+  "icon": "square"
+ },
+ {
+  "action": "panel.undock",
+  "label": "Undock the panel into a window of its own, or dock it",
+  "key": "P U",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "frame.panel-undock",
+  "icon": "external-link"
+ },
+ {
+  "action": "panel.close",
+  "label": "Close the panel",
+  "key": "P X",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "frame.panel-close",
+  "icon": "x"
+ },
+ {
+  "action": "panel.move",
+  "label": "Move and size the panel by keys",
+  "key": "P M",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "frame.panel-keys",
+  "icon": "scaling"
+ },
+ {
+  "action": "panel.link",
+  "label": "Link the panel snapped at a side, or unlink it",
+  "key": "P L",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "frame.panel-link",
+  "icon": "link"
+ },
+ {
+  "action": "panel.lock",
+  "label": "Lock the panel on the cells it shows, or let it follow the cursor",
+  "key": "P K",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "vis.lock",
+  "icon": "lock"
+ },
+ {
+  "action": "panel.goto",
+  "label": "Go to the cells the panel is locked on",
+  "key": "P G",
+  "where": "anywhere but a text field",
+  "group": "Panel (P, then)",
+  "item": "vis.lock-find",
+  "icon": "locate-fixed"
+ }
+]

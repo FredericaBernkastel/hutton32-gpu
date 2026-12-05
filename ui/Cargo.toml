@@ -1,0 +1,68 @@
+# The interface (ui/spec.html): one crate beside ghl/. A workspace of its own, as the spike was, so
+# that the toolkit's dependencies stay out of the library's lock file, and so that egui comes from
+# our fork for the whole of it ([patch.crates-io] below). Built from this folder:
+#
+#     cargo build --release --offline
+#     cargo test --release --offline
+#
+# `--offline`: every crate it takes is already in the local cache; nothing is fetched.
+[package]
+name = "ghl-ui"
+version = "0.1.0"
+edition = "2021"
+description = "The interface of GHL: one window, the universe all of it, every command by key and by name"
+default-run = "ghl-ui"
+
+[lib]
+name = "ghl_ui"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ghl-ui"
+path = "src/main.rs"
+
+[dependencies]
+ghl = { path = "../ghl" }
+egui = { version = "0.38", features = ["default_fonts"] }
+egui-wgpu = { version = "0.38", features = ["winit"] }
+egui-winit = "0.38"
+wgpu = "30"
+winit = "0.30.13"
+pollster = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+flate2 = "1"
+resvg = { version = "0.45", default-features = false }
+rfd = { version = "0.17", default-features = false }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Power", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_Media"] }
+
+[dev-dependencies]
+# end-to-end tests of the chrome: controls found by their names in AccessKit's tree, clicked and
+# typed into, and the window rendered to images (https://docs.rs/egui_kittest)
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
+
+[workspace]
+resolver = "2"
+exclude = ["spike"]
+
+[profile.release]
+opt-level = 3
+debug = false
+
+# the scenarios step real patterns: optimise them
+[profile.test]
+opt-level = 3
+debug = false
+debug-assertions = true
+
+# egui 0.38 from our fork, branch hdr-0.38: the release tag 0.38.0, egui's pull request #8703 and a
+# paper-white factor (ui/docs/egui-fork.md, option B); every egui crate from it, so there is one egui
+[patch.crates-io]
+ecolor = { git = "https://github.com/FredericaBernkastel/egui", branch = "hdr-0.38" }
+emath = { git = "https://github.com/FredericaBernkastel/egui", branch = "hdr-0.38" }
+epaint = { git = "https://github.com/FredericaBernkastel/egui", branch = "hdr-0.38" }
+epaint_default_fonts = { git = "https://github.com/FredericaBernkastel/egui", branch = "hdr-0.38" }
+egui = { git = "https://github.com/FredericaBernkastel/egui", branch = "hdr-0.38" }
+egui-winit = { git = "https://github.com/FredericaBernkastel/egui", branch = "hdr-0.38" }
+egui-wgpu = { git = "https://github.com/FredericaBernkastel/egui", branch = "hdr-0.38" }
+egui_kittest = { git = "https://github.com/FredericaBernkastel/egui", branch = "hdr-0.38" }
