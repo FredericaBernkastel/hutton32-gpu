@@ -7,6 +7,7 @@
 pub mod brute;
 pub mod calibrate;
 pub mod context;
+pub mod frames;
 pub mod kernels;
 pub mod memo;
 pub mod miss;
@@ -214,6 +215,8 @@ impl GpuCore {
       let mut dg = DenseGrid::new(&self.ctx, k, padded.w as u64, padded.h as u64, 0, 0, Some(&padded))?;
       dg.step(&self.ctx, k, gens, gen0, shared);
       let got = dg.download(&self.ctx);
+      // (a lost device reads back zeros: that is no kernel's fault)
+      self.ctx.check()?;
       let mut pg = PlaneGrid::from_cells(self.rule.planes() as usize, padded.w, padded.h, &padded.cells);
       let mut tmp = pg.clone();
       crate::cpu::Leaf::new(&self.rule).step(&mut pg, &mut tmp, gens as usize, gen0);
@@ -266,6 +269,7 @@ impl GpuCore {
         gen0 += gens;
       }
       let got = dg.download(&self.ctx).crop(0, 0, padded.w, padded.h);
+      self.ctx.check()?;
       if got.cells != want {
         let bad = got.cells.iter().zip(&want).filter(|(a, b)| a != b).count();
         return Err(Error::Gpu(format!("the dense grid over {way} differs from the host on {bad} cells of a thin pattern ({})", k.name())));

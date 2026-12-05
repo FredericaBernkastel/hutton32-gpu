@@ -1181,6 +1181,18 @@ impl Universe {
     gpu
   }
 
+  /// The cells of `rect` at the current generation in buffers on `store`'s device, which one
+  /// shader draws whatever holds the state ([`crate::gpu::frames`]): a copy of the GPU's grid
+  /// where the GPU holds the state (on the same device), else the host's tiles of 64×64 cells,
+  /// those not on the device yet sent to it. `None` where no frame can be made there: a GPU on
+  /// another device (the universe's context and the store's are one [`crate::GpuContext`] or
+  /// clones of it), its grid in shards, a lost device, the recursion out on a chase; a front end
+  /// then reads the cells ([`Universe::read_region`]).
+  #[cfg(feature = "gpu")]
+  pub fn device_frame(&mut self, rect: Rect, store: &mut crate::gpu::frames::FrameStore) -> Option<crate::gpu::frames::GpuFrame> {
+    self.core_mut().device_frame(rect, store)
+  }
+
   /// The GPU buffers a UI on the same device can draw from (feature `gpu`).
   #[cfg(feature = "gpu")]
   pub fn gpu_view(&self) -> Option<crate::gpu::GpuView> {
@@ -2314,6 +2326,104 @@ impl Core {
     self.sync_host();
     let r = self.root;
     self.host.coverage(r.id, r.level, r.x, r.y, bx0, by0, level as usize, nx, ny, out);
+  }
+
+  /// [`Universe::device_frame`].
+  #[cfg(feature = "gpu")]
+  pub(crate) fn device_frame(&mut self, rect: Rect, store: &mut crate::gpu::frames::FrameStore) -> Option<crate::gpu::frames::GpuFrame> {
+    use crate::gpu::frames::{TileKey, TILE};
+    if rect.is_empty() || store.ctx().is_lost() {
+      return None;
+    }
+    let generation = self.generation;
+    if let Some(g) = self.gpu.as_ref().filter(|g| g.holds_state()) {
+      // (wgpu's handles compare by ID, which two instances may share: a context of the same
+      // device is the same context or a clone of it)
+      if !g.ctx.same(store.ctx()) {
+        return None;
+      }
+      let holder = self.last_engine.filter(|e| e.on_gpu()).unwrap_or(EngineKind::GpuSharedTile);
+      let view = g.view()?;
+      return store.engine_frame(generation, holder, rect, &view).ok();
+    }
+    let planes = self.rule.planes();
+    // the tiles of 64x64 cells over the view, from a corner on the holder's lattice
+    let lattice = |x: i64, y: i64| ((rect.x - x).div_euclid(TILE) * TILE + x, (rect.y - y).div_euclid(TILE) * TILE + y);
+    let grid = |o: (i64, i64)| (((rect.x1() - o.0) as u64).div_ceil(TILE as u64) as usize, ((rect.y1() - o.1) as u64).div_ceil(TILE as u64) as usize);
+    #[cfg(target_arch = "x86_64")]
+    if self.tiles_ahead {
+      if let Some(t) = self.tiles.as_ref() {
+        let o = lattice(0, 0);
+        let (nx, ny) = grid(o);
+        let at: Vec<Option<u32>> = (0..nx * ny).map(|i| t.find((o.0 / TILE) as i32 + (i % nx) as i32, (o.1 / TILE) as i32 + (i / nx) as i32)).collect();
+        let keys: Vec<TileKey> = at.iter().map(|a| match a {
+          Some(i) if t.tile_population_counted(*i) != Some(0) => TileKey::Tile(t.version(*i)),
+          _ => TileKey::Empty,
+        }).collect();
+        return store.host_frame(generation, EngineKind::HostCells, rect, planes, o, nx, ny, &keys, &mut |i, rows| rows.copy_from_slice(t.current_rows(at[i].expect("a tile")))).ok();
+      }
+    }
+    if self.tiles_ahead {
+      let e = self.sparse.as_ref()?;
+      let o = lattice(0, 0);
+      let (nx, ny) = grid(o);
+      let (bx0, by0) = (o.0 / TILE, o.1 / TILE);
+      let keys: Vec<TileKey> = (0..nx * ny).map(|i| {
+        let (bx, by) = (bx0 + (i % nx) as i64, by0 + (i / nx) as i64);
+        e.block_version(bx, by).map_or(TileKey::Empty, |v| TileKey::Block(bx, by, v))
+      }).collect();
+      return store.host_frame(generation, EngineKind::HostCells, rect, planes, o, nx, ny, &keys, &mut |i, rows| e.block_rows(bx0 + (i % nx) as i64, by0 + (i / nx) as i64, planes as usize, rows)).ok();
+    }
+    // the quadtree: its nodes of 64x64 cells on the root's lattice
+    if self.host_out() || self.host.a > 6 {
+      return None;
+    }
+    // (a root below 64 cells a side is looked at as the corner of one)
+    let mut r = self.root;
+    while r.level < 6 {
+      let z = self.host.empty(r.level);
+      r = Root { id: self.host.intern(r.level + 1, [r.id, z, z, z]), level: r.level + 1, x: r.x, y: r.y };
+    }
+    store.node_epoch(self.host.reclaim_epoch());
+    let o = lattice(r.x, r.y);
+    let (nx, ny) = grid(o);
+    // the smallest node that holds the whole grid of tiles, found once: each tile is looked for
+    // from there, not from the root (a universe whose gliders flew far has its root tens of levels
+    // above the view)
+    let (gx0, gy0) = (o.0, o.1);
+    let (gx1, gy1) = (o.0 + nx as i64 * TILE - 1, o.1 + ny as i64 * TILE - 1);
+    let (mut aid, mut al, mut ax, mut ay) = (r.id, r.level, r.x, r.y);
+    while al > 6 {
+      let half = 1i64 << (al - 1);
+      let inside = gx0 >= ax && gy0 >= ay && gx1 < ax + 2 * half && gy1 < ay + 2 * half;
+      let (qx, qy) = (gx0 - ax >= half, gy0 - ay >= half);
+      if !inside || qx != (gx1 - ax >= half) || qy != (gy1 - ay >= half) {
+        break;
+      }
+      aid = self.host.ch(al, aid)[qy as usize * 2 + qx as usize];
+      al -= 1;
+      ax += if qx { half } else { 0 };
+      ay += if qy { half } else { 0 };
+    }
+    let side = 1i64 << al;
+    let node6 = |x: i64, y: i64| -> Option<u32> {
+      let (mut dx, mut dy) = (x - ax, y - ay);
+      if dx < 0 || dy < 0 || dx >= side || dy >= side {
+        return None;
+      }
+      let mut id = aid;
+      for l in (7..=al).rev() {
+        let half = 1i64 << (l - 1);
+        let quad = (dy >= half) as usize * 2 + (dx >= half) as usize;
+        id = self.host.ch(l, id)[quad];
+        (dx, dy) = (dx & (half - 1), dy & (half - 1));
+      }
+      (!self.host.is_empty(6, id)).then_some(id)
+    };
+    let ids: Vec<Option<u32>> = (0..nx * ny).map(|i| node6(o.0 + (i % nx) as i64 * TILE, o.1 + (i / nx) as i64 * TILE)).collect();
+    let keys: Vec<TileKey> = ids.iter().map(|id| id.map_or(TileKey::Empty, TileKey::Node)).collect();
+    let host = &self.host;
+    store.host_frame(generation, EngineKind::Host, rect, planes, o, nx, ny, &keys, &mut |i, rows| host.node_rows(ids[i].expect("a node"), rows)).ok()
   }
 
   pub(crate) fn tile_summary(&self, rect: Rect, level: u32, out: &mut [TileSummary]) {

@@ -49,4 +49,7 @@ pub use tile::{TileId, NONE};
 pub use universe::{Config, Core, Engines, Interrupt, Root, Snapshot, Universe, CHASE_SLICE};
 
 #[cfg(feature = "gpu")]
-pub use gpu::{GpuContext, GpuCore, GpuView, KernelCache};
+pub use gpu::{
+  frames::{frame_wgsl, FrameLayout, FrameStore, GpuFrame},
+  GpuContext, GpuCore, GpuView, KernelCache,
+};

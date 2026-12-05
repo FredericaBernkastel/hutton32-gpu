@@ -133,6 +133,13 @@ promise:
   network here (4,210 gates) takes the driver 58 s to compile and 1 s to load. A session that
   starts without a GPU gets one when its kernels are ready (`Session::attach_gpu`,
   `Universe::attach_gpu`), so that nothing waits for a compiler.
+* **A frame of the display's size costs what changed.** Given the front end's device
+  (`SessionConfig::frame_device`, the universe's GPU on the same `GpuContext`), a session makes
+  its frames of single cells there (`Frame::gpu`, `Universe::device_frame`): a copy of the GPU's
+  grid made on the GPU, or the host's tiles of 64×64 cells in a tile store keyed by content with a
+  grid of their slots over the view, a tile already there not sent again. One shader draws every
+  holder (`ghl::frame_wgsl`), and a frame's buffers hold its generation for as long as it is held
+  (draw it on the device's queue before letting it go).
 * **A lost device costs the GPU, not the session.** A driver reset or a destroyed device makes no
   call panic: the universe gives the GPU up and goes on on the host, from the last state the
   host held where the GPU held a newer one (`Universe::gpu_error` says which generation it went
@@ -227,6 +234,12 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   against the host recursion. A device that takes fewer workgroups a dispatch; a device lost under
   the dense grid and the memo engine, for a universe and for a session, with wgpu's own handler of
   uncaptured errors.
+* `tests/frames.rs`: frames on the device from every holder (the recursion, plain cells' tiles,
+  the events, the dense grid, the memo) decoded by the frame shader on the device and compared with
+  `read_region` cell by cell, a frame kept while the universe steps on and later frames take the
+  store's slots, a session's frames decoded after it played on.
+  `examples/framebench.rs` times a session's frames at 512×512 and 2560×1440 cells, on the device
+  and cut cell by cell, with a window thread drawing every frame.
 * `examples/overview.rs`: the keys `palette`, `patterns`, `structures`, `structures_life`, `sweep`,
   `table`, `table_life`, `learning`, `waves` and `controller` equal the harness's.
 

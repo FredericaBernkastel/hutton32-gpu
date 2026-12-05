@@ -44,6 +44,10 @@ pub struct Sparse {
   pub gens: u64,
   /// cells evaluated, summed over the generations run
   pub events: u64,
+  /// per block, as `blocks`: the stamp of the last change of a cell in it; the stamp moves on with
+  /// every generation, edit and layout, and never comes back ([`Sparse::block_version`])
+  bver: Vec<u64>,
+  stamp: u64,
 }
 
 impl Sparse {
@@ -57,7 +61,7 @@ impl Sparse {
       Some(t) => crate::rule::RuleTree::order(t.neighbourhood().neighbours() as u32).iter().map(|p| p.offset()).collect(),
       None => Vec::new(),
     };
-    Some(Sparse { rule: rule.clone(), offsets, tree_offsets, w: 0, h: 0, x0: 0, y0: 0, cells: Vec::new(), listed: Vec::new(), active: Vec::new(), next: Vec::new(), changes: Vec::new(), blocks: Vec::new(), live: 0, bx0: 0, by0: 0, nbw: 0, gens: 0, events: 0 })
+    Some(Sparse { rule: rule.clone(), offsets, tree_offsets, w: 0, h: 0, x0: 0, y0: 0, cells: Vec::new(), listed: Vec::new(), active: Vec::new(), next: Vec::new(), changes: Vec::new(), blocks: Vec::new(), live: 0, bx0: 0, by0: 0, nbw: 0, gens: 0, events: 0, bver: Vec::new(), stamp: 0 })
   }
 
   /// Start from the live cells `(x, y, state)` whose bounding box is `[x0, x1) × [y0, y1)`: every
@@ -99,6 +103,9 @@ impl Sparse {
     let nbh = (((self.y0 + self.h as i64 - 1) >> 6) - self.by0 + 1).max(0) as usize;
     self.blocks.clear();
     self.blocks.resize(self.nbw * nbh, 0);
+    self.stamp += 1;
+    self.bver.clear();
+    self.bver.resize(self.nbw * nbh, self.stamp);
     for y in 0..self.h {
       let row = &self.cells[y * self.w..(y + 1) * self.w];
       let by = ((self.y0 + y as i64) >> 6) - self.by0;
@@ -115,10 +122,18 @@ impl Sparse {
   /// Cell `i` of the grid goes from state `old` to `new`: its block's count follows.
   #[inline]
   fn count(&mut self, i: usize, old: u8, new: u8) {
+    self.count_at(i % self.w, i / self.w, old, new);
+  }
+
+  /// [`Sparse::count`] for the cell at `(x, y)` of the grid.
+  #[inline]
+  fn count_at(&mut self, x: usize, y: usize, old: u8, new: u8) {
+    let bx = ((self.x0 + x as i64) >> 6) - self.bx0;
+    let by = ((self.y0 + y as i64) >> 6) - self.by0;
+    let at = by as usize * self.nbw + bx as usize;
+    self.bver[at] = self.stamp;
     if (old == 0) != (new == 0) {
-      let bx = ((self.x0 + (i % self.w) as i64) >> 6) - self.bx0;
-      let by = ((self.y0 + (i / self.w) as i64) >> 6) - self.by0;
-      let b = &mut self.blocks[by as usize * self.nbw + bx as usize];
+      let b = &mut self.blocks[at];
       if new == 0 {
         *b -= 1;
         self.live -= (*b == 0) as usize;
@@ -160,6 +175,7 @@ impl Sparse {
     (self.w, self.h) = (0, 0);
     self.cells = Vec::new();
     self.blocks = Vec::new();
+    self.bver = Vec::new();
     self.live = 0;
     self.nbw = 0;
     self.listed = Vec::new();
@@ -193,6 +209,42 @@ impl Sparse {
   /// The grid: its corner cell, width, height and states, row by row.
   pub fn grid(&self) -> (i64, i64, usize, usize, &[u8]) {
     (self.x0, self.y0, self.w, self.h, &self.cells)
+  }
+
+  /// The block of 64×64 cells `(bx, by)` (the cells from `(64 bx, 64 by)`): `None` where it holds
+  /// no live cell, else a version that changes whenever a cell in it does and never comes back
+  /// (what a frame on the device keeps a copy by).
+  pub fn block_version(&self, bx: i64, by: i64) -> Option<u64> {
+    let (ix, iy) = (bx - self.bx0, by - self.by0);
+    if ix < 0 || iy < 0 || ix >= self.nbw as i64 {
+      return None;
+    }
+    let at = iy as usize * self.nbw + ix as usize;
+    (at < self.blocks.len() && self.blocks[at] > 0).then(|| self.bver[at])
+  }
+
+  /// The cells of block `(bx, by)` as rows: `planes` planes of 64 rows, bit `x` of a row the cell
+  /// at `64 bx + x`.
+  pub fn block_rows(&self, bx: i64, by: i64, planes: usize, out: &mut [u64]) {
+    out[..planes * 64].fill(0);
+    let (cx, cy) = (bx * 64, by * 64);
+    let (xa, xb) = (cx.max(self.x0), (cx + 64).min(self.x0 + self.w as i64));
+    if xa >= xb {
+      return;
+    }
+    for y in cy.max(self.y0)..(cy + 64).min(self.y0 + self.h as i64) {
+      let from = (y - self.y0) as usize * self.w + (xa - self.x0) as usize;
+      let row = &self.cells[from..from + (xb - xa) as usize];
+      let yy = (y - cy) as usize;
+      for (j, &c) in row.iter().enumerate() {
+        if c != 0 {
+          let x = (xa - cx) as usize + j;
+          for (k, r) in out.chunks_exact_mut(64).take(planes).enumerate() {
+            r[yy] |= (((c >> k) & 1) as u64) << x;
+          }
+        }
+      }
+    }
   }
 
   // ---- what a front end reads and edits, without a detour through the quadtree ------------------
@@ -274,6 +326,7 @@ impl Sparse {
     if cells.is_empty() || self.w == 0 {
       return;
     }
+    self.stamp += 1;
     let m = 2 * MARGIN as i64;
     let (mut x0, mut y0, mut x1, mut y1) = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
     for &((x, y), _) in cells {
@@ -419,10 +472,12 @@ impl Sparse {
       self.next.clear();
       let mut near = [false; 4];
       let changes = std::mem::take(&mut self.changes);
+      // (the blocks this generation changes take a stamp of their own)
+      self.stamp += 1;
       for &(i, v) in &changes {
-        self.count(i as usize, self.cells[i as usize], v);
-        self.cells[i as usize] = v;
         let (x, y) = (i as usize % self.w, i as usize / self.w);
+        self.count_at(x, y, self.cells[i as usize], v);
+        self.cells[i as usize] = v;
         near[0] |= x < MARGIN;
         near[1] |= y < MARGIN;
         near[2] |= x >= self.w - MARGIN;

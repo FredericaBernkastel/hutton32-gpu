@@ -169,6 +169,12 @@ pub struct Frame {
   /// the time to cut the frame, overlays included
   pub render: Duration,
   pub at: Instant,
+  /// the frame's cells on the front end's device, where the session was given one and the view
+  /// is of single cells ([`SessionConfig::frame_device`]): `pixels` is then empty, and nothing was
+  /// cut cell by cell. Draw it with [`crate::frame_wgsl`], submitted on the device's queue before
+  /// the frame is let go of ([`crate::gpu::frames`] says why)
+  #[cfg(feature = "gpu")]
+  pub gpu: Option<crate::gpu::frames::GpuFrame>,
 }
 
 /// Where a session stands; a copy, refreshed after every stride and command.
@@ -231,15 +237,32 @@ pub struct SessionConfig {
   /// the longest a race of the engines may hold a frame up ([`Universe::set_race_pause`]);
   /// `None`: a frame interval, 8 ms at the least and 50 ms at the most
   pub race_pause: Option<Duration>,
+  /// the device the front end draws with: frames of single cells are made on it
+  /// ([`Universe::device_frame`], [`Frame::gpu`]) instead of being cut cell by cell on the
+  /// session's thread. The universe's GPU, if it has one, should be on the same device
+  /// ([`crate::GpuContext::from_device`]), so that the frames of its state are copies made on it
+  #[cfg(feature = "gpu")]
+  pub frame_device: Option<crate::GpuContext>,
 }
 
 impl Default for SessionConfig {
   fn default() -> Self {
-    SessionConfig { view: View::cells(0, 0, 256, 256), speed: Speed::PerSecond(30.0), frame_interval: Duration::from_micros(16_667), view_patience: Duration::from_millis(50), overlays: Vec::new(), race_pause: None }
+    SessionConfig {
+      view: View::cells(0, 0, 256, 256),
+      speed: Speed::PerSecond(30.0),
+      frame_interval: Duration::from_micros(16_667),
+      view_patience: Duration::from_millis(50),
+      overlays: Vec::new(),
+      race_pause: None,
+      #[cfg(feature = "gpu")]
+      frame_device: None,
+    }
   }
 }
 
 enum Cmd {
+  #[cfg(feature = "gpu")]
+  FrameDevice(Option<crate::GpuContext>),
   Play,
   Pause,
   Step(u64),
@@ -311,7 +334,18 @@ impl Session {
   pub fn new(universe: Universe, config: SessionConfig) -> Session {
     let interrupt = universe.interrupt();
     let holder = universe.holder();
-    let first = Frame { seq: 0, generation: universe.generation(), view: config.view, pixels: Pixels::Cells(Vec::new()), layers: Vec::new(), holder, render: Duration::ZERO, at: Instant::now() };
+    let first = Frame {
+      seq: 0,
+      generation: universe.generation(),
+      view: config.view,
+      pixels: Pixels::Cells(Vec::new()),
+      layers: Vec::new(),
+      holder,
+      render: Duration::ZERO,
+      at: Instant::now(),
+      #[cfg(feature = "gpu")]
+      gpu: None,
+    };
     let gpu = if universe.has_gpu() { GpuState::Ready { seconds: 0.0 } } else { GpuState::None };
     let status = Status { running: false, generation: universe.generation(), speed: config.speed, rate: 0.0, frame_rate: 0.0, engine: None, holder, stride: (0, Duration::ZERO), population: 0, pending_steps: 0, origin: universe.generation(), frames: 0, interrupts: 0, races: Default::default(), gpu };
     let shared = Arc::new(Shared {
@@ -389,6 +423,12 @@ impl Session {
   /// The display's refresh interval: the least time between two frames.
   pub fn set_frame_interval(&self, interval: Duration) {
     self.send(Cmd::FrameInterval(interval), false);
+  }
+  /// Make frames on the front end's device from the next frame on, or cut them cell by cell
+  /// again (`None`): [`SessionConfig::frame_device`].
+  #[cfg(feature = "gpu")]
+  pub fn set_frame_device(&self, ctx: Option<crate::GpuContext>) {
+    self.send(Cmd::FrameDevice(ctx), false);
   }
   /// Set cells: `((x, y), state)`. Edits made at the generation a rewind goes to change what it
   /// goes to.
@@ -531,6 +571,9 @@ struct Sim {
   /// the state was set anew (a start, a rewind, a paste): the engine of single generations is
   /// got ready when nothing else is asked for
   cold: bool,
+  /// frames on the front end's device
+  #[cfg(feature = "gpu")]
+  frames: Option<crate::gpu::frames::FrameStore>,
 }
 
 impl Sim {
@@ -570,6 +613,8 @@ impl Sim {
       interrupts: 0,
       waiters: Vec::new(),
       cold: true,
+      #[cfg(feature = "gpu")]
+      frames: config.frame_device.and_then(|c| crate::gpu::frames::FrameStore::new(c).ok()),
     }
   }
 
@@ -664,6 +709,11 @@ impl Sim {
             self.view = v;
             self.dirty = true;
           }
+        }
+        #[cfg(feature = "gpu")]
+        Cmd::FrameDevice(ctx) => {
+          self.frames = ctx.and_then(|c| crate::gpu::frames::FrameStore::new(c).ok());
+          self.dirty = true;
         }
         Cmd::FrameInterval(d) => {
           self.interval = d.max(Duration::from_micros(100));
@@ -963,7 +1013,19 @@ impl Sim {
     let t = Instant::now();
     let view = self.view;
     let n = view.pixels().min(1 << 26);
-    let pixels = if view.level == 0 {
+    // on the front end's device, where it gave one: nothing is cut cell by cell
+    #[cfg(feature = "gpu")]
+    let gpu = match (view.level, self.frames.as_mut()) {
+      (0, Some(store)) => self.u.device_frame(view.rect(), store),
+      _ => None,
+    };
+    #[cfg(feature = "gpu")]
+    let on_device = gpu.is_some();
+    #[cfg(not(feature = "gpu"))]
+    let on_device = false;
+    let pixels = if on_device {
+      Pixels::Cells(Vec::new())
+    } else if view.level == 0 {
       let mut buf = match self.spare.iter().position(|p| matches!(p, Pixels::Cells(_))).map(|i| self.spare.swap_remove(i)) {
         Some(Pixels::Cells(b)) => b,
         _ => Vec::new(),
@@ -989,7 +1051,18 @@ impl Sim {
     self.seq += 1;
     let render = t.elapsed();
     self.render_avg = if self.render_avg.is_zero() { render } else { (self.render_avg * 7 + render) / 8 };
-    let frame = Arc::new(Frame { seq: self.seq, generation: self.u.generation(), view, pixels, layers, holder: self.u.holder(), render, at: Instant::now() });
+    let frame = Arc::new(Frame {
+      seq: self.seq,
+      generation: self.u.generation(),
+      view,
+      pixels,
+      layers,
+      holder: self.u.holder(),
+      render,
+      at: Instant::now(),
+      #[cfg(feature = "gpu")]
+      gpu,
+    });
     let old = {
       let mut f = self.sh.frame.lock().unwrap();
       std::mem::replace(&mut *f, frame)

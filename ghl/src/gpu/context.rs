@@ -44,13 +44,32 @@ fn probe(device: &wgpu::Device, lost: &AtomicBool) -> bool {
   let done = Arc::new(AtomicU8::new(0));
   let flag = done.clone();
   b.slice(..).map_async(wgpu::MapMode::Read, move |r| flag.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
-  let _ = device.poll(wgpu::PollType::wait_indefinitely());
-  if done.load(Ordering::Acquire) == 1 {
+  if mapped(device, &done) {
     b.unmap();
     return false;
   }
   lost.store(true, Ordering::SeqCst);
   true
+}
+
+/// Wait for a mapping whose callback sets `done` (1 mapped, 2 failed): whether it was mapped.
+/// The callback is not always run by the poll that saw the GPU finish: another thread polling the
+/// same device may be running it, so the flag is waited for, not taken as it is when the poll
+/// returns. A lost device fails its mappings; one that never answers (a minute) counts as lost.
+fn mapped(device: &wgpu::Device, done: &AtomicU8) -> bool {
+  let _ = device.poll(wgpu::PollType::wait_indefinitely());
+  let t = Instant::now();
+  loop {
+    match done.load(Ordering::Acquire) {
+      1 => return true,
+      2 => return false,
+      _ if t.elapsed().as_secs() >= 60 => return false,
+      _ => {
+        let _ = device.poll(wgpu::PollType::Poll);
+        std::thread::yield_now();
+      }
+    }
+  }
 }
 
 /// A stretch of GPU work whose wgpu errors are its own: they come back from
@@ -300,8 +319,7 @@ impl GpuContext {
     let done = Arc::new(AtomicU8::new(0));
     let flag = done.clone();
     slice.map_async(wgpu::MapMode::Read, move |r| flag.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
-    self.wait();
-    if done.load(Ordering::Acquire) == 1 {
+    if mapped(&self.device, &done) {
       return true;
     }
     self.set_lost();

@@ -115,6 +115,10 @@ pub struct Tiles {
   pub gens: u64,
   /// tiles there were after the last [`Tiles::compact_if_sparse`]
   compacted: usize,
+  /// state `q` of tile `i` was last written as write number `wrote[i * 2 + q]`, numbers that never
+  /// repeat (`writes` counts them): equal numbers, equal rows ([`Tiles::version`])
+  wrote: Vec<u64>,
+  writes: u64,
 }
 
 impl Tiles {
@@ -166,7 +170,30 @@ impl Tiles {
       strip_gens: 0,
       gens: 0,
       compacted: 0,
+      wrote: Vec::new(),
+      writes: 0,
     })
+  }
+
+  /// A write number that was never given before.
+  #[inline]
+  fn fresh(&mut self) -> u64 {
+    self.writes += 1;
+    self.writes
+  }
+
+  /// The version of tile `t`'s rows in the current generation: it changes whenever they are
+  /// written and never comes back, so a copy of the rows made at a version is a copy of them for
+  /// as long as the version is the same (what a frame on the device keeps).
+  pub fn version(&self, t: u32) -> u64 {
+    self.wrote[t as usize * 2 + self.cur]
+  }
+
+  /// The rows of tile `t` in the current generation, plane after plane, 64 a plane, bit `x` of a
+  /// row the cell at `x`.
+  pub fn current_rows(&self, t: u32) -> &[u64] {
+    let b = self.base(t, self.cur, 0);
+    &self.rows[b..b + self.planes * T]
   }
 
   /// Forget every tile.
@@ -181,6 +208,7 @@ impl Tiles {
     self.active.clear();
     self.next.clear();
     self.pop.clear();
+    self.wrote.clear();
     self.cur = 0;
     self.round = 1;
     self.forced = 2;
@@ -250,6 +278,8 @@ impl Tiles {
     self.mask.push(0);
     self.mask_round.push(0);
     self.pop.extend_from_slice(&[0, 0]);
+    let (a, b) = (self.fresh(), self.fresh());
+    self.wrote.extend_from_slice(&[a, b]);
     let mut nb = [NONE; 8];
     for d in 0..8 {
       if let Some(&o) = self.map.get(&(tx + DX[d], ty + DY[d])) {
@@ -269,6 +299,8 @@ impl Tiles {
 
   /// The rows of plane `k` of tile `t` in the current generation, to fill while loading.
   pub fn plane_mut(&mut self, t: u32, k: usize) -> &mut [u64] {
+    let v = self.fresh();
+    self.wrote[t as usize * 2 + self.cur] = v;
     let b = self.base(t, self.cur, k);
     &mut self.rows[b..b + T]
   }
@@ -394,6 +426,9 @@ impl Tiles {
     self.stamp.fill(r);
     self.mask_round.fill(0);
     self.pop.fill(POP_STALE);
+    for i in 0..self.wrote.len() {
+      self.wrote[i] = self.fresh();
+    }
   }
 
   // ---- what a front end reads and edits, without a detour through the quadtree ------------------
@@ -626,6 +661,8 @@ impl Tiles {
         self.rows[at] = (self.rows[at] & !(1u64 << cx)) | (((s >> k) as u64 & 1) << cx);
       }
       self.pop[t as usize * 2 + self.cur] = POP_STALE;
+      let v = self.fresh();
+      self.wrote[t as usize * 2 + self.cur] = v;
       if touched.last() != Some(&t) && !touched.contains(&t) {
         touched.push(t);
       }
@@ -867,6 +904,12 @@ impl Tiles {
       self.strip_gens += self.flags[i] >> 48;
       self.mask_round[t as usize] = self.round;
       self.pop[t as usize * 2 + (self.cur ^ 1)] = POP_STALE;
+      // (the flags compare the rows written with those they overwrote: rows that came out as they
+      // were keep their version)
+      if f & CH_ANY != 0 {
+        let v = self.fresh();
+        self.wrote[t as usize * 2 + (self.cur ^ 1)] = v;
+      }
       let ch = if forced { 0x1FF } else { f & 0x1FF };
       if ch == 0 {
         continue;

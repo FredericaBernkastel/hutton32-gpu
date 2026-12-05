@@ -1533,6 +1533,36 @@ impl Engine {
     self.rows_node(rows, 0, 0, 6, &mut words)
   }
 
+  /// The cells of node `id` of level 6 as rows ([`Engine::node_from_rows`] the other way):
+  /// `planes` planes of 64 rows into `out`, bit `x` of a row the cell at `x`.
+  pub fn node_rows(&self, id: u32, out: &mut [u64]) {
+    debug_assert!(self.a <= 6);
+    let planes = self.geom.planes as usize;
+    out[..planes * 64].fill(0);
+    self.rows_into(id, 6, 0, 0, out);
+  }
+
+  fn rows_into(&self, id: u32, l: usize, x: usize, y: usize, out: &mut [u64]) {
+    if self.is_empty(l, id) {
+      return;
+    }
+    if l == self.a {
+      let words = self.tile_words(id);
+      for (k, plane) in out.chunks_exact_mut(64).take(self.geom.planes as usize).enumerate() {
+        for yy in 0..self.geom.side {
+          plane[y + yy] |= self.geom.row(words, k, yy) << x;
+        }
+      }
+      return;
+    }
+    let h = 1usize << (l - 1);
+    let c = self.ch(l, id);
+    self.rows_into(c[0], l - 1, x, y, out);
+    self.rows_into(c[1], l - 1, x + h, y, out);
+    self.rows_into(c[2], l - 1, x, y + h, out);
+    self.rows_into(c[3], l - 1, x + h, y + h, out);
+  }
+
   /// The node over nodes of 64×64 cells, each given with its place on the lattice of 64 cells:
   /// the smallest square that holds them all with its corner on the lattice of `2^align` cells
   /// (of 64 at the least). Returns the node, its level and the cell of its corner; without nodes,
