@@ -84,14 +84,14 @@ struct App {
   gpu: Option<Gpu>,
 }
 
-fn tex(device: &wgpu::Device, w: u32, h: u32, usage: wgpu::TextureUsages) -> wgpu::Texture {
+fn tex(device: &wgpu::Device, w: u32, h: u32, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
   device.create_texture(&wgpu::TextureDescriptor {
     label: None,
     size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
     mip_level_count: 1,
     sample_count: 1,
     dimension: wgpu::TextureDimension::D2,
-    format: wgpu::TextureFormat::Rgba8UnormSrgb,
+    format,
     usage,
     view_formats: &[],
   })
@@ -137,7 +137,9 @@ impl Gpu {
     spike.surface.display = format!("max {:?} nits, full frame {:?}, SDR white {:?}", lum.max_nits, lum.max_full_frame_nits, lum.sdr_white_nits);
     println!("surface: {} / {} ({}); scale factor {}", spike.surface.format, spike.surface.color_space, spike.surface.present_mode, window.scale_factor());
 
-    let cells = tex(&device, SIDE, SIDE, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
+    // egui samples a texture as sRGB-encoded and decodes it itself: an `*Srgb` texture would be
+    // decoded twice, its colours darker and more saturated (egui-wgpu: Rgba8Unorm, not sRGB-aware)
+    let cells = tex(&device, SIDE, SIDE, wgpu::TextureFormat::Rgba8Unorm, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
     let egui_format = if hdr { wgpu::TextureFormat::Rgba8UnormSrgb } else { format };
     let mut renderer = egui_wgpu::Renderer::new(&device, egui_format, egui_wgpu::RendererOptions::default());
     let cells_id = renderer.register_native_texture(&device, &cells.create_view(&Default::default()), wgpu::FilterMode::Nearest);
@@ -187,8 +189,8 @@ impl Gpu {
           entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&v) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&sampler) }],
         })
       };
-      let layer = tex(&device, size.width, size.height, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT);
-      let wt = tex(&device, 1, 1, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
+      let layer = tex(&device, size.width, size.height, wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT);
+      let wt = tex(&device, 1, 1, wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
       queue.write_texture(
         wgpu::TexelCopyTextureInfo { texture: &wt, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
         &[255, 255, 255, 255],

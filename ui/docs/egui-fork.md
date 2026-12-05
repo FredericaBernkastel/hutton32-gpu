@@ -115,6 +115,16 @@ the same white; the colours at the display's peak are vivid at 1038 nits. Two fi
   display's local dimming), not the drawing. A panel that sets a lit mark beside text at paper
   white should expect the text to look a little dimmer than it is.
 
+**A texture given to egui holds sRGB-encoded bytes, as `Rgba8Unorm`.** egui's shader takes what it
+samples as encoded and decodes it itself (egui-wgpu 0.38: textures that are "NOT sRGB-aware";
+`register_native_texture` asks for `Rgba8Unorm`). The spike's windows first gave egui the cells as
+`Rgba8UnormSrgb`, which the GPU decodes on sampling, so every colour was decoded twice: mid-tones
+fell (a channel at 160 of 255 showed as about 90), each colour leaned to its strongest primary, and
+the universe looked darker and more saturated than in the plain wgpu window. Only the colours
+were wrong: the bytes, the upload and the shader's work are the same in either format, so no
+measurement here changes. With the cells as `Rgba8Unorm`, the board, the egui window and the plain
+wgpu window show the same colours, read from screen captures of the three.
+
 ### C. Fork egui's drawing layer: a light level per shape
 
 A light level on egui's painter (`painter.lit(level)`), carried by `ClippedShape` into

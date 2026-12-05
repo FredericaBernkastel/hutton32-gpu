@@ -675,7 +675,9 @@ impl Gpu {
       mip_level_count: 1,
       sample_count: 1,
       dimension: wgpu::TextureDimension::D2,
-      format: wgpu::TextureFormat::Rgba8UnormSrgb,
+      // egui samples a texture as sRGB-encoded and decodes it itself: an `*Srgb` texture would be
+      // decoded twice, its colours darker and more saturated (egui-wgpu: Rgba8Unorm, not sRGB-aware)
+      format: wgpu::TextureFormat::Rgba8Unorm,
       usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
       view_formats: &[],
     });
