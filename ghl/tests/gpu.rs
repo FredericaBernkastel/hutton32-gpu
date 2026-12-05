@@ -357,3 +357,105 @@ fn sharded_grid_equals_one_binding() {
     assert_eq!(got, one.download(&ctx), "{name}");
   }
 }
+
+/// A context on a device that takes `groups` workgroups a dimension in a dispatch (a front end
+/// hands in a device of its own making, with its limits); `None` on a machine with no GPU.
+fn narrow_context(groups: u32) -> Option<ghl::GpuContext> {
+  let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+  desc.backends = wgpu::Backends::from_env().unwrap_or(wgpu::Backends::PRIMARY);
+  let instance = wgpu::Instance::new(desc);
+  let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() })).ok()?;
+  let info = adapter.get_info();
+  if info.device_type == wgpu::DeviceType::Cpu {
+    return None;
+  }
+  let required_limits = wgpu::Limits { max_compute_workgroups_per_dimension: groups, ..adapter.limits() };
+  let required_features = adapter.features() & wgpu::Features::PIPELINE_CACHE;
+  let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("narrow"), required_features, required_limits, ..Default::default() })).ok()?;
+  Some(ghl::GpuContext::from_device(device, queue, info))
+}
+
+/// No dispatch is larger than the device takes. A device of 65,535 workgroups a dimension is
+/// passed by a huge universe only: waves of 2^19 windows made the miss path's atlas 65,536
+/// workgroups tall, and wgpu refused the dispatch (`a_huge_universe_runs_in_the_memo_regime`). A
+/// device of 256 is passed by these patterns: waves of 2^14 windows are 512 workgroups down the
+/// atlas as it was laid out, and every kernel that is indexed along one axis runs folded into rows.
+#[test]
+fn dispatches_keep_to_the_devices_limit() {
+  let Some(ctx) = narrow_context(256) else {
+    eprintln!("no GPU, skipping");
+    return;
+  };
+  assert_eq!(ctx.max_groups(), 256);
+  let (mut dense, mut refused) = (0, 0);
+  for (file, gens) in [("misc/chaotic.rle", 1024u64), ("life/Unit-Life-Cell-512x512.rle", 512)] {
+    let (g, rule) = load(file);
+    let want = host_run(&rule, &g, (0, 0), gens);
+    for gpu_miss in [false, true] {
+      let c = Config { gpu_miss_path: gpu_miss, gpu_wave_capacity: Some(1 << 14), ..gpu_config(Regime::Memo) };
+      let mut u = Universe::with_gpu(rule.clone(), c, ctx.clone()).unwrap();
+      u.load(&Pattern::Cells(g.clone()), (0, 0)).unwrap();
+      u.step(gens);
+      let what = format!("{file}: memo engine, GPU miss path {gpu_miss}");
+      let s = u.stats();
+      assert_eq!(s.gpu_error, None, "{what}: the GPU stopped");
+      assert_eq!(u.fingerprint(), want, "{what}");
+      let engines: Vec<ghl::EngineKind> = s.engines.iter().map(|e| e.0).collect();
+      if gpu_miss {
+        assert_eq!(engines, [ghl::EngineKind::GpuMemo], "{what}: the miss path fell back to the host");
+      }
+    }
+    // the dense grid's kernels, with its tiles scattered and gathered in folded dispatches. A grid
+    // taller or wider than one dispatch covers (8 rows a workgroup) is refused and the host runs
+    // the universe: the first pattern's grid is, at 2,244 rows
+    for (regime, engine) in [(Regime::PlainCells, ghl::EngineKind::GpuPlain), (Regime::SharedTile, ghl::EngineKind::GpuSharedTile)] {
+      let mut u = Universe::with_gpu(rule.clone(), gpu_config(regime), ctx.clone()).unwrap();
+      u.load(&Pattern::Cells(g.clone()), (0, 0)).unwrap();
+      u.step(gens);
+      let s = u.stats();
+      let engines: Vec<ghl::EngineKind> = s.engines.iter().map(|e| e.0).collect();
+      assert_eq!(u.fingerprint(), want, "{file}: {regime:?}");
+      match s.gpu_error {
+        None => {
+          assert_eq!(engines, [engine], "{file}: {regime:?}");
+          dense += 1;
+        }
+        Some(e) => {
+          assert!(e.contains("more than one dispatch"), "{file}: {regime:?}: the GPU stopped: {e}");
+          assert_eq!(engines, [ghl::EngineKind::Host], "{file}: {regime:?}");
+          refused += 1;
+        }
+      }
+    }
+  }
+  assert_eq!((dense, refused), (2, 2), "dense grids run on the GPU, and refused");
+  // a grid taller than one dispatch covers (8 rows a workgroup) is refused, not dispatched
+  let rule = Rule::named("B3/S23").unwrap();
+  let k = ghl::gpu::brute::DenseKernels::new(&ctx, &rule).unwrap();
+  assert!(ghl::gpu::brute::DenseGrid::new(&ctx, &k, 64, 8 * 256 - 2, 0, 0, None).is_ok());
+  assert!(ghl::gpu::brute::DenseGrid::new(&ctx, &k, 64, 8 * 256 - 1, 0, 0, None).is_err());
+}
+
+/// The universe that passed the limit of a device as they come, 30,720 cells a side: its misses
+/// grow the miss path's waves to 2^20 windows, and at 2^19 the atlas was 65,536 workgroups tall
+/// (ignored: a quarter of a minute, with large buffers on the GPU).
+#[test]
+#[ignore]
+fn a_huge_universe_runs_in_the_memo_regime() {
+  if !has_gpu() {
+    return;
+  }
+  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../research/patterns/life/metapixel-galaxy.mc");
+  let loaded = Pattern::load(path.to_str().unwrap()).unwrap();
+  let rule = Rule::named("B3/S23").unwrap();
+  let mut host = Universe::new(rule.clone(), Config::cpu()).unwrap();
+  host.load(&loaded.pattern, (0, 0)).unwrap();
+  host.step(1024);
+  let mut u = Universe::new(rule, gpu_config(Regime::Memo)).unwrap();
+  u.load(&loaded.pattern, (0, 0)).unwrap();
+  u.step(1024);
+  let s = u.stats();
+  assert_eq!(s.gpu_error, None, "the GPU stopped");
+  assert!(s.engines.iter().any(|e| e.0 == ghl::EngineKind::GpuMemo), "engines {:?}", s.engines.iter().map(|e| e.0).collect::<Vec<_>>());
+  assert_eq!(u.fingerprint(), host.fingerprint());
+}

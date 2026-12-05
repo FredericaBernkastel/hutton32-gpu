@@ -100,7 +100,7 @@ fn hash4(k: vec4<u32>) -> u32 {{
   return h ^ (h >> 12u);
 }}
 fn home(k: vec4<u32>, level: u32, mask: u32) -> u32 {{ return (hash4(k) ^ (level * 0x9E3779B9u)) & mask; }}
-fn idx(gid: vec3<u32>) -> u32 {{ return gid.x + gid.y * 65535u * 64u; }}
+fn idx(gid: vec3<u32>) -> u32 {{ return gid.x + gid.y * FOLD_AT; }}
 fn ld(i: u32) -> u32 {{ return atomicLoad(&ar[i]); }}
 fn st(i: u32, v: u32) {{ atomicStore(&ar[i], v); }}
 fn child(id: u32, q: u32) -> u32 {{ return atomicLoad(&nodes[id * 8u + q]); }}
@@ -544,6 +544,25 @@ pub struct MissBurst {
   pub dispatches: u32,
 }
 
+/// The atlas of `cap` windows of side `side`: its windows a row, its groups across and its rows,
+/// both with the ring. It is 1024 cells across, and wider where its rows would be more than one
+/// dispatch covers: a workgroup of the kernel that steps it takes `gw` groups by `gh` rows, a
+/// dispatch `max` workgroups a dimension. `None`: no shape of it fits one dispatch.
+fn atlas_layout(cap: u32, side: u32, (gw, gh): (u32, u32), max: u32) -> Option<(u32, u32, u32)> {
+  let mut cols = (1024 / side).max(1);
+  loop {
+    let ww = (cols as u64 * side as u64).div_ceil(32) + 2;
+    let rows = cap.div_ceil(cols) as u64 * side as u64;
+    if ww.div_ceil(gw as u64) > max as u64 {
+      return None;
+    }
+    if rows.div_ceil(gh as u64) <= max as u64 {
+      return Some((cols, ww as u32, rows as u32 + 2));
+    }
+    cols *= 2;
+  }
+}
+
 fn pipe(ctx: &GpuContext, layout: &wgpu::PipelineLayout, module: &wgpu::ShaderModule, entry: &str) -> wgpu::ComputePipeline {
   ctx.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(entry), layout: Some(layout), module, entry_point: Some(entry), compilation_options: Default::default(), cache: None })
 }
@@ -558,9 +577,22 @@ impl MissPath {
     let floor = floor.max(a + 1).min(top);
     let caps = vec![cap; top + 1];
     let side = 1u32 << floor;
-    let cols = (1024 / side).max(1);
-    let atlas_ww = (cols * side).div_ceil(32) + 2;
-    let atlas_h = cap.div_ceil(cols) * side + 2;
+    // the atlas is a small grid: all of its generations in one dispatch of a shared-tile kernel,
+    // where the device runs one of this shape
+    let gens = 1u32 << (floor as u32 - 2);
+    let tile = (gens > 1).then(|| (super::brute::tile_shape(geom.planes, &ctx.limits), gens.min(32))).and_then(|((tw, th, _), k)| {
+      let fits = (tw + 2) * (th + 2 * k) <= ctx.limits.max_compute_invocations_per_workgroup.min(256) && 2 * (tw + 2) * (th + 2 * k) * geom.planes * 4 <= ctx.limits.max_compute_workgroup_storage_size;
+      fits.then_some((tw, th, k))
+    });
+    // a workgroup of its step: a shared tile, or 8 groups by 8 rows of the plain kernel, which
+    // also steps it where the tile's pipeline cannot be made
+    let group = tile.map_or((8, 8), |(tw, th, _)| (tw.min(8), th.min(8)));
+    let Some((cols, atlas_ww, atlas_h)) = atlas_layout(cap, side, group, ctx.max_groups()) else {
+      return Err(Error::Gpu("the miss path's atlas exceeds one dispatch".into()));
+    };
+    if std::env::var("GHL_GPU_TRACE").is_ok() {
+      eprintln!("gpu: miss path: waves of {cap}, an atlas of {cols} windows of {side} a row, {atlas_ww} groups by {atlas_h} rows");
+    }
     let mut work_off = vec![0u32; top + 1];
     let mut s9_off = vec![0u32; top + 1];
     let mut s4_off = vec![0u32; top + 1];
@@ -614,21 +646,10 @@ impl MissPath {
       return Err(Error::Gpu(format!("miss-path kernels: {e}")));
     }
     let _ = NonZeroU64::new(1);
-    // the atlas is a small grid: all of its generations in one dispatch of a shared-tile kernel
-    let gens = 1u32 << (floor as u32 - 2);
-    let atlas_tile = if gens > 1 {
-      let (tw, th, _) = super::brute::tile_shape(geom.planes, &ctx.limits);
-      let k = gens.min(32);
-      let fits = (tw + 2) * (th + 2 * k) <= ctx.limits.max_compute_invocations_per_workgroup.min(256) && 2 * (tw + 2) * (th + 2 * k) * geom.planes * 4 <= ctx.limits.max_compute_workgroup_storage_size;
-      if fits {
-        let src = super::kernels::shared_tile(&kernels.src, tw, th, k);
-        ctx.pipeline("atlas shared tile", &src, "main", true).ok().map(|p| (p, (tw, th)))
-      } else {
-        None
-      }
-    } else {
-      None
-    };
+    let atlas_tile = tile.and_then(|(tw, th, k)| {
+      let src = super::kernels::shared_tile(&kernels.src, tw, th, k);
+      ctx.pipeline("atlas shared tile", &src, "main", true).ok().map(|p| (p, (tw, th)))
+    });
     Ok(MissPath {
       geom,
       floor,
@@ -745,7 +766,7 @@ impl MissPath {
             let p = if name == "copy_ids" { &self.copy_ids } else { self.p(name) };
             pass.set_pipeline(p);
             pass.set_bind_group(0, &bg, &[]);
-            let (gx, gy) = super::memo::grid64((*inv).max(1));
+            let (gx, gy) = ctx.grid64((*inv).max(1));
             pass.dispatch_workgroups(gx, gy, 1);
             keep.push(bg);
           }
@@ -866,5 +887,41 @@ impl MissPath {
       None => ctx.bind(&k.plain, &[u, s, d]),
     };
     vec![mk(&even, &self.atlas[0], &self.atlas[1]), mk(&odd, &self.atlas[1], &self.atlas[0])]
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::atlas_layout;
+
+  /// The atlas keeps its shape while one dispatch covers it and is laid out wider past that. At
+  /// waves of 2^19 windows of 32 cells a side it was 524,288 rows of 32 windows: 65,536 workgroups
+  /// of a shared tile's 8 rows, one more than a device takes in a dimension.
+  #[test]
+  fn the_atlas_stays_within_one_dispatch() {
+    // as it always was: 1024 cells across
+    assert_eq!(atlas_layout(4096, 16, (4, 8), 65_535), Some((64, 34, 1026)));
+    assert_eq!(atlas_layout(4096, 64, (4, 8), 65_535), Some((16, 34, 16386)));
+    assert_eq!(atlas_layout(1 << 18, 32, (4, 8), 65_535), Some((32, 34, (1 << 18) + 2)));
+    // the wave that did not fit, and the next
+    assert_eq!(atlas_layout(1 << 19, 32, (4, 8), 65_535), Some((64, 66, (1 << 18) + 2)));
+    assert_eq!(atlas_layout(1 << 20, 32, (4, 8), 65_535), Some((128, 130, (1 << 18) + 2)));
+    // every shape holds its windows and is covered by one dispatch of either kernel that steps it
+    for max in [64u32, 256, 1024, 65_535] {
+      for side in [8u32, 16, 32, 64, 2048] {
+        for group in [(4u32, 8u32), (1, 2), (8, 8)] {
+          for cap in [1u32, 64, 4096, 1 << 14, 1 << 21, 1 << 26] {
+            let Some((cols, ww, h)) = atlas_layout(cap, side, group, max) else { continue };
+            let what = format!("{cap} windows of {side}, workgroups of {group:?}, {max} a dimension: {cols} a row, {ww} by {h}");
+            assert!(cols as u64 * ((h - 2) / side) as u64 >= cap as u64, "{what}");
+            assert_eq!(ww, (cols * side).div_ceil(32) + 2, "{what}");
+            assert!(ww.div_ceil(group.0) <= max && (h - 2).div_ceil(group.1) <= max, "{what}");
+            assert!((ww - 2).div_ceil(8) <= max && (h - 2).div_ceil(8) <= max, "{what}");
+          }
+        }
+      }
+    }
+    // no shape of it: the miss path is not made
+    assert_eq!(atlas_layout(u32::MAX, 16, (4, 8), 64), None);
   }
 }

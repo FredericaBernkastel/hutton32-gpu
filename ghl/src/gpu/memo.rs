@@ -219,7 +219,7 @@ const CLAIM_NODES: &str = "struct B { n: u32, level: u32, mask: u32, pad: u32 };
 @group(0) @binding(4) var<storage, read_write> ids: array<u32>;
 fn key_of(j: u32) -> vec4<u32> { return vec4<u32>(keys[j * 4u], keys[j * 4u + 1u], keys[j * 4u + 2u], keys[j * 4u + 3u]); }
 @compute @workgroup_size(64) fn claim(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let j = gid.x + gid.y * 65535u * 64u;
+  let j = gid.x + gid.y * FOLD_AT;
   if (j >= bp.n) { return; }
   let k = key_of(j);
   var slot = home(k, bp.level, bp.mask);
@@ -259,7 +259,7 @@ fn key_of(j: u32) -> vec4<u32> { return vec4<u32>(keys[j * 4u], keys[j * 4u + 1u
   ids[j] = 0xFFFFFFFEu;
 }
 @compute @workgroup_size(64) fn commit(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let j = gid.x + gid.y * 65535u * 64u;
+  let j = gid.x + gid.y * FOLD_AT;
   if (j >= bp.n) { return; }
   let id = ids[j];
   if (id != 0xFFFFFFFEu && (id & 0x80000000u) != 0u) {
@@ -301,7 +301,7 @@ fn equal_store(slot: u32, j: u32) -> bool {{
   return true;
 }}
 @compute @workgroup_size(64) fn claim(@builtin(global_invocation_id) gid: vec3<u32>) {{
-  let j = gid.x + gid.y * 65535u * 64u;
+  let j = gid.x + gid.y * FOLD_AT;
   if (j >= bp.n) {{ return; }}
   let h = tile_hash(j * {w}u, {w}u);
   var slot = h & bp.mask;
@@ -329,7 +329,7 @@ fn equal_store(slot: u32, j: u32) -> bool {{
   ids[j] = 0xFFFFFFFEu;
 }}
 @compute @workgroup_size(64) fn commit(@builtin(global_invocation_id) gid: vec3<u32>) {{
-  let j = gid.x + gid.y * 65535u * 64u;
+  let j = gid.x + gid.y * FOLD_AT;
   if (j >= bp.n) {{ return; }}
   let id = ids[j];
   if (id != 0xFFFFFFFEu && (id & 0x80000000u) != 0u) {{
@@ -349,7 +349,7 @@ const SET_RESULTS: &str = "struct B { n: u32, pad0: u32, pad1: u32, pad2: u32 };
 @group(0) @binding(1) var<storage, read> pairs: array<u32>;
 @group(0) @binding(2) var<storage, read_write> nodes: array<u32>;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let j = gid.x + gid.y * 65535u * 64u;
+  let j = gid.x + gid.y * FOLD_AT;
   if (j >= bp.n) { return; }
   nodes[pairs[j * 2u] * 8u + 4u] = pairs[j * 2u + 1u];
 }
@@ -380,16 +380,6 @@ pub struct Memo {
   pub tile_count: u64,
   /// the empty node's GPU ID per level (`a` = the empty tile)
   pub empty: Vec<u32>,
-}
-
-/// Dispatch size for `n` invocations of 64-wide workgroups: x up to 65535 groups, then y.
-pub fn grid64(n: u64) -> (u32, u32) {
-  let groups = n.div_ceil(64).max(1);
-  if groups <= 65535 {
-    (groups as u32, 1)
-  } else {
-    (65535, groups.div_ceil(65535) as u32)
-  }
 }
 
 impl Memo {
@@ -494,7 +484,7 @@ impl Memo {
     e2.extend(self.node_entries());
     let bg = ctx.bind_at(&self.claim_nodes, &e1);
     let bg2 = ctx.bind_at(&self.commit_nodes, &e2);
-    let (gx, gy) = grid64(n);
+    let (gx, gy) = ctx.grid64(n);
     let mut enc = ctx.device.create_command_encoder(&Default::default());
     {
       let mut pass = enc.begin_compute_pass(&Default::default());
@@ -531,7 +521,7 @@ impl Memo {
     let uni = ctx.uniform("batch", &[n as u32, self.w as u32, (1u32 << self.tile_log2) - 1, 0]);
     let bg = ctx.bind(&self.claim_tiles, &[&uni, &wb, &self.tile_slots, &self.store, &ib]);
     let bg2 = ctx.bind_at(&self.commit_tiles, &[(0, &uni), (2, &self.tile_slots), (4, &ib)]);
-    let (gx, gy) = grid64(n);
+    let (gx, gy) = ctx.grid64(n);
     let mut enc = ctx.device.create_command_encoder(&Default::default());
     {
       let mut pass = enc.begin_compute_pass(&Default::default());
@@ -565,7 +555,7 @@ impl Memo {
     let mut e: Vec<(u32, &wgpu::Buffer)> = vec![(0, &uni), (1, &pb)];
     e.extend(self.node_entries());
     let bg = ctx.bind_at(&self.set_results, &e);
-    let (gx, gy) = grid64(pairs.len() as u64);
+    let (gx, gy) = ctx.grid64(pairs.len() as u64);
     let mut enc = ctx.device.create_command_encoder(&Default::default());
     {
       let mut pass = enc.begin_compute_pass(&Default::default());
@@ -754,7 +744,7 @@ pub fn calibrate_tables(ctx: &GpuContext) -> Result<(f64, f64, Vec<(u64, f64)>)>
   e2.extend(m.node_entries());
   let bg = ctx.bind_at(&m.claim_nodes, &e1);
   let bg2 = ctx.bind_at(&m.commit_nodes, &e2);
-  let (gx, gy) = grid64(n);
+  let (gx, gy) = ctx.grid64(n);
   let t_insert = ctx.timed(|| {
     let mut enc = ctx.device.create_command_encoder(&Default::default());
     {

@@ -181,6 +181,28 @@ impl GpuContext {
     (self.limits.max_storage_buffer_binding_size as u64).min(self.limits.max_buffer_size).min((2u64 << 30) - 4)
   }
 
+  /// The most workgroups one dispatch takes in a dimension: the device's limit, held to WebGPU's
+  /// default of 65,535 (a row of that many 64-wide workgroups leaves a folded index within 32
+  /// bits). Every dispatch of the library keeps to it; a device a front end hands in may take fewer.
+  pub fn max_groups(&self) -> u32 {
+    self.limits.max_compute_workgroups_per_dimension.clamp(1, 65_535)
+  }
+
+  /// The dispatch for `n` invocations of a kernel of 64-wide workgroups: up to
+  /// [`GpuContext::max_groups`] across, then down. Such a kernel reads its index as
+  /// `gid.x + gid.y * FOLD_AT`, which [`GpuContext::module`] writes for this device.
+  pub fn grid64(&self, n: u64) -> (u32, u32) {
+    let max = self.max_groups() as u64;
+    let groups = n.div_ceil(64).max(1);
+    if groups <= max {
+      (groups as u32, 1)
+    } else {
+      let down = groups.div_ceil(max);
+      assert!(down <= max, "{n} invocations are more than one dispatch of {max} x {max} workgroups holds");
+      (max as u32, down as u32)
+    }
+  }
+
   /// Block until everything submitted so far has finished.
   pub fn wait(&self) {
     let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
@@ -251,7 +273,11 @@ impl GpuContext {
   /// ([`GpuContext::trusted`]): only for the library's own kernels, whose every index is bounded
   /// by the capacities they are generated for and checked against the CPU by the cell-exact tests.
   /// The one place of the library that hands the driver a module without those checks.
+  ///
+  /// `FOLD_AT` in the source becomes the invocations of one row of a dispatch that
+  /// [`GpuContext::grid64`] folds: the device's widest dispatch of 64-wide workgroups.
   pub(crate) fn module(&self, label: &str, wgsl: &str, trusted: bool) -> wgpu::ShaderModule {
+    let wgsl = wgsl.replace("FOLD_AT", &format!("{}u * 64u", self.max_groups()));
     let desc = wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(wgsl.into()) };
     if trusted && self.trusted {
       // SAFETY: the callers' kernels keep every index in bounds, as this function's contract says

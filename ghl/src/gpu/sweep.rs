@@ -94,7 +94,7 @@ const RING_WGSL: &str = "struct P { sw: u32, sh: u32, dw: u32, dh: u32, off: i32
 @group(0) @binding(1) var<storage, read> src: array<u32>;
 @group(0) @binding(2) var<storage, read_write> counters: array<atomic<u32>>;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let i = id.x + id.y * 65535u * 64u;
+  let i = id.x + id.y * FOLD_AT;
   if (i >= p.sw * p.sh) { return; }
   let x = i % p.sw;
   let y = i / p.sw;
@@ -191,6 +191,10 @@ pub struct Burst {
 impl IdGrid {
   /// A grid of `nx * ny` IDs (phase A) at `(x0, y0)`.
   pub fn new(ctx: &GpuContext, memo: &Memo, lt: u32, nx: u32, ny: u32, x0: i64, y0: i64, ids: &[u32], empty: u32) -> Result<IdGrid> {
+    // a sweep is one dispatch, 16 by 16 windows a workgroup
+    if (nx + 1).div_ceil(16).max((ny + 1).div_ceil(16)) > ctx.max_groups() {
+      return Err(crate::Error::Gpu(format!("a grid of {nx}x{ny} tiles is more than one dispatch of {} workgroups a dimension covers", ctx.max_groups())));
+    }
     let src = memo::shard_nodes(&sweep_wgsl(), memo.nodes.len() as u32, memo.shard_log2);
     let pipe = ctx.pipeline("sweep", &src, "main", true)?;
     let ring = ctx.pipeline("sweep ring", RING_WGSL, "main", true)?;
@@ -329,7 +333,7 @@ impl IdGrid {
       }
       pass.set_pipeline(&self.ring);
       pass.set_bind_group(0, &self.bg_ring, &[]);
-      let (gx, gy) = memo::grid64(self.nx as u64 * self.ny as u64);
+      let (gx, gy) = ctx.grid64(self.nx as u64 * self.ny as u64);
       pass.dispatch_workgroups(gx, gy, 1);
     }
     ctx.queue.submit(Some(enc.finish()));
@@ -354,7 +358,7 @@ impl IdGrid {
       let mut pass = enc.begin_compute_pass(&Default::default());
       pass.set_pipeline(&self.ring);
       pass.set_bind_group(0, &self.bg_ring, &[]);
-      let (gx, gy) = memo::grid64(self.nx as u64 * self.ny as u64);
+      let (gx, gy) = ctx.grid64(self.nx as u64 * self.ny as u64);
       pass.dispatch_workgroups(gx, gy, 1);
     }
     ctx.queue.submit(Some(enc.finish()));

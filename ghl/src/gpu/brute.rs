@@ -354,6 +354,10 @@ impl DenseGrid {
     if words * 4 > ctx.max_binding() {
       return Err(crate::Error::Gpu(format!("a grid of {w}x{h} cells needs {} MiB, above one binding", (words * 4) >> 20)));
     }
+    // every kernel covers the grid in one dispatch, 8 groups by 8 rows a workgroup at the least
+    if ww.div_ceil(8).max(hh.div_ceil(8)) > ctx.max_groups() {
+      return Err(crate::Error::Gpu(format!("a grid of {w}x{h} cells is more than one dispatch of {} workgroups a dimension covers", ctx.max_groups())));
+    }
     // a buffer starts as zeros: only cells are uploaded
     let a = match cells {
       None => ctx.storage("cells A", words * 4),
@@ -449,7 +453,7 @@ impl DenseGrid {
     if n > 0 {
       let total = n as u64 * self.b as u64 * side as u64;
       let groups = total.div_ceil(64);
-      let across = groups.min(65_535) as u32;
+      let across = groups.min(ctx.max_groups() as u64) as u32;
       let down = groups.div_ceil(across as u64) as u32;
       let rows_per_word = (32 / side).max(1);
       let mask = if side >= 32 { u32::MAX } else { (1u32 << side) - 1 };
@@ -889,7 +893,7 @@ impl DenseGrid {
     let (cw, ch) = self.cells();
     let (g0, r0) = (((bx0 * 64 - self.x0).div_euclid(32)) as i32, (by0 * 64 - self.y0) as i32);
     let groups = n.div_ceil(64);
-    let across = groups.min(65_535) as u32;
+    let across = groups.min(ctx.max_groups() as u64) as u32;
     let down = groups.div_ceil(across as u64) as u32;
     // the first so many blocks come back with the count, in one round trip
     const FIRST: u64 = 256;
@@ -960,7 +964,7 @@ impl DenseGrid {
     let (cw, ch) = self.cells();
     let (g0, r0) = (((bx0 * 64 - self.x0).div_euclid(32)) as i32, (by0 * 64 - self.y0) as i32);
     let groups = n.div_ceil(64);
-    let across = groups.min(65_535) as u32;
+    let across = groups.min(ctx.max_groups() as u64) as u32;
     let down = groups.div_ceil(across as u64) as u32;
     ctx.write(&g.head, 0, &[0]);
     let q = ctx.uniform("gather", &[self.ww, self.b, nbx as u32, nby as u32, g.cap, across, g0 as u32, r0 as u32, (cw / 32) as u32, ch as u32, 0, 0]);

@@ -144,6 +144,10 @@ impl ShardedGrid {
     if words >= 1 << 32 {
       return Err(Error::Gpu("a grid of 2^32 words or more".into()));
     }
+    // (its kernels cover it in one dispatch, 8 groups by 8 rows a workgroup)
+    if ww.div_ceil(8).max(hh.div_ceil(8)) > ctx.max_groups() {
+      return Err(Error::Gpu(format!("a grid of {w}x{h} cells is more than one dispatch of {} workgroups a dimension covers", ctx.max_groups())));
+    }
     let mut data = vec![0u32; words as usize];
     if let Some(g) = cells {
       for y in 0..g.h {

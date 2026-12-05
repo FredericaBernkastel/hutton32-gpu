@@ -338,7 +338,7 @@ const ACTIVE_FN: &str = "fn wakes(tx: i32, ty: i32, own: u32) -> u32 {
 /// of their side never straddle two words, and several share one). `words` holds the tiles'
 /// bit-planes one after another as the tile store does; `pos` per tile its group, the shift
 /// within the group and its first row of the grid. Dispatched two-dimensionally, 64 invocations a
-/// workgroup and up to 65,535 workgroups across.
+/// workgroup and `across` workgroups across (as many as the device takes).
 pub fn scatter_tiles() -> String {
   "struct Q { n: u32, side: u32, wpp: u32, planes: u32, ww: u32, rows_per_word: u32, mask: u32, across: u32 };
 @group(0) @binding(0) var<uniform> q: Q;
