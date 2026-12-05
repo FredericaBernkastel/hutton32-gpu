@@ -1,0 +1,36 @@
+2026-12-05 spike-lost universe: the counter, plain cells forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy; wgpu's uncaptured errors logged
+  before: generation 816, held by plain kernel; a snapshot kept at generation 544 (in the host's quadtree)
+  lost: wgpu's Device::destroy
+  right after, before any call that needs the GPU: generation 816, held by plain kernel, GPU attached true, error None
+  the next step panicked after 0.2 ms: map failed: BufferAsyncError
+  then: reading the universe panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  restore the snapshot: panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  the way back: a new device in 217 ms, the kernels in 86 ms (kernel cache C:\Users\bernkastel\AppData\Local\ghl\kernels\wgpu_pipeline_cache_vulkan_4318_11524.bin (3662647 bytes loaded)); attaching or stepping panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  wgpu's uncaptured errors in all: 0
+2026-12-05 spike-lost universe: the counter, memo forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy; wgpu's uncaptured errors logged
+  before: generation 816, held by memo; a snapshot kept at generation 544 (in the host's quadtree)
+  lost: wgpu's Device::destroy
+  right after, before any call that needs the GPU: generation 816, held by memo, GPU attached true, error None
+  the next step panicked after 1.3 ms: map failed: BufferAsyncError
+  then: reading the universe panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  restore the snapshot: panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  the way back: a new device in 216 ms, the kernels in 84 ms (kernel cache C:\Users\bernkastel\AppData\Local\ghl\kernels\wgpu_pipeline_cache_vulkan_4318_11524.bin (3662647 bytes loaded)); attaching or stepping panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  wgpu's uncaptured errors in all: 281
+2026-12-05 spike-lost universe: the counter, plain cells forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy; wgpu's uncaptured errors left to wgpu (it panics)
+  before: generation 816, held by plain kernel; a snapshot kept at generation 544 (in the host's quadtree)
+  lost: wgpu's Device::destroy
+  right after, before any call that needs the GPU: generation 816, held by plain kernel, GPU attached true, error None
+  the next step panicked after 0.2 ms: map failed: BufferAsyncError
+  then: reading the universe panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  restore the snapshot: panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  the way back: a new device in 210 ms, the kernels in 84 ms (kernel cache C:\Users\bernkastel\AppData\Local\ghl\kernels\wgpu_pipeline_cache_vulkan_4318_11524.bin (3662647 bytes loaded)); attaching or stepping panicked: called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+  wgpu's uncaptured errors in all: 0
+2026-12-05 spike-lost session: the counter in a session at full speed, the GPU's dense grid forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy
+  playing: 67 frames in 1 s, generations Some(1024) to Some(5952), held by {"plain kernel": 67}, the longest wait for a frame 151 ms; status: running true, GPU Ready { seconds: 0.0 }, generation 5952
+  lost: wgpu's Device::destroy
+  after the loss: 0 frames in 3 s, generations None to None, held by {}, the longest wait for a frame 3006 ms; status: running true, GPU Ready { seconds: 0.0 }, generation 5952
+  attach_gpu again: the call did not return in 5 s (it waits for the session's thread)
+  attach_gpu again: not ready
+  after attaching again: 0 frames in 2 s, generations None to None, held by {}, the longest wait for a frame 2006 ms; status: running true, GPU Ready { seconds: 0.0 }, generation 5952
+  the session's state: the session did not answer in 10 s
+  wgpu's uncaptured errors in all: 0

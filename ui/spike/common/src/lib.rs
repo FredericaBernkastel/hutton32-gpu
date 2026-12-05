@@ -44,7 +44,9 @@ const KEY_EVERY: Duration = Duration::from_millis(150);
 /// The run's options: `--seconds S` of playing (120), `--keys N` presses (40), `--present
 /// fifo|mailbox|immediate` (the toolkits that let a window choose), `--sdr` (no HDR surface),
 /// `--ui MODE` (a window that is built more than one way: which; egui-board), `--fullscreen`
-/// (borderless, on the display the window opens on; wgpu has no exclusive fullscreen).
+/// (borderless, on the display the window opens on; wgpu has no exclusive fullscreen), `--size WxH`
+/// (the window's inner size, where a window lets it be set), `--look LIST` (the hologram's passes,
+/// where a window has them: glow, plates, dust, sparks, all).
 #[derive(Clone, Debug)]
 pub struct Args {
   pub seconds: f64,
@@ -53,10 +55,12 @@ pub struct Args {
   pub hdr: bool,
   pub ui: String,
   pub fullscreen: bool,
+  pub size: Option<(u32, u32)>,
+  pub look: String,
 }
 
 pub fn args() -> Args {
-  let mut a = Args { seconds: 120.0, keys: 40, present: "fifo".into(), hdr: true, ui: String::new(), fullscreen: false };
+  let mut a = Args { seconds: 120.0, keys: 40, present: "fifo".into(), hdr: true, ui: String::new(), fullscreen: false, size: None, look: String::new() };
   let v: Vec<String> = std::env::args().skip(1).collect();
   let mut i = 0;
   while i < v.len() {
@@ -67,6 +71,12 @@ pub fn args() -> Args {
       "--sdr" => a.hdr = false,
       "--ui" => { a.ui = v[i + 1].clone(); i += 1; }
       "--fullscreen" => a.fullscreen = true,
+      "--size" => {
+        let (w, h) = v[i + 1].split_once('x').expect("--size WxH");
+        a.size = Some((w.parse().expect("--size WxH"), h.parse().expect("--size WxH")));
+        i += 1;
+      }
+      "--look" => { a.look = v[i + 1].clone(); i += 1; }
       x => panic!("unknown argument {x}"),
     }
     i += 1;
@@ -378,6 +388,18 @@ impl Spike {
         }
       }
     });
+  }
+
+  /// The play's frames: presented a second, the share over 3 ms (%), the p99 of the frame times (ms).
+  pub fn frame_summary(&self) -> (f64, f64, f64) {
+    let gaps: Vec<f64> = self.presents.windows(2).map(|w| (w[1] - w[0]).as_secs_f64() * 1e3).collect();
+    let secs = match (self.presents.first(), self.presents.last()) {
+      (Some(a), Some(b)) => (*b - *a).as_secs_f64(),
+      _ => 0.0,
+    };
+    let fps = if secs > 0.0 { (self.presents.len() - 1) as f64 / secs } else { 0.0 };
+    let over = 100.0 * gaps.iter().filter(|&&g| g > 3.0).count() as f64 / gaps.len().max(1) as f64;
+    (fps, over, pct(&gaps, 0.99))
   }
 
   fn write_logs(&mut self) {

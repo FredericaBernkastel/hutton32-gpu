@@ -1,0 +1,33 @@
+2026-12-05 spike-blend cost: ms a frame, the stride in one step and the view read (as the session does) against a generation at a time with the view read and averaged after each
+counter, host engines (Config::default), view 512x512:
+  stride  1: as now 0.038 ms (host cells); averaged on the host 0.505 ms (host cells), 13.4 times
+  stride  2: as now 0.045 ms (host cells); averaged on the host 1.353 ms (host cells), 30.3 times
+  stride  4: as now 0.044 ms (host cells); averaged on the host 1.972 ms (host cells), 44.5 times
+  stride  8: as now 0.051 ms (host cells); averaged on the host 3.754 ms (host cells), 73.3 times
+  stride 16: as now 0.065 ms (host cells); averaged on the host 7.987 ms (host cells), 123.1 times
+  stride 32: as now 0.107 ms (host cells); averaged on the host 17.771 ms (host cells), 165.3 times
+  stride 64: as now 2.022 ms (host recursion); averaged on the host 34.126 ms (host cells), 16.9 times
+counter, the recursion alone (Config::cpu), view 512x512:
+  stride  1: as now 0.038 ms (host cells); averaged on the host 0.499 ms (host cells), 13.2 times
+  stride  2: as now 0.040 ms (host cells); averaged on the host 1.105 ms (host cells), 27.6 times
+  stride  4: as now 0.043 ms (host cells); averaged on the host 1.855 ms (host cells), 42.6 times
+  stride  8: as now 0.051 ms (host cells); averaged on the host 3.885 ms (host cells), 76.3 times
+  stride 16: as now 0.066 ms (host cells); averaged on the host 8.669 ms (host cells), 130.5 times
+  stride 32: as now 0.107 ms (host cells); averaged on the host 17.526 ms (host cells), 163.2 times
+  stride 64: as now 1.187 ms (host cells); averaged on the host 33.230 ms (host cells), 28.0 times
+counter, the GPU's dense grid (shared device), view 512x512:
+  stride  1: as now 0.759 ms (plain kernel); averaged on the host 1.893 ms (plain kernel), 2.5 times; averaged on the device 1.198 ms, 1.6 times
+  stride  2: as now 0.703 ms (plain kernel); averaged on the host 3.215 ms (plain kernel), 4.6 times; averaged on the device 1.546 ms, 2.2 times
+  stride  4: as now 0.672 ms (plain kernel); averaged on the host 5.157 ms (plain kernel), 7.7 times; averaged on the device 2.685 ms, 4.0 times
+  stride  8: as now 0.774 ms (plain kernel); averaged on the host 10.945 ms (plain kernel), 14.1 times; averaged on the device 4.608 ms, 6.0 times
+  stride 16: as now 0.845 ms (plain kernel); averaged on the host 21.880 ms (plain kernel), 25.9 times; averaged on the device 9.297 ms, 11.0 times
+  stride 32: as now 1.006 ms (plain kernel); averaged on the host 43.958 ms (plain kernel), 43.7 times; averaged on the device 18.521 ms, 18.4 times
+  stride 64: as now 1.104 ms (plain kernel); averaged on the host 87.118 ms (plain kernel), 78.9 times; averaged on the device 36.549 ms, 33.1 times
+lotr1.ANSI-1M.rle, host engines (plain cells), view 2560x1440:
+  stride  1: as now 8.985 ms (host cells); averaged on the host 18.956 ms (host cells), 2.1 times
+  stride  2: as now 7.394 ms (host cells); averaged on the host 37.526 ms (host cells), 5.1 times
+  stride  4: as now 11.033 ms (host cells); averaged on the host 63.245 ms (host cells), 5.7 times
+  stride  8: as now 19.009 ms (host cells); averaged on the host 232.867 ms (host cells), 12.3 times
+  stride 16: as now 42.388 ms (host cells); averaged on the host 237.160 ms (host cells), 5.6 times
+  stride 32: as now 55.730 ms (host cells); averaged on the host 470.291 ms (host cells), 8.4 times
+  stride 64: as now 204.485 ms (host cells); averaged on the host 907.410 ms (host cells), 4.4 times

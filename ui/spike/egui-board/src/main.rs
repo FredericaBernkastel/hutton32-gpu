@@ -25,6 +25,12 @@
 //! from the event loop, not from egui, and egui is given the event too. Beside the spike's own
 //! log, each run writes how often egui built and how long it took, the frame thread's own work,
 //! and the time from a key to the first frame with egui's answer to it.
+//!
+//! `--look glow,plates,dust,sparks` (or `all`) adds the hologram's passes (look.rs) and reads
+//! each one's time on the GPU; `--size WxH` sets the window's size (1920x1080 for the smaller
+//! display of the specification; `--fullscreen` gives the display's own).
+
+mod look;
 
 use std::{
   io::Write as _,
@@ -184,6 +190,8 @@ struct Face {
 /// what a build of egui hands our renderer: the slots, the charts, and the glyphs to write with
 #[derive(Clone, Default)]
 struct Layout {
+  /// where egui put the universe's frame (points)
+  cells: Option<Rect>,
   slots: Vec<Slot>,
   charts: Vec<Chart>,
   faces: [Face; 2],
@@ -268,7 +276,7 @@ fn board(ui: &mut egui::Ui, v: &Values, ours: bool, cells: egui::TextureId, lay:
   egui::Frame::NONE.fill(Color32::from_rgb(3, 8, 13)).inner_margin(12.0).show(ui, |ui| {
     ui.set_min_size(ui.available_size());
     ui.horizontal_top(|ui| {
-      ui.add(egui::Image::from_texture(egui::load::SizedTexture::new(cells, vec2(SIDE as f32 / ppp, SIDE as f32 / ppp))));
+      lay.cells = Some(ui.add(egui::Image::from_texture(egui::load::SizedTexture::new(cells, vec2(SIDE as f32 / ppp, SIDE as f32 / ppp)))).rect);
       // vertical, so that the panels wrap at the window's width (egui-bench's `both` let them run
       // off to the right in one row); laid out top to bottom whatever the row outside does
       egui::ScrollArea::vertical().show(ui, |ui| ui.vertical(|ui| {
@@ -617,6 +625,7 @@ struct Gpu {
   keys_waiting: Vec<Instant>,
   keys_shown: Vec<Instant>,
   to_free: Vec<egui::TextureId>,
+  look: look::Look,
   f: u64,
   stats: Stats,
 }
@@ -634,7 +643,8 @@ impl Gpu {
     let instance = wgpu::Instance::new(desc);
     let surface = instance.create_surface(window.clone()).expect("a surface");
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, compatible_surface: Some(&surface), ..Default::default() })).expect("an adapter");
-    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("board"), ..Default::default() })).expect("a device");
+    let features = adapter.features() & wgpu::Features::TIMESTAMP_QUERY;
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("board"), required_features: features, ..Default::default() })).expect("a device");
     let caps = surface.get_capabilities(&adapter);
     let lum = surface.display_hdr_info(&adapter).luminance.unwrap_or_default();
     let hdr_format = if spike.args.hdr { egui_wgpu::preferred_hdr_framebuffer_format(&caps) } else { None };
@@ -678,9 +688,10 @@ impl Gpu {
       // egui samples a texture as sRGB-encoded and decodes it itself: an `*Srgb` texture would be
       // decoded twice, its colours darker and more saturated (egui-wgpu: Rgba8Unorm, not sRGB-aware)
       format: wgpu::TextureFormat::Rgba8Unorm,
-      usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+      usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
       view_formats: &[],
     });
+    let look = look::Look::new(&device, &queue, format, [size.width, size.height], look::Flags::parse(&spike.args.look), &cells);
     let mut renderer = egui_wgpu::Renderer::new(&device, format, egui_wgpu::RendererOptions { dithering: !hdr, ..Default::default() });
     renderer.set_paper_white(paper);
     let cells_id = renderer.register_native_texture(&device, &cells.create_view(&Default::default()), wgpu::FilterMode::Nearest);
@@ -693,7 +704,7 @@ impl Gpu {
       window, surface, device, queue, size, cells, cells_id, ctx, state, renderer, paper, mode,
       prims: Vec::new(), ppp: 1.0, layout: Layout::default(), have: false, marks, worker,
       dirty: true, started_any: false, last_job: None, next_repaint: None,
-      keys_waiting: Vec::new(), keys_shown: Vec::new(), to_free: Vec::new(), f: 0, stats: Stats::default(),
+      keys_waiting: Vec::new(), keys_shown: Vec::new(), to_free: Vec::new(), look, f: 0, stats: Stats::default(),
     }
   }
 
@@ -798,11 +809,15 @@ impl Gpu {
     };
     let t2 = Instant::now();
     let view = frame.texture.create_view(&Default::default());
+    let on = self.look.flags.any();
     {
+      // with the hologram's passes on, the board goes into their scene first
+      let target = if on { &self.look.scene_view } else { &view };
       let mut pass = enc
         .begin_render_pass(&wgpu::RenderPassDescriptor {
           label: Some("board"),
-          color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
+          color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
+          timestamp_writes: self.look.board_timestamps(),
           ..Default::default()
         })
         .forget_lifetime();
@@ -814,8 +829,16 @@ impl Gpu {
         }
       }
     }
+    if on {
+      let c = self.layout.cells.map_or([0.0; 4], |r| [r.min.x * self.ppp, r.min.y * self.ppp, r.max.x * self.ppp, r.max.y * self.ppp]);
+      self.look.run(&mut enc, &self.queue, &view, c, &self.cells, self.paper);
+    }
+    if spike.playing() {
+      self.look.collect(&mut enc);
+    }
     cmds.push(enc.finish());
     self.queue.submit(cmds);
+    self.look.after_submit();
     let t3 = Instant::now();
     self.window.pre_present_notify();
     self.queue.present(frame);
@@ -853,6 +876,21 @@ impl Gpu {
       pct(&s.work_ms, 0.5), pct(&s.work_ms, 0.99), max(&s.work_ms), s.applied, s.work_ms.len());
     t += &format!("keys: key to the first frame presented with egui's answer to it ms: median {:.2}, p99 {:.2}, worst {:.2} ({} keys)\n",
       pct(&s.chrome_ms, 0.5), pct(&s.chrome_ms, 0.99), max(&s.chrome_ms), s.chrome_ms.len());
+    let lt = &self.look.times;
+    let col = |i: usize| lt.iter().map(|t| t[i]).collect::<Vec<f64>>();
+    let gpu: Vec<String> = ["board", "sparks", "dust", "glow", "plates", "composite", "all"].iter().enumerate().map(|(i, n)| format!("{n} {:.3} / {:.3}", pct(&col(i), 0.5), pct(&col(i), 0.99))).collect();
+    t += &format!("look: {} at {}x{}; GPU ms a frame, median / p99, from {} frames: {}\n", self.look.flags.name(), self.size.width, self.size.height, lt.len(), gpu.join(", "));
+    let lookf = dir_look();
+    let new = !lookf.exists();
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&lookf) {
+      if new {
+        let _ = writeln!(f, "look\tpresent\twidth\theight\tframes\tfps\tover_3ms_pct\tframe_p99_ms\tboard_ms\tsparks_ms\tdust_ms\tglow_ms\tplates_ms\tcomposite_ms\tgpu_all_ms\tgpu_all_p99_ms");
+      }
+      let (fps, over, p99) = spike.frame_summary();
+      let _ = writeln!(f, "{}\t{}\t{}\t{}\t{}\t{:.1}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}",
+        self.look.flags.name(), spike.surface.present_mode, self.size.width, self.size.height, lt.len(), fps, over, p99,
+        pct(&col(0), 0.5), pct(&col(1), 0.5), pct(&col(2), 0.5), pct(&col(3), 0.5), pct(&col(4), 0.5), pct(&col(5), 0.5), pct(&col(6), 0.5), pct(&col(6), 0.99));
+    }
     print!("{t}");
     let dir = root().join("research/logs").join(date());
     if let Some(Ok(mut f)) = spike.summary.as_ref().map(|p| std::fs::OpenOptions::new().append(true).open(p)) {
@@ -871,6 +909,10 @@ impl Gpu {
         pct(&s.chrome_ms, 0.5), pct(&s.chrome_ms, 0.99), max(&s.chrome_ms), s.chrome_ms.len());
     }
   }
+}
+
+fn dir_look() -> std::path::PathBuf {
+  root().join("research/logs").join(date()).join("look.tsv")
 }
 
 fn pct(v: &[f64], q: f64) -> f64 {
@@ -892,7 +934,7 @@ impl ApplicationHandler for App {
       return;
     }
     // the size of the main window's drawing, as far as the display allows
-    let (w, h) = el.primary_monitor().map_or((2400, 1300), |m| (m.size().width.saturating_sub(160).min(2400), m.size().height.saturating_sub(140).min(1300)));
+    let (w, h) = self.spike.args.size.unwrap_or_else(|| el.primary_monitor().map_or((2400, 1300), |m| (m.size().width.saturating_sub(160).min(2400), m.size().height.saturating_sub(140).min(1300))));
     let title = format!("GHL spike: egui board ({})", self.mode.name());
     let fullscreen = self.spike.args.fullscreen.then_some(winit::window::Fullscreen::Borderless(None));
     let window = Arc::new(el.create_window(Window::default_attributes().with_title(title).with_inner_size(PhysicalSize::new(w, h)).with_resizable(false).with_fullscreen(fullscreen)).expect("a window"));

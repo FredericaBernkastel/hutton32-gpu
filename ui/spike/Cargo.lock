@@ -5560,6 +5560,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "spike-blend"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "ghl",
+ "image",
+ "pollster 0.4.0",
+ "spike-common",
+ "wgpu",
+]
+
+[[package]]
 name = "spike-common"
 version = "0.1.0"
 dependencies = [
@@ -5624,6 +5636,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "spike-lost"
+version = "0.1.0"
+dependencies = [
+ "ghl",
+ "pollster 0.4.0",
+ "spike-common",
+ "wgpu",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "spike-probe"
 version = "0.1.0"
 dependencies = [
@@ -5631,6 +5654,17 @@ dependencies = [
  "spike-common",
  "wgpu",
  "winit",
+]
+
+[[package]]
+name = "spike-view"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "ghl",
+ "pollster 0.4.0",
+ "spike-common",
+ "wgpu",
 ]
 
 [[package]]
