@@ -12,7 +12,9 @@
 //!
 //! The universe is the counter (Hutton32b), on a device this program made and shares with it, the
 //! GPU made to hold the state (its dense grid or its memo). Results are checked against the host
-//! recursion at the same generation. Appends to `research/logs/<date>/spike/lost.txt`.
+//! recursion at the same generation. The device's lost callback tells the library
+//! (`GpuContext::set_lost`), as a program that owns its device does. Appends to
+//! `research/logs/<date>/spike/lost.txt`.
 
 use std::{
   fmt::Write as _,
@@ -53,7 +55,6 @@ fn shared(log: bool) -> Shared {
       }
     }));
   }
-  device.set_device_lost_callback(|r, m| eprintln!("  device lost: {r:?}: {m}"));
   Shared { device, queue, info }
 }
 
@@ -117,6 +118,12 @@ fn universe_mode(how: &str, regime: Regime, handler_logs: bool) {
   say(&mut out, format!("{} spike-lost universe: the counter, {} forced, on {} ({:?}); the device lost by {how}; wgpu's uncaptured errors {}", date(), regime.name(), s.info.name, s.info.backend, if handler_logs { "logged" } else { "left to wgpu (it panics)" }));
   let config = Config { engines: Engines::Gpu, calibrate: false, regime: Some(regime), detect_cycles: false, ..Config::default() };
   let ctx = GpuContext::from_device(s.device.clone(), s.queue.clone(), s.info.clone());
+  // the program's own device: its device-lost callback tells the library (GpuContext::set_lost)
+  let latch = ctx.clone();
+  s.device.set_device_lost_callback(move |r, m| {
+    eprintln!("  device lost: {r:?}: {m}");
+    latch.set_lost();
+  });
   let mut u = Universe::with_gpu(rule.clone(), config.clone(), ctx).unwrap();
   u.load(&pattern, (0, 0)).unwrap();
   u.step(544);
@@ -200,6 +207,12 @@ fn session_mode(how: &str) {
   say(&mut out, format!("{} spike-lost session: the counter in a session at full speed, the GPU's dense grid forced, on {} ({:?}); the device lost by {how}", date(), s.info.name, s.info.backend));
   let config = Config { engines: Engines::Gpu, calibrate: false, regime: Some(Regime::PlainCells), detect_cycles: false, ..Config::default() };
   let ctx = GpuContext::from_device(s.device.clone(), s.queue.clone(), s.info.clone());
+  // the program's own device: its device-lost callback tells the library (GpuContext::set_lost)
+  let latch = ctx.clone();
+  s.device.set_device_lost_callback(move |r, m| {
+    eprintln!("  device lost: {r:?}: {m}");
+    latch.set_lost();
+  });
   let mut u = Universe::with_gpu(rule.clone(), config, ctx).unwrap();
   u.load(&pattern, (0, 0)).unwrap();
   let b = u.bounding_box().unwrap();

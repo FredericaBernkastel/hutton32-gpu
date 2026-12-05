@@ -132,6 +132,29 @@ the host has and says which generation that is, the session plays on on the host
 is gone, and a new device is taken. A machine that sleeps was not tried (it would have had to sleep
 the machine), so whether sleep loses the device on this machine is still to see.
 
+**After `eng-lost`.** The library now treats a lost device as an error (implementation.md, section
+7, "A lost device"): a failed read-back comes back empty and marks the context lost, the GPU's work
+is watched in wgpu's error scopes, and while a GPU is attached the universe keeps the host's last
+state, to go back to. `spike-lost` was run again on the same three cases, its device's lost
+callback telling the library (`GpuContext::set_lost`), as a program that owns its device does
+(`spike/lost.txt`, after the line that says so):
+
+| | The dense grid | The memo | A session, the dense grid, full speed |
+|---|---|---|---|
+| the loss | the universe goes back from 816 to 544, where the GPU took the state, and `gpu_error` says so | the same | back from 6,016 to 0: playing the dense grid, the session never brought the state to the host |
+| the next step | 272 generations in 0.6 ms, on the host; equal to the host recursion's at 816 | in 1.3 ms; equal | 1,526 frames in 3 s from the host, none more than 4 ms apart; status `Failed` with the same words |
+| the snapshot at 544 | restored, equal | restored, equal | |
+| a new GPU | device 212 ms, kernels 89 ms from the cache; 272 generations on it, equal | 213 and 91 ms; equal | `attach_gpu(None)` ready in 320 ms, frames from the GPU again, the state equal |
+
+wgpu's own handler of uncaptured errors, which panics, now sees none. So `frame.lost` holds as
+written: the window can draw again within a second, and a universe the GPU held goes back to the
+last generation the host had and says which. How far back that is depends on when the host last
+held the state: a session that plays the dense grid at full speed cuts its frames from the GPU's
+memory and never brings the state over, so a loss there goes back to where the GPU took it. Taking
+the races' copy of the grid to the host every so often would bound that rewind; it is not built.
+Whatever is read first after the loss finds the universe on the host: `generation`, `has_gpu` and
+`gpu_error` give a lost GPU up as the other reads do (544, no GPU, the error set, before any step).
+
 ## `eng-time-blend`: the generations within one frame, averaged
 
 **Asked.** At many generations a frame the picture is every k-th generation, and a signal seems to

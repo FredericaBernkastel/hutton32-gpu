@@ -34,3 +34,49 @@
   after attaching again: 0 frames in 2 s, generations None to None, held by {}, the longest wait for a frame 2006 ms; status: running true, GPU Ready { seconds: 0.0 }, generation 5952
   the session's state: the session did not answer in 10 s
   wgpu's uncaptured errors in all: 0
+
+--- the same after eng-lost (ghl: a lost device returns errors, the universe goes back to the host)
+2026-12-05 spike-lost universe: the counter, plain cells forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy; wgpu's uncaptured errors logged
+  before: generation 816, held by plain kernel; a snapshot kept at generation 544 (in the host's quadtree)
+  lost: wgpu's Device::destroy
+  right after, before any call that needs the GPU: generation 816, held by host recursion, GPU attached false, error Some("the GPU device was lost; the universe went back from generation 816 to 544, the last state the host held")
+  the next step (272 generations) returned after 0.6 ms: 272 generations run
+  then: generation 816, held by host cells, GPU attached false, error Some("the GPU device was lost; the universe went back from generation 816 to 544, the last state the host held"); the state equals the host recursion's at generation 816
+  restore the snapshot: generation 544, equal to the host recursion's
+  the way back: a new device in 212 ms, the kernels in 89 ms (kernel cache C:\Users\bernkastel\AppData\Local\ghl\kernels\wgpu_pipeline_cache_vulkan_4318_11524.bin (3759419 bytes loaded)); attached, 272 generations on: generation 816, held by plain kernel, equal to the host recursion's
+  wgpu's uncaptured errors in all: 0
+2026-12-05 spike-lost universe: the counter, memo forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy; wgpu's uncaptured errors logged
+  before: generation 816, held by memo; a snapshot kept at generation 544 (in the host's quadtree)
+  lost: wgpu's Device::destroy
+  right after, before any call that needs the GPU: generation 816, held by host recursion, GPU attached false, error Some("the GPU device was lost; the universe went back from generation 816 to 544, the last state the host held")
+  the next step (272 generations) returned after 1.3 ms: 272 generations run
+  then: generation 816, held by host recursion, GPU attached false, error Some("the GPU device was lost; the universe went back from generation 816 to 544, the last state the host held"); the state equals the host recursion's at generation 816
+  restore the snapshot: generation 544, equal to the host recursion's
+  the way back: a new device in 213 ms, the kernels in 91 ms (kernel cache C:\Users\bernkastel\AppData\Local\ghl\kernels\wgpu_pipeline_cache_vulkan_4318_11524.bin (3759419 bytes loaded)); attached, 272 generations on: generation 816, held by memo, equal to the host recursion's
+  wgpu's uncaptured errors in all: 0
+2026-12-05 spike-lost universe: the counter, plain cells forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy; wgpu's uncaptured errors left to wgpu (it panics)
+  before: generation 816, held by plain kernel; a snapshot kept at generation 544 (in the host's quadtree)
+  lost: wgpu's Device::destroy
+  right after, before any call that needs the GPU: generation 816, held by host recursion, GPU attached false, error Some("the GPU device was lost; the universe went back from generation 816 to 544, the last state the host held")
+  the next step (272 generations) returned after 0.7 ms: 272 generations run
+  then: generation 816, held by host cells, GPU attached false, error Some("the GPU device was lost; the universe went back from generation 816 to 544, the last state the host held"); the state equals the host recursion's at generation 816
+  restore the snapshot: generation 544, equal to the host recursion's
+  the way back: a new device in 217 ms, the kernels in 84 ms (kernel cache C:\Users\bernkastel\AppData\Local\ghl\kernels\wgpu_pipeline_cache_vulkan_4318_11524.bin (3759419 bytes loaded)); attached, 272 generations on: generation 816, held by plain kernel, equal to the host recursion's
+  wgpu's uncaptured errors in all: 0
+2026-12-05 spike-lost session: the counter in a session at full speed, the GPU's dense grid forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy
+  playing: 68 frames in 1 s, generations Some(1024) to Some(6016), held by {"plain kernel": 68}, the longest wait for a frame 150 ms; status: running true, GPU Ready { seconds: 0.0 }, generation 6016
+  lost: wgpu's Device::destroy
+  after the loss: 1526 frames in 3 s, generations Some(412) to Some(431973), held by {"host cells": 1526}, the longest wait for a frame 4 ms; status: running true, GPU Failed("the GPU device was lost; the universe went back from generation 6016 to 0, the last state the host held"), generation 431973
+  attach_gpu again: ready after 320 ms
+  after attaching again: 156 frames in 2 s, generations Some(472987) to Some(484571), held by {"host cells": 1, "plain kernel": 155}, the longest wait for a frame 150 ms; status: running true, GPU Ready { seconds: 0.3192096 }, generation 484571
+  the session's state: generation 484635, equal to the host recursion's
+  wgpu's uncaptured errors in all: 0
+2026-12-05 spike-lost universe: the counter, plain cells forced, on NVIDIA GeForce RTX 5060 Ti (Vulkan); the device lost by destroy; wgpu's uncaptured errors logged
+  before: generation 816, held by plain kernel; a snapshot kept at generation 544 (in the host's quadtree)
+  lost: wgpu's Device::destroy
+  right after, before any call that needs the GPU: generation 544, held by host recursion, GPU attached false, error Some("the GPU device was lost; the universe went back from generation 816 to 544, the last state the host held")
+  the next step (272 generations) returned after 0.6 ms: 272 generations run
+  then: generation 816, held by host cells, GPU attached false, error Some("the GPU device was lost; the universe went back from generation 816 to 544, the last state the host held"); the state equals the host recursion's at generation 816
+  restore the snapshot: generation 544, equal to the host recursion's
+  the way back: a new device in 218 ms, the kernels in 84 ms (kernel cache C:\Users\bernkastel\AppData\Local\ghl\kernels\wgpu_pipeline_cache_vulkan_4318_11524.bin (3759419 bytes loaded)); attached, 272 generations on: generation 816, held by plain kernel, equal to the host recursion's
+  wgpu's uncaptured errors in all: 0

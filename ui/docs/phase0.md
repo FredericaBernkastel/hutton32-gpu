@@ -136,16 +136,19 @@ presents, so the rounding changes nothing it draws; where it shows a rate, it sh
 measures. Only one display is attached here, so moving between displays of different rates is not
 tested.
 
-## What is left for phase 0
+## Phase 0 is closed
 
 Phase 0's end (ui/spec.html, Phases) is met: the counter has played ten minutes in each of the two
 windows, their frame times and swapchain formats are in `research/logs`, and the toolkit is chosen.
-What is left of its research is a step each for a person at the display:
+`present-500` and `hdr-surface` are closed as answered on this machine (2026-12-05). The three
+steps of their research that need an instrument or a second display are work of their own:
 
-* `present-500`: the time from a key to light, with a photodiode or the display's own latency
-  tool; a window moved to a display of another rate, once one is attached.
-* `hdr-surface`: a photometer on the test card's white patches (`spike-egui-hdr`, 80 to 1038 nits),
-  to see that 1000 nits in the swapchain is 1000 nits of light.
+* `key-to-light`: the time from a key to light, with a photodiode or the display's own latency
+  tool, at 500 and at 60 Hz;
+* `rate-move`: a window moved to a display of another rate, once one is attached (`view.pace`
+  waits for it, its outcome asking for the move);
+* `hdr-photometer`: a photometer on the test card's white patches (`spike-egui-hdr`, 80 to 1038
+  nits), to see that 1000 nits in the swapchain is 1000 nits of light.
 
 Three things the measurements ask of the specification: the 3 ms rule of `view.rate` holds in
 borderless fullscreen and not windowed (1 to 3 % of a windowed run's frames are late on this
