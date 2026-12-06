@@ -97,7 +97,29 @@ fn check(frame: &Frame, reference: &mut Reference, what: &str) {
       }
       assert_eq!(*counts, want, "{what}: frame {} at generation {}: live cells per block", frame.seq, frame.generation);
     }
+    Pixels::Colours { live, mean } => {
+      let mut cells = vec![0u8; rect.area() as usize];
+      u.read_region(rect, &mut cells);
+      let (n, pal) = (frame.view.pixels(), palette());
+      let (mut want, mut sum) = (vec![0u32; n], vec![[0f64; 3]; n]);
+      for (i, &c) in cells.iter().enumerate().filter(|e| *e.1 != 0) {
+        let (x, y) = (i % rect.w as usize, i / rect.w as usize);
+        let k = (y >> frame.view.level) * frame.view.w as usize + (x >> frame.view.level);
+        want[k] += 1;
+        (0..3).for_each(|ch| sum[k][ch] += pal[c as usize][ch] as f64);
+      }
+      assert_eq!(*live, want, "{what}: frame {} at generation {}: live cells per block", frame.seq, frame.generation);
+      for k in (0..n).filter(|&k| want[k] > 0) {
+        let (got, w) = (ghl::blocks::rgb9e5_to_rgb(mean[k]), sum[k].map(|v| v / want[k] as f64));
+        assert!((0..3).all(|ch| (got[ch] as f64 - w[ch]).abs() <= 1.0 / 400.0), "{what}: frame {}: block {k}'s colour {got:?} for {w:?}", frame.seq);
+      }
+    }
   }
+}
+
+/// The front end's colours, linear light: one of its own a state.
+fn palette() -> Vec<[f32; 3]> {
+  (0..32).map(|s| [(s % 7) as f32 / 6.0, (s % 5) as f32 / 4.0, (s % 3) as f32 / 2.0]).collect()
 }
 
 /// The frame after everything sent so far was carried out.
@@ -215,6 +237,46 @@ fn a_session_shows_the_universe_it_drives() {
     let u = s.close();
     assert_eq!(u.generation(), generation);
     assert_eq!(u.fingerprint(), reference.at(generation).fingerprint(), "{name}: the universe handed back");
+  }
+}
+
+/// A front end that gives a palette gets zoomed-out frames of a rule of many states with the mean
+/// colour of each block's live cells, from the recursion and from plain cells, while it plays and
+/// when it zooms; a rule of two states keeps its counts; without the palette, counts again.
+#[test]
+fn zoomed_out_frames_carry_colours() {
+  for (rule, g) in rules() {
+    for regime in [Regime::HostRecursion, Regime::PlainCells] {
+      let name = format!("{}, {regime:?}", rule.name());
+      let mut reference = Reference::new(&rule, &g);
+      let view = View { x: -9, y: -7, w: 70, h: 60, level: 2 };
+      let config = SessionConfig { view, speed: Speed::PerSecond(300.0), frame_interval: Duration::from_millis(4), palette: Some(palette()), ..Default::default() };
+      let s = Session::new(universe(&rule, &g, Config { regime: Some(regime), detect_cycles: false, ..Config::cpu() }), config);
+      let colours = rule.states() > 2;
+      let f = settled(&s);
+      assert_eq!(matches!(f.pixels, Pixels::Colours { .. }), colours, "{name}: the first frame");
+      check(&f, &mut reference, &format!("{name}: the first frame"));
+      s.play();
+      let t = Instant::now();
+      let mut seq = f.seq;
+      while t.elapsed() < Duration::from_millis(150) {
+        if let Some(f) = s.frame_after(seq, Duration::from_millis(100)) {
+          seq = f.seq;
+          check(&f, &mut reference, &format!("{name}: playing"));
+        }
+      }
+      s.pause();
+      for level in [1, 3, 5, 8] {
+        s.set_view(View { x: -3, y: -2, w: 50, h: 40, level });
+        let f = settled(&s);
+        assert_eq!(matches!(f.pixels, Pixels::Colours { .. }), colours, "{name}: level {level}");
+        check(&f, &mut reference, &format!("{name}: at level {level}"));
+      }
+      s.set_palette(None);
+      let f = settled(&s);
+      assert!(matches!(f.pixels, Pixels::Counts(_)), "{name}: without the palette");
+      check(&f, &mut reference, &format!("{name}: without the palette"));
+    }
   }
 }
 

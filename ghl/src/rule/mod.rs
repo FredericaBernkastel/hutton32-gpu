@@ -27,6 +27,7 @@
 
 mod bs;
 pub(crate) mod hutton;
+mod icons;
 mod network;
 mod table;
 #[path = "generated/tables.rs"]
@@ -38,6 +39,7 @@ pub use network::Kind as NetworkKind;
 use std::{path::Path, sync::Arc};
 
 pub use bs::parse_bs;
+pub use icons::{IconSet, Icons, Shape as IconShape, ICON_SIZES};
 pub use network::{Gate, Netlist, Network, Op as GateOp, Signal};
 pub use tree::RuleTree;
 
@@ -81,7 +83,27 @@ struct Inner {
   odd: Option<Rule>,
   inversion: Inversion,
   palette: Vec<[u8; 3]>,
+  /// what the rule's file says about drawing its states (`@ICONS`, `@NAMES`)
+  looks: Looks,
   source: Source,
+}
+
+/// A rule file's icons and state names.
+#[derive(Clone, Default)]
+pub(crate) struct Looks {
+  icons: Option<Arc<Icons>>,
+  names: Option<Arc<[String]>>,
+}
+
+impl Looks {
+  /// From the sections of a rule file, for a rule of `states` states coloured by `palette`.
+  fn from_sections(sections: &[(String, String)], states: u32, palette: &[[u8; 3]]) -> Looks {
+    let body = |name: &str| sections.iter().find(|s| s.0 == name).map(|s| s.1.as_str());
+    Looks {
+      icons: body("@ICONS").and_then(|b| icons::parse_icons(b, states, palette)).map(Arc::new),
+      names: body("@NAMES").map(|b| icons::parse_names(b, states).into()),
+    }
+  }
 }
 
 /// A rule of Golly's HashLife family, cheap to clone.
@@ -194,6 +216,7 @@ impl Rule {
       odd,
       inversion,
       palette,
+      looks: Looks::default(),
       source: Source::LifeLike,
     }))
   }
@@ -223,6 +246,7 @@ impl Rule {
       odd: None,
       inversion: Inversion::Never,
       palette: palette.unwrap_or_else(|| default_palette(states)),
+      looks: Looks::default(),
       source: Source::Custom,
     })))
   }
@@ -252,6 +276,7 @@ impl Rule {
       odd: None,
       inversion: Inversion::Never,
       palette: palette.unwrap_or_else(|| default_palette(states)),
+      looks: Looks::default(),
       source: Source::Tree,
     })))
   }
@@ -274,14 +299,16 @@ impl Rule {
       odd: self.0.odd.clone(),
       inversion: self.0.inversion,
       palette: self.0.palette.clone(),
+      looks: self.0.looks.clone(),
       source: self.0.source.clone(),
     };
     inner.source = if inner.source == Source::Canonical { Source::Canonical } else { inner.source };
     Ok(Rule(Arc::new(inner)))
   }
 
-  /// Load a Golly rule file: `.rule` (`@RULE` with `@TABLE` or `@TREE`, and `@COLORS`), a bare
-  /// `.table` or `.tree` file. The rule is named after `@RULE`, or after the file.
+  /// Load a Golly rule file: `.rule` (`@RULE` with `@TABLE` or `@TREE`, and `@COLORS`, `@ICONS`
+  /// and `@NAMES`), a bare `.table` or `.tree` file. The rule is named after `@RULE`, or after the
+  /// file.
   pub fn load(path: impl AsRef<Path>) -> Result<Rule> {
     let path = path.as_ref();
     let text = std::fs::read_to_string(path).map_err(|e| Error::Io(format!("{}: {e}", path.display())))?;
@@ -296,7 +323,8 @@ impl Rule {
   /// As Golly reads a `.rule` file: a section starts at a line beginning with `@` and an upper-case
   /// letter; of two sections with the same name the first is used, unknown ones are ignored; the
   /// rule is the first `@TABLE` or `@TREE` section, whichever comes first; the name is the rest of
-  /// the `@RULE` line.
+  /// the `@RULE` line. `@COLORS` gives the palette, `@ICONS` the icons ([`Rule::icons`]) and
+  /// `@NAMES` the names of the states ([`Rule::state_names`]).
   pub fn from_rule_text(text: &str, name: &str, ext: &str) -> Result<Rule> {
     let sections = split_sections(text, ext);
     let rule_name = sections.iter().find(|s| s.0 == "@RULE").map(|s| s.1.lines().next().unwrap_or("").trim().to_string());
@@ -314,15 +342,20 @@ impl Rule {
       } else {
         r.0.table.as_deref().and_then(|tb| hutton::embedded_network(r.0.nbhd, r.0.states, tb)).or_else(|| hutton::table_network(body, &r))
       };
+      let inner = Arc::get_mut(&mut r.0).expect("a new rule");
       if let Some(net) = net {
-        Arc::get_mut(&mut r.0).expect("a new rule").network = Some(net);
+        inner.network = Some(net);
       }
+      inner.looks = Looks::from_sections(&sections, inner.states, &inner.palette);
       return Ok(r);
     }
     if let Some((_, body)) = first {
       let tree = RuleTree::parse(body).map_err(|e| Error::Rule(format!("{name}: {e}")))?;
       let palette = colors.map(|c| apply_colors(&c, tree.states()));
-      return Rule::from_tree(&name, tree, palette);
+      let mut r = Rule::from_tree(&name, tree, palette)?;
+      let inner = Arc::get_mut(&mut r.0).expect("a new rule");
+      inner.looks = Looks::from_sections(&sections, inner.states, &inner.palette);
+      return Ok(r);
     }
     Err(Error::Rule(format!("{name}: no @TABLE or @TREE section")))
   }
@@ -385,6 +418,16 @@ impl Rule {
   }
   pub fn palette(&self) -> &[[u8; 3]] {
     &self.0.palette
+  }
+  /// The icons of the rule's file (`@ICONS`), for cells drawn large: `None` when it gives none.
+  /// Hutton32 and Hutton32b by name have the icons of `Hutton32b.rule`.
+  pub fn icons(&self) -> Option<&Icons> {
+    self.0.looks.icons.as_deref()
+  }
+  /// The names of the rule's states (`@NAMES`), one per state, `""` for a state the file does not
+  /// name; `None` when the file has no names.
+  pub fn state_names(&self) -> Option<&[String]> {
+    self.0.looks.names.as_deref()
   }
   pub fn inversion(&self) -> Inversion {
     self.0.inversion
@@ -614,6 +657,47 @@ mod tests {
     let five = "n_states:5\nneighborhood:vonNeumann\nsymmetries:none\n0,1,0,0,0,2\n";
     let r = Rule::from_rule_text(&format!("@RULE G\n@TABLE\n{five}@COLORS\n255 0 0  0 0 255 red to blue\n3 1 2 3\n"), "f", "rule").unwrap();
     assert_eq!(r.palette(), &[[0, 0, 0], [255, 0, 0], [170, 0, 85], [1, 2, 3], [0, 0, 255]]);
+  }
+
+  /// Hutton32b's icons: three sizes in grey, one per live state, the same by name as from its file,
+  /// and WireWorld's names as Golly's documentation gives them.
+  #[test]
+  fn icons_and_names() {
+    let file = Rule::from_rule_text(HUTTON32B_RULE, "f", "rule").unwrap();
+    let ic = file.icons().expect("Hutton32b.rule has icons");
+    assert!(!ic.multicolour() && ic.shape().is_none());
+    assert_eq!(ic.sets().map(IconSet::size).collect::<Vec<_>>(), ICON_SIZES);
+    for s in ic.sets() {
+      assert!(s.icon(31).is_some() && s.icon(32).is_none() && s.icon(0).is_none());
+      // a grey level covers state 0 with the state's colour
+      let icon = s.icon(9).unwrap();
+      assert!(icon.iter().all(|p| p[3] == 0 || p[..3] == file.palette()[9]));
+      assert!(icon.iter().any(|p| p[3] == 255) && icon.iter().any(|p| p[3] == 0));
+    }
+    assert!(file.state_names().is_none());
+    for named in [Rule::named("Hutton32b").unwrap(), Rule::named("Hutton32").unwrap()] {
+      assert_eq!(named.icons(), Some(ic));
+    }
+    assert!(Rule::named("Life").unwrap().icons().is_none());
+    let table = "n_states:4
+neighborhood:Moore
+symmetries:rotate8
+var a={0,1,2,3}
+1,a,a,a,a,a,a,a,a,2
+";
+    let ww = Rule::from_rule_text(&format!("@RULE W
+@TABLE
+{table}@NAMES
+
+0 empty
+1 electron head
+2 electron tail
+3 copper wire
+@ICONS
+circles
+"), "f", "rule").unwrap();
+    assert_eq!(ww.state_names().unwrap(), ["empty", "electron head", "electron tail", "copper wire"]);
+    assert_eq!(ww.icons().and_then(Icons::shape), Some(IconShape::Circles));
   }
 
   #[test]

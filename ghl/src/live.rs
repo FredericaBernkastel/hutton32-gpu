@@ -92,6 +92,10 @@ pub enum Pixels {
   Cells(Vec<u8>),
   /// above: the live cells in each block
   Counts(Vec<u32>),
+  /// above, for a rule of more than two states once the front end gave a palette
+  /// ([`Session::set_palette`]): the live cells in each block and the mean of their colours in
+  /// linear light, RGB9E5 ([`crate::blocks`]; a block without live cells has no colour to read)
+  Colours { live: Vec<u32>, mean: Vec<u32> },
 }
 
 /// What an engine shows of itself in a frame, on request.
@@ -175,6 +179,9 @@ pub struct Frame {
   /// the frame is let go of ([`crate::gpu::frames`] says why)
   #[cfg(feature = "gpu")]
   pub gpu: Option<crate::gpu::frames::GpuFrame>,
+  /// the generations since the frame before, counted per cell, where the session was asked for
+  /// them ([`Session::set_blend`]): `Err` says why the frame shows only its last generation
+  pub blend: Option<Result<crate::blend::Blend, crate::blend::NoBlend>>,
 }
 
 /// Where a session stands; a copy, refreshed after every stride and command.
@@ -234,6 +241,10 @@ pub struct SessionConfig {
   /// universe still advances)
   pub view_patience: Duration,
   pub overlays: Vec<Overlay>,
+  /// a colour per state in linear light, for the frames of zoomed-out views ([`Session::set_palette`])
+  pub palette: Option<Vec<[f32; 3]>>,
+  /// count the generations within each frame ([`Session::set_blend`])
+  pub blend: bool,
   /// the longest a race of the engines may hold a frame up ([`Universe::set_race_pause`]);
   /// `None`: a frame interval, 8 ms at the least and 50 ms at the most
   pub race_pause: Option<Duration>,
@@ -253,6 +264,8 @@ impl Default for SessionConfig {
       frame_interval: Duration::from_micros(16_667),
       view_patience: Duration::from_millis(50),
       overlays: Vec::new(),
+      palette: None,
+      blend: false,
       race_pause: None,
       #[cfg(feature = "gpu")]
       frame_device: None,
@@ -276,6 +289,8 @@ enum Cmd {
   Rewind,
   SetOrigin,
   Overlays(Vec<Overlay>),
+  Palette(Option<Vec<[f32; 3]>>),
+  Blend(bool),
   With(Box<dyn FnOnce(&mut Universe) + Send>),
   /// answered once nothing is left to do of what was asked before, and a frame shows it
   Settle(mpsc::Sender<()>),
@@ -345,6 +360,7 @@ impl Session {
       at: Instant::now(),
       #[cfg(feature = "gpu")]
       gpu: None,
+      blend: None,
     };
     let gpu = if universe.has_gpu() { GpuState::Ready { seconds: 0.0 } } else { GpuState::None };
     let status = Status { running: false, generation: universe.generation(), speed: config.speed, rate: 0.0, frame_rate: 0.0, engine: None, holder, stride: (0, Duration::ZERO), population: 0, pending_steps: 0, origin: universe.generation(), frames: 0, interrupts: 0, races: Default::default(), gpu };
@@ -467,6 +483,22 @@ impl Session {
   pub fn set_overlays(&self, overlays: Vec<Overlay>) {
     self.send(Cmd::Overlays(overlays), false);
   }
+  /// The colours of the states in linear light, one per state (black for states it does not
+  /// give), for zoomed-out views of a rule of more than two states: their frames then carry the
+  /// mean colour of each block's live cells ([`Pixels::Colours`]) besides its count, from whatever
+  /// holds the state. `None`: counts alone ([`Pixels::Counts`]), as for a rule of two states.
+  pub fn set_palette(&self, palette: Option<Vec<[f32; 3]>>) {
+    self.send(Cmd::Palette(palette), false);
+  }
+  /// Count the generations within each frame of single cells ([`Frame::blend`], [`crate::blend`]):
+  /// while plain cells step them, up to [`crate::blend::MAX_BLEND`] a frame, each cell's states
+  /// over the frame's generations come with the frame (for a rule of more than two states in the
+  /// colours of [`Session::set_palette`], else the rule's own). A frame the recursion or the GPU
+  /// leapt to says so, as does one of more generations. It costs a look at the view's tiles a
+  /// generation and a note per cell that changed.
+  pub fn set_blend(&self, on: bool) {
+    self.send(Cmd::Blend(on), false);
+  }
 
   /// Run `f` with the universe on the session's thread, between two strides, and wait for it:
   /// saving a file, reading statistics, anything this interface has no command for.
@@ -548,6 +580,10 @@ struct Sim {
   /// the pause a race of the engines may take, where the session was given one
   race_pause: Option<Duration>,
   overlays: Vec<Overlay>,
+  /// the front end's colours for zoomed-out frames of a rule of many states
+  palette: Option<Vec<[f32; 3]>>,
+  /// the generations within a frame are counted
+  blend: bool,
   /// where a rewind goes; `origin_dirty`: the state was edited at that generation since it was kept
   origin: Snapshot,
   origin_gen: u64,
@@ -602,6 +638,8 @@ impl Sim {
       interval: config.frame_interval,
       race_pause: config.race_pause,
       overlays: config.overlays,
+      palette: config.palette,
+      blend: config.blend,
       pending: 0,
       dirty: true,
       due: now,
@@ -771,6 +809,17 @@ impl Sim {
         }
         Cmd::Overlays(o) => {
           self.overlays = o;
+          self.dirty = true;
+        }
+        Cmd::Palette(p) => {
+          self.palette = p;
+          self.dirty = true;
+        }
+        Cmd::Blend(on) => {
+          self.blend = on;
+          if !on {
+            self.u.blend_end();
+          }
           self.dirty = true;
         }
         Cmd::With(f) => {
@@ -1028,6 +1077,22 @@ impl Sim {
     }
   }
 
+  /// The generations since the frame before, counted per cell of `view` ([`Session::set_blend`]),
+  /// and the counting of the next frame's from here.
+  fn blend_of(&mut self, view: &View) -> Result<crate::blend::Blend, crate::blend::NoBlend> {
+    if view.level > 0 {
+      self.u.blend_end();
+      return Err(crate::blend::NoBlend::Zoomed);
+    }
+    let r = self.u.blend_take(self.palette.as_deref());
+    // (a take starts the counting again for the view it had: a new view starts its own)
+    if self.u.blend_rect() != Some(view.rect()) {
+      self.u.blend_begin(view.rect());
+      return Err(crate::blend::NoBlend::Still);
+    }
+    r
+  }
+
   /// Cut a frame of the view and hand it out.
   fn publish(&mut self) {
     let t = Instant::now();
@@ -1055,6 +1120,17 @@ impl Sim {
         self.u.read_region(view.rect(), &mut buf);
       }
       Pixels::Cells(buf)
+    } else if let Some(pal) = self.palette.as_ref().filter(|_| self.u.rule().states() > 2) {
+      let (mut live, mut mean) = match self.spare.iter().position(|p| matches!(p, Pixels::Colours { .. })).map(|i| self.spare.swap_remove(i)) {
+        Some(Pixels::Colours { live, mean }) => (live, mean),
+        _ => (Vec::new(), Vec::new()),
+      };
+      live.resize(n, 0);
+      mean.resize(n, 0);
+      if n == view.pixels() {
+        self.u.colours(view.x, view.y, view.level, view.w as usize, view.h as usize, pal, &mut live, &mut mean);
+      }
+      Pixels::Colours { live, mean }
     } else {
       let mut buf = match self.spare.iter().position(|p| matches!(p, Pixels::Counts(_))).map(|i| self.spare.swap_remove(i)) {
         Some(Pixels::Counts(b)) => b,
@@ -1066,6 +1142,7 @@ impl Sim {
       }
       Pixels::Counts(buf)
     };
+    let blend = self.blend.then(|| self.blend_of(&view));
     let overlays = self.overlays.clone();
     let layers: Vec<Layer> = overlays.iter().map(|o| layer(&mut self.u, o, &view)).collect();
     self.seq += 1;
@@ -1082,6 +1159,7 @@ impl Sim {
       at: Instant::now(),
       #[cfg(feature = "gpu")]
       gpu,
+      blend,
     });
     let old = {
       let mut f = self.sh.frame.lock().unwrap();

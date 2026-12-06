@@ -152,6 +152,22 @@ promise:
   back to), `Status::gpu` says `Failed`, frames keep coming, and `attach_gpu(None)` brings a new
   device. A front end that made the device tells the library from its lost callback
   (`GpuContext::set_lost`); otherwise the library finds out at its next read-back.
+* **Zoomed out, the colours stay.** Given a palette in linear light (`Session::set_palette`), a
+  zoomed-out frame of a rule of more than two states carries for each block its live cells and the
+  mean of their colours, RGB9E5 (`Pixels::Colours`, `Universe::colours`), from the quadtree (each
+  node's colour sum kept for the palette until a reclaim), the tiles of plain cells (each tile's
+  sums kept while it does not change) or the GPU's grid (by way of the quadtree, as the counts).
+* **A frame can show the generations within it.** Asked for (`Session::set_blend`), a frame of
+  single cells carries, for the cells of the view that changed since the frame before, the
+  generations they were live (two states) or the colours of the states they held weighed by the
+  square roots of their shares (`Frame::blend`, `crate::blend`), up to 64 generations a frame, as
+  plain cells step them: after each generation they note what changed in view. A frame the
+  recursion or the GPU leapt to, one of more generations, a zoomed-out one and one after an edit
+  say why they have none.
+* **A rule's icons and names come with it.** `Rule::icons` gives a `.rule` file's `@ICONS` (XPM
+  images at 7, 15 and 31 pixels a side, or Golly's built-in shapes) as RGBA per state, to draw over
+  state 0's colour; `Rule::state_names` its `@NAMES`. Hutton32 and Hutton32b by name have
+  Hutton32b.rule's icons.
 * **The engines show themselves.** `Overlay` puts into every frame, for the cells in view: the
   tiles of plain cells with the strips the last generation stepped, the cells the events evaluate
   next, the quadtree's nodes by ID, the GPU's grid with the flags of its active tiles, the
@@ -160,7 +176,8 @@ promise:
 
 A front end that owns the thread itself uses the same pieces on `Universe`: `step` for a few
 generations, `advance` for a stride, `step_for` for a frame's time, `interrupt`, `set_cells`,
-`snapshot` and `restore`, `read_region`, `coverage`, `holder`.
+`snapshot` and `restore`, `read_region`, `coverage`, `colours`, `blend_begin` and `blend_take`,
+`holder`.
 
 `cargo run --release -p ghl --example uibench -- <pattern>` times all of this for a pattern the way
 a front end would see it; `examples/kernels.rs` times a rule's kernels with and without the cache.
@@ -226,7 +243,8 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   cut short by a pause and by a new view; a step of 2^40 generations that shows how far it is
   (frames of rising generations, the status adding up to the step, a new view meanwhile), stopped
   where it is by a pause with nothing of it left to run, and a step to 2^44 + 12345 that ends
-  there exactly; overlays; the GPU attached while the session plays.
+  there exactly; zoomed-out frames with the colours of a palette given, from the recursion and
+  plain cells, playing and zooming; overlays; the GPU attached while the session plays.
 * `tests/latency.rs` (ignored by default; an idle machine): keys and strokes within a frame of a
   500 Hz display, a frame every 2 ms at full speed (every other frame from any engine; the late
   ones within 12 ms one in a hundred and 60 ms at the worst from plain cells, the GPU and the
@@ -250,6 +268,14 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   store's slots, a session's frames decoded after it played on.
   `examples/framebench.rs` times a session's frames at 512×512 and 2560×1440 cells, on the device
   and cut cell by cell, with a window thread drawing every frame.
+* `tests/blocks.rs`: zoomed-out blocks of rules of many states from the recursion, plain cells'
+  tiles, the grid of bytes and the GPU, at levels from 1 to 12 and views from any corner (a root
+  off the blocks' lattice included), against the cells counted one by one; `examples/blockbench.rs`
+  times `coverage` and `colours` at 2560×1440 blocks per holder and level.
+* `tests/blend.rs`: the generations within a frame from plain cells' tiles and the grid of bytes,
+  runs of 1 to 64 generations one after another, against a reference read a generation at a time;
+  more generations, an edit, the recursion's leap; a session's frames while it steps and plays.
+  `examples/blendbench.rs` times a stride with and without the counting, and the take.
 * `examples/reclaimbench.rs`: the recursion's frame gaps on settled soups at full speed and at
   strides of 2^30 generations, with the memo's limit as it is and one that forces reclaims (it
   holds the display on while it runs). `tests/latency.rs` `a_growing_memo_holds_no_frame_up`: a soup

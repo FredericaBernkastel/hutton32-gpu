@@ -25,6 +25,8 @@
 //! counters of every epoch, the maps of the engine's data structures and the trace of a step
 //! ([`inspect`]).
 
+pub mod blend;
+pub mod blocks;
 pub mod cpu;
 #[cfg(feature = "gpu")]
 pub mod gpu;

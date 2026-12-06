@@ -28,12 +28,16 @@ use rustc_hash::FxHashMap;
 use super::leaf::{c5_step, life_g, Kernel, IC, IE, IN, INE, INW, IS, ISE, ISW, IW};
 use super::simd::{has_avx2, Lanes, Y};
 use crate::{
+  blend::Recording,
+  blocks::{self, Palette, Sums},
   rule::{Neighbourhood, Pos, Rule},
   tile::NONE,
 };
 
 /// log2 of a tile's side.
 pub const TILE_LOG2: usize = 6;
+/// The most blocks below a tile's size that [`Tiles::colours`] keeps (16 bytes each).
+const SUB_BLOCKS_KEPT: usize = 1 << 22;
 const T: usize = 64;
 /// Active tiles times bit-planes from which a generation is split among threads.
 const PAR_MIN: usize = 128;
@@ -119,6 +123,15 @@ pub struct Tiles {
   /// repeat (`writes` counts them): equal numbers, equal rows ([`Tiles::version`])
   wrote: Vec<u64>,
   writes: u64,
+  /// the colour sum of tile `i` at `colour[i]` with the version it is of, for `colour_pal`
+  /// ([`Tiles::colours`])
+  colour: Vec<(u64, [f32; 3])>,
+  colour_pal: Option<Palette>,
+  /// tile `i`'s blocks of `2^sub_level` cells a side at `sub[i]`, with the version they are of
+  sub: Vec<(u64, Box<[(u32, [f32; 3])]>)>,
+  sub_level: u32,
+  /// the cells of a view being counted generation by generation ([`crate::blend`])
+  pub(crate) blend: Option<Box<Recording>>,
 }
 
 impl Tiles {
@@ -172,6 +185,11 @@ impl Tiles {
       compacted: 0,
       wrote: Vec::new(),
       writes: 0,
+      colour: Vec::new(),
+      colour_pal: None,
+      sub: Vec::new(),
+      sub_level: 0,
+      blend: None,
     })
   }
 
@@ -644,6 +662,150 @@ impl Tiles {
     }
   }
 
+  /// [`Tiles::coverage`] with colours: per block, the live cells and the sum of their colours in
+  /// `pal`, into `out` ([`crate::Universe::colours`]). Blocks of a tile's size and more are sums of
+  /// the tiles' own, which a tile keeps until it is written again; smaller ones are summed in the
+  /// cells of the tiles in view.
+  pub(crate) fn colours(&mut self, bx0: i64, by0: i64, level: u32, ny: usize, pal: &Palette, out: &mut Sums) {
+    let nx = out.nx();
+    if self.is_empty() || nx == 0 || ny == 0 {
+      return;
+    }
+    if self.colour_pal.as_ref() != Some(pal) {
+      self.colour_pal = Some(pal.clone());
+      self.colour.clear();
+      self.sub.clear();
+    }
+    let fits = |v: i64| v >= i32::MIN as i64 && v <= i32::MAX as i64;
+    let mut add = |me: &mut Tiles, k: usize, t: u32| {
+      let n = me.tile_population(t);
+      if n > 0 {
+        let c = me.tile_colour(t, pal);
+        out.add(k, n, c);
+      }
+    };
+    if level as usize >= TILE_LOG2 {
+      let sh = level as usize - TILE_LOG2;
+      let per = 1u64 << (2 * sh.min(31));
+      if sh < 31 && (nx * ny) as u64 * per <= 4 * self.len() as u64 {
+        // few tiles in view: look each up
+        for j in 0..ny {
+          for i in 0..nx {
+            let (tx0, ty0) = ((bx0 + i as i64) << sh, (by0 + j as i64) << sh);
+            for ty in ty0..ty0 + (1 << sh) {
+              for tx in tx0..tx0 + (1 << sh) {
+                if let Some(&t) = (fits(tx) && fits(ty)).then(|| self.map.get(&(tx as i32, ty as i32))).flatten() {
+                  add(self, j * nx + i, t);
+                }
+              }
+            }
+          }
+        }
+      } else {
+        for t in 0..self.len() as u32 {
+          let (tx, ty) = self.pos[t as usize];
+          let (i, j) = (((tx as i64) >> sh.min(62)) - bx0, ((ty as i64) >> sh.min(62)) - by0);
+          if i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < ny {
+            add(self, j as usize * nx + i as usize, t);
+          }
+        }
+      }
+      return;
+    }
+    // blocks within a tile: summed in the cells of the tiles in view
+    let per_tile = T >> level;
+    let (x0, y0) = (bx0 << level, by0 << level);
+    let (x1, y1) = (x0 + ((nx as i64) << level), y0 + ((ny as i64) << level));
+    let (tx0, tx1) = (x0.div_euclid(T as i64), (x1 - 1).div_euclid(T as i64));
+    let (ty0, ty1) = (y0.div_euclid(T as i64), (y1 - 1).div_euclid(T as i64));
+    // the tiles in view: looked up where the view has fewer places than there are tiles
+    let in_view: Vec<(u32, i64, i64)> = if ((tx1 - tx0 + 1) as u128) * ((ty1 - ty0 + 1) as u128) <= self.len() as u128 {
+      (ty0..=ty1)
+        .flat_map(|ty| (tx0..=tx1).map(move |tx| (tx, ty)))
+        .filter(|&(tx, ty)| fits(tx) && fits(ty))
+        .filter_map(|(tx, ty)| self.map.get(&(tx as i32, ty as i32)).map(|&t| (t, tx, ty)))
+        .collect()
+    } else {
+      (0..self.len() as u32)
+        .map(|t| (t, self.pos[t as usize].0 as i64, self.pos[t as usize].1 as i64))
+        .filter(|&(_, tx, ty)| (tx0..=tx1).contains(&tx) && (ty0..=ty1).contains(&ty))
+        .collect()
+    };
+    // the tiles' blocks are kept for this level while the tiles do not change, where that fits
+    let keep = self.len() * per_tile * per_tile <= SUB_BLOCKS_KEPT;
+    if self.sub_level != level || !keep {
+      self.sub_level = level;
+      self.sub.clear();
+    }
+    if keep && self.sub.len() < self.len() {
+      self.sub.resize(self.len(), (u64::MAX, Box::default()));
+    }
+    let mut fresh = vec![(0u32, [0f32; 3]); per_tile * per_tile];
+    for (t, tx, ty) in in_view {
+      if self.tile_population(t) == 0 {
+        continue;
+      }
+      let v = self.version(t);
+      let kept = keep && self.sub[t as usize].0 == v;
+      if !kept {
+        self.tile_blocks(t, level, pal, &mut fresh);
+      }
+      let tb: &[(u32, [f32; 3])] = if kept { &self.sub[t as usize].1 } else { &fresh };
+      // the tile's first block, as a block of the view
+      let (bi, bj) = (((tx * T as i64) >> level) - bx0, ((ty * T as i64) >> level) - by0);
+      for q in 0..per_tile {
+        let j = bj + q as i64;
+        if j < 0 || j as usize >= ny {
+          continue;
+        }
+        for p in 0..per_tile {
+          let i = bi + p as i64;
+          if i >= 0 && (i as usize) < nx {
+            let (n, c) = tb[q * per_tile + p];
+            out.add(j as usize * nx + i as usize, n, c);
+          }
+        }
+      }
+      if keep && !kept {
+        self.sub[t as usize] = (v, fresh.as_slice().into());
+      }
+    }
+  }
+
+  /// The blocks of `2^level` cells a side (a tile's size at most) of tile `t`, row by row: their
+  /// live cells and the sums of their colours in `pal`.
+  fn tile_blocks(&self, t: u32, level: u32, pal: &Palette, out: &mut [(u32, [f32; 3])]) {
+    let (side, per_tile) = (1usize << level, T >> level);
+    let mut planes = [0u64; 8];
+    for q in 0..per_tile {
+      let (mut cnt, mut sum) = ([0u32; T], [[0f32; 3]; T]);
+      for y in q * side..(q + 1) * side {
+        for (k, p) in planes[..self.planes].iter_mut().enumerate() {
+          *p = self.rows[self.base(t, self.cur, k) + y];
+        }
+        blocks::row_into(&planes[..self.planes], level, 0, pal, &mut cnt, &mut sum);
+      }
+      for p in 0..per_tile {
+        out[q * per_tile + p] = (cnt[p], sum[p]);
+      }
+    }
+  }
+
+  /// The sum of the colours of tile `t`'s cells in `pal`, kept while the tile is not written.
+  fn tile_colour(&mut self, t: u32, pal: &Palette) -> [f32; 3] {
+    let v = self.version(t);
+    if self.colour.len() < self.len() {
+      self.colour.resize(self.len(), (u64::MAX, [0.0; 3]));
+    }
+    if self.colour[t as usize].0 == v {
+      return self.colour[t as usize].1;
+    }
+    let mut one = [(0u32, [0f32; 3])];
+    self.tile_blocks(t, TILE_LOG2 as u32, pal, &mut one);
+    self.colour[t as usize] = (v, one[0].1);
+    one[0].1
+  }
+
   /// Set cells of the current generation: `((x, y), state)`. The tiles they lie in and those
   /// around them are stepped in full in the next two generations, as after a load, and counted as
   /// changed, since their other state is no longer what they were two generations ago; every other
@@ -715,6 +877,19 @@ impl Tiles {
       if self.active.is_empty() {
         // nothing can change: the two states alternate from here on
         let left = gens - done;
+        if let Some(mut b) = self.blend.take() {
+          if b.room(left) {
+            for _ in 0..left {
+              self.cur ^= 1;
+              self.gens += 1;
+              b.next();
+              self.note_changes(&mut b);
+            }
+            self.blend = Some(b);
+            return gens;
+          }
+          self.blend = Some(b);
+        }
         self.cur ^= (left & 1) as usize;
         self.gens += left;
         return gens;
@@ -940,6 +1115,64 @@ impl Tiles {
     self.active = next;
     self.cur ^= 1;
     self.gens += 1;
+    if let Some(mut b) = self.blend.take() {
+      if b.room(1) {
+        b.next();
+        self.note_changes(&mut b);
+      }
+      self.blend = Some(b);
+    }
+  }
+
+  /// The cells of `b`'s view that the last generation changed: a tile's two states differ there.
+  /// (A tile not stepped holds the state of two generations before, which may differ from the
+  /// last.)
+  fn note_changes(&self, b: &mut Recording) {
+    let r = b.rect();
+    if r.is_empty() || self.is_empty() {
+      return;
+    }
+    let (tx0, tx1) = (r.x.div_euclid(T as i64), (r.x1() - 1).div_euclid(T as i64));
+    let (ty0, ty1) = (r.y.div_euclid(T as i64), (r.y1() - 1).div_euclid(T as i64));
+    let fits = |v: i64| v >= i32::MIN as i64 && v <= i32::MAX as i64;
+    let mut visit = |t: u32, tx: i64, ty: i64| {
+      let (x0, y0) = (tx * T as i64, ty * T as i64);
+      // the tile's columns and rows in view
+      let (c0, c1) = ((r.x - x0).clamp(0, T as i64), (r.x1() - x0).clamp(0, T as i64));
+      let cols = if c1 - c0 == T as i64 { u64::MAX } else { ((1u64 << (c1 - c0)) - 1) << c0 };
+      for y in (r.y - y0).clamp(0, T as i64) as usize..(r.y1() - y0).clamp(0, T as i64) as usize {
+        let mut changed = 0u64;
+        for k in 0..self.planes {
+          changed |= self.rows[self.base(t, self.cur, k) + y] ^ self.rows[self.base(t, self.cur ^ 1, k) + y];
+        }
+        changed &= cols;
+        while changed != 0 {
+          let x = changed.trailing_zeros();
+          changed &= changed - 1;
+          let mut s = 0u8;
+          for k in 0..self.planes {
+            s |= ((self.rows[self.base(t, self.cur, k) + y] >> x & 1) as u8) << k;
+          }
+          b.change(x0 + x as i64, y0 + y as i64, s);
+        }
+      }
+    };
+    if ((tx1 - tx0 + 1) as u128) * ((ty1 - ty0 + 1) as u128) <= self.len() as u128 {
+      for ty in ty0..=ty1 {
+        for tx in tx0..=tx1 {
+          if let Some(&t) = (fits(tx) && fits(ty)).then(|| self.map.get(&(tx as i32, ty as i32))).flatten() {
+            visit(t, tx, ty);
+          }
+        }
+      }
+    } else {
+      for t in 0..self.len() as u32 {
+        let (tx, ty) = (self.pos[t as usize].0 as i64, self.pos[t as usize].1 as i64);
+        if (tx0..=tx1).contains(&tx) && (ty0..=ty1).contains(&ty) {
+          visit(t, tx, ty);
+        }
+      }
+    }
   }
 }
 

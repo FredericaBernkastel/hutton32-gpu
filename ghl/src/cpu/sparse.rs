@@ -7,7 +7,11 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::rule::Rule;
+use crate::{
+  blend::Recording,
+  blocks::{Palette, Sums},
+  rule::Rule,
+};
 
 /// Cells kept free around the live rectangle: a change this close to the border grows the grid.
 const MARGIN: usize = 4;
@@ -48,6 +52,8 @@ pub struct Sparse {
   /// every generation, edit and layout, and never comes back ([`Sparse::block_version`])
   bver: Vec<u64>,
   stamp: u64,
+  /// the cells of a view being counted generation by generation ([`crate::blend`])
+  pub(crate) blend: Option<Box<Recording>>,
 }
 
 impl Sparse {
@@ -61,7 +67,7 @@ impl Sparse {
       Some(t) => crate::rule::RuleTree::order(t.neighbourhood().neighbours() as u32).iter().map(|p| p.offset()).collect(),
       None => Vec::new(),
     };
-    Some(Sparse { rule: rule.clone(), offsets, tree_offsets, w: 0, h: 0, x0: 0, y0: 0, cells: Vec::new(), listed: Vec::new(), active: Vec::new(), next: Vec::new(), changes: Vec::new(), blocks: Vec::new(), live: 0, bx0: 0, by0: 0, nbw: 0, gens: 0, events: 0, bver: Vec::new(), stamp: 0 })
+    Some(Sparse { rule: rule.clone(), offsets, tree_offsets, w: 0, h: 0, x0: 0, y0: 0, cells: Vec::new(), listed: Vec::new(), active: Vec::new(), next: Vec::new(), changes: Vec::new(), blocks: Vec::new(), live: 0, bx0: 0, by0: 0, nbw: 0, gens: 0, events: 0, bver: Vec::new(), stamp: 0, blend: None })
   }
 
   /// Start from the live cells `(x, y, state)` whose bounding box is `[x0, x1) × [y0, y1)`: every
@@ -312,6 +318,46 @@ impl Sparse {
     }
   }
 
+  /// [`Sparse::coverage`] with colours: per block, the live cells and the sum of their colours in
+  /// `pal`, into `out` ([`crate::Universe::colours`]).
+  pub(crate) fn colours(&self, bx0: i64, by0: i64, level: u32, ny: usize, pal: &Palette, out: &mut Sums) {
+    let nx = out.nx();
+    if level >= 40 {
+      // one block holds the grid
+      let (i, j) = ((self.x0 >> level.min(62)) - bx0, (self.y0 >> level.min(62)) - by0);
+      if i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < ny {
+        let (mut n, mut c) = (0u32, [0f32; 3]);
+        for &s in self.cells.iter().filter(|&&s| s != 0) {
+          let p = pal.of(s);
+          (n, c) = (n.saturating_add(1), [c[0] + p[0], c[1] + p[1], c[2] + p[2]]);
+        }
+        out.add(j as usize * nx + i as usize, n, c);
+      }
+      return;
+    }
+    let (x0, y0) = (bx0 << level, by0 << level);
+    let (xa, xb) = (x0.max(self.x0), (x0 + ((nx as i64) << level)).min(self.x0 + self.w as i64));
+    if xa >= xb {
+      return;
+    }
+    for y in y0.max(self.y0)..(y0 + ((ny as i64) << level)).min(self.y0 + self.h as i64) {
+      let row = &self.cells[(y - self.y0) as usize * self.w..];
+      let j = ((y - y0) >> level) as usize;
+      let mut x = xa;
+      while x < xb {
+        // to the end of the block
+        let end = ((((x - x0) >> level) + 1) << level).saturating_add(x0).min(xb);
+        let (mut n, mut c) = (0u32, [0f32; 3]);
+        for &s in row[(x - self.x0) as usize..(end - self.x0) as usize].iter().filter(|&&s| s != 0) {
+          let p = pal.of(s);
+          (n, c) = (n + 1, [c[0] + p[0], c[1] + p[1], c[2] + p[2]]);
+        }
+        out.add(j * nx + ((x - x0) >> level) as usize, n, c);
+        x = end;
+      }
+    }
+  }
+
   /// Whether cells in `[x0, x1) × [y0, y1)` can be set without the grid outgrowing `limit` cells.
   pub fn takes(&self, x0: i64, y0: i64, x1: i64, y1: i64, limit: usize) -> bool {
     let m = 2 * MARGIN as i64 + 64;
@@ -415,6 +461,11 @@ impl Sparse {
     while done < gens {
       if self.active.is_empty() {
         // nothing can change any more
+        if let Some(b) = self.blend.as_mut() {
+          if b.room(gens - done) {
+            (0..gens - done).for_each(|_| b.next());
+          }
+        }
         self.gens += gens - done;
         return gens;
       }
@@ -474,6 +525,14 @@ impl Sparse {
       let changes = std::mem::take(&mut self.changes);
       // (the blocks this generation changes take a stamp of their own)
       self.stamp += 1;
+      if let Some(b) = self.blend.as_mut() {
+        if b.room(1) {
+          b.next();
+          for &(i, v) in &changes {
+            b.change(self.x0 + (i as usize % self.w) as i64, self.y0 + (i as usize / self.w) as i64, v);
+          }
+        }
+      }
       for &(i, v) in &changes {
         let (x, y) = (i as usize % self.w, i as usize / self.w);
         self.count_at(x, y, self.cells[i as usize], v);

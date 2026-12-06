@@ -354,6 +354,11 @@ pub struct Core {
   pub(crate) taps: Taps,
   trace: Option<HostTrace>,
   gpu_trace: Option<StepTrace>,
+  /// what [`Universe::colours`] keeps from frame to frame
+  blocks: crate::blocks::Scratch,
+  /// the view whose generations are counted, since when, and whether an edit came between
+  /// ([`Universe::blend_begin`])
+  blend: Option<(Rect, u64, bool)>,
   totals: Vec<(EngineKind, EngineTime)>,
   epoch: u64,
   reclaims: u64,
@@ -592,6 +597,8 @@ impl Universe {
       taps: Taps::empty(),
       trace: None,
       gpu_trace: None,
+      blocks: Default::default(),
+      blend: None,
       totals: Vec::new(),
       epoch: 0,
       reclaims: 0,
@@ -1025,6 +1032,41 @@ impl Universe {
   pub fn coverage(&mut self, bx0: i64, by0: i64, level: u32, nx: usize, ny: usize, out: &mut [u32]) {
     self.core_mut().coverage(bx0, by0, level, nx, ny, out)
   }
+  /// [`Universe::coverage`] with colours, for a zoomed-out view of a rule of many states: per block,
+  /// its live cells into `live` and the mean of their colours into `mean`, RGB9E5 ([`crate::blocks`]),
+  /// the colours `palette`'s, one per state in linear light (black for states it does not give). A
+  /// block without live cells keeps its `mean`. From whatever holds the state, as `coverage`: the
+  /// tiles of plain cells, which keep each tile's colour sum while it does not change, or the
+  /// quadtree, which keeps each node's for the palette until it reclaims.
+  #[allow(clippy::too_many_arguments)]
+  pub fn colours(&mut self, bx0: i64, by0: i64, level: u32, nx: usize, ny: usize, palette: &[[f32; 3]], live: &mut [u32], mean: &mut [u32]) {
+    self.core_mut().colours(bx0, by0, level, nx, ny, &crate::blocks::Palette::new(palette), live, mean)
+  }
+  /// Count the generations of `rect`'s cells from here on ([`crate::blend`]): while plain cells hold
+  /// the state, each generation they step notes the cells of `rect` that changed, and
+  /// [`Universe::blend_take`] turns these into counts per cell. Edits, loads and a rewind start the
+  /// counting again (the take after says [`crate::blend::NoBlend::Edited`]); [`Universe::blend_end`]
+  /// ends it.
+  pub fn blend_begin(&mut self, rect: Rect) {
+    self.core_mut().blend_begin(rect)
+  }
+  /// The counts of the generations since [`Universe::blend_begin`] or the last take, and the
+  /// counting of the next ones from here: for a rule of two states the generations each cell was
+  /// live, for more the colours of its states each weighed by the square root of its share, in
+  /// `palette` (linear light; the rule's own colours where `None`). `Err` says why there are none:
+  /// no generation since, more than [`crate::blend::MAX_BLEND`], or generations that the recursion
+  /// or the GPU ran, leaping over the ones between (the counting starts again from here).
+  pub fn blend_take(&mut self, palette: Option<&[[f32; 3]]>) -> std::result::Result<crate::blend::Blend, crate::blend::NoBlend> {
+    self.core_mut().blend_take(palette)
+  }
+  /// Stop counting generations.
+  pub fn blend_end(&mut self) {
+    self.core_mut().blend_end()
+  }
+  /// The view whose generations are counted ([`Universe::blend_begin`]).
+  pub fn blend_rect(&self) -> Option<Rect> {
+    self.peek().blend.map(|b| b.0)
+  }
   /// [`Universe::population`] from the counts the tiles of plain cells keep, where they hold the
   /// state: only what was stepped since the last call is counted again.
   pub fn population_tracked(&mut self) -> u64 {
@@ -1419,6 +1461,7 @@ impl Core {
     if cells.is_empty() {
       return;
     }
+    self.blend_edited();
     // the challengers of a chase run after a state the edit changes (they stop, and their
     // engines come back when they are done; the quadtree's way waits for the recursion's)
     self.chase_stop();
@@ -1506,6 +1549,7 @@ impl Core {
   }
 
   fn after_edit(&mut self, hub: &Hub) {
+    self.blend_edited();
     self.forget_course();
     #[cfg(feature = "gpu")]
     if let Some(g) = self.gpu.as_mut() {
@@ -2340,6 +2384,114 @@ impl Core {
     self.sync_host();
     let r = self.root;
     self.host.coverage(r.id, r.level, r.x, r.y, bx0, by0, level as usize, nx, ny, out);
+  }
+
+  /// [`Universe::blend_begin`]: from the cells of `rect` now, where plain cells hold the state.
+  pub(crate) fn blend_begin(&mut self, rect: Rect) {
+    self.blend_end();
+    self.blend = Some((rect, self.generation, false));
+    if self.blend_slot().is_none() {
+      // the recursion or the GPU holds the state: counted from a take where plain cells hold it
+      return;
+    }
+    let mut cells = vec![0u8; rect.area() as usize];
+    self.read_region(rect, &mut cells);
+    let rec = Box::new(crate::blend::Recording::new(rect, self.generation, cells));
+    if let Some(slot) = self.blend_slot() {
+      *slot = Some(rec);
+    }
+  }
+
+  /// [`Universe::blend_take`].
+  pub(crate) fn blend_take(&mut self, palette: Option<&[[f32; 3]]>) -> std::result::Result<crate::blend::Blend, crate::blend::NoBlend> {
+    use crate::blend::NoBlend;
+    let Some((rect, from, edited)) = self.blend else { return Err(NoBlend::Still) };
+    let generation = self.generation;
+    let rec = self.blend_slot().and_then(|s| s.take());
+    if edited {
+      self.blend_begin(rect);
+      return Err(NoBlend::Edited);
+    }
+    let pal = match palette {
+      Some(p) => crate::blocks::Palette::new(p),
+      None => crate::blocks::Palette::new(&self.rule.palette().iter().map(|c| c.map(srgb_to_linear)).collect::<Vec<_>>()),
+    };
+    let result = match rec {
+      // too many generations or changes to note
+      Some(r) if r.broken.is_some() => Err(r.broken.expect("a reason")),
+      // every generation since was noted where it was stepped
+      Some(r) if r.start_generation + r.gens as u64 == generation => {
+        let (result, next) = r.take(self.rule.states(), &pal);
+        if let (Some(next), Some(slot)) = (next, self.blend_slot()) {
+          *slot = Some(Box::new(next));
+          self.blend = Some((rect, generation, false));
+          return result;
+        }
+        result
+      }
+      _ if generation == from => Err(NoBlend::Still),
+      _ => Err(NoBlend::Leapt),
+    };
+    self.blend_begin(rect);
+    result
+  }
+
+  /// The state changed otherwise than by a generation: the counting starts again at the next take.
+  fn blend_edited(&mut self) {
+    if let Some(b) = self.blend.as_mut() {
+      b.2 = true;
+    }
+    if let Some(slot) = self.blend_slot() {
+      *slot = None;
+    }
+  }
+
+  /// [`Universe::blend_end`].
+  pub(crate) fn blend_end(&mut self) {
+    self.blend = None;
+    #[cfg(target_arch = "x86_64")]
+    if let Some(t) = self.tiles.as_mut() {
+      t.blend = None;
+    }
+    if let Some(e) = self.sparse.as_mut() {
+      e.blend = None;
+    }
+  }
+
+  /// Where the recording of generations goes: the plain cells that hold the state.
+  fn blend_slot(&mut self) -> Option<&mut Option<Box<crate::blend::Recording>>> {
+    if !self.tiles_ahead {
+      return None;
+    }
+    #[cfg(target_arch = "x86_64")]
+    if let Some(t) = self.tiles.as_mut() {
+      return Some(&mut t.blend);
+    }
+    self.sparse.as_mut().map(|e| &mut e.blend)
+  }
+
+  /// [`Universe::colours`].
+  #[allow(clippy::too_many_arguments)]
+  pub(crate) fn colours(&mut self, bx0: i64, by0: i64, level: u32, nx: usize, ny: usize, pal: &crate::blocks::Palette, live: &mut [u32], mean: &mut [u32]) {
+    let mut scratch = std::mem::take(&mut self.blocks);
+    let mut out = crate::blocks::Sums::new(nx, ny, live, &mut scratch);
+    let mut done = false;
+    #[cfg(target_arch = "x86_64")]
+    if self.tiles_ahead {
+      match (self.tiles.as_mut(), self.sparse.as_ref()) {
+        (Some(t), _) => t.colours(bx0, by0, level, ny, pal, &mut out),
+        (None, Some(e)) => e.colours(bx0, by0, level, ny, pal, &mut out),
+        (None, None) => {}
+      }
+      done = true;
+    }
+    if !done {
+      self.sync_host();
+      let r = self.root;
+      self.host.colours(r.id, r.level, r.x, r.y, bx0, by0, level as usize, ny, pal, &mut out);
+    }
+    out.finish(mean);
+    self.blocks = scratch;
   }
 
   /// [`Universe::device_frame`].
@@ -4902,4 +5054,10 @@ fn distinct_at(e: &Engine, id: u32, l: usize, lt: usize, seen: &mut FxHashSet<u3
   for c in e.ch(l, id) {
     distinct_at(e, c, l - 1, lt, seen, visited);
   }
+}
+
+/// An sRGB channel as linear light.
+fn srgb_to_linear(c: u8) -> f32 {
+  let v = c as f32 / 255.0;
+  if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
 }

@@ -22,6 +22,7 @@ use rustc_hash::FxHashMap;
 
 use super::leaf::{Leaf, PlaneGrid};
 use crate::{
+  blocks::{row_into, Palette, Sums},
   io::{Grid, Macrocell, McNode},
   rule::Rule,
   tile::{tile_hash, TileGeom, NONE},
@@ -100,6 +101,26 @@ pub struct Node {
 }
 
 const POP_UNKNOWN: u64 = u64::MAX;
+
+/// The colour sums of nodes for one palette, by `level << 32 | id`; the IDs are of the engine's
+/// current reclaim epoch.
+#[derive(Default)]
+struct ColourMemo {
+  pal: Option<Palette>,
+  nodes: FxHashMap<u64, [f32; 3]>,
+}
+
+/// Nodes whose colour sums [`ColourMemo`] keeps before it starts again.
+const COLOUR_MEMO_MAX: usize = 1 << 22;
+
+/// The blocks of a zoomed-out view: `w × h` blocks of `2^lb` cells a side from block `(bx0, by0)`.
+struct Blocks {
+  bx0: i64,
+  by0: i64,
+  lb: usize,
+  w: usize,
+  h: usize,
+}
 
 /// Bits of a slow result's word that hold the result's ID; the six above hold the step's log2
 /// plus one, so that a change of step invalidates every level's slow results without a look at
@@ -551,6 +572,8 @@ pub struct Engine {
   node_count: u64,
   /// the reclaims the engine has had: what a reclaim in parts began with is stale after another
   reclaims: u64,
+  /// the colour sums of nodes ([`Engine::colours`])
+  colour_memo: ColourMemo,
   /// the depth-first recursion gives up a step once `node_count` passes this ([`Engine::set_node_budget`])
   node_budget: u64,
   /// bytes the engine may hold ([`Engine::set_memory_limit`])
@@ -607,6 +630,7 @@ impl Engine {
       prof_ns: [0; 4],
       node_count: 0,
       reclaims: 0,
+      colour_memo: ColourMemo::default(),
       node_budget: u64::MAX,
       mem_limit: u64::MAX,
       short: false,
@@ -639,6 +663,7 @@ impl Engine {
   }
   pub(crate) fn count_reclaim(&mut self) {
     self.reclaims += 1;
+    self.colour_memo = ColourMemo::default();
     // (their IDs were of before the reclaim)
     self.last_steps.clear();
     // (the tiles were renumbered: what was made ahead for the old store is of no use)
@@ -2192,15 +2217,16 @@ impl Engine {
     if nx as i128 >= vx1 || ny as i128 >= vy1 || nx as i128 + side <= vx0 || ny as i128 + side <= vy0 {
       return;
     }
-    if l <= lb {
-      // the node lies within one block
-      let (i, j) = (((nx as i128 - vx0) >> lb) as usize, ((ny as i128 - vy0) >> lb) as usize);
+    let (ox, oy) = (nx as i128 - vx0, ny as i128 - vy0);
+    if l <= lb && ox >> lb == (ox + side - 1) >> lb && oy >> lb == (oy + side - 1) >> lb {
+      // the node lies within one block (a root off the blocks' lattice has nodes that do not)
+      let (i, j) = ((ox >> lb) as usize, (oy >> lb) as usize);
       let p = self.population(l, id).min(u32::MAX as u64) as u32;
       out[j * w + i] = out[j * w + i].saturating_add(p);
       return;
     }
     if l == self.a {
-      // blocks smaller than the base tile: its cells
+      // blocks smaller than the base tile, or a tile across blocks: its cells
       self.for_each_tile_cell(id, nx, ny, &mut |x, y, _| {
         let (i, j) = ((x as i128 - vx0) >> lb, (y as i128 - vy0) >> lb);
         if i >= 0 && j >= 0 && (i as usize) < w && (j as usize) < h {
@@ -2215,6 +2241,117 @@ impl Engine {
     self.coverage_at(ch[1], l - 1, nx + hs, ny, bx0, by0, lb, w, h, out);
     self.coverage_at(ch[2], l - 1, nx, ny + hs, bx0, by0, lb, w, h, out);
     self.coverage_at(ch[3], l - 1, nx + hs, ny + hs, bx0, by0, lb, w, h, out);
+  }
+
+  /// [`Engine::coverage`] with colours: per block, the live cells and the sum of their colours in
+  /// `pal`, into `out` (`out.nx()` blocks wide, `h` high). A node that lies within a block brings
+  /// its colour sum, which the engine keeps for the palette until it reclaims (when IDs change);
+  /// blocks below the base tile are summed in its cells.
+  #[allow(clippy::too_many_arguments)]
+  pub(crate) fn colours(&mut self, id: u32, l: usize, nx: i64, ny: i64, bx0: i64, by0: i64, lb: usize, h: usize, pal: &Palette, out: &mut Sums) {
+    if out.nx() == 0 || h == 0 {
+      return;
+    }
+    let mut memo = std::mem::take(&mut self.colour_memo);
+    if memo.pal.as_ref() != Some(pal) || memo.nodes.len() > COLOUR_MEMO_MAX {
+      memo = ColourMemo { pal: Some(pal.clone()), nodes: FxHashMap::default() };
+    }
+    let view = Blocks { bx0, by0, lb, w: out.nx(), h };
+    self.colours_at(id, l, nx, ny, &view, pal, &mut memo.nodes, out);
+    self.colour_memo = memo;
+  }
+
+  #[allow(clippy::too_many_arguments)]
+  fn colours_at(&self, id: u32, l: usize, nx: i64, ny: i64, v: &Blocks, pal: &Palette, memo: &mut FxHashMap<u64, [f32; 3]>, out: &mut Sums) {
+    if self.is_empty(l, id) {
+      return;
+    }
+    // the node against the blocks in view, in cells (128 bits: blocks may be 2^60 cells a side)
+    let (lb, w, h) = (v.lb, v.w, v.h);
+    let side = 1i128 << l;
+    let (vx0, vy0) = ((v.bx0 as i128) << lb, (v.by0 as i128) << lb);
+    let (vx1, vy1) = (vx0 + ((w as i128) << lb), vy0 + ((h as i128) << lb));
+    if nx as i128 >= vx1 || ny as i128 >= vy1 || nx as i128 + side <= vx0 || ny as i128 + side <= vy0 {
+      return;
+    }
+    let (ox, oy) = (nx as i128 - vx0, ny as i128 - vy0);
+    if l <= lb && ox >> lb == (ox + side - 1) >> lb && oy >> lb == (oy + side - 1) >> lb {
+      // the node lies within one block (a root off the blocks' lattice has nodes that do not)
+      let (i, j) = ((ox >> lb) as usize, (oy >> lb) as usize);
+      let p = self.population(l, id).min(u32::MAX as u64) as u32;
+      let c = self.node_colour(l, id, pal, memo);
+      out.add(j * w + i, p, c);
+      return;
+    }
+    if l == self.a {
+      // blocks smaller than the base tile, or a tile across blocks: its cells, a row of blocks at
+      // a time, the first block `off` columns before the tile
+      let words = self.tile_words(id);
+      let s = self.geom.side as i128;
+      let i0 = ox >> lb;
+      let off = (ox - (i0 << lb)) as u64;
+      let mut planes = [0u64; 8];
+      let planes = &mut planes[..self.geom.planes as usize];
+      let mut y = 0i128;
+      while y < s {
+        let j = (oy + y) >> lb;
+        let end = (((j + 1) << lb) - oy).min(s);
+        if j >= 0 && (j as usize) < h {
+          let (mut cnt, mut sum) = ([0u32; 66], [[0f32; 3]; 66]);
+          for yy in y..end {
+            for (k, p) in planes.iter_mut().enumerate() {
+              *p = self.geom.row(words, k, yy as usize);
+            }
+            row_into(planes, lb as u32, off, pal, &mut cnt, &mut sum);
+          }
+          for (p, (&n, &c)) in cnt.iter().zip(&sum).enumerate().filter(|e| *e.1 .0 > 0) {
+            let i = i0 + p as i128;
+            if i >= 0 && (i as usize) < w {
+              out.add(j as usize * w + i as usize, n, c);
+            }
+          }
+        }
+        y = end;
+      }
+      return;
+    }
+    let ch = self.ch(l, id);
+    let hs = 1i64 << (l - 1);
+    self.colours_at(ch[0], l - 1, nx, ny, v, pal, memo, out);
+    self.colours_at(ch[1], l - 1, nx + hs, ny, v, pal, memo, out);
+    self.colours_at(ch[2], l - 1, nx, ny + hs, v, pal, memo, out);
+    self.colours_at(ch[3], l - 1, nx + hs, ny + hs, v, pal, memo, out);
+  }
+
+  /// The sum of the colours of node `(l, id)`'s cells in `pal`, memoized by node.
+  fn node_colour(&self, l: usize, id: u32, pal: &Palette, memo: &mut FxHashMap<u64, [f32; 3]>) -> [f32; 3] {
+    if self.is_empty(l, id) {
+      return [0.0; 3];
+    }
+    let key = (l as u64) << 32 | id as u64;
+    if let Some(&c) = memo.get(&key) {
+      return c;
+    }
+    let mut c = [0f32; 3];
+    if l == self.a {
+      let words = self.tile_words(id);
+      let n = self.geom.planes as usize;
+      let (mut cnt, mut sum, mut planes) = ([0u32; 1], [[0f32; 3]; 1], [0u64; 8]);
+      for y in 0..self.geom.side {
+        for (k, p) in planes[..n].iter_mut().enumerate() {
+          *p = self.geom.row(words, k, y);
+        }
+        row_into(&planes[..n], 6, 0, pal, &mut cnt, &mut sum);
+      }
+      c = sum[0];
+    } else {
+      for k in self.ch(l, id) {
+        let p = self.node_colour(l - 1, k, pal, memo);
+        c = [c[0] + p[0], c[1] + p[1], c[2] + p[2]];
+      }
+    }
+    memo.insert(key, c);
+    c
   }
 
   /// Bounding box of the live cells of `(id, l)` with its corner at `(x, y)`: `(x0, y0, x1, y1)`,

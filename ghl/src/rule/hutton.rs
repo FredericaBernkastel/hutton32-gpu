@@ -25,7 +25,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use super::{Inner, Inversion, Network, NetworkKind, Neighbourhood, Rule, Source};
+use super::{split_sections, Inner, Inversion, Looks, Network, NetworkKind, Neighbourhood, Rule, Source};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Variant {
@@ -81,6 +81,8 @@ pub fn rule(v: Variant) -> Rule {
         odd: None,
         inversion: Inversion::Never,
         palette: HUTTON32_COLORS.to_vec(),
+        // the two share their states: Hutton32b.rule's icons draw both
+        looks: Looks::from_sections(&split_sections(HUTTON32B_RULE, "rule"), 32, &HUTTON32_COLORS),
         source: Source::Canonical,
       }))
     })
