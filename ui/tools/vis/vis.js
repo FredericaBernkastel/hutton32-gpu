@@ -12,11 +12,26 @@ V.def = (id, d) => { V.defs[id] = d; };
 
 // ---- the page's pieces ------------------------------------------------------------------------------------------
 const NS = 'http://www.w3.org/2000/svg';
+/* a number among words: a run of digits with the commas and points between them, not touching a letter, '_' or
+   '-' (then it is part of a name); set in the numbers' face (.k-n), as the program sets numbers */
+const NUMRUN = /(?<![\p{L}_-])\d+(?:[.,]\d+)*(?![\p{L}_\d-])/gu;
+function text(e, s) {
+  if (!/\d/.test(s)) { e.appendChild(document.createTextNode(s)); return; }
+  const svg = e.namespaceURI === NS;
+  let at = 0;
+  for (const m of s.matchAll(NUMRUN)) {
+    if (m.index > at) e.appendChild(document.createTextNode(s.slice(at, m.index)));
+    const n = svg ? document.createElementNS(NS, 'tspan') : document.createElement('span');
+    n.setAttribute('class', 'k-n'); n.textContent = m[0]; e.appendChild(n);
+    at = m.index + m[0].length;
+  }
+  if (at < s.length) e.appendChild(document.createTextNode(s.slice(at)));
+}
 function add(e, kids) {
   if (kids == null || kids === false) return;
   if (Array.isArray(kids)) kids.forEach(k => add(e, k));
   else if (kids instanceof Node) e.appendChild(kids);
-  else e.appendChild(document.createTextNode(String(kids)));
+  else text(e, String(kids));
 }
 function attrs(e, a) {
   for (const k in a || {}) {
@@ -26,7 +41,15 @@ function attrs(e, a) {
 }
 V.el = (tag, cls, kids, a) => { const e = document.createElement(tag); if (cls) e.className = cls; attrs(e, a); add(e, kids); return e; };
 V.sv = (tag, a, kids) => { const e = document.createElementNS(NS, tag); attrs(e, a); add(e, kids); return e; };
-V.set = (e, kids) => { e.textContent = ''; add(e, kids); return e; };
+V.set = (e, kids) => { e.textContent = ''; add(e, kids); e._txt = undefined; return e; };
+/* a text set again at every frame: its numbers in their face, and nothing done where it did not change; a reading's
+   number has a setter of its own (V.read), which is kept */
+V.txt = (e, v) => {
+  if (Object.getOwnPropertyDescriptor(e, 'textContent')) { e.textContent = v; return e; }
+  const t = String(v ?? '');
+  if (e._txt === t) return e;
+  e._txt = t; e.textContent = ''; text(e, t); return e;
+};
 const el = V.el, sv = V.sv;
 V.row = (kids, cls, a) => el('div', 'v-row' + (cls ? ' ' + cls : ''), kids, a);
 V.col = (kids, cls, a) => el('div', 'v-col' + (cls ? ' ' + cls : ''), kids, a);
@@ -567,7 +590,7 @@ V.two = (svg = true) => v => V.pow(2, Math.round(Math.log2(v)), svg);
    whatever is set after it, and change the width of a column. V.fixed sets every digit in a place of one width: the
    reading, the numbers of a list (V.kv) and of a table (V.table) are written with it. The reading's box is also
    never narrower than it has been (`room(n)` keeps it for n digits from the start), so its words keep their place. */
-V.fixed = t => typeof t === 'string' || typeof t === 'number' ? [...String(t)].map(ch => ch >= '0' && ch <= '9' ? el('i', 'v-d', ch) : ch) : t;
+V.fixed = t => t;
 V.read = (words) => {
   const b = el('b'), s = el('span', null, words), e = el('div', 'v-read', [b, s]), text = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
   let was = null, wide = 0;
@@ -582,7 +605,7 @@ V.read = (words) => {
     const shape = t.replace(/[0-9]/g, '0');
     if (t && !shapes.has(shape) && keep()) shapes.add(shape);
   } });
-  e.num = b; e.words = s; e.hold = keep; e.room = n => { b.style.minWidth = (n * .53).toFixed(2) + 'em'; };
+  e.num = b; e.words = s; e.hold = keep; e.room = n => { b.style.minWidth = (n * .54).toFixed(2) + 'em'; };
   return e;
 };
 V.keys = (items) => el('div', 'v-keys', items.map(([sw, text, kind]) => el('span', 'v-key', [el('i', kind ? 'is-' + kind : null, null, { style: `--sw:${sw}` }), text])));

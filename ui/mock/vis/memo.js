@@ -84,17 +84,17 @@ const prog = cls => {
       1(body, env) {
         const r = V.read(''), p = prog();
         body.append(row([r, p], 'v-end'));
-        return () => { r.num.textContent = N(env.distinct); V.set(r.words, ['distinct tiles of 16 × 16 cells', el('br'), `among ${N(env.placed)} that are not empty`]); p.set(100 * env.distinct / env.placed); };
+        return () => { V.txt(r.num, N(env.distinct)); V.set(r.words, ['distinct tiles of 16 × 16 cells', el('br'), `among ${N(env.placed)} that are not empty`]); p.set(100 * env.distinct / env.placed); };
       },
       2(body, env) {
         const t = tiles(env, 7), n = cap('');
         body.append(col([n, t.cv, V.keys(KEYS.slice(0, 2).map(k => [k[0].startsWith('linear') ? '#7A5FC0' : k[0], k[1]]))], null, { style: '--g:8px' }));
-        return () => { t.set(); n.textContent = `level 4: tiles of 16 × 16 cells · ${N(env.distinct)} distinct among ${N(env.placed)} not empty`; };
+        return () => { t.set(); V.txt(n, `level 4: tiles of 16 × 16 cells · ${N(env.distinct)} distinct among ${N(env.placed)} not empty`); };
       },
       3(body, env) {
         const t = tiles(env, 13), n = cap(''), m = cap('');
         body.append(col([row([n, m], 'v-between'), t.cv, V.keys([['#28365A', KEYS[0][1]], ['#7A5FC0', KEYS[1][1]], ['#fff', KEYS[2][1], 'ring']])], null, { style: '--g:8px' }));
-        return () => { t.set(); n.textContent = `level 4: a square a tile of 16 × 16 cells, ${env.TX} × ${env.TY} in view · ${N(env.distinct)} distinct among ${N(env.placed)} not empty`; m.textContent = `${env.changed} IDs changed in this step`; };
+        return () => { t.set(); V.txt(n, `level 4: a square a tile of 16 × 16 cells, ${env.TX} × ${env.TY} in view · ${N(env.distinct)} distinct among ${N(env.placed)} not empty`); V.txt(m, `${env.changed} IDs changed in this step`); };
       },
       4(body, env) {
         const P = 2, r = V.raster(env.FW, env.FH, P), pal = dim(env.pal, .8), svg = sv('svg', { width: env.FW * P, height: env.FH * P }), st = V.stage(env.FW * P, env.FH * P, [r.c, svg]);
@@ -181,18 +181,18 @@ const prog = cls => {
       1(body, env) {
         const r = V.read(''), p = prog('is-hot');
         body.append(row([r, p], 'v-end'));
-        return () => { const s = env.share; r.num.textContent = V.pct(s.computed, total(s)); V.set(r.words, ['of the live area was computed', el('br'), `${N(s.brutes)} windows at the floor`]); p.set(100 * s.computed / total(s)); };
+        return () => { const s = env.share; V.txt(r.num, V.pct(s.computed, total(s))); V.set(r.words, ['of the live area was computed', el('br'), `${N(s.brutes)} windows at the floor`]); p.set(100 * s.computed / total(s)); };
       },
       2(body, env) {
         const p = picture(env, 2), n = cap('');
         body.append(col([n, p.e, V.keys(KEYS.slice(0, 3).map((k, i) => [k[0], ['computed in this step', 'found in the memo', 'found within a larger window'][i]]))], null, { style: '--g:8px' }));
-        return () => { p.set(); const s = env.share; n.textContent = `the last step: ${V.pct(s.computed, total(s))} of the live area computed, ${V.pct(s.found, total(s))} found in the memo`; };
+        return () => { p.set(); const s = env.share; V.txt(n, `the last step: ${V.pct(s.computed, total(s))} of the live area computed, ${V.pct(s.found, total(s))} found in the memo`); };
       },
       3(body, env) {
         const p = picture(env, 3), n = cap(''), t = V.table(['windows of', 'asked', 'found', 'from parts', 'computed'], 'v-num');
         body.append(col([n, row([p.e, el('div', null, null)], null), V.keys(KEYS)], null, { style: '--g:8px' }));
         p.e.parentNode.lastChild.replaceWith(el('div', null, [t], { style: 'display:none' }));
-        return () => { p.set(); const s = env.share; n.textContent = `the step to generation ${N(env.g)}: ${N(s.brutes)} windows of 16 × 16 cells computed, ${N(s.hits)} windows found · of the live area ${V.pct(s.computed, total(s))} computed, ${V.pct(s.found, total(s))} found`; };
+        return () => { p.set(); const s = env.share; V.txt(n, `the step to generation ${N(env.g)}: ${N(s.brutes)} windows of 16 × 16 cells computed, ${N(s.hits)} windows found · of the live area ${V.pct(s.computed, total(s))} computed, ${V.pct(s.found, total(s))} found`); };
       },
       4(body, env) {
         /* the cells, dimmed under the outcomes, are cells: those that changed glow. The windows computed at the floor are
@@ -218,7 +218,7 @@ const prog = cls => {
           kv.put.c(V.pct(s.computed, total(s))); kv.put.f(V.pct(s.found, total(s))); kv.put.e(V.pct(s.empty, env.cls.length)); kv.put.us(V.time(env.row.us_step));
           t.fill(T.filter(x => x.hit + x.descend + x.brute).map(x => [x.level, N(x.side), N(x.hit + x.descend + x.brute), N(x.hit), N(x.descend), V.td(N(x.brute), x.brute ? 'is-hot' : 'is-dim')]));
           const hist = env.shares;
-          m.set(hist, Math.max(...hist, .01)); ml.textContent = `since generation ${N(env.at)}: a bar a step · the tallest ${V.pct(Math.max(...hist), 1)}`;
+          m.set(hist, Math.max(...hist, .01)); V.txt(ml, `since generation ${N(env.at)}: a bar a step · the tallest ${V.pct(Math.max(...hist), 1)}`);
         };
       },
     },
@@ -259,14 +259,14 @@ const prog = cls => {
       1(body, env, s) {
         const t = el('div', 'k-label', ''), b = band(env, s.bw, 10), n = cap('');
         body.append(col([t, b.e, n], null, { style: '--g:3px' }));
-        return () => { t.textContent = `node ${N(env.row.node.id)}: ${state(env)}`; b.set(); n.textContent = `its entry in each step since generation ${N(env.at)}`; };
+        return () => { V.txt(t, `node ${N(env.row.node.id)}: ${state(env)}`); b.set(); V.txt(n, `its entry in each step since generation ${N(env.at)}`); };
       },
       2(body, env, s) {
         const p = pair(env, 0, 4), key = ids([0, 0, 0, 0]), res = el('span', 'k-file', ''), t = el('div', 'k-label', ''), b = band(env, s.bw, 12);
         body.append(col([t, row([el('div', null, [p.st, cap('32 × 32 cells before the step')], { style: 'display:grid;gap:4px' }),
           el('div', null, [tag('its four quarters'), key, el('div', null, null, { style: 'height:6px' }), tag('8 generations give'), res, p.B, cap('its middle, 16 × 16')], { style: 'display:grid;gap:4px;align-content:start' })], null, { style: '--g:16px' }),
           el('div', null, [b.e, V.keys(BK)], { style: 'display:grid;gap:4px' })], null, { style: '--g:8px' }));
-        return () => { p.set(); const nd = env.row.node; t.textContent = `node ${N(nd.id)}: ${state(env)}`; V.set(key, nd.key.map(v => el('span', null, N(v)))); res.textContent = 'node ' + N(nd.result); b.set(); };
+        return () => { p.set(); const nd = env.row.node; V.txt(t, `node ${N(nd.id)}: ${state(env)}`); V.set(key, nd.key.map(v => el('span', null, N(v)))); V.txt(res, 'node ' + N(nd.result)); b.set(); };
       },
       3(body, env, s) {
         const p = pair(env, 7, 0), key = ids([0, 0, 0, 0]), res = el('span', 'k-file', ''), t = el('div', 'k-label', ''), b = band(env, s.bw, 14), ar = el('div', 'k-file', null, { style: 'display:grid;grid-template-columns:repeat(4,auto);gap:3px 12px;justify-content:start' });
@@ -274,8 +274,8 @@ const prog = cls => {
           el('div', null, [tag('the quarters\' IDs: the entry\'s key'), key, tag('8 generations give its middle'), res, p.B], { style: 'display:grid;gap:6px;align-content:start' }),
           el('div', null, [tag('the tiles of 16 cells around it'), ar, cap('warm: the node\'s own four', 'k-dim')], { style: 'display:grid;gap:6px;align-content:start' })], null, { style: '--g:22px' }),
           el('div', null, [b.e, row([V.keys(BK.concat([['rgba(108,141,224,.4)', 'not asked for']])), cap(`a bar a step of 8 generations, from generation ${N(env.at)}`)], 'v-between')], { style: 'display:grid;gap:4px' })], null, { style: '--g:10px' }));
-        return () => { p.set(); const nd = env.row.node; t.textContent = `node ${N(nd.id)} at x ${env.B.follow[0] - 16} to ${env.B.follow[0] + 15}, y ${env.B.follow[1] - 16} to ${env.B.follow[1] + 15}: ${state(env)}`;
-          V.set(key, nd.key.map(v => el('span', null, N(v)))); res.textContent = 'node ' + N(nd.result); b.set();
+        return () => { p.set(); const nd = env.row.node; V.txt(t, `node ${N(nd.id)} at x ${env.B.follow[0] - 16} to ${env.B.follow[0] + 15}, y ${env.B.follow[1] - 16} to ${env.B.follow[1] + 15}: ${state(env)}`);
+          V.set(key, nd.key.map(v => el('span', null, N(v)))); V.txt(res, 'node ' + N(nd.result)); b.set();
           V.set(ar, nd.around.map((v, i) => el('span', [5, 6, 9, 10].includes(i) ? 'k-warm' : null, N(v)))); };
       },
       4(body, env) {
@@ -292,7 +292,7 @@ const prog = cls => {
            el('div', null, [V.h('The last steps'), tb], { style: 'display:grid;gap:8px' })], 300, 440);
         return () => {
           p.set(); const nd = env.row.node, T5 = env.table(5);
-          t.textContent = `node ${N(nd.id)}: ${state(env)}`; V.set(key, nd.key.map(v => el('span', null, N(v)))); res.textContent = 'node ' + N(nd.result); b.set();
+          V.txt(t, `node ${N(nd.id)}: ${state(env)}`); V.set(key, nd.key.map(v => el('span', null, N(v)))); V.txt(res, 'node ' + N(nd.result)); b.set();
           V.set(ar, nd.around.map((v, i) => el('span', [5, 6, 9, 10].includes(i) ? 'k-warm' : null, N(v))));
           const R = env.B.rows.slice(0, env.f + 1);
           kv.put.id(N(nd.id)); kv.put.res(N(nd.result)); kv.put.what(state(env)); kv.put.g(N(env.g)); kv.put.nodes(N(T5.nodes)); kv.put.results(N(T5.results));
@@ -334,21 +334,21 @@ const prog = cls => {
       1(body, env) {
         const r = V.read(''), p = prog();
         body.append(row([r, p], 'v-end'));
-        return () => { r.num.textContent = load(env); V.set(r.words, ['of the floor\'s slots are taken', el('br'), `${N(env.T.nodes)} of ${N(env.T.slots)}`]); p.set(100 * env.T.nodes / env.T.slots); };
+        return () => { V.txt(r.num, load(env)); V.set(r.words, ['of the floor\'s slots are taken', el('br'), `${N(env.T.nodes)} of ${N(env.T.slots)}`]); p.set(100 * env.T.nodes / env.T.slots); };
       },
       2(body, env) {
         const p = picture(env, 256), n = cap(''), kv = V.kv([['load', 'slots taken'], ['fresh', 'entered in this step'], ['probes', 'slots read a lookup']]);
         body.append(col([n, row([p.r.c, el('div', null, [kv, el('div', 'v-keys', KEYS.map(k => el('span', 'v-key', [el('i', null, null, { style: `--sw:${k[0]}` }), k[1]])), { style: 'flex-direction:column;align-items:flex-start;gap:5px;margin-top:10px' })], { style: 'flex:1' })], null, { style: '--g:12px' })], null, { style: '--g:8px' }));
-        return () => { p.set(); n.textContent = `the table of the windows of 16 cells: its first 65,536 slots of ${N(env.T.slots)}, a pixel a slot`; kv.put.load(load(env)); kv.put.fresh(N(env.fresh.length)); kv.put.probes(V.fx(env.T.probes, 2)); };
+        return () => { p.set(); V.txt(n, `the table of the windows of 16 cells: its first 65,536 slots of ${N(env.T.slots)}, a pixel a slot`); kv.put.load(load(env)); kv.put.fresh(N(env.fresh.length)); kv.put.probes(V.fx(env.T.probes, 2)); };
       },
       3(body, env) {
         const p = picture(env, 512), n = cap(''), kv = V.kv([['slots', 'slots'], ['nodes', 'nodes'], ['load', 'slots taken'], ['bytes', 'bytes'], ['probes', 'slots read a lookup'], ['fresh', 'entered in this step']]), h = V.meter(180, 70, 22), hl = cap('');
         h.svg.querySelector('[data-lit]').removeAttribute('data-lit');      // bars by distance, not by time: the last is not the newest, and no spark
         body.append(col([n, row([p.r.c, el('div', null, [kv, el('div', null, [tag('nodes by their distance from home'), h.svg, hl], { style: 'display:grid;gap:5px;margin-top:14px' }),
           el('div', 'v-keys', KEYS.map(k => el('span', 'v-key', [el('i', null, null, { style: `--sw:${k[0]}` }), k[1]])), { style: 'flex-direction:column;align-items:flex-start;gap:5px;margin-top:14px' })], { style: 'flex:1' })], null, { style: '--g:18px' })], null, { style: '--g:8px' }));
-        return () => { p.set(); const T = env.T; n.textContent = `the table of the windows of 16 cells: its first 262,144 slots, 512 a row, a pixel a slot`;
+        return () => { p.set(); const T = env.T; V.txt(n, `the table of the windows of 16 cells: its first 262,144 slots, 512 a row, a pixel a slot`);
           kv.put.slots(N(T.slots)); kv.put.nodes(N(T.nodes)); kv.put.load(load(env)); kv.put.bytes(V.bytes(T.bytes)); kv.put.probes(V.fx(T.probes, 3)); kv.put.fresh(N(env.fresh.length));
-          const d = T.displacement.slice(0, 8); h.set(d.map(v => Math.log10(1 + v)), Math.log10(1 + d[0])); hl.textContent = `0 to 7 slots, bars on a logarithmic scale: ${d.slice(0, 4).map(N).join(' · ')} …`; };
+          const d = T.displacement.slice(0, 8); h.set(d.map(v => Math.log10(1 + v)), Math.log10(1 + d[0])); V.txt(hl, `0 to 7 slots, bars on a logarithmic scale: ${d.slice(0, 4).map(N).join(' · ')} …`); };
       },
       4(body, env) {
         const p = picture(env, 1024), T0 = env.T;
@@ -435,7 +435,7 @@ const prog = cls => {
         const r = V.read(''), m = V.meter(60, s.bh - 4, 3);
         r.words.style.maxWidth = '108px';
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { r.num.textContent = V.pct(env.all(), 1, 0); V.set(r.words, 'of the windows asked for were not in the memo'); m.set(env.alls, .6); };
+        return () => { V.txt(r.num, V.pct(env.all(), 1, 0)); V.set(r.words, 'of the windows asked for were not in the memo'); m.set(env.alls, .6); };
       },
       2(body, env, s) {
         const c = chart(env, s.bw, s.bh - 22, [4, 6, 8], false, true);
@@ -462,7 +462,7 @@ const prog = cls => {
           kv.put.g(N(env.g)); kv.put.req(N(a)); kv.put.miss(N(mi)); kv.put.share(V.pct(mi, a)); kv.put.brute(N(br)); kv.put.steps(N(env.g / 8)); kv.put.all(N(tot[0])); kv.put.missed(N(tot[1])); kv.put.rate(V.pct(tot[1], tot[0]));
           t.fill(T.filter(x => x.hit + x.descend + x.brute).map(x => { const i = LV.indexOf(x.level), lt = i >= 0 ? env.late(x.level) : []; return [x.level, N(x.side), N(x.hit + x.descend + x.brute), N(x.descend + x.brute), V.pct(x.descend + x.brute, x.hit + x.descend + x.brute), lt.length ? V.pct(lt[lt.length - 1][1], 1) : '']; }));
           const v = []; for (let s = Math.max(0, B.keep + env.f + 1 - m.n); s <= B.keep + env.f; s++) { let k = 0; for (let l = 4; l <= 14; l++) { const r = env.recent(s, l); k += r[1] + r[2]; } v.push(k); }
-          m.set(v, Math.max(...v)); ml.textContent = `a bar a step: generation ${N(env.g - 8 * (v.length - 1))} to ${N(env.g)} · the tallest bar ${N(Math.max(...v))} windows`;
+          m.set(v, Math.max(...v)); V.txt(ml, `a bar a step: generation ${N(env.g - 8 * (v.length - 1))} to ${N(env.g)} · the tallest bar ${N(Math.max(...v))} windows`);
         };
       },
     },
@@ -512,7 +512,7 @@ const prog = cls => {
         r.words.style.cssText = 'max-width:none;white-space:nowrap'; r.room(2);
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
         return () => {
-          const W = waves(env); r.num.textContent = W.length; V.set(r.words, ['waves in the last step', el('br'), `${N(env.row.requests)} windows, ${N(W.reduce((a, x) => a + x[6], 0))} at the floor`]);
+          const W = waves(env); V.txt(r.num, W.length); V.set(r.words, ['waves in the last step', el('br'), `${N(env.row.requests)} windows, ${N(W.reduce((a, x) => a + x[6], 0))} at the floor`]);
           v.length = 0; for (let t = Math.max(0, env.B.keep + env.f + 1 - m.n); t <= env.B.keep + env.f; t++) { let k = 0; for (let l = 4; l <= 14; l++) { const q = env.recent(t, l); k += q[0] + q[1] + q[2]; } v.push(k); }
           m.set(v, Math.max(...v));
         };
@@ -521,7 +521,7 @@ const prog = cls => {
       3(body, env, s) {
         const b = bars(env, s.bw, 40, true), n = cap('');
         body.append(col([n, b.svg, V.keys(KEYS)], null, { style: '--g:10px' }));
-        return () => { b.set(); n.textContent = `the step to generation ${N(env.g)}, from the root down: a row a wave, with the side of its windows and the generations it stands for`; };
+        return () => { b.set(); V.txt(n, `the step to generation ${N(env.g)}, from the root down: a row a wave, with the side of its windows and the generations it stands for`); };
       },
       4(body, env) {
         const kv = V.kv(['The step', ['g', 'to generation'], ['waves', 'waves'], ['req', 'windows asked for'], ['hit', 'found in the memo'], ['desc', 'made from their parts'], ['brute', 'computed at the floor'], ['cells', 'cells stepped at the floor'], 'The engine', ['us', 'the step took'], ['kernel', 'the floor\'s kernel']]);
@@ -535,7 +535,7 @@ const prog = cls => {
           kv.put.g(N(env.g)); kv.put.waves(W.length); kv.put.req(N(env.row.requests)); kv.put.hit(N(sum('hit'))); kv.put.desc(N(sum('descend'))); kv.put.brute(N(sum('brute'))); kv.put.cells(N(sum('brute') * 256 * 4));
           kv.put.us(V.time(env.row.us_step)); V.set(kv.lastChild, el('span', 'k-cap', 'the rule\'s network, a window of 16 × 16 in one register a plane', { style: 'white-space:normal;text-align:right;display:block;max-width:190px' }));
           t.fill(W.map(w => { const tb = T.find(x => x.side === w[1]); return [w[0], N(w[1]) + ' cells', w[2], N(w[3]), w[1] === 16 ? '' : N(tb.asked_distinct), N(w[4]), N(w[5]), V.td(N(w[6]), w[6] ? 'is-hot' : 'is-dim')]; }));
-          const v = env.B.rows.slice(0, env.f + 1).map(x => x.requests); m.set(v, Math.max(...v)); ml.textContent = `a bar a step since generation ${N(env.at)} · the tallest ${N(Math.max(...v))} windows`;
+          const v = env.B.rows.slice(0, env.f + 1).map(x => x.requests); m.set(v, Math.max(...v)); V.txt(ml, `a bar a step since generation ${N(env.at)} · the tallest ${N(Math.max(...v))} windows`);
         };
       },
     },
@@ -575,7 +575,7 @@ const prog = cls => {
         r.words.style.maxWidth = '150px'; r.room(3);                // a step computes 448 windows at the most here
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
         return () => {
-          const t = env.table(4); r.num.textContent = N(t.brute); V.set(r.words, ['windows of 16 × 16 cells computed', el('br'), `of ${N(t.hit + t.brute)} asked for at the floor`]);
+          const t = env.table(4); V.txt(r.num, N(t.brute)); V.set(r.words, ['windows of 16 × 16 cells computed', el('br'), `of ${N(t.hit + t.brute)} asked for at the floor`]);
           v.length = 0; for (let k = Math.max(0, env.B.keep + env.f + 1 - m.n); k <= env.B.keep + env.f; k++) v.push(env.recent(k, 4)[2]);
           m.set(v, Math.max(1, ...v));
         };
@@ -583,12 +583,12 @@ const prog = cls => {
       2(body, env, s) {
         const m = mosaic(env, s.bw, s.bh - 22, 1, false), n = cap('');
         body.append(col([n, m.e], null, { style: '--g:8px' }));
-        return () => { const k = m.set(); n.textContent = `the ${N(k)} windows the last step computed, a pixel a cell${k > m.cap ? ` · the first ${m.cap}` : ''}`; };
+        return () => { const k = m.set(); V.txt(n, `the ${N(k)} windows the last step computed, a pixel a cell${k > m.cap ? ` · the first ${m.cap}` : ''}`); };
       },
       3(body, env, s) {
         const m = mosaic(env, s.bw, s.bh - 24, 2, false), n = cap('');
         body.append(col([n, m.e], null, { style: '--g:8px' }));
-        return () => { const k = m.set(); n.textContent = `the windows the last step computed: 16 × 16 cells each as it was read, two pixels a cell · the first ${Math.min(k, m.cap)} of ${N(k)} · four generations give the middle 8 × 8`; };
+        return () => { const k = m.set(); V.txt(n, `the windows the last step computed: 16 × 16 cells each as it was read, two pixels a cell · the first ${Math.min(k, m.cap)} of ${N(k)} · four generations give the middle 8 × 8`); };
       },
       4(body, env) {
         const kv = V.kv(['The last step', ['g', 'to generation'], ['asked', 'asked for at the floor'], ['found', 'found in the memo'], ['brute', 'computed'], ['w1', 'in the first four generations'], ['w2', 'in the last four'], ['cells', 'cells stepped: 256 × 4 a window'],
@@ -602,7 +602,7 @@ const prog = cls => {
         const on = V.css('--c-ink'), off = 'rgba(108,141,224,.2)';
         return () => {
           const k = m.set(), B = brutes(env), t = env.table(4);
-          n.textContent = `every window the last step computed: at the left its 16 × 16 cells as read, at the right the 8 × 8 its four generations gave · three pixels a cell${k > m.cap ? ` · the first ${m.cap} of ${N(k)}` : ''}`;
+          V.txt(n, `every window the last step computed: at the left its 16 × 16 cells as read, at the right the 8 × 8 its four generations gave · three pixels a cell${k > m.cap ? ` · the first ${m.cap} of ${N(k)}` : ''}`);
           kv.put.g(N(env.g)); kv.put.asked(N(t.hit + t.brute)); kv.put.found(N(t.hit)); kv.put.brute(N(t.brute)); kv.put.w1(N(B.filter(x => x[0] === 1).length)); kv.put.w2(N(B.filter(x => x[0] === 2).length));
           kv.put.cells(N(t.brute * 1024)); kv.put.got(N(t.brute * 64)); kv.put.us(V.time(env.row.us_step));
           if (!B.length) return;
@@ -610,7 +610,7 @@ const prog = cls => {
           for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) a[y * 16 + x] = src[(cy - 8 + y) * env.FW + cx - 8 + x];
           for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) b[y * 8 + x] = dst[(cy - 4 + y) * env.FW + cx - 4 + x];
           one.draw(a, GRID); res.draw(b, GRID); for (let i = 0; i < 256; i++) one.lit(i, a[i] ? 128 : 0); for (let i = 0; i < 64; i++) res.lit(i, b[i] ? 128 : 0);
-          which.textContent = `x ${cx - 8 + env.fx} to ${cx + 7 + env.fx}, y ${cy - 8 + env.fy} to ${cy + 7 + env.fy} · the ${wv === 1 ? 'first' : 'last'} four generations`;
+          V.txt(which, `x ${cx - 8 + env.fx} to ${cx + 7 + env.fx}, y ${cy - 8 + env.fy} to ${cy + 7 + env.fy} · the ${wv === 1 ? 'first' : 'last'} four generations`);
           const c = planes.ctx; c.clearRect(0, 0, planes.width, planes.height);
           for (let p = 0; p < 5; p++) for (let i = 0; i < 256; i++) { c.fillStyle = a[i] >> p & 1 ? on : off; c.fillRect(p * 90 + (i % 16) * 5, ((i / 16) | 0) * 5, 4, 4); }
         };

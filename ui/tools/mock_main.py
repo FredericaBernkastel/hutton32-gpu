@@ -843,10 +843,10 @@ def main():
 <div class="app hero">
 <div class="win k-ground" aria-label="The main window: squares.rle at generation {gen:,}">
 <div class="uni">
-{chr(10).join(uni)}
+{kit.numbers(chr(10).join(uni))}
 </div>
 <div class="fx k-glow">
-{chr(10).join(fxl)}
+{kit.numbers(chr(10).join(fxl))}
 </div>
 </div>
 </div>
@@ -899,7 +899,6 @@ STYLE = '''<style>
 .win .fill{inset:0}
 .win svg.lay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .win img.cells{position:absolute;image-rendering:pixelated;max-width:none}
-.win text.tn{font-variant-numeric:tabular-nums}
 /* the universe's own: the lattice of tiles, the overlay in the colour of the engine whose tiles they are, what changed */
 .win .uni>.k-cross{position:absolute;translate:-6px -6px}
 .win .dust circle{fill:var(--k-chrome2)} .win .dust .d1{opacity:.5;animation:m-drift 27s ease-in-out infinite alternate}

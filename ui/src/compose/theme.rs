@@ -96,10 +96,19 @@ pub fn mono() -> FontId {
   FontId::new(size("--k-t-body") + 1.0, FontFamily::Monospace)
 }
 
-/// The monospace face at the size of `font`: every number is set in it, so that a number that
-/// changes keeps the width and the place of each of its digits.
-pub fn mono_of(font: &FontId) -> FontId {
-  FontId::new(font.size, FontFamily::Monospace)
+/// The family numbers are set in: Share Tech Mono (decided 2026-12-06), every digit as wide as the
+/// others, so that a number that changes keeps the width and the place of each of its digits.
+pub fn numbers() -> FontFamily {
+  FontFamily::Name("numbers".into())
+}
+
+/// How large a number among words is set: Share Tech Mono's capitals stand at 0.70 of its size,
+/// Rajdhani's at 0.64, so at 0.92 of the words' size its digits are as tall as their capitals.
+pub const NUM_SCALE: f32 = 0.92;
+
+/// The numbers' face at the size of `font`.
+pub fn num_of(font: &FontId) -> FontId {
+  FontId::new(font.size, numbers())
 }
 
 /// Whether the character at `i` belongs to a number: a digit, or a comma or a point between two.
@@ -117,11 +126,11 @@ fn joins(c: Option<&char>) -> bool {
   c.is_some_and(|c| c.is_alphabetic() || matches!(c, '_' | '-'))
 }
 
-/// `text` laid out with its words in `font` and its numbers in the monospace face of the same size.
+/// `text` laid out with its words in `font` and its numbers in the numbers' face, as tall as the
+/// words' capitals.
 pub fn job(text: &str, font: FontId, color: Color32) -> egui::text::LayoutJob {
   let chars: Vec<char> = text.chars().collect();
-  // Cascadia's digits stand taller than Rajdhani's at one size: a tenth smaller, they sit in the line
-  let mono = FontId::new(font.size * 0.9, FontFamily::Monospace);
+  let mono = FontId::new(font.size * NUM_SCALE, numbers());
   let mut job = egui::text::LayoutJob::default();
   let mut i = 0;
   while i < chars.len() {
@@ -138,6 +147,10 @@ pub fn job(text: &str, font: FontId, color: Color32) -> egui::text::LayoutJob {
   job
 }
 
+/// Share Tech Mono (Carrois Type Design, SIL Open Font Licence 1.1), shipped with the program: the
+/// numbers' face.
+pub const SHARE_TECH_MONO: &[u8] = include_bytes!("../../fonts/share-tech-mono/ShareTechMono-Regular.ttf");
+
 /// Rajdhani, shipped with the program.
 pub const RAJDHANI_MEDIUM: &[u8] = include_bytes!("../../fonts/rajdhani/Rajdhani-Medium.ttf");
 pub const RAJDHANI_SEMIBOLD: &[u8] = include_bytes!("../../fonts/rajdhani/Rajdhani-SemiBold.ttf");
@@ -149,6 +162,9 @@ pub fn install(ctx: &egui::Context, cascadia: Option<Vec<u8>>) {
   fonts.font_data.insert("rajdhani".into(), egui::FontData::from_static(RAJDHANI_MEDIUM).into());
   fonts.font_data.insert("rajdhani-semibold".into(), egui::FontData::from_static(RAJDHANI_SEMIBOLD).into());
   fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "rajdhani".into());
+  fonts.font_data.insert("share-tech-mono".into(), egui::FontData::from_static(SHARE_TECH_MONO).into());
+  // the numbers' family: Share Tech Mono, and Rajdhani for a sign it lacks
+  fonts.families.insert(numbers(), vec!["share-tech-mono".into(), "rajdhani".into()]);
   if let Some(m) = cascadia {
     fonts.font_data.insert("cascadia".into(), egui::FontData::from_owned(m).into());
     fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "cascadia".into());

@@ -37,6 +37,65 @@ REF = json.load(open(os.path.join(KIT, "reference.json"), encoding="utf-8"))
 
 
 # ---- light: the specification's levels as multiples of paper white, and the colours the kit lights ------
+
+NUM_TOKEN = re.compile(r"&#?[0-9A-Za-z]+;|.", re.S)
+
+
+def numbers(markup, cls="k-n"):
+    """Every number in the text of a drawing's markup in an element of class `k-n` (the numbers'
+    face), as the program sets numbers (ui/src/compose/theme.rs, `job`): a run of digits with the
+    commas and points between them, unless it touches a letter, `_` or `-` (then it is part of a
+    name). Tags, attributes, style, script and character references are left as they are. In SVG
+    a `tspan`, elsewhere a `span`."""
+    out = []
+    pos = 0
+    svg_depth = 0
+    skip = None
+    for m in re.finditer(r"<[^>]*>", markup):
+        text = markup[pos:m.start()]
+        out.append(text if skip or not text.strip() else _wrap_numbers(text, "tspan" if svg_depth else "span", cls))
+        tag = m.group(0)
+        name = re.match(r"</?\s*([A-Za-z][\w:-]*)", tag)
+        name = name.group(1).lower() if name else ""
+        closing = tag.startswith("</")
+        if name in ("style", "script"):
+            skip = None if closing else name
+        elif name == "svg" and not tag.endswith("/>"):
+            svg_depth += -1 if closing else 1
+        out.append(tag)
+        pos = m.end()
+    tail = markup[pos:]
+    out.append(tail if skip else _wrap_numbers(tail, "tspan" if svg_depth else "span", cls))
+    return "".join(out)
+
+
+def _wrap_numbers(text, el, cls):
+    toks = NUM_TOKEN.findall(text)
+
+    def digit(i):
+        return 0 <= i < len(toks) and len(toks[i]) == 1 and toks[i].isdigit()
+
+    def numeric(i):
+        return digit(i) or (toks[i] in (",", ".") and digit(i - 1) and digit(i + 1))
+
+    def joins(i):
+        return 0 <= i < len(toks) and len(toks[i]) == 1 and (toks[i].isalpha() or toks[i] in "_-")
+
+    out, i = [], 0
+    while i < len(toks):
+        if not numeric(i):
+            out.append(toks[i])
+            i += 1
+            continue
+        j = i
+        while j < len(toks) and numeric(j):
+            j += 1
+        run = "".join(toks[i:j])
+        out.append(run if joins(i - 1) or joins(j) else f'<{el} class="{cls}">{run}</{el}>')
+        i = j
+    return "".join(out)
+
+
 def spec_block():
     s = open(SPEC, encoding="utf-8", newline="").read().replace("\r\n", "\n")
     return re.search(r'<style id="product-tokens">\n(.*?)\n</style>', s, flags=re.S).group(1)
@@ -156,10 +215,13 @@ CSS = r'''
   font:500 var(--k-t-body)/var(--k-leading) var(--c-font)}
 .k-glow{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--c-holo) 70%,transparent))}
 .k-display{font:400 var(--k-t-display)/1 var(--c-font);color:var(--c-glow)}
-.k-big{font:300 var(--k-t-big)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-big{font:400 var(--k-t-big)/1 var(--c-num);color:var(--c-ink)}
 .k-head{display:flex;align-items:center;gap:10px;font:500 var(--k-t-head)/1 var(--c-font);color:var(--c-glow);margin:0}
 .k-head>.k-icon{color:var(--c-holo2)}
-.k-num{font:600 var(--k-t-num)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-num{font:400 var(--k-t-num)/1 var(--c-num);color:var(--c-ink)}
+/* a number among words: the numbers' face, its digits as tall as the words' capitals */
+.k-n{font-family:var(--c-num);font-size:.92em;font-weight:400}
+:is(.k-big,.k-num,.k-tile,.k-readout>b,.k-row>b,.k-state,.k-chip,.k-number>b) .k-n{font-size:1em}
 .k-label{font:500 var(--k-t-label)/var(--k-leading) var(--c-font);color:var(--c-ink)}
 .k-body{font:500 var(--k-t-body)/var(--k-leading) var(--c-font);color:var(--c-ink2)}
 .k-cap{font:600 var(--k-t-cap)/var(--k-leading) var(--c-font);color:var(--c-ink2)}
@@ -287,7 +349,7 @@ __LAMP_CSS__
 
 /* ---- numbered tile, label bar, field, key ------------------------------------------------------------------ */
 .k-tile{width:var(--k-tile-w);height:var(--k-tile-h);display:inline-grid;place-items:center;--ctr:14px;
-  background:color-mix(in srgb,var(--k-chrome) var(--k-s5),transparent);color:var(--c-bg);font:600 var(--k-t-big)/1 var(--c-font);font-variant-numeric:tabular-nums;
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s5),transparent);color:var(--c-bg);font:400 var(--k-t-big)/1 var(--c-num);
   clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%)}
 .k-tile.is-on{background:var(--c-hot)}
 .k-tile.is-off{background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent);color:var(--c-ink3)}
@@ -308,18 +370,18 @@ __LAMP_CSS__
     linear-gradient(var(--k-chrome2),var(--k-chrome2)) 0 0/2px 2px no-repeat,linear-gradient(var(--k-chrome2),var(--k-chrome2)) 100% 0/2px 2px no-repeat,
     linear-gradient(var(--k-chrome2),var(--k-chrome2)) 0 100%/2px 2px no-repeat,linear-gradient(var(--k-chrome2),var(--k-chrome2)) 100% 100%/2px 2px no-repeat,
     color-mix(in srgb,var(--k-chrome) var(--k-s1),transparent)}
-.k-readout>b{font:300 var(--k-t-big)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-readout>b{font:400 var(--k-t-big)/1 var(--c-num);color:var(--c-ink)}
 .k-readout>span{font:600 var(--k-t-label)/1.1 var(--c-font);color:var(--c-hot)} .k-readout>span::after{content:" ="}
 .k-readout>small{font:500 var(--k-t-cap)/1.3 var(--c-font);color:var(--c-ink3)}
 .k-readout.k-small>b{font-size:24px} .k-readout.k-small>span{font-size:var(--k-t-body)}
-.k-readout.k-large{padding:14px 22px 14px 18px} .k-readout.k-large>b{font:400 var(--k-t-display)/.9 var(--c-font);color:var(--c-glow)}
+.k-readout.k-large{padding:14px 22px 14px 18px} .k-readout.k-large>b{font:400 var(--k-t-display)/.9 var(--c-num);color:var(--c-glow)}
 
 /* ---- rows: a number, words, a tag, a bar at the end --------------------------------------------------------------- */
 .k-rows{display:grid;gap:var(--k-gap)}
 .k-row{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;height:var(--k-row);padding:0 calc(var(--k-bar) + 10px) 0 8px;
   background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
 .k-row::after{content:"";position:absolute;right:0;top:0;bottom:0;width:1px;background:var(--k-chrome2)}
-.k-row>b{font:600 var(--k-t-num)/1 var(--c-font);color:var(--c-ink);text-align:right;font-variant-numeric:tabular-nums}
+.k-row>b{font:400 var(--k-t-num)/1 var(--c-num);color:var(--c-ink);text-align:right}
 .k-row>span{font:500 var(--k-t-body)/1.2 var(--c-font);color:var(--c-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .k-row>i{font:600 var(--k-t-body)/1 var(--c-font);font-style:normal;color:var(--c-ink3)}
 .k-row.is-hot>b{color:var(--c-hot)} .k-row.is-on{background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent)}
@@ -339,7 +401,7 @@ __LAMP_CSS__
 .k-prog>i>i{position:relative;display:block;height:100%;width:var(--v,50%);background:var(--c-holo2)}
 .k-prog>i>i::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:var(--c-glow)}
 .k-prog.is-hot>i>i{background:var(--c-hot)}
-.k-state{display:inline-flex;align-items:center;gap:7px;font:300 24px/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-state{display:inline-flex;align-items:center;gap:7px;font:400 24px/1 var(--c-num);color:var(--c-ink)}
 .k-state>i{width:13px;height:13px;border:1px solid var(--c-ink3);background:var(--st,#000)}
 
 /* ---- marks: what stands at corners, on points and between things ------------------------------------------------------ */
@@ -813,15 +875,16 @@ the kit's glow so that they can be compared with the lit pieces further down, wh
         ("k-s4", "30 %", "a field that matters"), ("k-s5", "50 %", "a tile; half a bar"), ("k-s6", "75 %", "a label bar")))
     scale = "".join(f'<tr><td><span class="{c}"{st}>{s}</span></td><td><code>.{c.split()[0]}</code></td><td>{w} {px}</td><td>{u}</td></tr>' for c, st, s, w, px, u in (
         ("k-display", ' style="font-size:64px"', "N", "Regular", "100 px (shown at 64)", "a letter that names a region: " + used("Regular", 100)),
-        ("k-big", "", "20,480", "Light", "50 px", "one number a plate is about: " + used("Light", 50)),
+        ("k-big", "", "20,480", "Share Tech Mono", "50 px", "one number a plate is about"),
         ("k-head", "", "FRAMES", "Medium", "30 px", "a plate's head: " + used("Medium", 30)),
-        ("k-num", "", "03", "Semibold", "20 px", "the number of a row: " + used("Semibold", 20)),
+        ("k-num", "", "03", "Share Tech Mono", "20 px", "the number of a row"),
         ("k-label", "", "CPU tiles", "Medium, Semibold", "15 px", "a name, a value's label: " + used("Medium", 15) + " and " + used("Semibold", 15)),
         ("k-body", "", "holds the state · 46/72 tiles", "Medium", "12 px", "what is read: " + used("Medium", 12)),
         ("k-cap", "", "99 % within 2.68 ms", "Semibold", "10 px", "the smallest that is read: " + used("Semibold", 10)),
         ("k-tag", "", "generation", "Semibold", "10 px, capitals, 6 % tracking", "a short tag over a value"),
         ("k-micro", "", "squares.rle · 650 × 423", "Medium", "8 px", "dressing only: the reference goes to 5 px (" + used("Medium", 5) + "), which nobody reads"),
-        ("k-file", "", "squares.rle", "Cascadia Mono", "11.5 px", "a file's name")))
+        ("k-file", "", "squares.rle", "Cascadia Mono", "11.5 px", "a file's name"),
+        ("k-n", "", "1,048,576", "Share Tech Mono", "0.92 of the words around it", "a number among words, its digits as tall as their capitals")))
 
     html = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>GHL · UI kit</title><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -852,7 +915,7 @@ th{{font:600 10px var(--c-font);letter-spacing:.06em;text-transform:uppercase;co
 .lsw{{display:flex;flex-wrap:wrap;gap:6px;align-items:center}} .lsw>span:nth-child(2){{margin-left:14px;color:var(--c-ink3)}} .lsw b{{color:var(--c-ink);font-weight:600}}
 .lsw button{{font:600 12px var(--c-font);color:var(--c-ink2);background:none;border:1px solid var(--c-line);padding:3px 11px;cursor:pointer}}
 .lsw button[aria-pressed="true"]{{color:var(--c-bg);background:var(--c-holo2);border-color:var(--c-holo2)}}
-.nit{{max-width:760px}} .nit td:not(:first-child),.nit th:not(:first-child){{text-align:right;font-variant-numeric:tabular-nums}} .nit td:not(:first-child){{color:var(--c-ink)}} .nit td.no{{color:var(--c-ink3)}}
+.nit{{max-width:760px}} .nit td:not(:first-child),.nit th:not(:first-child){{text-align:right;font-family:var(--c-num)}} .nit td:not(:first-child){{color:var(--c-ink)}} .nit td.no{{color:var(--c-ink3)}}
 .cap2{{display:grid;gap:7px;justify-items:start}} .cap2 small{{font:600 10px/1.2 var(--c-font);color:var(--c-ink3)}}
 @keyframes d-fall{{0%{{opacity:1}}5%,100%{{opacity:0}}}}
 @media (prefers-reduced-motion:no-preference){{.d-fall::after{{animation:d-fall 2s linear infinite}}}}
@@ -891,7 +954,7 @@ words keep their case.</p>
 <div class="ladder">{strengths}</div>
 
 <h3 style="margin-top:34px">Type</h3>
-<p>Rajdhani throughout, leading 1.2, no tracking ({REF["tracking"][0][1]} of the reference's text layers have none). The reference sets everything in capitals;
+<p>Rajdhani for words and Share Tech Mono for numbers (every digit as wide as the others, chosen 2026-12-06: Rajdhani's digits are of many widths, its one is three fifths of its eight, and it has no figures of one width to ask for), leading 1.2, no tracking ({REF["tracking"][0][1]} of the reference's text layers have none). The reference sets everything in capitals;
 here only heads and tags are.</p>
 <table><tr><th>Specimen</th><th>Class</th><th>Weight, size</th><th>For, and how often the reference used it</th></tr>{scale}</table>
 
@@ -962,7 +1025,7 @@ themselves from their far end in the same second. Rings turn slowly, five degree
 <div style="display:flex;gap:22px"><span class="k-state is-lit" style="--st:#00FF80;--st-lit:url(light/state.jpg)"><i></i>25</span><span class="k-state" style="--st:#5959FF;--st-lit:url(light/state-9.jpg)"><i class="k-changed is-own d-fall"></i>9</span><span class="k-state" style="--st:#FFFFFF"><i class="k-changed d-fall"></i>1</span><span class="k-state"><i></i>0</span></div>''',
         (("Field", "<code>.k-field</code> 23 high at 15 %, top right corner cut 6, Medium 12; <code>.is-strong</code> 30 %", "73 × 23 at 15 %, 206 × 23 at 30 %, Medium 12"),
          ("Key", "<code>.k-key</code>: the key between brackets, Semibold 12, then the action's icon and its name", "labels between brackets, Medium 15: <code>[N]</code>, <code>[M]</code>"),
-         ("State", "<code>.k-state</code>: a square of 13 in the state's colour, the number Light 24", "ours: the reference has no cells"),
+         ("State", "<code>.k-state</code>: a square of 13 in the state's colour, the number in Share Tech Mono 24", "ours: the reference has no cells"),
          ("Focus", "<code>.k-focus</code> on any piece: a hairline in the focus colour inside the piece's own edge, lit", "ours: the specification's lit"),
          ("A state that glows, a cell that changed", "<code>.k-state.is-lit</code>, where the states that glow are chosen: the square lit by its colour's picture in <code>--st-lit</code>, with an outline. "
           f"<code>.k-changed</code> on a square, a cell in the frame it changed: white in a rule of two states; with <code>.is-own</code>, in a rule of more, the state's own colour from the same picture; "
@@ -972,7 +1035,7 @@ themselves from their far end in the same second. Rings turn slowly, five degree
         '''<div class="k-readout k-large"><b>20,480</b><span>generation</span><small>full speed · second run, after a rewind</small></div>
 <div class="k-readout"><b>44,491</b><span>generations a second</span><small>CPU tiles</small></div>
 <div class="k-readout k-small"><b>545, 300</b><span>cursor</span></div><div class="k-readout k-small"><b>8, 4</b><span>tile</span><small>16/16 strips stepped</small></div>''',
-        (("Number", "Light 50; <code>.k-small</code> 24; <code>.k-large</code>, the one number a window is about, Regular 100 in the pale colour", "Light 50: <code>376</code>, <code>278</code>; Regular 100 for a title"),
+        (("Number", "Share Tech Mono 50; <code>.k-small</code> 24; <code>.k-large</code>, the one number a window is about, 100 in the pale colour", "Light 50: <code>376</code>, <code>278</code>; Regular 100 for a title (ours in Share Tech Mono, every digit of one width)"),
          ("Name", "Semibold 15, warm, with an equals sign after it", "Semibold 15: <code>REALPART =</code>"),
          ("Ground", "5 %, a dot of 2 at each corner", "187 × 187 at 5 %, dots of 1.7 at the corners, 9 in from the edge"),
          ("Light", "the number and its name at paper white; the ground and the corners at chrome", "ours"))) + comp(
@@ -980,7 +1043,7 @@ themselves from their far end in the same second. Rings turn slowly, five degree
         '''<div class="k-rows" style="width:360px"><div class="k-row"><b>21</b><span>squares.rle</span><i>Hutton32</i></div><div class="k-row is-on"><b>17</b><span>hutton32b_8bit_counter.rle</span><i>Hutton32b</i></div><div class="k-row is-hot"><b>82</b><span>metapixel-galaxy.mc.gz</span><i>B3/S23</i></div></div>
 <div class="k-rows" style="width:330px;gap:2px"><div class="k-row k-eng" style="--e:var(--c-eng-tiles)"><b>CPU tiles</b><span>holds the state · 46/72 tiles</span></div><div class="k-row k-eng" style="--e:var(--c-eng-recursion)"><b>Recursion</b><span>raced 8×, took it once</span></div><div class="k-row k-eng" style="--e:var(--c-eng-gpu)"><b>GPU</b><span>off: CPU alone</span></div></div>''',
         (("Row", "<code>.k-row</code> 42 high at 10 %, rows 8 apart; <code>.is-on</code> 30 %", "294 × 42 at 10 %; rows of three, 0.2 s apart in arriving"),
-         ("Number", "Semibold 20; <code>.is-hot</code> warm", "Semibold 20: <code>73</code>, <code>28</code>; two of seven in the warm colour"),
+         ("Number", "Share Tech Mono 20; <code>.is-hot</code> warm", "Semibold 20: <code>73</code>, <code>28</code>; two of seven in the warm colour (ours in Share Tech Mono)"),
          ("Words, tag", "Medium 12; Semibold 12 in the third ink", "Regular and Medium 12; <code>FTR//01</code> Semibold 12"),
          ("End", "a hairline at the right", "a line of 1 × 42 with two ticks of 1.2 × 4.4"),
          ("Engine", "<code>.k-row.k-eng</code>: a bar of 3 in the engine's colour, its name in that colour", "ours, after the reference's rows with a warm bar of 2 × 78"),
@@ -1198,6 +1261,7 @@ def main():
 
     faces = "\n".join('@font-face{font-family:"Rajdhani";font-style:normal;font-weight:%d;font-display:block;src:url("../fonts/rajdhani/Rajdhani-%s.ttf") format("truetype")}' % (w, n)
                       for w, n in ((300, "Light"), (400, "Regular"), (500, "Medium"), (600, "SemiBold"), (700, "Bold")))
+    faces += '\n@font-face{font-family:"Share Tech Mono";font-style:normal;font-weight:400;font-display:block;src:url("../fonts/share-tech-mono/ShareTechMono-Regular.ttf") format("truetype")}'
     css = ("/* GHL's UI kit. Written by ui/tools/kit.py: do not edit. The tokens are the specification's (ui/spec.html, the\n"
            "   product-tokens block); the classes are the kit's own and all begin with k-. */\n" + faces + "\n\n" + block.strip() + "\n" + CSS)
     os.makedirs(KIT, exist_ok=True)
@@ -1229,8 +1293,8 @@ to the measures in the table.</p>
 <tr><td>Chain, snap line</td><td><code>.k-link</code>, <code>.k-snap</code></td><td>On the seam of two snapped panels, the chain that links them; while a panel is dragged, the line its edge will meet</td><td>Ours: the chain a panel button; the line one pixel, lit</td></tr>
 <tr><td>Tree, grip</td><td><code>.k-tree</code>, <code>.k-grip</code></td><td>The drawer of patterns: folders and files, a row a thing; the grip at its edge puts the drawer away</td><td>Ours: rows of 24, 14 in a level</td></tr>
 <tr><td>Lamp</td><td><code>.k-lamp</code></td><td>The console: a pictogram for every visual and every overlay, in the colour of what it reads, which says whether its thing is on</td><td>Ours: 20 square with a pictogram of 16, on no ground, packed as a honeycomb of islands, a group an island (<code>.k-hive</code>); off, half its colour</td></tr>
-<tr><td>Readout</td><td><code>.k-readout</code></td><td>The generation, the cursor, a rate: one number with its name under it in the warm colour</td><td>Light 50 over Semibold 15, on 5 %, a dot at each corner</td></tr>
-<tr><td>Rows</td><td><code>.k-row</code></td><td>The library, the recent patterns, the palette's matches, the engines</td><td>42 high at 10 %, 8 apart, a number in Semibold 20</td></tr>
+<tr><td>Readout</td><td><code>.k-readout</code></td><td>The generation, the cursor, a rate: one number with its name under it in the warm colour</td><td>Share Tech Mono 50 over Semibold 15, on 5 %, a dot at each corner</td></tr>
+<tr><td>Rows</td><td><code>.k-row</code></td><td>The library, the recent patterns, the palette's matches, the engines</td><td>42 high at 10 %, 8 apart, a number in Share Tech Mono 20</td></tr>
 <tr><td>Progress</td><td><code>.k-prog</code></td><td>Work in flight</td><td>A tick of 1.4 every 5.8, 6 high, a cap at each end</td></tr>
 <tr><td>Gauge, dial, reticle</td><td><code>.k-g-*</code></td><td>A share of a whole; the speed asked and had; the cursor</td><td>Discs of 121 and 62 at 15 %, a ring of 110, arcs of 5</td></tr>
 <tr><td>Graphs</td><td><code>.k-c-*</code></td><td>Fans from a root to its points, links between two lists, bars with stems, lines with dots</td><td>Hairlines at a third strength; grids dashed 2 and 4</td></tr>

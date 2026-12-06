@@ -214,17 +214,17 @@ const lit = names => el('div', 'v-keys', names.map((t, k) => el('span', 'v-key',
         r.words.style.maxWidth = '84px';
         body.append(row([r, el('div', null, [row([cap('now', 'k-dim'), s.a.c], 'v-mid', { style: '--g:6px;justify-content:flex-end' }), row([cap('next', 'k-dim'), s.b.c], 'v-mid', { style: '--g:6px;justify-content:flex-end' })],
           { style: 'display:grid;gap:5px;margin-left:auto;padding-bottom:4px' })], 'v-end'));
-        return () => { r.num.textContent = litCount(env); s.set(); };
+        return () => { V.txt(r.num, litCount(env)); s.set(); };
       },
       2(body, env) {
         const p = picture(env, '2'), n = cap('');
         body.append(col([p.D.e, row([cap(about(env)), n, cap('lit by how many of the 32 cells give a one', 'k-dim')], 'v-between')], null, { style: '--g:8px' }));
-        return () => { p.set(); n.textContent = `${changes(env)} of 32 cells change`; };
+        return () => { p.set(); V.txt(n, `${changes(env)} of 32 cells change`); };
       },
       3(body, env) {
         const p = picture(env, '3'), n = cap('');
         body.append(col([p.D.e, row([cap(about(env)), n, lit(LIT)], 'v-between v-mid')], null, { style: '--g:10px' }));
-        return () => { p.set(); n.textContent = `${changes(env)} of 32 cells change · ${litCount(env)} of ${env.net.gates.length} gates are one for a cell`; };
+        return () => { p.set(); V.txt(n, `${changes(env)} of 32 cells change · ${litCount(env)} of ${env.net.gates.length} gates are one for a cell`); };
       },
       4(body, env) {
         const p = picture(env, '4'), w = wordCells(env, 15, 0), S = env.sim.S, net = env.net;
@@ -245,7 +245,7 @@ const lit = names => el('div', 'v-keys', names.map((t, k) => el('span', 'v-key',
           for (let j = 0; j < net.gates.length; j++) { const c = V.pop(S[net.n_in + j]); if (c) { lit_++; by[net.gates[j][0]]++; } if (c === 32) all++; h[c === 32 ? 5 : lvl(c)]++; }
           kv.put.g(N(env.g)); kv.put.chg(`${ch} of 32`); kv.put.lit(lit_); kv.put.dark(net.gates.length - lit_); kv.put.all(all);
           OP.forEach((k, i) => kv.put[k](`${by[i]} of ${net.counts[k]}`));
-          hist.set(h, Math.max(...h)); hl.textContent = h.join(' · ');
+          hist.set(h, Math.max(...h)); V.txt(hl, h.join(' · '));
           t.fill(shown.map((i, k) => { cells[k].put(0, S[i]); const g = i >= net.n_in ? net.gates[i - net.n_in] : null;
             return [(net.out.includes(i) ? 'o' + net.out.indexOf(i) + ' = ' : '') + net.names[i], g ? OP[g[0]] : 'input', g ? (g[0] ? net.names[g[1]] + ', ' + net.names[g[2]] : net.names[g[1]]) : '', V.td(cells[k])]; }));
         };
@@ -303,7 +303,7 @@ function kindKeys(env) {
         m.svg.append(chg);
         r.words.style.maxWidth = '78px';
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { const S = env.sim.S; let n = 0; for (const v of S) if (v) n++; r.num.textContent = n;
+        return () => { const S = env.sim.S; let n = 0; for (const v of S) if (v) n++; V.txt(r.num, n);
           const per = []; for (let i = 0; i < 32; i++) { let k = 0; for (const v of S) k += v >>> i & 1; per.push(k); } m.set(per, 367);
           const a = env.wordRow(0), b = env.wordRow(0, true); let d = '';
           for (let i = 0; i < 32; i++) if (a[i] !== b[i]) { const hh = Math.max(1, Math.round(per[i] / 367 * H)); d += `M${i * 3},${H - hh}h2v${hh}h-2z`; }
@@ -312,12 +312,12 @@ function kindKeys(env) {
       2(body, env) {
         const b = blocks(env, 2, 4, true), n = cap('');
         body.append(col([n, b.e, V.keys([['var(--c-ink)', 'one for that cell'], ['var(--c-hot)', 'the outputs: the cell, next']])], null, { style: '--g:8px' }));
-        return () => { b.set(); n.textContent = `${N(total(env))} of ${N(367 * 32)} squares lit · a row a signal · under a block: the gates in it`; };
+        return () => { b.set(); V.txt(n, `${N(total(env))} of ${N(367 * 32)} squares lit · a row a signal · under a block: the gates in it`); };
       },
       3(body, env) {
         const b = blocks(env, 4, 4, true), n = cap('');
         body.append(col([row([n, V.keys([['var(--c-ink)', 'one for that cell'], ['var(--c-hot)', 'the outputs: the cell, next'], ['var(--c-cool)', 'an input']])], 'v-between'), b.e], null, { style: '--g:10px' }));
-        return () => { b.set(); n.textContent = `${N(total(env))} of ${N(367 * 32)} squares lit · ${where(env)}`; };
+        return () => { b.set(); V.txt(n, `${N(total(env))} of ${N(367 * 32)} squares lit · ${where(env)}`); };
       },
       4(body, env) {
         const net = env.net, S = env.sim.S, per = 62, cw = 284, q = 3, rh = 18, ncol = Math.ceil(net.names.length / per);
@@ -347,7 +347,7 @@ function kindKeys(env) {
             // light as in the smaller steps: the outputs' ones lit, what turned on flashing, a spark on a bit the network sets
             lightBits(l, x, y, q, q - 1, 9, out ? v : 0, nw);
             if (out) { const t = flips(S, net, k); for (let b = 0; b < 32; b++) if (t >>> b & 1) pts.push([x + b * q + (q - 1) / 2, y + 4.5]); }
-            if (p !== was[i]) { cnt[i].textContent = p; was[i] = p; }
+            if (p !== was[i]) { V.txt(cnt[i], p); was[i] = p; }
             if (v) lit_++; sq += p;
           }
           sp.put(pts);
@@ -378,7 +378,7 @@ function kindKeys(env) {
       1(body, env) {
         const w = wordCells(env, 7, 0), n = cap('');
         body.append(col([w.now.c, w.nxt.c, n], null, { style: '--g:4px' }));
-        return () => { const ch = w.set(); n.textContent = `the word and its next generation · ${ch} of 32 cells change`; };
+        return () => { const ch = w.set(); V.txt(n, `the word and its next generation · ${ch} of 32 cells change`); };
       },
       2(body, env) {
         const w = wordCells(env, 7, 1), lg = legend(11, 34);
@@ -390,7 +390,7 @@ function kindKeys(env) {
         const ticks = el('div', 'k-cap v-num', [0, 8, 16, 24, 31].map(i => el('span', 'v-abs', 'x ' + (env.word.x + i), { style: `left:${46 + i * 16}px` })), { style: 'position:relative;height:13px' });
         body.append(col([ticks, row([block(env, w, 1, ['generation now: the word, between the rows above and below', 'one generation on · framed: a cell that changes']),
           el('div', null, [tag('the states · lit: in these rows'), lg], { style: 'display:grid;gap:8px;align-content:start' })], null, { style: '--g:20px' }), n], null, { style: '--g:6px' }));
-        return () => { const ch = w.set(); lg.set(present(w)); n.textContent = `${ch} of the word's 32 cells change in this generation · a state is drawn as Golly draws it, with the icons of Hutton32b.rule`; };
+        return () => { const ch = w.set(); lg.set(present(w)); V.txt(n, `${ch} of the word's 32 cells change in this generation · a state is drawn as Golly draws it, with the icons of Hutton32b.rule`); };
       },
       4(body, env) {
         const w = wordCells(env, 31, 5), up = 5, p = 32, lg = el('div', 'v-keys', null, { style: 'gap:6px 10px' });
@@ -410,7 +410,7 @@ function kindKeys(env) {
           for (let i = 0; i < 32; i++) {
             const v = [env.word.x + i, a[o + i], a[o - 32 + i], i < 31 ? a[o + i + 1] : env.sim.read(env.word.q * 32 + 32, env.word.r, 1, 1, new Uint8Array(1))[0], a[o + 32 + i],
               i ? a[o + i - 1] : env.sim.read(env.word.q * 32 - 1, env.word.r, 1, 1, new Uint8Array(1))[0], b[o + i]];
-            v.forEach((x, k) => { const e = cellsEl[k][i + 1], t = k === 0 ? (i % 4 === 0 || i === 31 ? String(x) : '·') : String(x); if (e.textContent !== t) e.textContent = t; });
+            v.forEach((x, k) => { const e = cellsEl[k][i + 1], t = k === 0 ? (i % 4 === 0 || i === 31 ? String(x) : '·') : String(x); if (e.textContent !== t) V.txt(e, t); });
             cellsEl[6][i + 1].className = v[6] !== v[1] ? 'k-warm' : ''; cellsEl[1][i + 1].style.color = 'var(--c-ink)';
             if (a[o + i]) { live++; st.add(a[o + i]); }
             if (a[o - 32 + i] !== b[o - 32 + i]) upc++; if (a[o + 32 + i] !== b[o + 32 + i]) dn++;
@@ -444,7 +444,7 @@ function kindKeys(env) {
           row([el('div', 'k-cap', [0, 1, 2, 3, 4].map(k => el('div', null, 'plane ' + k, { style: 'height:11px;line-height:8px' })), { style: 'width:42px' }), c,
             el('div', null, hx.map(h => el('div', null, h, { style: 'height:11px;line-height:8px' })))], null, { style: '--g:8px' }),
           cap('a row a plane: bit i of the word is that bit of cell i\'s state · at the right the word as the engine holds it')], null, { style: '--g:10px' }));
-        return () => { w.cells(env.wordRow(0), 32, 0, 0, env.pal).flush(); for (let k = 0; k < 5; k++) { c.put(k, wd(env, k), true, env.wordPrev(k)); hx[k].textContent = V.hex(wd(env, k)); } };
+        return () => { w.cells(env.wordRow(0), 32, 0, 0, env.pal).flush(); for (let k = 0; k < 5; k++) { c.put(k, wd(env, k), true, env.wordPrev(k)); V.txt(hx[k], V.hex(wd(env, k))); } };
       },
       3(body, env) {
         const w = V.raster(32, 1, 8), rows = [], q = 8;
@@ -469,7 +469,7 @@ function kindKeys(env) {
             // the cell's own row lit, and the bits that come in from beside it; what turned on, in any row, flashes
             lightBits(lx, q + 4, 0, q, q - 1, q, dr === 0 ? v : 0, was != null ? (v & ~was) >>> 0 : 0);
             if (dr === 0) { lx.fillStyle = V.LIT.lit; if (l) lx.fillRect(0, 0, q - 1, q); if (r) lx.fillRect(33 * q + 8, 0, q - 1, q); }
-            h.textContent = V.hex(v);
+            V.txt(h, V.hex(v));
           }
         };
       },
@@ -554,18 +554,18 @@ function kindKeys(env) {
         // the reading alone: its words need two lines of 150 pixels, and the count of five figures leaves no room for a meter
         const r = V.read('');
         body.append(r);
-        return () => { r.num.textContent = N(count(env)); V.set(r.words, ['cells in view where the gate is one', el('br'), env.gateText]); };
+        return () => { V.txt(r.num, N(count(env))); V.set(r.words, ['cells in view where the gate is one', el('br'), env.gateText]); };
       },
       2(body, env, s) {
         const w = s.bw, h = s.bh - 40, [x0, y0] = view(env, w, h), m = map(env, w, h, 1, x0, y0), n = cap('');
         body.append(col([n, m.r.c, V.keys([['var(--c-hot)', 'the gate is one for this cell'], ['#7A5A2A', 'other cells, dimmed']])], null, { style: '--g:7px' }));
-        return () => { const k = m.set(); n.textContent = `${env.gateText} · one for ${N(k)} cells here, ${N(count(env))} in the frame`; };
+        return () => { const k = m.set(); V.txt(n, `${env.gateText} · one for ${N(k)} cells here, ${N(count(env))} in the frame`); };
       },
       3(body, env, s) {
         const w = s.bw, h = s.bh - 62, [x0, y0] = view(env, w, h), m = map(env, w, h, 1, x0, y0), n = cap(''), net = env.net, g = net.gates[env.gate - net.n_in];
         body.append(col([row([el('div', 'k-label', env.gateText), n], 'v-between v-end'), m.r.c,
           row([V.keys([['var(--c-hot)', 'the gate is one for this cell'], ['#7A5A2A', 'other cells, dimmed']]), cap(`cells x ${x0 + env.fx} to ${x0 + env.fx + w - 1}, y ${y0 + env.fy} to ${y0 + env.fy + h - 1} · a pixel a cell`)], 'v-between')], null, { style: '--g:8px' }));
-        return () => { const k = m.set(); n.textContent = `one for ${N(k)} cells here · ${N(count(env))} of the frame's ${N(env.FW * env.FH)}`; };
+        return () => { const k = m.set(); V.txt(n, `one for ${N(k)} cells here · ${N(count(env))} of the frame's ${N(env.FW * env.FH)}`); };
       },
       4(body, env) {
         const m = map(env, env.FW, env.FH, 2, 0, 0), net = env.net, g = net.gates[env.gate - net.n_in];
@@ -603,17 +603,17 @@ function kindKeys(env) {
         const r = V.read('of 367 wires carry a one'), m = V.meter(100, s.bh - 4, 20, 'peak');   // a bar a band: the top band at the peak
         r.words.style.maxWidth = '80px';
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { r.num.textContent = carried(env); const h = [0, 0, 0, 0, 0], n = env.FW * env.FH; for (const v of env.sim.C) h[band(v / n)]++; m.set(h, Math.max(...h)); };
+        return () => { V.txt(r.num, carried(env)); const h = [0, 0, 0, 0, 0], n = env.FW * env.FH; for (const v of env.sim.C) h[band(v / n)]++; m.set(h, Math.max(...h)); };
       },
       2(body, env) {
         const p = picture(env, '2'), n = cap('');
         body.append(col([p.D.e, row([n, cap('bars: the share for each input, left, and each output, right', 'k-dim')], 'v-between')], null, { style: '--g:8px' }));
-        return () => { p.set(); n.textContent = `lit by the share of the ${N(env.FW * env.FH)} cells in view for which a wire carries a one`; };
+        return () => { p.set(); V.txt(n, `lit by the share of the ${N(env.FW * env.FH)} cells in view for which a wire carries a one`); };
       },
       3(body, env) {
         const p = picture(env, '3'), n = cap('');
         body.append(col([p.D.e, row([n, lit(LIT)], 'v-between v-mid')], null, { style: '--g:10px' }));
-        return () => { p.set(); n.textContent = `${carried(env)} of 367 wires carry a one for a cell in view · lit by the share of the ${N(env.FW * env.FH)} cells in view; bars: the share for each input and output`; };
+        return () => { p.set(); V.txt(n, `${carried(env)} of 367 wires carry a one for a cell in view · lit by the share of the ${N(env.FW * env.FH)} cells in view; bars: the share for each input and output`); };
       },
       4(body, env) {
         const p = picture(env, '4'), net = env.net, n = env.FW * env.FH;
@@ -629,7 +629,7 @@ function kindKeys(env) {
           for (let i = 0; i < Cn.length; i++) { const f = Cn[i] / n; if (f > 0) { on++; if (i >= net.n_in) idx.push(i); } if (f > .5) half++; sum += f; h[band(f)]++; }
           let live = 0; for (const c of env.sim.all()) if (c) live++;
           kv.put.g(N(env.counted)); kv.put.live(N(live)); kv.put.on(on); kv.put.off(Cn.length - on); kv.put.half(half); kv.put.mean(V.pct(sum, Cn.length, 2));
-          hist.set(h, Math.max(...h)); hl.textContent = h.join(' · ');
+          hist.set(h, Math.max(...h)); V.txt(hl, h.join(' · '));
           idx.sort((a, b) => Cn[a] - Cn[b]);
           t.fill(idx.slice(0, 18).map(i => { const g = net.gates[i - net.n_in]; return [net.names[i], V.td(OP[g[0]] + ' ' + (g[0] ? net.names[g[1]] + ' ' + net.names[g[2]] : net.names[g[1]]), 'is-dim'), N(Cn[i]), V.pct(Cn[i], n, 3)]; }));
         };
@@ -678,7 +678,7 @@ function kindKeys(env) {
       INK(gut - 8, ys + box / 2 + 3.5, o.names ? 'the states' : 'states', o.names ? 12 : 10, 'end'), INK(gut - 8, yc + box / 2 + 3.5, o.names ? 'the cells' : 'cells', o.names ? 12 : 10, 'end'));
     const num = (s, y, fill) => { const t = INK(mid(s), y, '', o.names ? 12 : 10, 'middle', fill); t.style.fontVariantNumeric = 'tabular-nums'; svg.append(t); return t; };
     const cnt = o.counts ? Array.from({ length: NS }, (_, s) => num(s, ys + box + (o.names ? 26 : 12), '--c-ink')) : null;
-    if (o.names) for (let s = 0; s < NS; s++) num(s, ys + box + 12, '--c-ink3').textContent = s;
+    if (o.names) for (let s = 0; s < NS; s++) V.txt(num(s, ys + box + 12, '--c-ink3'), s);
     const fd = new Array(NS * 32);
     const fibre = (s, i) => fd[s * 32 + i] || (fd[s * 32 + i] = curve(mid(s), y1, mid(i), yc - 2));
     const cell = (x, y, s, a) => { g.globalAlpha = a; g.fillStyle = GRID; g.fillRect(x, y, box, box); g.fillStyle = '#000'; g.fillRect(x + 1, y + 1, size, size); if (s) g.drawImage(sp, (s - 1) * size, 0, size, size, x + 1, y + 1, size, size); };
@@ -693,7 +693,7 @@ function kindKeys(env) {
         if (trunks[s].getAttribute('data-lit') !== how) trunks[s].setAttribute('data-lit', how);
         if (nw) flash(left(s), ys);
         if (on) { trunks[s].style.strokeWidth = (o.w * Math.min(4.6, .9 + .3 * (by[s] - 1))).toFixed(2); dJ += circle(mid(s), y1, 1.6 * o.w); } else dOff += trunkD[s];
-        if (cnt) { const t = on ? String(by[s]) : ''; if (cnt[s].textContent !== t) cnt[s].textContent = t; }
+        if (cnt) { const t = on ? String(by[s]) : ''; if (cnt[s].textContent !== t) V.txt(cnt[s], t); }
       }
       for (let i = 0; i < 32; i++) { cell(left(i), yc, a[i], 1); dF += fibre(a[i], i); if (a0 && a[i] !== a0[i]) { flash(left(i), yc); pts.push([mid(i), yc - 2]); } }
       g.globalAlpha = 1;
@@ -707,20 +707,20 @@ function kindKeys(env) {
         const r = V.read('paths taken, of the 32 the kernel has'), w = V.raster(32, 1, 3);
         r.words.style.maxWidth = '100px'; r.num.style.minWidth = '1.06em';
         body.append(row([r, el('div', null, w.c, { style: 'margin-left:auto;padding-bottom:6px' })], 'v-end'));
-        return () => { const v = note(env); r.num.textContent = v.n; w.cells(v.a, 32, 0, 0, env.pal).flush(); };
+        return () => { const v = note(env); V.txt(r.num, v.n); w.cells(v.a, 32, 0, 0, env.pal).flush(); };
       },
       2(body, env) {
         const t = tree(env, { p: 10, size: 7, gut: 44, fan: 30, drop: 46, w: .8, root: 'the kernel\'s branch' }), k = fig(2);
         body.append(col([t.e, el('div', 'k-cap', [k, ' paths taken of 32: a kernel that branches on the cell\'s own state runs each in turn, for the cells that take it']), V.keys(KEYS)], null, { style: '--g:8px' }));
-        return () => { const v = note(env); t.set(v); k.textContent = v.n; };
+        return () => { const v = note(env); t.set(v); V.txt(k, v.n); };
       },
       3(body, env, s) {
         const t = tree(env, { p: 20, size: 15, gut: 56, fan: 44, drop: 108, w: 1, counts: true, root: 'the kernel: one branch, on the cell\'s own state' }), k = fig(2), l = fig(3);
         const mt = V.meter(s.bw - 60, 40, 6), ml = cap('');
         body.append(col([t.e, el('div', 'k-cap', [k, ' paths taken of 32, under each the cells that take it · lanes of a vector kernel would compute every path taken for every cell and keep one: ', l, ' lane results for 32 cells']),
           V.keys(KEYS), el('div', null, [mt.svg, ml], { style: 'display:grid;gap:4px;margin-top:4px' })], null, { style: '--g:8px' }));
-        return () => { const v = note(env); t.set(v); k.textContent = v.n; l.textContent = v.n * 32;
-          mt.set(hist.slice(-mt.n).map(h => h[1]), 12); ml.textContent = `paths a generation, since this page began to play: generation ${N(hist[Math.max(0, hist.length - mt.n)][0])} to ${N(env.g)}`; };
+        return () => { const v = note(env); t.set(v); V.txt(k, v.n); V.txt(l, v.n * 32);
+          mt.set(hist.slice(-mt.n).map(h => h[1]), 12); V.txt(ml, `paths a generation, since this page began to play: generation ${N(hist[Math.max(0, hist.length - mt.n)][0])} to ${N(env.g)}`); };
       },
       4(body, env) {
         const t = tree(env, { p: 52, size: 31, gut: 78, fan: 110, drop: 340, w: 1.6, counts: true, names: true, root: 'the kernel: one branch, on the cell\'s own state' });
@@ -750,7 +750,7 @@ function kindKeys(env) {
           sx.putImageData(im, 0, 0);
           sc.lit.clearRect(0, 0, HW, NS); sc.lit.fillStyle = V.LIT.peak;
           for (let s = 0; s < NS; s++) if (h[h.length - 1][2] >>> s & 1) sc.lit.fillRect(HW - 1, s, 1, 1);
-          mt.set(h.map(q => q[1]), 12); ml.textContent = `paths taken · generation ${N(h[0][0])} to ${N(env.g)} · the scale ends at 12 paths`;
+          mt.set(h.map(q => q[1]), 12); V.txt(ml, `paths taken · generation ${N(h[0][0])} to ${N(env.g)} · the scale ends at 12 paths`);
         };
       },
     },
@@ -822,12 +822,12 @@ function kindKeys(env) {
         const r = V.read(''), m = V.meter(42, s.bh - 4, 3), lines = e => new Set(loads(e).map(l => l[6] >>> 6)).size, hist = [];
         V.noted(env, e => { hist.push(lines(e)); if (hist.length > m.n) hist.shift(); });
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { const L = loads(env); r.num.textContent = new Set(L.map(l => l[6] >>> 6)).size; V.set(r.words, ['cache lines of the table for the word\'s 32 loads', el('br'), `${distinct(L)} distinct entries of 33,554,432`]); m.set(hist, 32); };
+        return () => { const L = loads(env); V.txt(r.num, new Set(L.map(l => l[6] >>> 6)).size); V.set(r.words, ['cache lines of the table for the word\'s 32 loads', el('br'), `${distinct(L)} distinct entries of 33,554,432`]); m.set(hist, 32); };
       },
       2(body, env, s) {
         const b = bar(env, s.bw, 8, false), n = cap('');
         body.append(col([b.e, n, V.keys([['var(--c-hot)', 'the word\'s 32 loads', 'line'], ['var(--c-holo2)', 'entries the cells in view address']])], null, { style: '--g:8px' }));
-        return () => { b.set(); const sc = scan(env), L = loads(env); n.textContent = `the word: ${distinct(L)} entries on ${new Set(L.map(l => l[6] >>> 6)).size} cache lines · in view: ${N(sc.entries)} entries on ${N(sc.pages)} pages of 4 KiB`; };
+        return () => { b.set(); const sc = scan(env), L = loads(env); V.txt(n, `the word: ${distinct(L)} entries on ${new Set(L.map(l => l[6] >>> 6)).size} cache lines · in view: ${N(sc.entries)} entries on ${N(sc.pages)} pages of 4 KiB`); };
       },
       3(body, env, s) {
         const b = bar(env, s.bw, 16, true), sc0 = scan(env);
@@ -858,7 +858,7 @@ function kindKeys(env) {
           glow.length = 0;
           for (let i = 0; i < acc.length; i++) if (acc[i]) mp.d[i] = dimc;
           for (const a of sc.list) if (a >>> 20 === blk) { const i = a & 0xFFFFF, x = i & 1023, y = i >>> 10; nowN++; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < 1024 && yy >= 0 && yy < 1024) { mp.d[yy * 1024 + xx] = hotc; mp.lit(yy * 1024 + xx, 255); glow.push(yy * 1024 + xx); } } }
-          mp.flush(); note[note.length - 1].textContent = `${N(nowN)} entries addressed in this generation, drawn three pixels wide`;
+          mp.flush(); V.txt(note[note.length - 1], `${N(nowN)} entries addressed in this generation, drawn three pixels wide`);
           kv.put.g(N(env.g)); kv.put.we(distinct(Ld)); kv.put.wl(new Set(Ld.map(l => l[6] >>> 6)).size); kv.put.wp(new Set(Ld.map(l => l[6] >>> 12)).size);
           kv.put.cells(N(sc.cells)); kv.put.empty(N(sc.empty)); kv.put.ve(N(sc.entries)); kv.put.vl(N(sc.lines)); kv.put.vp(N(sc.pages)); kv.put.vb(V.bytes(sc.pages * 4096));
           t.fill(Ld.map(l => [l[0], l[1], l[2], l[3], l[4], l[5], V.td(el('span', 'k-file', V.hex(l[6], 7))), N(l[6] >>> 6), N(l[6] >>> 12), V.td(String(l[7]), l[7] !== l[1] ? 'is-hot' : null)]));

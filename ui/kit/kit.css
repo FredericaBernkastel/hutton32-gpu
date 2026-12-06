@@ -5,6 +5,7 @@
 @font-face{font-family:"Rajdhani";font-style:normal;font-weight:500;font-display:block;src:url("../fonts/rajdhani/Rajdhani-Medium.ttf") format("truetype")}
 @font-face{font-family:"Rajdhani";font-style:normal;font-weight:600;font-display:block;src:url("../fonts/rajdhani/Rajdhani-SemiBold.ttf") format("truetype")}
 @font-face{font-family:"Rajdhani";font-style:normal;font-weight:700;font-display:block;src:url("../fonts/rajdhani/Rajdhani-Bold.ttf") format("truetype")}
+@font-face{font-family:"Share Tech Mono";font-style:normal;font-weight:400;font-display:block;src:url("../fonts/share-tech-mono/ShareTechMono-Regular.ttf") format("truetype")}
 
 .app{
   /* the ground: a radial ramp from a deep navy to black, and the plates that stand in it */
@@ -25,6 +26,8 @@
   --c-glow-threshold:.83; --c-glow-radius:200px; --c-glow-gain:3.4; --c-soft-blur:3px;
   --c-font:"Rajdhani","Bahnschrift","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
   --c-mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+  /* numbers: every digit as wide as the others, so that a number that changes keeps the place of each (decided 2026-12-06) */
+  --c-num:"Share Tech Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
   /* kit · type: the reference's sizes, leading 1.2, no tracking; nothing meant to be read is set under 10 */
   --k-t-micro:8px; --k-t-cap:10px; --k-t-body:12px; --k-t-label:15px; --k-t-num:20px; --k-t-head:30px; --k-t-big:50px; --k-t-display:100px; --k-leading:1.2;
   /* kit · strength: how much of its colour a fill is drawn with */
@@ -42,10 +45,13 @@
   font:500 var(--k-t-body)/var(--k-leading) var(--c-font)}
 .k-glow{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--c-holo) 70%,transparent))}
 .k-display{font:400 var(--k-t-display)/1 var(--c-font);color:var(--c-glow)}
-.k-big{font:300 var(--k-t-big)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-big{font:400 var(--k-t-big)/1 var(--c-num);color:var(--c-ink)}
 .k-head{display:flex;align-items:center;gap:10px;font:500 var(--k-t-head)/1 var(--c-font);color:var(--c-glow);margin:0}
 .k-head>.k-icon{color:var(--c-holo2)}
-.k-num{font:600 var(--k-t-num)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-num{font:400 var(--k-t-num)/1 var(--c-num);color:var(--c-ink)}
+/* a number among words: the numbers' face, its digits as tall as the words' capitals */
+.k-n{font-family:var(--c-num);font-size:.92em;font-weight:400}
+:is(.k-big,.k-num,.k-tile,.k-readout>b,.k-row>b,.k-state,.k-chip,.k-number>b) .k-n{font-size:1em}
 .k-label{font:500 var(--k-t-label)/var(--k-leading) var(--c-font);color:var(--c-ink)}
 .k-body{font:500 var(--k-t-body)/var(--k-leading) var(--c-font);color:var(--c-ink2)}
 .k-cap{font:600 var(--k-t-cap)/var(--k-leading) var(--c-font);color:var(--c-ink2)}
@@ -174,7 +180,7 @@ symbol[id^="i-"] *{vector-effect:var(--i-fx,non-scaling-stroke)}
 
 /* ---- numbered tile, label bar, field, key ------------------------------------------------------------------ */
 .k-tile{width:var(--k-tile-w);height:var(--k-tile-h);display:inline-grid;place-items:center;--ctr:14px;
-  background:color-mix(in srgb,var(--k-chrome) var(--k-s5),transparent);color:var(--c-bg);font:600 var(--k-t-big)/1 var(--c-font);font-variant-numeric:tabular-nums;
+  background:color-mix(in srgb,var(--k-chrome) var(--k-s5),transparent);color:var(--c-bg);font:400 var(--k-t-big)/1 var(--c-num);
   clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%)}
 .k-tile.is-on{background:var(--c-hot)}
 .k-tile.is-off{background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent);color:var(--c-ink3)}
@@ -195,18 +201,18 @@ symbol[id^="i-"] *{vector-effect:var(--i-fx,non-scaling-stroke)}
     linear-gradient(var(--k-chrome2),var(--k-chrome2)) 0 0/2px 2px no-repeat,linear-gradient(var(--k-chrome2),var(--k-chrome2)) 100% 0/2px 2px no-repeat,
     linear-gradient(var(--k-chrome2),var(--k-chrome2)) 0 100%/2px 2px no-repeat,linear-gradient(var(--k-chrome2),var(--k-chrome2)) 100% 100%/2px 2px no-repeat,
     color-mix(in srgb,var(--k-chrome) var(--k-s1),transparent)}
-.k-readout>b{font:300 var(--k-t-big)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-readout>b{font:400 var(--k-t-big)/1 var(--c-num);color:var(--c-ink)}
 .k-readout>span{font:600 var(--k-t-label)/1.1 var(--c-font);color:var(--c-hot)} .k-readout>span::after{content:" ="}
 .k-readout>small{font:500 var(--k-t-cap)/1.3 var(--c-font);color:var(--c-ink3)}
 .k-readout.k-small>b{font-size:24px} .k-readout.k-small>span{font-size:var(--k-t-body)}
-.k-readout.k-large{padding:14px 22px 14px 18px} .k-readout.k-large>b{font:400 var(--k-t-display)/.9 var(--c-font);color:var(--c-glow)}
+.k-readout.k-large{padding:14px 22px 14px 18px} .k-readout.k-large>b{font:400 var(--k-t-display)/.9 var(--c-num);color:var(--c-glow)}
 
 /* ---- rows: a number, words, a tag, a bar at the end --------------------------------------------------------------- */
 .k-rows{display:grid;gap:var(--k-gap)}
 .k-row{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;height:var(--k-row);padding:0 calc(var(--k-bar) + 10px) 0 8px;
   background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
 .k-row::after{content:"";position:absolute;right:0;top:0;bottom:0;width:1px;background:var(--k-chrome2)}
-.k-row>b{font:600 var(--k-t-num)/1 var(--c-font);color:var(--c-ink);text-align:right;font-variant-numeric:tabular-nums}
+.k-row>b{font:400 var(--k-t-num)/1 var(--c-num);color:var(--c-ink);text-align:right}
 .k-row>span{font:500 var(--k-t-body)/1.2 var(--c-font);color:var(--c-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .k-row>i{font:600 var(--k-t-body)/1 var(--c-font);font-style:normal;color:var(--c-ink3)}
 .k-row.is-hot>b{color:var(--c-hot)} .k-row.is-on{background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent)}
@@ -226,7 +232,7 @@ symbol[id^="i-"] *{vector-effect:var(--i-fx,non-scaling-stroke)}
 .k-prog>i>i{position:relative;display:block;height:100%;width:var(--v,50%);background:var(--c-holo2)}
 .k-prog>i>i::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:var(--c-glow)}
 .k-prog.is-hot>i>i{background:var(--c-hot)}
-.k-state{display:inline-flex;align-items:center;gap:7px;font:300 24px/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
+.k-state{display:inline-flex;align-items:center;gap:7px;font:400 24px/1 var(--c-num);color:var(--c-ink)}
 .k-state>i{width:13px;height:13px;border:1px solid var(--c-ink3);background:var(--st,#000)}
 
 /* ---- marks: what stands at corners, on points and between things ------------------------------------------------------ */
@@ -314,7 +320,7 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 .k-input>.k-icon{width:14px;height:14px;flex:none;color:var(--c-ink3)}
 .k-input>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .k-input>span:empty::before{content:attr(data-hint);color:var(--c-ink3)}
-.k-input>small{flex:none;font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.k-input>small{flex:none;font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3);white-space:nowrap}
 .k-input>.k-key{flex:none;font-size:var(--k-t-cap)}
 .k-input.is-caret>span::after{content:"";display:inline-block;width:1px;height:1.15em;margin-left:1px;vertical-align:-.2em;background:var(--c-accent)}
 .k-input.k-large{height:32px;padding:0 12px;--ctr:8px;font-size:var(--k-t-label)} .k-input.k-large>.k-icon{width:16px;height:16px}
@@ -350,8 +356,8 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 .k-slider.is-off{opacity:.4}
 /* a figure: the number, its unit, two small steps at its end */
 .k-number{display:inline-flex;align-items:stretch;flex:none;height:var(--k-field);--ctr:6px;background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent);
-  clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%);font:600 var(--k-t-body)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
-.k-number>b{display:flex;align-items:center;justify-content:flex-end;min-width:4ch;padding:0 4px 0 10px;font-weight:600}
+  clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%);font:600 var(--k-t-body)/1 var(--c-font);color:var(--c-ink)}
+.k-number>b{display:flex;align-items:center;justify-content:flex-end;min-width:4ch;padding:0 4px 0 10px;font-family:var(--c-num);font-weight:400}
 .k-number>small{display:flex;align-items:center;padding:0 8px 0 0;font:500 var(--k-t-body)/1 var(--c-font);color:var(--c-ink3)}
 .k-number>i{display:grid;grid-template-rows:1fr 1fr;width:14px;border-left:1px solid color-mix(in srgb,var(--k-chrome2) 35%,transparent)}
 .k-number>i::before,.k-number>i::after{content:"";justify-self:center;align-self:center;border:3.5px solid transparent}
@@ -395,7 +401,7 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 .k-btn.k-small{height:var(--k-field);padding:0 10px;--ctr:6px;font-size:var(--k-t-cap)}
 /* a small word on a fill: a count, a kind, a state */
 .k-badge{display:inline-flex;align-items:center;gap:4px;flex:none;height:16px;padding:0 6px;font:600 var(--k-t-cap)/1 var(--c-font);letter-spacing:.03em;white-space:nowrap;
-  color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent);font-variant-numeric:tabular-nums}
+  color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent)}
 .k-badge.is-hot{color:var(--c-hot);background:color-mix(in srgb,var(--c-hot) 20%,transparent)}
 .k-badge.is-cool{color:var(--c-cool2);background:color-mix(in srgb,var(--c-cool) 18%,transparent)}
 .k-badge.is-warn{color:var(--c-warn);background:color-mix(in srgb,var(--c-warn) 18%,transparent)}
@@ -408,7 +414,7 @@ svg text.k-tag{fill:var(--c-ink3)} svg text.k-cap{fill:var(--c-ink2)} svg text.k
 /* a state of the rule to switch: its colour, its number; chosen, a warm line under it */
 .k-chips{display:flex;flex-wrap:wrap;gap:4px}
 .k-chip{position:relative;display:inline-flex;align-items:center;gap:5px;flex:none;box-sizing:border-box;width:46px;height:22px;padding:0 6px 0 4px;
-  font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent);font-variant-numeric:tabular-nums}
+  font:400 var(--k-t-cap)/1 var(--c-num);color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
 .k-chip>i{flex:none;width:13px;height:13px;background:var(--st,#000);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-ink) 22%,transparent)}
 .k-chip.is-on{color:var(--c-ink);background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent)}
 .k-chip.is-on::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:2px;background:var(--c-hot)}

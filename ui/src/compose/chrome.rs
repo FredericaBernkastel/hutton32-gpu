@@ -108,9 +108,9 @@ fn face(ui: &Ui, font: egui::FontId) -> Face {
 
 fn font_of(f: FaceId) -> egui::FontId {
   match f {
-    FaceId::Big => theme::mono_of(&theme::big()),
+    FaceId::Big => theme::num_of(&theme::big()),
     // as the numbers among words are set (theme::job): a tenth under the words' size
-    FaceId::Num => egui::FontId::new(theme::body().size * 0.9, egui::FontFamily::Monospace),
+    FaceId::Num => egui::FontId::new(theme::body().size * theme::NUM_SCALE, theme::numbers()),
   }
 }
 

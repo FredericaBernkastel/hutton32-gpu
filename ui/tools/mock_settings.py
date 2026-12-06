@@ -427,7 +427,7 @@ figure.mock.whole:target .setfig{width:min(100vw,135.8vh)}
 
 def figure(fid, inner, caption, keys):
     key = "".join(f'<li><span class="cl">{i}</span><span>{t}</span></li>' for i, t in enumerate(keys, 1))
-    return (f'<figure class="mock whole" id="{fid}">\n<div class="app setfig">\n<div class="win k-ground">{inner}</div>\n</div>\n'
+    return (f'<figure class="mock whole" id="{fid}">\n<div class="app setfig">\n<div class="win k-ground">{kit.numbers(inner)}</div>\n</div>\n'
             f'<a class="whole-close" href="#s-own">Back to the document</a>\n'
             f'<figcaption>{caption} <a href="#{fid}">This link</a> shows it at the size of the browser\'s window.</figcaption>\n<ul class="clkey">{key}</ul>\n</figure>')
 

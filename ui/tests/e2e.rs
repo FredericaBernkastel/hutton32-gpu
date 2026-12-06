@@ -45,9 +45,9 @@ fn the_readouts_numbers_are_monospace_and_keep_their_places() {
     let want = if s.slot == ghl_ui::app::scene::Slot::Generation { egui::Align::Min } else { egui::Align::Max };
     assert_eq!(s.align, want, "{:?}: a number that grows and shrinks keeps its last digit in place", s.slot);
   }
-  // the words around them are Rajdhani, the numbers in them Cascadia Mono
+  // the words around them are Rajdhani, the numbers in them Share Tech Mono
   let job = ghl_ui::compose::theme::job("191 × 197 cells, population 24,449", ghl_ui::compose::theme::body(), egui::Color32::WHITE);
   let mono: Vec<&str> =
-    job.sections.iter().filter(|s| s.format.font_id.family == egui::FontFamily::Monospace).map(|s| &job.text[s.byte_range.start.0..s.byte_range.end.0]).collect();
+    job.sections.iter().filter(|s| s.format.font_id.family == ghl_ui::compose::theme::numbers()).map(|s| &job.text[s.byte_range.start.0..s.byte_range.end.0]).collect();
   assert_eq!(mono, vec!["191", "197", "24,449"]);
 }

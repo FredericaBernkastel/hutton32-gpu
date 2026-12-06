@@ -45,7 +45,7 @@ const TERMS = {
   const last = (env, n, i = 0) => { const v = []; for (let g = env.g - n + 1; g <= env.g; g++) v.push(env.hist(g)[i]); return v; };
   const reading = (env) => {
     const r = V.read(''), all = env.j.held * 16;
-    return { e: r, set() { const [s, t, c] = env.hist(env.g); r.num.textContent = N(s); V.set(r.words, [`strips stepped in this generation, of ${N(all)}`, el('br'), `${N(c)} of them changed · ${t} of ${env.j.held} tiles stepped`]); } };
+    return { e: r, set() { const [s, t, c] = env.hist(env.g); V.txt(r.num, N(s)); V.set(r.words, [`strips stepped in this generation, of ${N(all)}`, el('br'), `${N(c)} of them changed · ${t} of ${env.j.held} tiles stepped`]); } };
   };
   V.def('viseng.strips', {
     packs: ['a'], fps: 12, env: () => V.envA(),
@@ -54,7 +54,7 @@ const TERMS = {
       1(body, env, s) {
         const r = V.read('strips stepped'), m = V.meter(s.bw - 150, s.bh - 4, 3);
         body.append(row([r, el('div', 'v-end', m.svg, { style: 'margin-left:auto' })], 'v-end v-between'));
-        return () => { r.num.textContent = N(env.strips(env.g)); m.set(last(env, m.n), env.j.held * 16); };
+        return () => { V.txt(r.num, N(env.strips(env.g))); m.set(last(env, m.n), env.j.held * 16); };
       },
       2(body, env, s) {
         const r = reading(env), P = axes(s.bw, s.bh - 52, false), up = lines(env, P, [0]);
@@ -68,7 +68,7 @@ const TERMS = {
         const span = cap('');
         body.append(col([row([r.e, el('div', null, V.keys(SER.map(([, name, c]) => [c, name, 'line'])), { style: 'margin-left:auto' })], 'v-end'), P.svg,
           el('div', null, [m.svg, span], { style: 'padding-left:38px;display:grid;gap:4px' })], null, { style: '--g:10px' }));
-        return () => { r.set(); up.forEach(f => f(env)); m.set(last(env, m.n), env.j.held * 16); span.textContent = `strips stepped, a bar a generation: ${N(env.g - m.n + 1)} to ${N(env.g)}`; };
+        return () => { r.set(); up.forEach(f => f(env)); m.set(last(env, m.n), env.j.held * 16); V.txt(span, `strips stepped, a bar a generation: ${N(env.g - m.n + 1)} to ${N(env.g)}`); };
       },
       4(body, env, s) {
         const kv = V.kv(['This generation', ['g', 'generation'], ['held', 'tiles held'], ['tiles', 'tiles stepped'], ['strips', 'strips stepped'], ['share', 'of every strip held'], ['chg', 'strips changed'],
@@ -245,14 +245,14 @@ const sw8 = (c, lit) => lit ? sv('svg', { width: 8, height: 8, viewBox: '0 0 8 8
         r.words.style.maxWidth = '126px';
         // a gap of 8: with four figures of live cells the reading and the locator need 1 to 2 pixels more than the body has
         body.append(row([r, el('div', null, L.e, { style: 'margin-left:auto;padding-bottom:2px' })], 'v-end', { style: '--g:8px' }));
-        return () => { S.read(); L.set(); r.num.textContent = N(S.live); V.set(r.words, [`live cells of ${N(S.n)} selected`, el('br'), `${S.stepped} of ${S.strips} strips stepped`]); };
+        return () => { S.read(); L.set(); V.txt(r.num, N(S.live)); V.set(r.words, [`live cells of ${N(S.n)} selected`, el('br'), `${S.stepped} of ${S.strips} strips stepped`]); };
       },
       2(body, env) {
         const S = selOf(env), p = picture(env, S, 2), r = V.read(''), L = locator(env, S, 8);
         r.classList.add('is-stack');
         body.append(col([row([p.e, el('div', 'v-col', [r, seen(L.e, 'where it lies')], { style: '--g:12px' })], null, { style: '--g:12px' }), legend(),
           cap(`${place(S)} · ${S.w} × ${S.h} cells · 2 pixels a cell`, 'k-dim')], null, { style: '--g:8px' }));
-        return () => { p.set(); L.set(); r.num.textContent = N(S.live); V.set(r.words, [`live cells of ${N(S.n)}`, el('br'), `${S.stepped} of ${S.strips} strips`, el('br'), `stepped · ${S.changed} changed`]); };
+        return () => { p.set(); L.set(); V.txt(r.num, N(S.live)); V.set(r.words, [`live cells of ${N(S.n)}`, el('br'), `${S.stepped} of ${S.strips} strips`, el('br'), `stepped · ${S.changed} changed`]); };
       },
       3(body, env) {
         const S = selOf(env), p = picture(env, S, 4, { names: true, strips: true }), L = locator(env, S, 4), B = byState(env, S, 260);
@@ -340,7 +340,7 @@ const sw8 = (c, lit) => lit ? sv('svg', { width: 8, height: 8, viewBox: '0 0 8 8
         const k = stepped ? 0 : 1, x = bx(live), y = by(strips);
         d[k][0] += fibre(G[k].rx, x, y); d[k][1] += `M${f1(x - r)},${f1(y)}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`; d[k][2]++;
       }
-      G.forEach((g, k) => { g.fib.setAttribute('d', d[k][0]); g.pts.setAttribute('d', d[k][1]); g.n.textContent = d[k][2]; });
+      G.forEach((g, k) => { g.fib.setAttribute('d', d[k][0]); g.pts.setAttribute('d', d[k][1]); V.txt(g.n, d[k][2]); });
       const c = t[cur], x = bx(c[0]), y = by(c[1]);
       nowP.setAttribute('d', fibre(G[c[2] ? 0 : 1].rx, x, y)); spot(nowC, x, y); spot(sp, x, y);
     } };
@@ -353,17 +353,17 @@ const sw8 = (c, lit) => lit ? sv('svg', { width: 8, height: 8, viewBox: '0 0 8 8
       1(body, env, s) {
         const r = V.read(`of ${env.j.held} tiles stepped`), m = V.meter(s.bw - 150, s.bh - 4, 3);
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { r.num.textContent = env.hist(env.g)[1]; const v = []; for (let g = env.g - m.n + 1; g <= env.g; g++) v.push(env.hist(g)[1]); m.set(v, env.j.held); };
+        return () => { V.txt(r.num, env.hist(env.g)[1]); const v = []; for (let g = env.g - m.n + 1; g <= env.g; g++) v.push(env.hist(g)[1]); m.set(v, env.j.held); };
       },
       2(body, env, s) {
         const p = scatter(env, s.bw, s.bh - 22, { names: true }), c = cap('', 'k-dim');
         body.append(col([p.svg, c], null, { style: '--g:6px' }));
-        return () => { p.set(); c.textContent = under(env); };
+        return () => { p.set(); V.txt(c, under(env)); };
       },
       3(body, env, s) {
         const p = scatter(env, s.bw, s.bh - 26, { names: true, fine: true, r: 1.8 }), c = cap('');
         body.append(col([p.svg, row([c, keys(key('--sw:var(--c-hot)', 'the tile under the cursor', 'is-ring'))], 'v-between')], null, { style: '--g:8px' }));
-        return () => { p.set(); c.textContent = under(env); };
+        return () => { p.set(); V.txt(c, under(env)); };
       },
       4(body, env) {
         const kv = V.kv(['This generation', ['g', 'generation'], ['held', 'tiles held', env.j.held], ['st', 'tiles stepped'], ['as', 'tiles asleep'], ['strips', 'strips stepped'], ['live', 'live cells in the tiles held'],
@@ -433,19 +433,19 @@ const sw8 = (c, lit) => lit ? sv('svg', { width: 8, height: 8, viewBox: '0 0 8 8
       1(body, env) {
         const r = V.read('');
         body.append(r);
-        return () => { r.num.textContent = env.n; V.set(r.words, ['cells evaluated in this generation,', el('br'), `of a grid of ${N(env.grid(env.g))}`]); };
+        return () => { V.txt(r.num, env.n); V.set(r.words, ['cells evaluated in this generation,', el('br'), `of a grid of ${N(env.grid(env.g))}`]); };
       },
       2(body, env) {
         const p = picture(env, 2), r = V.read('');
         r.words.style.whiteSpace = 'normal';
         body.append(row([p.e, el('div', 'v-col v-grow', [r, cap(''), keys(key(`--sw:${C.ev}`, 'evaluated', 'is-ring')), cap(env.file, 'k-file')], { style: '--g:10px' })], null, { style: '--g:14px' }));
         const g = body.querySelector('.k-cap');
-        return () => { p.set(); r.num.textContent = env.n; V.set(r.words, 'cells evaluated'); g.textContent = `of a grid of ${N(env.grid(env.g))} cells`; };
+        return () => { p.set(); V.txt(r.num, env.n); V.set(r.words, 'cells evaluated'); V.txt(g, `of a grid of ${N(env.grid(env.g))} cells`); };
       },
       3(body, env, s) {
         const p = picture(env, 3), ch = chart(env, s.bw - p.w - 16, p.h, true), c = cap('');
         body.append(col([row([p.e, ch.svg], null, { style: '--g:16px' }), row([c, keys(key(`--sw:${C.ev}`, 'evaluated', 'is-ring')), legend()], 'v-between')], null, { style: '--g:10px' }));
-        return () => { p.set(); ch.set(); c.textContent = `${env.n} cells evaluated of a grid of ${N(env.grid(env.g))}`; };
+        return () => { p.set(); ch.set(); V.txt(c, `${env.n} cells evaluated of a grid of ${N(env.grid(env.g))}`); };
       },
       4(body, env) {
         const p = picture(env, 6), j = env.j;
@@ -540,7 +540,7 @@ const tileOfCell = (env, cx, cy, tw) => [((cx - env.C.origin[0]) / env.TW - REG.
         const r = V.read(''), m = V.meter(84, s.bh - 4, 3);
         r.words.style.cssText = 'max-width:none;white-space:nowrap'; r.room(3);
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { r.num.textContent = env.D.stepped.length; V.set(r.words, ['tiles stepped by', el('br'), `dispatch ${env.d + 1} of ${env.loop}`]); perDispatch(env, m); };
+        return () => { V.txt(r.num, env.D.stepped.length); V.set(r.words, ['tiles stepped by', el('br'), `dispatch ${env.d + 1} of ${env.loop}`]); perDispatch(env, m); };
       },
       2(body, env) {
         const p = picture(env, 8.5), r = V.read('');
@@ -548,7 +548,7 @@ const tileOfCell = (env, cx, cy, tw) => [((cx - env.C.origin[0]) / env.TW - REG.
         r.classList.add('is-stack');
         body.append(col([row([p.e, el('div', 'v-col v-grow', [r, cap('')], { style: '--g:10px' })], null, { style: '--g:14px' }), legend()], null, { style: '--g:10px' }));
         const c = body.querySelector('.k-cap');
-        return () => { p.set(); r.num.textContent = env.D.stepped.length; V.set(r.words, 'tiles stepped'); c.textContent = `by dispatch ${env.d + 1} of ${env.loop} of the epoch`; };
+        return () => { p.set(); V.txt(r.num, env.D.stepped.length); V.set(r.words, 'tiles stepped'); V.txt(c, `by dispatch ${env.d + 1} of ${env.loop} of the epoch`); };
       },
       3(body, env) {
         const p = picture(env, 16);
@@ -559,7 +559,7 @@ const tileOfCell = (env, cx, cy, tw) => [((cx - env.C.origin[0]) / env.TW - REG.
         return () => {
           p.set(); const D = env.D, R = D.rect;
           kv.put.d(`${env.d + 1} of ${env.loop}`); kv.put.g(`${N(env.g0)}–${N(env.g)}`); kv.put.rect(`${R[2] - R[0]} × ${R[3] - R[1]} tiles`); kv.put.st(D.stepped.length); kv.put.chg(D.changed); kv.put.live(D.live); kv.put.sum(N(env.sums.stepped));
-          perDispatch(env, m); hw.textContent = `it steps ${how(env)}`;
+          perDispatch(env, m); V.txt(hw, `it steps ${how(env)}`);
         };
       },
       4(body, env) {
@@ -634,7 +634,7 @@ const tileOfCell = (env, cx, cy, tw) => [((cx - env.C.origin[0]) / env.TW - REG.
         const r = V.read(''), m = V.meter(84, s.bh - 4, 3);
         r.words.style.maxWidth = '92px'; r.room(3);
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { const R = env.D.rect; r.num.textContent = area(env); V.set(r.words, `tiles to cover, ${R[2] - R[0]} × ${R[3] - R[1]}: dispatch ${env.d + 1}`);
+        return () => { const R = env.D.rect; V.txt(r.num, area(env)); V.set(r.words, `tiles to cover, ${R[2] - R[0]} × ${R[3] - R[1]}: dispatch ${env.d + 1}`);
           const v = []; for (let d = 0; d <= env.d; d++) { const q = env.C.dispatches[d].rect; v.push((q[2] - q[0]) * (q[3] - q[1])); } m.set(v, REG.nx * REG.ny, true); };
       },
       2(body, env) {
@@ -643,7 +643,7 @@ const tileOfCell = (env, cx, cy, tw) => [((cx - env.C.origin[0]) / env.TW - REG.
         r.classList.add('is-stack');
         body.append(col([row([p.e, el('div', 'v-col v-grow', [r, cap('')], { style: '--g:10px' })], null, { style: '--g:14px' }), legend()], null, { style: '--g:10px' }));
         const c = body.querySelector('.k-cap');
-        return () => { p.set(); const R = env.D.rect; r.num.textContent = area(env); V.set(r.words, 'tiles to cover'); V.set(c, [`${R[2] - R[0]} × ${R[3] - R[1]} tiles`, el('br'), `in dispatch ${env.d + 1} of ${env.loop}`, el('br'), `${grown(env)} cells past the box, a side`]); };
+        return () => { p.set(); const R = env.D.rect; V.txt(r.num, area(env)); V.set(r.words, 'tiles to cover'); V.set(c, [`${R[2] - R[0]} × ${R[3] - R[1]} tiles`, el('br'), `in dispatch ${env.d + 1} of ${env.loop}`, el('br'), `${grown(env)} cells past the box, a side`]); };
       },
       3(body, env) {
         const p = picture(env, 16, { names: true, grid: true });
@@ -724,13 +724,13 @@ const tileOfCell = (env, cx, cy, tw) => [((cx - env.C.origin[0]) / env.TW - REG.
       1(body, env, s) {
         const r = V.read(''), m = V.meter(96, s.bh - 4, 6);
         body.append(row([r, el('div', null, m.svg, { style: 'margin-left:auto' })], 'v-end'));
-        return () => { const v = note(env); r.num.textContent = env.gi ? env.ran : '–'; V.set(r.words, env.gi ? ['lanes ran in', el('br'), `generation ${env.gi} of ${env.K}`] : ['lanes: the window', el('br'), 'is loaded']); m.set(v.map(a => a[0]), 320, true); };
+        return () => { const v = note(env); V.txt(r.num, env.gi ? env.ran : '–'); V.set(r.words, env.gi ? ['lanes ran in', el('br'), `generation ${env.gi} of ${env.K}`] : ['lanes: the window', el('br'), 'is loaded']); m.set(v.map(a => a[0]), 320, true); };
       },
       2(body, env) {
         const p = picture(env, 2, 8), r = V.read(''), c = cap('');
         body.append(col([row([p.e, el('div', 'v-col v-grow', [r, c], { style: '--g:8px' })], null, { style: '--g:12px' }), legend()], null, { style: '--g:10px' }));
         r.classList.add('is-stack');
-        return () => { p.set(); note(env); r.num.textContent = env.gi ? env.ran : '–'; V.set(r.words, 'lanes ran'); c.textContent = env.gi ? `generation ${env.gi} of ${env.K} · ${env.skipped} skipped` : 'loaded from the grid'; };
+        return () => { p.set(); note(env); V.txt(r.num, env.gi ? env.ran : '–'); V.set(r.words, 'lanes ran'); V.txt(c, env.gi ? `generation ${env.gi} of ${env.K} · ${env.skipped} skipped` : 'loaded from the grid'); };
       },
       3(body, env, s) {
         const p = picture(env, 4, 12), kv = V.kv([['g', 'generation'], ['band', 'rows in the band'], ['ran', 'lanes that ran'], ['skip', 'lanes skipped'], ['sum', 'ran, this dispatch']]);
@@ -837,12 +837,12 @@ const seconds = (a, b, step) => { const o = []; for (let v = a; v <= b + 1e-9; v
         const r = V.read(''), w = el('span');
         r.words.style.maxWidth = 'none';
         body.append(r);
-        return () => { r.num.textContent = N(sesRow(env)[SES.RATE]); who(env, w, 'peak'); V.set(r.words, ['generations a second', el('br'), w]); };
+        return () => { V.txt(r.num, N(sesRow(env)[SES.RATE])); who(env, w, 'peak'); V.set(r.words, ['generations a second', el('br'), w]); };
       },
       2(body, env, s) {
         const p = picture(env, s.bw, s.bh - 26), w = cap(''), n = cap('');
         body.append(col([p.svg, row([w, n], 'v-between')], null, { style: '--g:8px' }));
-        return () => { p.set(); who(env, w); n.textContent = `${N(sesRow(env)[SES.RATE])} generations a second`; };
+        return () => { p.set(); who(env, w); V.txt(n, `${N(sesRow(env)[SES.RATE])} generations a second`); };
       },
       3(body, env, s) {
         const p = picture(env, s.bw, s.bh - 30, { fine: true, races: true }), w = cap('');
@@ -906,18 +906,18 @@ const seconds = (a, b, step) => { const o = []; for (let v = a; v <= b + 1e-9; v
         const r = V.read('');
         r.words.style.maxWidth = 'none';
         body.append(r);
-        return () => { const s = sesRow(env); r.num.textContent = s[SES.HELD]; V.set(r.words, ['races held', el('br'), `the state changed hands ${s[SES.CHG] === 1 ? 'once' : s[SES.CHG] + '×'}`]); };
+        return () => { const s = sesRow(env); V.txt(r.num, s[SES.HELD]); V.set(r.words, ['races held', el('br'), `the state changed hands ${s[SES.CHG] === 1 ? 'once' : s[SES.CHG] + '×'}`]); };
       },
       2(body, env, s) {
         const t = V.table(['at', 'held by', 'won by'], 'v-num', 5), l = line(env, s.bw), c = cap('');
         body.append(col([c, l.svg, t], null, { style: '--g:8px' }));
-        return () => { l.set(); const S = sesRow(env); c.textContent = `${S[SES.HELD]} races held in ${V.fx(env.t, 1)} s · a tick a race`;
+        return () => { l.set(); const S = sesRow(env); V.txt(c, `${S[SES.HELD]} races held in ${V.fx(env.t, 1)} s · a tick a race`);
           t.fill(rowsOf(env, 5, x => [`${V.fx(x.t, 1)} s`, eng(env, x.from), x.changed ? eng(env, x.to) : [eng(env, x.to), ' · keeps it']])); };
       },
       3(body, env, s) {
         const t = V.table(['at', 'generation', 'stride then', 'held by', 'won by', 'rate before', 'after'], 'v-num', 7), l = line(env, s.bw), c = cap(''), L = env.j.lengths[0];
         body.append(col([c, l.svg, t, block(['A race of ', N(L.generations), ' generations: how far each engine had come when the first one finished'], [contend(env, L, s.bw), cap(gap, 'k-dim')])], null, { style: '--g:10px' }));
-        return () => { l.set(); const S = sesRow(env); c.textContent = `${S[SES.HELD]} races held in ${V.fx(env.t, 1)} s · a tick a race, the tall one where the state changed hands`;
+        return () => { l.set(); const S = sesRow(env); V.txt(c, `${S[SES.HELD]} races held in ${V.fx(env.t, 1)} s · a tick a race, the tall one where the state changed hands`);
           t.fill(rowsOf(env, 7, x => [`${V.fx(x.t, 1)} s`, N(x.g), N(x.stride), eng(env, x.from), x.changed ? eng(env, x.to) : [eng(env, x.to), ' · keeps it'], N(x.before), N(x.after)])); };
       },
       4(body, env) {
@@ -1082,7 +1082,7 @@ const seconds = (a, b, step) => { const o = []; for (let v = a; v <= b + 1e-9; v
         const r = V.read(''), b = bar(s.bw);
         r.words.style.maxWidth = 'none'; r.room(2);
         body.append(col([r, b], null, { style: '--g:6px' }));
-        return () => { const { P, done, cur } = state(env); r.num.textContent = done.length; V.set(r.words, [`of ${P.length} timings taken`, el('br'), cur ? [WHO[cur.wi][1], ' on ', V.pow(2, Math.log2(cur.L.generations))] : 'all of them']); b.put(env.t / env.total); };
+        return () => { const { P, done, cur } = state(env); V.txt(r.num, done.length); V.set(r.words, [`of ${P.length} timings taken`, el('br'), cur ? [WHO[cur.wi][1], ' on ', V.pow(2, Math.log2(cur.L.generations))] : 'all of them']); b.put(env.t / env.total); };
       },
       2(body, env, s) {
         const p = chart(env, s.bw, s.bh - 24);
@@ -1342,23 +1342,23 @@ const seconds = (a, b, step) => { const o = []; for (let v = a; v <= b + 1e-9; v
     const svg = sv('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` }, [sv('g', null, still.filter(Boolean)), sv('g', null, lit), sv('g', null, over)]);
     return { svg, set() {
       const r = env.r, cs = coresOf(env), L = r[c.load], E = engOfRow(env), g = onGpu(env), tb = tileBytes(env), upB = r[c.up] * MB, dnB = r[c.down] * MB;
-      gs.forEach(([gg, num], i) => { gg.set(cs[i]); num.textContent = pct(cs[i]); });
-      allN.textContent = pct(mean(cs)); procN.textContent = pct(r[c.process]);
-      hc.set(r[c.set] / 1024, r[c.used] / 1024); usedN.textContent = gib(r[c.used]); setN.textContent = gib(r[c.set]); hostN.textContent = mibs(r[c.host]);
-      const op = (.05 + .85 * L / 100).toFixed(3); sms.style.fillOpacity = op; loadN.textContent = pct(L);
+      gs.forEach(([gg, num], i) => { gg.set(cs[i]); V.txt(num, pct(cs[i])); });
+      V.txt(allN, pct(mean(cs))); V.txt(procN, pct(r[c.process]));
+      hc.set(r[c.set] / 1024, r[c.used] / 1024); V.txt(usedN, gib(r[c.used])); V.txt(setN, gib(r[c.set])); V.txt(hostN, mibs(r[c.host]));
+      const op = (.05 + .85 * L / 100).toFixed(3); sms.style.fillOpacity = op; V.txt(loadN, pct(L));
       up.set(pwid(a, upB), env.t); dn.set(pwid(a, dnB), env.t); vp.set(pwid(a, tb), env.t); hp.set(0, env.t);
-      for (const [[n, u], b] of [[upT, upB], [dnT, dnB]]) { const w = rate(b); n.textContent = w[0]; u.textContent = w[1]; }
-      const w = rate(tb); vN.textContent = w[0]; vU.textContent = `${w[1]} now, computed:`; mcN.textContent = N(r[c.controller]);
-      sumT.textContent = tb ? `${N(dispatches(env))} dispatches a second × ${r[c.woken]} tiles × ${N(TL.read + TL.written)} B` : 'no tile is being stepped';
-      vc.set(r[c.grids] / 1024, r[c.vram] / 1024); vramN.textContent = gib(r[c.vram]); gridsN.textContent = mibs(r[c.grids]);
+      for (const [[n, u], b] of [[upT, upB], [dnT, dnB]]) { const w = rate(b); V.txt(n, w[0]); V.txt(u, w[1]); }
+      const w = rate(tb); V.txt(vN, w[0]); V.txt(vU, `${w[1]} now, computed:`); V.txt(mcN, N(r[c.controller]));
+      V.txt(sumT, tb ? `${N(dispatches(env))} dispatches a second × ${r[c.woken]} tiles × ${N(TL.read + TL.written)} B` : 'no tile is being stepped');
+      vc.set(r[c.grids] / 1024, r[c.vram] / 1024); V.txt(vramN, gib(r[c.vram])); V.txt(gridsN, mibs(r[c.grids]));
       const has = r[c.grids] > 0;
-      gridN.textContent = has ? `${j.grid[0]} × ${j.grid[1]}` : '–'; liveN.textContent = has ? N(r[c.live]) : '–'; wokeN.textContent = has ? N(r[c.woken]) : '–';
-      for (const [k, fn, e] of footN) e.textContent = fn(r[c[k]]);
-      for (const [m, show] of [[hmark, !g], [gmark, g]]) { m[0].style.visibility = m[1].style.visibility = show ? 'visible' : 'hidden'; m[0].style.fill = `var(${E.c})`; m[1].textContent = show ? `${E.name} holds the state here` : ''; }
+      V.txt(gridN, has ? `${j.grid[0]} × ${j.grid[1]}` : '–'); V.txt(liveN, has ? N(r[c.live]) : '–'); V.txt(wokeN, has ? N(r[c.woken]) : '–');
+      for (const [k, fn, e] of footN) V.txt(e, fn(r[c[k]]));
+      for (const [m, show] of [[hmark, !g], [gmark, g]]) { m[0].style.visibility = m[1].style.visibility = show ? 'visible' : 'hidden'; m[0].style.fill = `var(${E.c})`; V.txt(m[1], show ? `${E.name} holds the state here` : ''); }
       wayIn.forEach((p, i) => { p.style.visibility = tb > 0 ? 'visible' : 'hidden'; p.style.strokeDashoffset = f1((i ? 1 : -1) * ((env.t * 56) % 14)); });
       wayRing.style.visibility = g ? 'visible' : 'hidden';
-      if (frN) frN.textContent = rate(frameBytes(env)).join(' ');
-      if (smCores) { smCores.style.fillOpacity = op; const wg = dispatches(env) * r[c.woken] / nsm; wgN.textContent = N(wg); lanesN.textContent = V.fx(wg * TL.window[0] / 32 * TL.window[1] * TL.k / 1e6, 1); }
+      if (frN) V.txt(frN, rate(frameBytes(env)).join(' '));
+      if (smCores) { smCores.style.fillOpacity = op; const wg = dispatches(env) * r[c.woken] / nsm; V.txt(wgN, N(wg)); V.txt(lanesN, V.fx(wg * TL.window[0] / 32 * TL.window[1] * TL.k / 1e6, 1)); }
     } };
   };
 
@@ -1389,11 +1389,11 @@ const seconds = (a, b, step) => { const o = []; for (let v = a; v <= b + 1e-9; v
     const svg = sv('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` }, [sv('g', null, still.filter(Boolean)), sv('g', null, lit), sv('g', null, over)]);
     return { svg, set() {
       const r = env.r, cs = coresOf(env), L = r[c.load], tb = tileBytes(env);
-      gs.forEach((g, i) => g.set(cs[i])); allN.textContent = pct(mean(cs)); loadN.textContent = pct(L); sms.style.fillOpacity = (.05 + .85 * L / 100).toFixed(3);
+      gs.forEach((g, i) => g.set(cs[i])); V.txt(allN, pct(mean(cs))); V.txt(loadN, pct(L)); sms.style.fillOpacity = (.05 + .85 * L / 100).toFixed(3);
       hc.set(r[c.set] / 1024, r[c.used] / 1024); vc.set(r[c.grids] / 1024, r[c.vram] / 1024);
-      usedN.textContent = `${V.fx(r[c.used] / 1024, 1)} of ${V.fx(j.memory / 1024, 1)} GiB`; vramN.textContent = `${V.fx(r[c.vram] / 1024, 1)} of ${V.fx(j.vram / 1024, 1)} GiB`;
+      V.txt(usedN, `${V.fx(r[c.used] / 1024, 1)} of ${V.fx(j.memory / 1024, 1)} GiB`); V.txt(vramN, `${V.fx(r[c.vram] / 1024, 1)} of ${V.fx(j.vram / 1024, 1)} GiB`);
       up.set(pwid(a, r[c.up] * MB), env.t); dn.set(pwid(a, r[c.down] * MB), env.t); vp.set(pwid(a, tb), env.t); hp.set(0, env.t);
-      for (const [[n, u], b] of [[upT, r[c.up] * MB], [dnT, r[c.down] * MB]]) { const w = rate(b); n.textContent = w[0]; u.textContent = w[1]; }
+      for (const [[n, u], b] of [[upT, r[c.up] * MB], [dnT, r[c.down] * MB]]) { const w = rate(b); V.txt(n, w[0]); V.txt(u, w[1]); }
     } };
   };
 
@@ -1427,12 +1427,12 @@ const seconds = (a, b, step) => { const o = []; for (let v = a; v <= b + 1e-9; v
         const r = V.read(''), w = el('span'), c = env.col;
         r.words.style.maxWidth = 'none'; r.room(4);
         body.append(r);
-        return () => { const g = onGpu(env); r.num.textContent = pct(g ? env.r[c.load] : mean(coresOf(env))); who(env, w, null, 'peak'); V.set(r.words, [g ? 'of the time the card is busy' : 'of the processor is busy', el('br'), w]); };
+        return () => { const g = onGpu(env); V.txt(r.num, pct(g ? env.r[c.load] : mean(coresOf(env)))); who(env, w, null, 'peak'); V.set(r.words, [g ? 'of the time the card is busy' : 'of the processor is busy', el('br'), w]); };
       },
       2(body, env, s) {
         const d = compact(env, s.bw), w = cap(''), n = cap(''), c = env.col;
         body.append(col([d.svg, row([w, n], 'v-between'), keys(key(`--sw:${DIM}`, 'memory in use'), key(`--sw:${C.glow}`, 'this program\'s'), key(`--sw:${C.gpu}`, 'the GPU engine\'s'), key(`--sw:${CHROME}`, 'a link\'s measured rate', 'is-ring'))], null, { style: '--g:9px' }));
-        return () => { d.set(); who(env, w); n.textContent = `${N(env.r[c.rate])} generations a second`; };
+        return () => { d.set(); who(env, w); V.txt(n, `${N(env.r[c.rate])} generations a second`); };
       },
       3(body, env, s) {
         const d = full(env, s.bw, s.bh - 24, false), w = cap(''), c = env.col;

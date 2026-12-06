@@ -23,7 +23,7 @@ CSS = r'''
 .k-input>.k-icon{width:14px;height:14px;flex:none;color:var(--c-ink3)}
 .k-input>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .k-input>span:empty::before{content:attr(data-hint);color:var(--c-ink3)}
-.k-input>small{flex:none;font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.k-input>small{flex:none;font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink3);white-space:nowrap}
 .k-input>.k-key{flex:none;font-size:var(--k-t-cap)}
 .k-input.is-caret>span::after{content:"";display:inline-block;width:1px;height:1.15em;margin-left:1px;vertical-align:-.2em;background:var(--c-accent)}
 .k-input.k-large{height:32px;padding:0 12px;--ctr:8px;font-size:var(--k-t-label)} .k-input.k-large>.k-icon{width:16px;height:16px}
@@ -59,8 +59,8 @@ CSS = r'''
 .k-slider.is-off{opacity:.4}
 /* a figure: the number, its unit, two small steps at its end */
 .k-number{display:inline-flex;align-items:stretch;flex:none;height:var(--k-field);--ctr:6px;background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent);
-  clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%);font:600 var(--k-t-body)/1 var(--c-font);color:var(--c-ink);font-variant-numeric:tabular-nums}
-.k-number>b{display:flex;align-items:center;justify-content:flex-end;min-width:4ch;padding:0 4px 0 10px;font-weight:600}
+  clip-path:polygon(0 0,calc(100% - var(--ctr)) 0,100% var(--ctr),100% 100%,0 100%);font:600 var(--k-t-body)/1 var(--c-font);color:var(--c-ink)}
+.k-number>b{display:flex;align-items:center;justify-content:flex-end;min-width:4ch;padding:0 4px 0 10px;font-family:var(--c-num);font-weight:400}
 .k-number>small{display:flex;align-items:center;padding:0 8px 0 0;font:500 var(--k-t-body)/1 var(--c-font);color:var(--c-ink3)}
 .k-number>i{display:grid;grid-template-rows:1fr 1fr;width:14px;border-left:1px solid color-mix(in srgb,var(--k-chrome2) 35%,transparent)}
 .k-number>i::before,.k-number>i::after{content:"";justify-self:center;align-self:center;border:3.5px solid transparent}
@@ -104,7 +104,7 @@ CSS = r'''
 .k-btn.k-small{height:var(--k-field);padding:0 10px;--ctr:6px;font-size:var(--k-t-cap)}
 /* a small word on a fill: a count, a kind, a state */
 .k-badge{display:inline-flex;align-items:center;gap:4px;flex:none;height:16px;padding:0 6px;font:600 var(--k-t-cap)/1 var(--c-font);letter-spacing:.03em;white-space:nowrap;
-  color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent);font-variant-numeric:tabular-nums}
+  color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s3),transparent)}
 .k-badge.is-hot{color:var(--c-hot);background:color-mix(in srgb,var(--c-hot) 20%,transparent)}
 .k-badge.is-cool{color:var(--c-cool2);background:color-mix(in srgb,var(--c-cool) 18%,transparent)}
 .k-badge.is-warn{color:var(--c-warn);background:color-mix(in srgb,var(--c-warn) 18%,transparent)}
@@ -117,7 +117,7 @@ CSS = r'''
 /* a state of the rule to switch: its colour, its number; chosen, a warm line under it */
 .k-chips{display:flex;flex-wrap:wrap;gap:4px}
 .k-chip{position:relative;display:inline-flex;align-items:center;gap:5px;flex:none;box-sizing:border-box;width:46px;height:22px;padding:0 6px 0 4px;
-  font:600 var(--k-t-cap)/1 var(--c-font);color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent);font-variant-numeric:tabular-nums}
+  font:400 var(--k-t-cap)/1 var(--c-num);color:var(--c-ink2);background:color-mix(in srgb,var(--k-chrome) var(--k-s2),transparent)}
 .k-chip>i{flex:none;width:13px;height:13px;background:var(--st,#000);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-ink) 22%,transparent)}
 .k-chip.is-on{color:var(--c-ink);background:color-mix(in srgb,var(--k-chrome) var(--k-s4),transparent)}
 .k-chip.is-on::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:2px;background:var(--c-hot)}
