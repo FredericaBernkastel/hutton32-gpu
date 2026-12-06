@@ -23,10 +23,11 @@ const dim = (pal, f) => { const p = pal.map(c => V.abgr((c & 255) * f, (c >> 8 &
 /* light (vis.js): a drawing over a canvas, for the sparks a canvas cannot hold; and a spark put at [x, y], or hidden */
 const layer = (w, h, kids) => sv('svg', { width: w, height: h, viewBox: `0 0 ${w} ${h}` }, kids);
 const place = (k, p) => { if (!p) { k.setAttribute('visibility', 'hidden'); return; } k.removeAttribute('visibility'); k.setAttribute('cx', p[0].toFixed(1)); k.setAttribute('cy', p[1].toFixed(1)); };
-/* the bar of a first step, the share it reads. Its end, where the share stands now, is a spark: over the kit's mark of
-   the end, which the bar draws after what it holds */
+/* the bar of a first step, the share it reads. Its end, where the share stands now, is a spark a pixel wide and as tall
+   as the bar, with no light spread around it: the last pixel of the kit's mark of the end, which the bar draws after
+   what it holds */
 const prog = cls => {
-  const f = el('i', null, sv('svg', { width: 4, height: 6, viewBox: '0 0 4 6', style: 'position:absolute;right:-1px;top:0;z-index:1;overflow:visible' }, V.spark(1.6, { cx: 2, cy: 3 })));
+  const f = el('i', null, sv('svg', { width: 1, height: 6, viewBox: '0 0 1 6', style: 'position:absolute;right:0;top:0;z-index:1' }, sv('rect', { class: 'v-spark', width: 1, height: 6, 'data-lit': 'spark', 'data-halo': 'none' })));
   const p = el('div', 'k-prog' + (cls ? ' ' + cls : ''), el('i', null, f), { style: 'width:96px;margin:0 0 8px auto' });
   p.set = v => f.style.setProperty('--v', v.toFixed(1) + '%');
   return p;
@@ -62,18 +63,18 @@ const prog = cls => {
     return env;
   };
   const colour = (id, k) => !id ? 0xFF000000 : k < 2 ? V.abgr(40, 54, 86) : hsl((id * 0.61803398875) % 1, .5, .36 + .07 * Math.min(3, Math.log2(k)));
-  /* the tiles of 16 x 16 cells as squares of `q` pixels, a colour an ID that occurs more than once. A tile whose ID
-     changed in the step is framed in white: what changed, so its frame stands at the peak (white: 1000 nits) */
+  /* the tiles of 16 x 16 cells as squares of `q` pixels, a colour an ID that occurs more than once; a tile whose ID
+     changed in the step is framed in white. Nothing here is lit on a display in HDR: the IDs are a map, and a frame of
+     every ID that changed lit at the peak was a field of white boxes */
   const tiles = (env, q) => {
-    const cv = V.canvas(env.TX * q, env.TY * q, null, { light: true });
-    const ring = (c, x, y) => { c.fillRect(x, y, q - 1, 1); c.fillRect(x, y + q - 2, q - 1, 1); c.fillRect(x, y, 1, q - 1); c.fillRect(x + q - 2, y, 1, q - 1); };
+    const cv = V.canvas(env.TX * q, env.TY * q);
     return { cv, set() {
-      const c = cv.ctx, L = cv.lit; c.clearRect(0, 0, cv.width, cv.height); L.clearRect(0, 0, cv.width, cv.height); L.fillStyle = V.LIT.peak;
+      const c = cv.ctx; c.clearRect(0, 0, cv.width, cv.height);
       for (let i = 0; i < env.ids.length; i++) {
         const id = env.ids[i]; if (!id) continue;
         const x = (i % env.TX) * q, y = ((i / env.TX) | 0) * q, v = colour(id, env.cnt.get(id));
         c.fillStyle = `rgb(${v & 255},${v >> 8 & 255},${v >> 16 & 255})`; c.fillRect(x, y, q - 1, q - 1);
-        if (env.moved[i]) { c.fillStyle = '#fff'; ring(c, x, y); ring(L, x, y); }
+        if (env.moved[i]) { c.fillStyle = '#fff'; c.fillRect(x, y, q - 1, 1); c.fillRect(x, y + q - 2, q - 1, 1); c.fillRect(x, y, 1, q - 1); c.fillRect(x + q - 2, y, 1, q - 1); }
       }
     } };
   };
@@ -82,9 +83,9 @@ const prog = cls => {
     packs: ['a', 'b', 'bids'], fps: 3, env: setup, gen, cost: cost('ids'),
     steps: {
       1(body, env) {
-        const r = V.read(''), p = prog();
+        const r = V.read(''), p = el('div', 'k-prog', el('i', null, el('i')), { style: 'width:96px;margin:0 0 8px auto' });
         body.append(row([r, p], 'v-end'));
-        return () => { V.txt(r.num, N(env.distinct)); V.set(r.words, ['distinct tiles of 16 × 16 cells', el('br'), `among ${N(env.placed)} that are not empty`]); p.set(100 * env.distinct / env.placed); };
+        return () => { V.txt(r.num, N(env.distinct)); V.set(r.words, ['distinct tiles of 16 × 16 cells', el('br'), `among ${N(env.placed)} that are not empty`]); p.firstChild.firstChild.style.setProperty('--v', (100 * env.distinct / env.placed).toFixed(1) + '%'); };
       },
       2(body, env) {
         const t = tiles(env, 7), n = cap('');
@@ -97,10 +98,10 @@ const prog = cls => {
         return () => { t.set(); V.txt(n, `level 4: a square a tile of 16 × 16 cells, ${env.TX} × ${env.TY} in view · ${N(env.distinct)} distinct among ${N(env.placed)} not empty`); V.txt(m, `${env.changed} IDs changed in this step`); };
       },
       4(body, env) {
-        const P = 2, r = V.raster(env.FW, env.FH, P), pal = dim(env.pal, .8), svg = sv('svg', { width: env.FW * P, height: env.FH * P }), st = V.stage(env.FW * P, env.FH * P, [r.c, svg]);
+        // the cells, dimmed a little and tinted by their tile's ID; nothing glows, those that changed included
+        const P = 2, r = V.raster(env.FW, env.FH, P, null, { changed: false }), pal = dim(env.pal, .8), svg = sv('svg', { width: env.FW * P, height: env.FH * P }), st = V.stage(env.FW * P, env.FH * P, [r.c, svg]);
         const tint = V.canvas(env.FW * P, env.FH * P); tint.style.cssText += ';position:absolute;left:0;top:0;mix-blend-mode:screen;opacity:.55'; st.insertBefore(tint, svg);
-        // the cells are cells, dimmed a little: those that changed glow. The frames of the IDs that changed stand at the peak
-        const p5 = sv('path', { class: 'k-g-fine' }), p6 = sv('path', { class: 'k-g-tick' }), pm = sv('path', { style: 'fill:none;stroke:#fff;stroke-width:1', 'data-lit': 'peak' }); svg.append(p5, p6, pm);
+        const p5 = sv('path', { class: 'k-g-fine' }), p6 = sv('path', { class: 'k-g-tick' }), pm = sv('path', { style: 'fill:none;stroke:#fff;stroke-width:1' }); svg.append(p5, p6, pm);
         const kv = V.kv(['After this step', ['g', 'generation'], ['root', 'the root', 'level 10: 1,024 cells a side'], ['placed', 'tiles of 16 × 16 not empty'], ['distinct', 'distinct among them'], ['share', 'share that is distinct'], ['most', 'the ID most tiles share'], ['moved', 'IDs changed in this step']]);
         const t = V.table(['level', 'side', 'not empty', 'distinct', 'nodes kept'], 'v-num');
         const mini = [5, 6].map(l => { const q = l === 5 ? 8 : 16, c = V.canvas(env.FW / (1 << l) * q + q, env.FH / (1 << l) * q + q); return [c, q, 1 << l]; });
@@ -320,12 +321,13 @@ const prog = cls => {
   const TONE = [0xFF000000, V.abgr(56, 76, 124), V.abgr(108, 141, 224), V.abgr(130, 190, 233), V.abgr(218, 139, 100)];
   const KEYS = [['#384C7C', 'a node in its home slot'], ['#6C8DE0', 'one slot from home'], ['#82BEE9', 'two'], ['var(--c-hot)', 'three or more'], ['#fff', 'entered in this step']];
   /* `side` x `side` slots from the table's first, a pixel a slot. Not cells: the white mark of a slot entered in a step
-     goes with the next, and would glow a second time as it went. So nothing glows for having changed; the marks of
-     the new entries stand at the peak instead (white: 1000 nits), for as long as they are drawn */
+     goes with the next, and would glow a second time as it went. So nothing glows for having changed. A new entry is
+     marked white three pixels wide, to be found, and its own slot, the middle pixel, is a spark: a pixel at the peak
+     (white: 1000 nits), for as long as it is drawn */
   const picture = (env, side) => { const r = V.raster(side, side, 1, null, { changed: false }), on = []; return { r, set() {
     const s = env.slots, n = side * side; for (let i = 0; i < n; i++) { const v = s[i]; r.d[i] = TONE[v > 4 ? 4 : v]; }
     for (const o of on) r.lit(o, 0); on.length = 0;
-    for (const i of env.fresh) if (i < n) { const x = i % side, y = (i / side) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < side && yy >= 0 && yy < side) { const o = yy * side + xx; r.d[o] = 0xFFFFFFFF; r.lit(o, 255); on.push(o); } } }
+    for (const i of env.fresh) if (i < n) { const x = i % side, y = (i / side) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < side && yy >= 0 && yy < side) r.d[yy * side + xx] = 0xFFFFFFFF; } r.lit(y * side + x, 255); on.push(y * side + x); }
     r.flush(); } }; };
   const load = env => V.pct(env.T.nodes, env.T.slots);
   V.def('vismemo.table', {

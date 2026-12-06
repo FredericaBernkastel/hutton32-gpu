@@ -326,12 +326,14 @@ const hexOf = s => {
 };
 let litN = 0;
 const KIT_LIT = { hot: '--c-hot', glow: '--c-glow', focus: '--c-accent' };
+/* a mark's light: its colour and times, and "bare" where it is marked data-halo="none": a spark a pixel wide stays a
+   pixel wide, with no light spread around it */
 function litKey(e) {
-  const how = e.getAttribute('data-lit');
-  if (how === 'spark') return '#FFFFFF@' + LT.peak;
-  if (KIT_LIT[how]) return V.css(KIT_LIT[how]) + '@' + LT.lit;
+  const how = e.getAttribute('data-lit'), bare = e.getAttribute('data-halo') === 'none' ? '@bare' : '';
+  if (how === 'spark') return '#FFFFFF@' + LT.peak + bare;
+  if (KIT_LIT[how]) return V.css(KIT_LIT[how]) + '@' + LT.lit + bare;
   const cs = getComputedStyle(e), paint = cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 ? cs.stroke : cs.fill, hex = hexOf(paint);
-  return hex ? hex + '@' + (how === 'peak' ? LT.peak : LT.lit) : null;
+  return hex ? hex + '@' + (how === 'peak' ? LT.peak : LT.lit) + bare : null;
 }
 V.lights = root => {
   if (!LT.on) return;
@@ -361,18 +363,19 @@ V.lights = root => {
       if (!key) continue;
       let G = S.groups.get(key);
       if (!G) {
-        const id = 'vl' + (++litN), [hex, t] = key.split('@');
+        const id = 'vl' + (++litN), [hex, t, bare] = key.split('@');
         const m = sv('mask', { id, maskUnits: 'userSpaceOnUse', x: S.x - S.w, y: S.y - S.h, width: 3 * S.w, height: 3 * S.h, style: 'mask-type:alpha' });
         // the layer is laid out from the drawing's corner, the mask from the layer's: the marks are moved by the corner
         const g = sv('g', { transform: `translate(${-S.x},${-S.y})` }); m.append(g); S.defs.append(m);
         const lay = () => { const i = document.createElementNS(XH, 'i'); i.style.cssText = `position:absolute;inset:0;pointer-events:none;background:${V.swatch(hex, +t)} 0 0/100% 100% no-repeat;-webkit-mask:url(#${id});mask:url(#${id})`; return i; };
         /* what stands at the peak spreads a little light around it, as the program's glow does: the same layer again,
            blurred (a filter comes before a mask, so the blur is of a box that holds the cut layer). Lines lit at 3
-           times have a narrower one. Cells have none */
+           times have a narrower one. Cells have none, nor does a mark marked bare */
         const halo = document.createElementNS(XH, 'b');
         halo.style.cssText = `position:absolute;inset:0;pointer-events:none;filter:blur(${+t >= LT.peak ? 3 : 1.5}px);opacity:${+t >= LT.peak ? .8 : .45}`;
         halo.append(lay());
-        S.box.append(halo, lay()); G = { g, n: 0 }; S.groups.set(key, G);
+        if (!bare) S.box.append(halo);
+        S.box.append(lay()); G = { g, n: 0 }; S.groups.set(key, G);
       }
       if (!e.id) e.id = 'vm' + (++litN);
       L.use = sv('use', { href: '#' + e.id });

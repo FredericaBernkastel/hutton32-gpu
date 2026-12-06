@@ -207,7 +207,7 @@
   "where": "palette",
   "group": "View",
   "item": "scale.any",
-  "icon": "scaling"
+  "icon": "ruler-dimension-line"
  },
  {
   "action": "keys.palette",

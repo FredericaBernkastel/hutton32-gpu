@@ -96,38 +96,41 @@ function netDraw(env, key, o = {}) {
     curve[i] = `M${xa},${ya}C${(xa + m).toFixed(1)},${ya} ${(xb - m).toFixed(1)},${yb} ${xb},${yb}`; wsig[i] = s;
   }
   const sw = small ? .75 : u > 1 ? 1.4 : 1;
-  /* Light, on a display in HDR: a wire that carries a one is lit, in all four of its paths (a path's light is weighed by
-     its own opacity, so the shades stay). The wires and the gate of a signal that turned on, one now and zero when the
-     values last changed, go in paths of their own that look the same and stand at the peak. About half the gates change
-     their word with every generation, but only a few turn on: those are the news. */
+  /* Light, on a display in HDR, is spent on the wires: every wire that carries a one is lit, in all four of its paths (a
+     path's light is weighed by its own opacity, so the shades stay). A wire whose shade changed, drawn in another band
+     than when the values last moved, glows at 1000 nits, white, and its gate at the peak in its own colour: about half
+     the signals change their word with every generation, a tenth of them change their shade (20 to 42 of 367 in the
+     word; 1 to 11 in a share's count), and those are what moves in the drawing. The rows of bits are not lit. */
   const wst = k => (k && k < 4 ? `stroke-opacity:${[0, .35, .55, .8][k]};` : '') + (sw !== 1 ? `stroke-width:${((k ? .9 : .6) * sw).toFixed(2)}` : '') || null;
-  // lit: the wires of the top band only, where nearly every cell gives a one; the bands under it are most of the network
-  const wp = [0, 1, 2, 3, 4].map(k => sv('path', { class: 'k-c-link' + (k ? ' is-on' : ''), style: wst(k), 'data-lit': k === 4 ? 'lit' : null }));
-  const wn = [0, 1, 2, 3, 4].map(k => k ? sv('path', { class: 'k-c-link is-on', style: wst(k), 'data-lit': 'peak' }) : null);
+  const wp = [0, 1, 2, 3, 4].map(k => sv('path', { class: 'k-c-link' + (k ? ' is-on' : ''), style: wst(k), 'data-lit': k ? 'lit' : null }));
+  const wn = [0, 1, 2, 3, 4].map(k => k ? sv('path', { class: 'k-c-link is-on', style: wst(k), 'data-lit': 'spark' }) : null);
   const frag = net.gates.map(([op], j) => GATE[OP[op]](L.pos[nin + j][0], L.pos[nin + j][1], u));
   const gst = k => k ? `fill-opacity:${[0, .45, .65, .85, 1][k]}` : null;
   const gp = [0, 1, 2, 3, 4].map(k => sv('path', { class: 'k-c-node' + (k ? ' is-on' : ''), style: gst(k) }));
   const gn = [0, 1, 2, 3, 4].map(k => k ? sv('path', { class: 'k-c-node is-on', style: gst(k), 'data-lit': 'peak' }) : null);
   svg.append(...[0, 1, 2, 3, 4].flatMap(k => [wp[k], wn[k]]).filter(Boolean), ...[0, 1, 2, 3, 4].flatMap(k => [gp[k], gn[k]]).filter(Boolean));
-  // the values as they were when they last changed, and before: what turned on, and the bits of a plane that did
-  const cur = new Float64Array(ns), pv = new Float64Array(ns), nu = new Uint8Array(ns);
-  /* what turned on, and what each signal was the generation before: weighed with every generation of the run, drawn or
-     not (V.noted), from the first draw on, since a panel that had been away would otherwise be compared with the
-     generation it last drew. `side` is of the run alone (the word's signals, or their counts), so it can be asked here */
-  let sideOf = null;
-  V.noted(env, () => { if (!sideOf) return; for (let i = 0; i < ns; i++) { const v = sideOf(i); nu[i] = v && !cur[i] ? 1 : 0; pv[i] = cur[i]; cur[i] = v; } });
+  /* the values as they were when they last moved, the shade each was drawn in then, and whether that shade changed: a
+     signal that carries a one now in another band than before. Weighed with every generation of the run, drawn or not
+     (V.noted), from the first draw on, since a panel that had been away would otherwise be compared with the generation
+     it last drew; a generation in which no value moved (a share is counted every few) keeps what changed at the last
+     count. `side` and `level` are of the run alone (the word's signals, or their counts), so they can be asked here */
+  const cur = new Float64Array(ns), shade = new Int8Array(ns), nu = new Uint8Array(ns);
+  let sideOf = null, levelOf = null;
+  V.noted(env, () => {
+    if (!sideOf) return;
+    let moved = false;
+    for (let i = 0; i < ns && !moved; i++) if (sideOf(i) !== cur[i]) moved = true;
+    if (!moved) return;
+    for (let i = 0; i < ns; i++) { const k = levelOf(i); nu[i] = k && k !== shade[i] ? 1 : 0; shade[i] = k; cur[i] = sideOf(i); }
+  });
   let seen = false;
-  /* the rows of planes: a square a cell of the word, lit where the plane's bit is one. A bit that turned on is a spark (in
-     an input since the generation before, in an output where the cell's own plane is zero: a bit the network sets); in
-     a share, the bars are lit and a spark ends each output's */
+  /* the rows of planes: a square a cell of the word, in ink where the plane's bit is one; in a share, a bar the share */
   const hh = 2.5 * u, f1 = v => v.toFixed(1);
   const squares = (x, y) => { const a = []; for (let i = 0; i < 32; i++) a.push(`M${f1(x + i * q)},${f1(y - hh)}h${q - 1}v${f1(2 * hh)}h${1 - q}z`); return a; };
   const bar = (x, y, w) => w > 0 ? `M${f1(x)},${f1(y - hh)}h${f1(w)}v${f1(2 * hh)}h${f1(-w)}z` : '';
   const rin = L.in_y.map(y => squares(L.mx, y)), rout = L.out_y.map(y => squares(L.ox, y));
-  const offP = sv('path', { style: 'fill:var(--k-chrome);fill-opacity:.4' }), onP = sv('path', { style: 'fill:var(--c-ink)', 'data-lit': 'lit' });
-  const newP = sv('path', { style: 'fill:var(--c-ink)', 'data-lit': 'spark' }), ends = bits ? null : sparks(1.6 * Math.max(1, u));
-  svg.append(offP, onP, newP);
-  if (ends) svg.append(ends);
+  const offP = sv('path', { style: 'fill:var(--k-chrome);fill-opacity:.4' }), onP = sv('path', { style: 'fill:var(--c-ink)' });
+  svg.append(offP, onP);
   // what is named: the inputs by the cell they come from, the outputs
   ['cell', 'N', 'E', 'S', 'W'].forEach((lab, g) => {
     const y0 = L.in_y[g * 5], y1 = L.in_y[g * 5 + 4], bx = L.mx - (full ? 34 : 6);
@@ -164,21 +167,20 @@ function netDraw(env, key, o = {}) {
   return { e: st, L,
     /* level(i) → 0..4 for signal i; side(i) the signal's word, or its share */
     set(level, side) {
-      // what turned on is weighed with every generation from here on, drawn or not (see `turned` above)
-      if (!seen) { for (let i = 0; i < ns; i++) { const v = side(i); nu[i] = 0; pv[i] = v; cur[i] = v; } seen = true; sideOf = side; }
+      // what changed its shade is weighed with every generation from here on, drawn or not (see `shade` above)
+      if (!seen) { for (let i = 0; i < ns; i++) { nu[i] = 0; shade[i] = level(i); cur[i] = side(i); } seen = true; sideOf = side; levelOf = level; }
       const w = ['', '', '', '', ''], wN = ['', '', '', '', ''], g = ['', '', '', '', ''], gN = ['', '', '', '', ''];
       for (let i = 0; i < nW; i++) { const s = wsig[i], k = level(s); (nu[s] && k ? wN : w)[k] += curve[i]; }
       for (let j = 0; j < frag.length; j++) { const k = level(nin + j); (nu[nin + j] && k ? gN : g)[k] += frag[j]; }
       for (let k = 0; k < 5; k++) { wp[k].setAttribute('d', w[k]); gp[k].setAttribute('d', g[k]); if (k) { wn[k].setAttribute('d', wN[k]); gn[k].setAttribute('d', gN[k]); } }
-      let on = '', off = '', fl = '';
-      const put = (rows, x, y, v, old) => {
-        if (bits) for (let i = 0; i < 32; i++) { if (!(v >>> i & 1)) off += rows[i]; else if (old >>> i & 1) on += rows[i]; else fl += rows[i]; }
+      let on = '', off = '';
+      const put = (rows, x, y, v) => {
+        if (bits) for (let i = 0; i < 32; i++) { if (v >>> i & 1) on += rows[i]; else off += rows[i]; }
         else { off += bar(x, y, mat); on += bar(x, y, mat * v); }
       };
-      for (let i = 0; i < nin; i++) put(rin[i], L.mx, L.in_y[i], side(i), pv[i]);
-      for (let k = 0; k < 5; k++) put(rout[k], L.ox, L.out_y[k], side(net.out[k]), side(k));
-      offP.setAttribute('d', off); onP.setAttribute('d', on); newP.setAttribute('d', fl);
-      if (ends) { const pts = []; net.out.forEach((s, k) => { if (side(s) > 0) pts.push([L.ox + mat * side(s), L.out_y[k]]); }); ends.put(pts); }
+      for (let i = 0; i < nin; i++) put(rin[i], L.mx, L.in_y[i], side(i));
+      for (let k = 0; k < 5; k++) put(rout[k], L.ox, L.out_y[k], side(net.out[k]));
+      offP.setAttribute('d', off); onP.setAttribute('d', on);
       if (cells[0].length) {
         const rw = [env.wordRow(0), env.wordRow(0, true)];
         rw.forEach((a, j) => {
@@ -784,8 +786,16 @@ function kindKeys(env) {
   /* the table as a bar of its bytes: a megabyte a block, one block for each state of the cell itself */
   const bar = (env, w, q, named) => {
     const top = q + 34, bh = named ? 26 : 16, h = top + bh + (named ? 30 : 16), cv = V.canvas(w, h), svg = sv('svg', { width: w, height: h }), st = V.stage(w, h, [cv, svg]);
-    // light: the leaders from the word's cells are lit, and the entries they load in this generation are sparks
-    const fan = sv('path', { class: 'k-lead', style: 'stroke-width:.8;stroke-opacity:.8', 'data-lit': 'lit' }), marks = sv('path', { class: 'k-c-now', style: 'stroke-width:1', 'data-lit': 'spark' }); svg.append(fan, marks);
+    /* the word's loads: a fibre from each cell to its entry, a hairline in the colour of the cell's state (an empty cell's
+       in the chrome's), lit in it; the entries they load in this generation are sparks. A path a state, made as a state
+       first loads */
+    const fans = new Map(), fanG = sv('g'), marks = sv('path', { class: 'k-c-now', style: 'stroke-width:1', 'data-lit': 'spark' }); svg.append(fanG, marks);
+    const fanOf = s => {
+      let p = fans.get(s);
+      if (!p) { const c = env.rgb[s]; p = sv('path', { style: `fill:none;stroke-width:.5;stroke:${s ? `rgb(${c[0]},${c[1]},${c[2]})` : 'var(--k-chrome2)'}`, 'data-lit': 'lit' }); fans.set(s, p); fanG.append(p); }
+      return p;
+    };
+    const fibre = (xa, ya, xb, yb) => { const m = (yb - ya) * .55; return `M${xa.toFixed(1)},${ya}C${xa.toFixed(1)},${(ya + m).toFixed(1)} ${xb.toFixed(1)},${(yb - m).toFixed(1)} ${xb.toFixed(1)},${yb}`; };
     const bw = w / 32, wx = Math.round((w - 32 * q) / 2);
     for (let b = 0; b <= 32; b += named ? 1 : 4) {
       if (b < 32 && named) svg.append(sv('text', { class: 'k-cap', x: (b + .5) * bw, y: top + bh + 12, 'text-anchor': 'middle' }, String(b)));
@@ -801,13 +811,17 @@ function kindKeys(env) {
       const mx = Math.log(1 + Math.max(...sc.bins));
       for (let x = 0; x < w; x++) { let v = 0; const i0 = Math.floor(x / w * 1024), i1 = Math.max(i0 + 1, Math.floor((x + 1) / w * 1024)); for (let i = i0; i < i1; i++) v = Math.max(v, sc.bins[i]); if (v) { c.fillStyle = `rgba(130,190,233,${(.25 + .75 * Math.log(1 + v) / mx).toFixed(2)})`; c.fillRect(x, top + 1, 1, bh - 2); } }
       if (q >= 8) word.draw(a, GRID); else word.cells(a, 32, 0, 0, env.pal).flush();
-      let d = '', m = '';
-      for (const l of L) { const x = l[6] / BYTES * w, x0 = wx + l[0] * q + q / 2; d += `M${x0.toFixed(1)},${q + 3}L${x.toFixed(1)},${top - 2}`; m += `M${x.toFixed(1)},${top - 2}v${bh + 4}`; }
-      fan.setAttribute('d', d); marks.setAttribute('d', m);
+      const d = new Map(); let m = '';
+      for (const l of L) { const x = l[6] / BYTES * w, x0 = wx + l[0] * q + q / 2; d.set(l[1], (d.get(l[1]) || '') + fibre(x0, q + 3, x, top - 2)); m += `M${x.toFixed(1)},${top - 2}v${bh + 4}`; }
+      for (const s of d.keys()) fanOf(s);
+      for (const [s, p] of fans) { const v = d.get(s) || ''; if (p.getAttribute('d') !== v) p.setAttribute('d', v); }
+      marks.setAttribute('d', m);
     } };
   };
   const cost = env => mine(env, 'fetched every generation');
   const distinct = L => new Set(L.map(l => l[6])).size;
+  /* the key of the fibres: the colours of the rule's first states, as the fibres take them */
+  const fibres = env => `linear-gradient(90deg,${[1, 2, 3, 4, 5].map(s => `rgb(${env.rgb[s].join(',')})`).join(',')})`;
   /* the megabyte drawn: that of the state most cells in view have; and its entries addressed since the page began to play */
   const block = env => {
     if (env.blk == null) { const sc = scan(env); let b = 1; for (let i = 1; i < 32; i++) if (sc.block[i] > sc.block[b]) b = i; env.blk = b; env.acc = new Uint8Array(1 << 20); }
@@ -826,13 +840,13 @@ function kindKeys(env) {
       },
       2(body, env, s) {
         const b = bar(env, s.bw, 8, false), n = cap('');
-        body.append(col([b.e, n, V.keys([['var(--c-hot)', 'the word\'s 32 loads', 'line'], ['var(--c-holo2)', 'entries the cells in view address']])], null, { style: '--g:8px' }));
+        body.append(col([b.e, n, V.keys([[fibres(env), 'the word\'s 32 loads, in each cell\'s colour', 'line'], ['var(--c-holo2)', 'entries the cells in view address']])], null, { style: '--g:8px' }));
         return () => { b.set(); const sc = scan(env), L = loads(env); V.txt(n, `the word: ${distinct(L)} entries on ${new Set(L.map(l => l[6] >>> 6)).size} cache lines · in view: ${N(sc.entries)} entries on ${N(sc.pages)} pages of 4 KiB`); };
       },
       3(body, env, s) {
         const b = bar(env, s.bw, 16, true), sc0 = scan(env);
         const kv = V.kv([['we', 'the word: distinct entries'], ['wl', 'cache lines of 64 B'], ['wp', 'pages of 4 KiB'], ['ve', 'the cells in view: entries'], ['vl', 'cache lines'], ['vp', 'pages'], ['vb', 'bytes of the table on those pages']]);
-        body.append(col([b.e, row([el('div', null, kv, { style: 'width:330px' }), el('div', null, [V.keys([['var(--c-hot)', 'the word\'s 32 loads: a line from each cell to its entry', 'line'], ['var(--c-holo2)', 'entries the cells in view address, brighter where more cells do']]),
+        body.append(col([b.e, row([el('div', null, kv, { style: 'width:330px' }), el('div', null, [V.keys([[fibres(env), 'the word\'s 32 loads: a fibre from each cell to its entry, in the cell\'s colour', 'line'], ['var(--c-holo2)', 'entries the cells in view address, brighter where more cells do']]),
           el('p', 'k-body', 'An entry\'s address is made of the five states: the cell\'s own in the highest bits, then north, east, south, west. Cells in one state load from one megabyte.', { style: 'margin:10px 0 0' })], { style: 'flex:1' })], null, { style: '--g:28px' })], null, { style: '--g:14px' }));
         return () => { b.set(); const sc = scan(env), L = loads(env);
           kv.put.we(distinct(L)); kv.put.wl(new Set(L.map(l => l[6] >>> 6)).size); kv.put.wp(new Set(L.map(l => l[6] >>> 12)).size); kv.put.ve(N(sc.entries)); kv.put.vl(N(sc.lines)); kv.put.vp(N(sc.pages)); kv.put.vb(V.bytes(sc.pages * 4096)); };

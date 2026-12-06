@@ -55,6 +55,7 @@ ICONS = (
         ("zoom-in", L, ("view.zoom-in",), None),
         ("zoom-out", L, ("view.zoom-out",), None),
         ("scan", L, ("view.fit",), None),
+        ("ruler-dimension-line", L, ("view.scale",), None),
         ("square-dot", L, ("view.one",), None),
         ("crosshair-2-dot", B, ("view.cursor",), "Cell cursor"),
         ("radar", L, ("view.follow",), None),
