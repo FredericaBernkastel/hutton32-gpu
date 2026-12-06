@@ -86,7 +86,7 @@ const GATE = {
 function circle(x, y, r) { r = r.toFixed(1); return `M${(x - r).toFixed(1)},${y.toFixed(1)}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0z`; }
 const INK = (x, y, s, size = 10, anchor, fill = '--c-ink2') => sv('text', { x, y, 'text-anchor': anchor, style: `font:600 ${size}px var(--c-font);fill:var(${fill})` }, s);
 function netDraw(env, key, o = {}) {
-  const bits = o.bits !== false, L = V.packs.net.j[key], net = env.net, nin = net.n_in, ns = nin + net.gates.length, u = L.u, q = L.q, mat = 32 * q, full = key === '4', small = u < 1;
+  const hold = o.hold || 3, bits = o.bits !== false, L = V.packs.net.j[key], net = env.net, nin = net.n_in, ns = nin + net.gates.length, u = L.u, q = L.q, mat = 32 * q, full = key === '4', small = u < 1;
   const svg = sv('svg', { viewBox: `0 0 ${L.w} ${L.h}` });
   const st = el('div', 'k-stage', svg, { style: `width:${L.w}px;height:${L.h}px` });
   // the wires: a curve a segment, in five paths by how lit
@@ -96,32 +96,42 @@ function netDraw(env, key, o = {}) {
     curve[i] = `M${xa},${ya}C${(xa + m).toFixed(1)},${ya} ${(xb - m).toFixed(1)},${yb} ${xb},${yb}`; wsig[i] = s;
   }
   const sw = small ? .75 : u > 1 ? 1.4 : 1;
-  /* Light, on a display in HDR, is spent on the wires: every wire that carries a one is lit, in all four of its paths (a
-     path's light is weighed by its own opacity, so the shades stay). A wire whose shade changed, drawn in another band
-     than when the values last moved, glows at 1000 nits, white, and its gate at the peak in its own colour: about half
-     the signals change their word with every generation, a tenth of them change their shade (20 to 42 of 367 in the
-     word; 1 to 11 in a share's count), and those are what moves in the drawing. The rows of bits are not lit. */
+  /* Light, on a display in HDR, is spent on the wires that move: a wire whose shade changed in the last `hold` moves of
+     the values (drawn in another band than before; a generation of the word, a count of a share) glows at 1000 nits,
+     white, in all four of its paths (a path's light is weighed by its own opacity, so the shades stay), and its gate at
+     the peak in its own colour. Every other wire is drawn at under half its shade's strength and is not lit: lit by
+     its shade alone, a wire that is one all the while was hardly darker than one that changed. About half the signals
+     change their word with every generation, a tenth of them their shade: in the word 45 to 59 of some 320 wires that
+     carry a one have changed it in the last three generations, in a share 0 to 7 at a count. The rows of bits are not
+     lit. */
   const wst = k => (k && k < 4 ? `stroke-opacity:${[0, .35, .55, .8][k]};` : '') + (sw !== 1 ? `stroke-width:${((k ? .9 : .6) * sw).toFixed(2)}` : '') || null;
-  const wp = [0, 1, 2, 3, 4].map(k => sv('path', { class: 'k-c-link' + (k ? ' is-on' : ''), style: wst(k), 'data-lit': k ? 'lit' : null }));
+  // a wire that carries a one and has not moved: its shade at under half the strength
+  const still = k => k ? `stroke-opacity:${[0, .15, .24, .34, .42][k]};` + (sw !== 1 ? `stroke-width:${(.9 * sw).toFixed(2)}` : '') : wst(0);
+  const wp = [0, 1, 2, 3, 4].map(k => sv('path', { class: 'k-c-link' + (k ? ' is-on' : ''), style: still(k) }));
   const wn = [0, 1, 2, 3, 4].map(k => k ? sv('path', { class: 'k-c-link is-on', style: wst(k), 'data-lit': 'spark' }) : null);
   const frag = net.gates.map(([op], j) => GATE[OP[op]](L.pos[nin + j][0], L.pos[nin + j][1], u));
   const gst = k => k ? `fill-opacity:${[0, .45, .65, .85, 1][k]}` : null;
   const gp = [0, 1, 2, 3, 4].map(k => sv('path', { class: 'k-c-node' + (k ? ' is-on' : ''), style: gst(k) }));
   const gn = [0, 1, 2, 3, 4].map(k => k ? sv('path', { class: 'k-c-node is-on', style: gst(k), 'data-lit': 'peak' }) : null);
   svg.append(...[0, 1, 2, 3, 4].flatMap(k => [wp[k], wn[k]]).filter(Boolean), ...[0, 1, 2, 3, 4].flatMap(k => [gp[k], gn[k]]).filter(Boolean));
-  /* the values as they were when they last moved, the shade each was drawn in then, and whether that shade changed: a
-     signal that carries a one now in another band than before. Weighed with every generation of the run, drawn or not
-     (V.noted), from the first draw on, since a panel that had been away would otherwise be compared with the generation
-     it last drew; a generation in which no value moved (a share is counted every few) keeps what changed at the last
-     count. `side` and `level` are of the run alone (the word's signals, or their counts), so they can be asked here */
-  const cur = new Float64Array(ns), shade = new Int8Array(ns), nu = new Uint8Array(ns);
+  /* the values as they were when they last moved, the shade each was drawn in then, how many moves ago that shade last
+     changed, and whether it glows: a signal that carries a one now and changed its shade in the last `hold` moves.
+     Weighed with every generation of the run, drawn or not (V.noted), from the first draw on, since a panel that had
+     been away would otherwise be compared with the generation it last drew; a generation in which no value moved (a
+     share is counted every few) is no move. `side` and `level` are of the run alone (the word's signals, or their
+     counts), so they can be asked here */
+  const cur = new Float64Array(ns), shade = new Int8Array(ns), age = new Uint8Array(ns).fill(255), nu = new Uint8Array(ns);
   let sideOf = null, levelOf = null;
   V.noted(env, () => {
     if (!sideOf) return;
     let moved = false;
     for (let i = 0; i < ns && !moved; i++) if (sideOf(i) !== cur[i]) moved = true;
     if (!moved) return;
-    for (let i = 0; i < ns; i++) { const k = levelOf(i); nu[i] = k && k !== shade[i] ? 1 : 0; shade[i] = k; cur[i] = sideOf(i); }
+    for (let i = 0; i < ns; i++) {
+      const k = levelOf(i);
+      age[i] = k !== shade[i] ? 0 : Math.min(255, age[i] + 1);
+      nu[i] = k && age[i] < hold ? 1 : 0; shade[i] = k; cur[i] = sideOf(i);
+    }
   });
   let seen = false;
   /* the rows of planes: a square a cell of the word, in ink where the plane's bit is one; in a share, a bar the share */
@@ -168,7 +178,7 @@ function netDraw(env, key, o = {}) {
     /* level(i) → 0..4 for signal i; side(i) the signal's word, or its share */
     set(level, side) {
       // what changed its shade is weighed with every generation from here on, drawn or not (see `shade` above)
-      if (!seen) { for (let i = 0; i < ns; i++) { nu[i] = 0; shade[i] = level(i); cur[i] = side(i); } seen = true; sideOf = side; levelOf = level; }
+      if (!seen) { for (let i = 0; i < ns; i++) { nu[i] = 0; age[i] = 255; shade[i] = level(i); cur[i] = side(i); } seen = true; sideOf = side; levelOf = level; }
       const w = ['', '', '', '', ''], wN = ['', '', '', '', ''], g = ['', '', '', '', ''], gN = ['', '', '', '', ''];
       for (let i = 0; i < nW; i++) { const s = wsig[i], k = level(s); (nu[s] && k ? wN : w)[k] += curve[i]; }
       for (let j = 0; j < frag.length; j++) { const k = level(nin + j); (nu[nin + j] && k ? gN : g)[k] += frag[j]; }
@@ -594,7 +604,7 @@ function kindKeys(env) {
   const EVERY = 4, cut = [0, .01, .1, .5];
   const band = f => f <= 0 ? 0 : f <= cut[1] ? 1 : f <= cut[2] ? 2 : f <= cut[3] ? 3 : 4;
   const LIT = ['never one', 'up to 1 % of the cells', 'to 10 %', 'to 50 %', 'more'];
-  const picture = (env, key) => { const D = netDraw(env, key, { bits: false, rows: false }), n = env.FW * env.FH; return { D, set() { const Cn = env.sim.C; D.set(i => band(Cn[i] / n), i => Cn[i] / n); } }; };
+  const picture = (env, key) => { const D = netDraw(env, key, { bits: false, rows: false, hold: 1 }), n = env.FW * env.FH; return { D, set() { const Cn = env.sim.C; D.set(i => band(Cn[i] / n), i => Cn[i] / n); } }; };
   const carried = env => { let k = 0; for (const v of env.sim.C) if (v) k++; return k; };
   const cost = env => mine(env, `fetched every ${EVERY}th generation`);
   const gen = env => `generation ${N(env.counted)}`;
