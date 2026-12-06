@@ -31,10 +31,7 @@ fn the_arrows_move_the_view_by_a_tenth_of_its_width() {
   app.apply(Command::KeyUp(Key::Right));
   let after = shows_its_view(&mut app);
   let (w, _) = app.viewport_px();
-  let px_per_cell = match app.view.scale {
-    Scale::Px(n) => n as f64,
-    Scale::Cells(_) => 1.0,
-  };
+  let px_per_cell = app.view.scale.level().1;
   let moved = (after.x - before.x) as f64;
   assert!((moved - w / 10.0 / px_per_cell).abs() <= 1.0, "a tenth of the width: {moved} cells");
   assert_eq!(after.y, before.y);

@@ -34,9 +34,9 @@ fn every_action_is_found_by_a_few_letters_and_runs_on_enter() {
   assert!(app.palette.is_none());
   // a command this release does not do is listed dimmed, the reason in its row
   app.apply(Command::Key(Press::new(Key::Char('k'), Mods::CTRL)));
-  type_text(&mut app, "test card");
+  type_text(&mut app, "tiles and strips");
   let rows = app.palette_rows();
-  assert!(rows[0].enabled.as_ref().is_err_and(|w| w.contains("phase 2")), "{:?}", rows[0]);
+  assert!(rows[0].enabled.as_ref().is_err_and(|w| w.contains("phase 3")), "{:?}", rows[0]);
 }
 
 /// spec: keys.prefix

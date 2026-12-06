@@ -129,6 +129,44 @@ pub fn repo() -> PathBuf {
   }
 }
 
+/// Where what is on screen is saved: `Pictures\GHL`.
+pub fn shots_folder() -> PathBuf {
+  std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("Pictures").join("GHL")
+}
+
+/// A picture of `w × h` pixels in standard range, eight bits of sRGB a channel, as a PNG.
+pub fn write_png(path: &Path, w: u32, h: u32, rgba: &[u8]) -> Result<(), String> {
+  if let Some(dir) = path.parent() {
+    std::fs::create_dir_all(dir).map_err(|e| why(&e))?;
+  }
+  let f = std::fs::File::create(path).map_err(|e| why(&e))?;
+  let mut enc = png::Encoder::new(std::io::BufWriter::new(f), w, h);
+  enc.set_color(png::ColorType::Rgba);
+  enc.set_depth(png::BitDepth::Eight);
+  enc.set_source_srgb(png::SrgbRenderingIntent::Perceptual);
+  let mut wr = enc.write_header().map_err(|e| e.to_string())?;
+  wr.write_image_data(rgba).map_err(|e| e.to_string())
+}
+
+/// A picture of `w × h` pixels in the display's range, linear light in nits divided by 80 (as
+/// scRGB has it), as a Radiance HDR file (RGBE, unencoded rows).
+pub fn write_hdr(path: &Path, w: u32, h: u32, rgb: &[[f32; 3]]) -> Result<(), String> {
+  let mut out = format!("#?RADIANCE\n# linear light, 1.0 = 80 nits (scRGB)\nFORMAT=32-bit_rle_rgbe\n\n-Y {h} +X {w}\n").into_bytes();
+  out.reserve(rgb.len() * 4);
+  for c in rgb {
+    let m = c[0].max(c[1]).max(c[2]);
+    if m < 1e-32 {
+      out.extend_from_slice(&[0, 0, 0, 0]);
+      continue;
+    }
+    // the mantissa and the shared exponent: m = f × 2^e with f in [0.5, 1)
+    let e = m.log2().floor() as i32 + 1;
+    let s = 256.0 / (2f32).powi(e);
+    out.extend_from_slice(&[(c[0] * s).min(255.0) as u8, (c[1] * s).min(255.0) as u8, (c[2] * s).min(255.0) as u8, (e + 128).clamp(0, 255) as u8]);
+  }
+  write(path, &out)
+}
+
 /// Windows' own fonts folder.
 pub fn windows_font(name: &str) -> Option<Vec<u8>> {
   let dir = std::env::var_os("WINDIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\Windows"));

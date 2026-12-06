@@ -99,14 +99,24 @@ pub struct Scene {
   pub linking: bool,
   /// the lamps of the closed panels
   pub closed: Vec<PanelId>,
+  /// nothing but the universe
+  pub clean: bool,
+  /// in the clean view, the last key's name and how strong it still is
+  pub key_shown: Option<(String, f32)>,
+  /// the screensaver's entry's name, fading
+  pub saver_name: Option<(String, f32)>,
+  /// the test card's labels: where each is in points, and what it says
+  pub card: Vec<(egui::Rect, String)>,
 }
 
 /// The settings window as drawn: the section shown, the setting focused, every section's settings.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingsScene {
-  pub section: PanelId,
+  pub section: pages::Section,
   pub focused: usize,
-  pub sections: Vec<(PanelId, Vec<(&'static str, bool)>)>,
+  pub sub: usize,
+  pub typing: Option<String>,
+  pub sections: Vec<(pages::Section, Vec<pages::Setting>)>,
 }
 
 /// A slot the chrome leaves for a number that changes by itself.
@@ -184,9 +194,23 @@ impl App {
     if let Some((x, y)) = self.cursor {
       extras.push(format!("cursor {x},{y}"));
     }
+    if let Some(n) = self.blend_note {
+      extras.push(n.to_string());
+    }
+    if self.settings.light.flash_guard && self.flash.engaged(self.now) {
+      extras.push("what changed is held at its own light: a large area would flash".into());
+    }
     let d = &self.doc;
-    let pattern =
-      format!("{} · {} × {} cells · {}, {} states · {}", d.name, values::group(d.size.0), values::group(d.size.1), d.rule.name(), d.rule.states(), self.view.scale.describe());
+    let gain = if self.gain > 0 && !matches!(self.view.scale, Scale::Px(_)) { format!(" ×{}", values::group(1u64 << self.gain.min(62))) } else { String::new() };
+    let pattern = format!(
+      "{} · {} × {} cells · {}, {} states · {}{gain}",
+      d.name,
+      values::group(d.size.0),
+      values::group(d.size.1),
+      d.rule.name(),
+      d.rule.states(),
+      self.view.scale.describe()
+    );
     let mut run = vec![format!("held by the {} since {:.1} s", engine_name(self.holder.0), (self.holder.1 - self.started).max(0.0)), format!("asked: {}", self.asked_words())];
     if let Some((side, seed)) = d.soup {
       run.push(format!("soup of {side} cells a side, seed {seed}"));
@@ -220,7 +244,14 @@ impl App {
       "keys.hints" => self.hints.is_some(),
       "keys.pointer" => self.settings.pointer_off,
       "full.toggle" => self.fullscreen,
+      "full.clean" => self.clean,
+      "full.saver" => self.saver.is_some(),
       "run.max" => self.asked == Asked::Max,
+      "light.hdr" => self.levels().hdr,
+      "light.activity" => self.settings.light.afterglow,
+      "light.sparks" => self.settings.light.sparks,
+      "light.card" => self.card,
+      "light.flash" => self.settings.light.flash_guard,
       _ => return None,
     })
   }
@@ -312,8 +343,24 @@ impl App {
       (prompt, p.text.clone(), self.palette_rows(), p.selected)
     });
     let message = self.message.as_ref().map(|m| (m.text(), matches!(m, Message::Refusal(_))));
-    let settings =
-      self.settings_window.as_ref().map(|w| SettingsScene { section: w.section, focused: w.focused, sections: PanelId::ALL.iter().map(|&p| (p, self.section(p))).collect() });
+    let settings = self.settings_window.as_ref().map(|w| SettingsScene {
+      section: w.section,
+      focused: w.focused,
+      sub: w.sub,
+      typing: w.typing.clone(),
+      sections: pages::Section::ALL.iter().map(|&p| (p, self.page(p))).collect(),
+    });
+    let card = if self.card {
+      let f = self.layout.free;
+      let s = self.scale;
+      light::card((f.min.x * s, f.min.y * s, f.width() * s, f.height() * s))
+        .into_iter()
+        .filter(|p| p.label)
+        .map(|p| (egui::Rect::from_min_size(pos2(p.rect[0] / s, p.rect[1] / s), vec2(p.rect[2] / s, p.rect[3] / s)), format!("{} nits", values::group(p.nits as u64))))
+        .collect()
+    } else {
+      Vec::new()
+    };
     Scene {
       size: self.size,
       scale: self.scale,
@@ -342,6 +389,10 @@ impl App {
       moving: self.moving.as_ref().map(|m| m.0),
       linking: self.linking,
       closed: self.layout.panels.iter().filter(|b| b.shown == Shown::Closed).map(|b| b.id).collect(),
+      clean: self.clean,
+      key_shown: self.key_shown.as_ref().map(|(k, t)| (k.clone(), (1.0 - (self.now - t) / saver::KEY_SHOWN).clamp(0.0, 1.0) as f32)),
+      saver_name: self.saver_name(),
+      card,
     }
   }
 

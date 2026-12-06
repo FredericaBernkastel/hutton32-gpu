@@ -23,15 +23,21 @@ use std::{
 use egui::vec2;
 use ghl::GpuContext;
 use ghl_ui::{
-  app::{self, App, AppConfig, Command, Hooks, PanelCmd, Request},
+  app::{
+    self,
+    light::{self, Display},
+    pages::Section,
+    App, AppConfig, Command, Hooks, PanelCmd, Request,
+  },
   compose::{
     chrome::{Chrome, Face, SlotPlace},
     gpu::{Live, Resources},
+    post::{self, Post, PostParams},
   },
   files,
   keys::{Key, Mods, Press},
   layout::{PanelId, Shown},
-  settings::Settings,
+  settings::{Entry, Settings},
 };
 use winit::{
   application::ApplicationHandler,
@@ -60,6 +66,21 @@ pub struct Args {
   pub soup: Option<u32>,
   /// the timing run at 2^k generations a frame, in place of as fast as the frames allow
   pub stride: Option<u32>,
+  /// the screensaver from the start (`--saver`), or as Windows starts one (`/s`): any input
+  /// ends it, and the program with it
+  pub saver: bool,
+  pub os_saver: bool,
+  /// Windows asks for the screensaver's settings (`/c`)
+  pub configure: bool,
+  /// Windows asks for the screensaver in its settings' little window (`/p HWND`)
+  pub preview: Option<isize>,
+  /// a timing run without HDR output, or without the instruments' glow
+  pub no_hdr: bool,
+  pub no_glow: bool,
+  /// a timing run's playlist with every entry this many minutes, and where a picture of each
+  /// entry is put
+  pub minutes: Option<u32>,
+  pub shots: Option<PathBuf>,
 }
 
 impl Args {
@@ -95,6 +116,34 @@ impl Args {
         "--lose-after" => {
           i += 1;
           a.lose_after = v.get(i).and_then(|s| s.parse().ok());
+        }
+        "--saver" => a.saver = true,
+        "--no-hdr" => a.no_hdr = true,
+        "--no-glow" => a.no_glow = true,
+        "--minutes" => {
+          i += 1;
+          a.minutes = v.get(i).and_then(|s| s.parse().ok());
+        }
+        "--shots" => {
+          i += 1;
+          a.shots = v.get(i).map(PathBuf::from);
+        }
+        s if s.eq_ignore_ascii_case("/s") => {
+          a.saver = true;
+          a.os_saver = true;
+        }
+        s if s.to_ascii_lowercase().starts_with("/c") => a.configure = true,
+        s if s.to_ascii_lowercase().starts_with("/p") => {
+          // "/p 1234" or "/p:1234"
+          let inline = s.get(3..).filter(|t| !t.is_empty()).map(str::to_string);
+          let h = match inline {
+            Some(t) => Some(t),
+            None => {
+              i += 1;
+              v.get(i).cloned()
+            }
+          };
+          a.preview = h.and_then(|t| t.trim().parse().ok());
         }
         s => a.open = Some(PathBuf::from(s)),
       }
@@ -207,6 +256,12 @@ struct Shared {
   panel_frames: AtomicU64,
   started: Instant,
   frames: AtomicU64,
+  /// the window moved: the display it is on may be another
+  display_moved: AtomicBool,
+  /// the display the window is on and every display, by name
+  monitors: Mutex<(String, Vec<String>)>,
+  /// a picture of the screen asked for, and where it goes
+  shot: Mutex<Option<PathBuf>>,
 }
 
 impl Shared {
@@ -222,7 +277,15 @@ impl Shared {
 pub fn run(args: Args) {
   // a timing run starts from the board as shipped and leaves a person's settings alone
   let settings = if args.measure.is_some() {
-    Settings::default()
+    let mut s = Settings::default();
+    s.light.hdr = !args.no_hdr;
+    if args.no_glow {
+      s.light.glow = 0.0;
+    }
+    if let Some(m) = args.minutes {
+      s.screen.playlist = s.screen.entries().into_iter().map(|e| Entry { minutes: m, ..e }).collect();
+    }
+    s
   } else {
     files::read(&files::settings_path()).ok().and_then(|b| String::from_utf8(b).ok()).map_or_else(Settings::default, |t| Settings::from_json(&t))
   };
@@ -245,6 +308,7 @@ pub fn run(args: Args) {
     frame_thread: None,
     undocked: HashMap::new(),
     reset: false,
+    saver_pointer: None,
   };
   event_loop.run_app(&mut p).expect("the event loop");
 }
@@ -267,6 +331,8 @@ struct Platform {
   undocked: HashMap<PanelId, Undocked>,
   /// the next build gives egui's fonts and icons to a device made anew
   reset: bool,
+  /// where the pointer first was, in a screensaver Windows started
+  saver_pointer: Option<PhysicalPosition<f64>>,
 }
 
 /// A device of `adapter` with what the engines need: all of its limits, and the pipeline cache
@@ -306,6 +372,46 @@ fn device(window: Arc<Window>) -> (wgpu::Instance, wgpu::Surface<'static>, wgpu:
   panic!("no GPU device on Vulkan or DX12");
 }
 
+/// The frame thread's sections, a frame at a time, in a timing run (ms): the app's lock, upload,
+/// the compute pass recorded, egui and the last pass recorded, submit, after submit, poll.
+static PROF: Mutex<Vec<[f32; 7]>> = Mutex::new(Vec::new());
+
+/// The passes' times on the GPU in a timing run, ms: the gather, the light, egui's pass, the last.
+static GPU_TIMES: Mutex<Vec<[f32; 4]>> = Mutex::new(Vec::new());
+
+/// The sections' medians and 99th percentiles.
+fn prof_line() -> String {
+  let v = PROF.lock().expect("lock poisoned").clone();
+  if v.is_empty() {
+    return String::new();
+  }
+  let g = GPU_TIMES.lock().expect("lock poisoned").clone();
+  let mut gpu = String::new();
+  if !g.is_empty() {
+    gpu.push_str("; on the GPU (median/p99 ms):");
+    for (k, name) in ["gather", "light", "egui", "last"].iter().enumerate() {
+      let mut c: Vec<f32> = g.iter().map(|x| x[k]).collect();
+      c.sort_by(f32::total_cmp);
+      gpu.push_str(&format!(" {name} {:.3}/{:.3}", c[c.len() / 2], c[(c.len() - 1) * 99 / 100]));
+    }
+  }
+  let names = ["lock", "upload", "compute", "draw", "submit", "after", "poll"];
+  let mut out = String::from("sections (median/p99 ms):");
+  for (k, name) in names.iter().enumerate() {
+    let mut c: Vec<f32> = v.iter().map(|x| x[k]).collect();
+    c.sort_by(f32::total_cmp);
+    out.push_str(&format!(" {name} {:.3}/{:.3}", c[c.len() / 2], c[(c.len() - 1) * 99 / 100]));
+  }
+  out + &gpu
+}
+
+/// The display a window is on, and every display, by name.
+fn monitors_of(w: &Window) -> (String, Vec<String>) {
+  let name = w.current_monitor().and_then(|m| m.name()).unwrap_or_default();
+  let all = w.available_monitors().filter_map(|m| m.name()).collect();
+  (name, all)
+}
+
 fn date() -> String {
   // the day on this machine's clock: a log's folder is named by it
   // SAFETY: GetLocalTime fills the struct it is given and keeps nothing
@@ -317,26 +423,71 @@ fn date() -> String {
   format!("{}-{:02}-{:02}", t.wYear, t.wMonth, t.wDay)
 }
 
-/// Keep the display on while a universe plays in front of a person (Windows turns it off after
-/// its idle time otherwise, and then paces presents at some 64 a second), and hold the system's
-/// timer at a millisecond meanwhile: Windows' default tick is often 15.6 ms here, and every timed
-/// wait in the program and the library would wake on it.
+/// What the screensaver played in a timing run: its entries, how many of them it played, each
+/// play in turn with what opened, for how long, why it was left, and its frames (`times`: each
+/// present, in seconds of the app's clock).
+fn saver_summary(s: &ghl_ui::app::saver::Saver, now: f64, times: &[f64]) -> String {
+  let mut seen: Vec<usize> = s.played.iter().filter(|p| p.opened).map(|p| p.entry).collect();
+  seen.sort_unstable();
+  seen.dedup();
+  let failed = s.played.iter().filter(|p| !p.opened).count();
+  let plays: Vec<String> = s
+    .played
+    .iter()
+    .map(|p| {
+      let (until, why) = p.left.unwrap_or((now, "the run ended"));
+      let gaps: Vec<f64> = times.windows(2).filter(|w| w[1] > p.from && w[1] <= until).map(|w| (w[1] - w[0]) * 1e3).collect();
+      let frames = if gaps.is_empty() {
+        String::new()
+      } else {
+        let late = gaps.iter().filter(|&&g| g > 3.0).count();
+        let worst = gaps.iter().copied().fold(0.0, f64::max);
+        // of the late ones, those of its first two seconds: the pattern opened and set going
+        let early = times.windows(2).filter(|w| w[1] > p.from && w[1] <= (p.from + 2.0).min(until) && (w[1] - w[0]) * 1e3 > 3.0).count();
+        format!(
+          ", {:.0} fps, {:.2} % over 3 ms ({late}, {early} in its first 2 s), worst {worst:.1} ms",
+          gaps.len() as f64 / gaps.iter().sum::<f64>() * 1e3,
+          late as f64 / gaps.len() as f64 * 100.0
+        )
+      };
+      format!(
+        "{}{} for {:.0} s, {why}, {} generations on {}{frames}",
+        p.name,
+        if p.opened { "" } else { " (not its pattern: it did not open)" },
+        until - p.from,
+        p.generations.1.saturating_sub(p.generations.0),
+        p.holder
+      )
+    })
+    .collect();
+  format!("entries {}, played {}, plays {}, not opened {failed}\t{}", s.entries.len(), seen.len(), s.played.len(), plays.join("; "))
+}
+
+/// Keep the display on while a universe plays fullscreen (Windows turns it off after its idle
+/// time otherwise, and then paces presents at some 64 a second); a paused universe and a window
+/// let it sleep (ui/spec.html, Fullscreen and screensaver).
 fn keep_display(on: bool) {
-  use windows_sys::Win32::{
-    Media::{timeBeginPeriod, timeEndPeriod},
-    System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED},
-  };
-  static HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-  // SAFETY: plain Win32 calls with flags and a period; each is undone by its pair, and HELD keeps
-  // the timer's request and its release paired
+  use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED};
+  // SAFETY: a plain Win32 call with flags; ES_CONTINUOUS alone undoes it
   unsafe {
     SetThreadExecutionState(if on { ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED } else { ES_CONTINUOUS });
-    if on != HELD.swap(on, Ordering::SeqCst) {
-      if on {
-        timeBeginPeriod(1);
-      } else {
-        timeEndPeriod(1);
-      }
+  }
+}
+
+/// Hold the system's timer at a millisecond while a universe plays: Windows' default tick is often
+/// 15.6 ms here, and every timed wait in the program and the library would wake on it.
+fn hold_timer(on: bool) {
+  use windows_sys::Win32::Media::{timeBeginPeriod, timeEndPeriod};
+  static HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+  if on == HELD.swap(on, Ordering::SeqCst) {
+    return;
+  }
+  // SAFETY: a plain Win32 call with a period; HELD keeps the request and its release paired
+  unsafe {
+    if on {
+      timeBeginPeriod(1);
+    } else {
+      timeEndPeriod(1);
     }
   }
 }
@@ -353,6 +504,7 @@ fn wake_display() {
     SendInput(inputs.len() as u32, inputs.as_ptr(), std::mem::size_of::<INPUT>() as i32);
   }
   keep_display(true);
+  hold_timer(true);
 }
 
 /// A key of winit's as the keymap reads it: letters by character, punctuation by place.
@@ -465,7 +617,17 @@ impl Platform {
             let _ = proxy.send_event(Wake::Dialog(d.pick_file()));
           });
         }
-        Request::Fullscreen(on) => w.set_fullscreen(on.then_some(winit::window::Fullscreen::Borderless(None))),
+        Request::Fullscreen(on) => {
+          // on the display the settings name, else the one the window is on
+          let named = sh.app.lock().expect("lock poisoned").settings.screen.display.clone();
+          let monitor = named.and_then(|n| el.available_monitors().find(|m| m.name().as_deref() == Some(n.as_str())));
+          w.set_fullscreen(on.then_some(winit::window::Fullscreen::Borderless(monitor)));
+        }
+        Request::Pointer(shown) => w.set_cursor_visible(shown),
+        Request::Shot(path) => {
+          *sh.shot.lock().expect("lock poisoned") = Some(path);
+          sh.kick();
+        }
         Request::Minimize => w.set_minimized(true),
         Request::MaximizeToggle => w.set_maximized(!w.is_maximized()),
         Request::DragWindow => {
@@ -503,10 +665,12 @@ impl Platform {
       let sz = w.inner_size();
       s.window = Some((p.x, p.y, sz.width, sz.height, w.is_maximized()));
     }
-    if self.args.measure.is_none() {
+    // a timing run and a screensaver Windows started leave a person's settings as they were
+    if self.args.measure.is_none() && !self.args.os_saver && self.args.preview.is_none() {
       let _ = files::write(&files::settings_path(), s.to_json().as_bytes());
     }
     keep_display(false);
+    hold_timer(false);
     el.exit();
   }
 
@@ -675,13 +839,27 @@ fn egui_thread(ctx: egui::Context, rx: mpsc::Receiver<Job>, sh: Arc<Shared>, pro
   }
 }
 
-/// The surface and what draws on it.
+/// The surface and what draws on it: egui and the universe into the scene, the scene through the
+/// last pass to the swapchain.
 struct Gpu {
   surface: wgpu::Surface<'static>,
   device: wgpu::Device,
   queue: wgpu::Queue,
   config: wgpu::SurfaceConfiguration,
+  /// the swapchain's formats: scRGB where the surface offers it, and the one without HDR
+  hdr_format: Option<wgpu::TextureFormat>,
+  sdr_format: wgpu::TextureFormat,
+  /// the swapchain is scRGB (half floats, the scene's format): with no glow to spread, egui and
+  /// the universe draw straight into it
+  float: bool,
+  /// the surface offers HDR10: ten bits a primary, BT.2100's perceptual quantizer
+  pq: bool,
+  /// the swapchain takes light past paper white (HDR10, or scRGB)
+  hdr: bool,
+  /// this frame copied its passes' times out (a timing run)
+  timing_copied: bool,
   renderer: egui_wgpu::Renderer,
+  post: Post,
   prims: Vec<egui::ClippedPrimitive>,
   ppp: f32,
   to_free: Vec<egui::TextureId>,
@@ -690,10 +868,12 @@ struct Gpu {
 impl Gpu {
   fn new(surface: wgpu::Surface<'static>, adapter: &wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue, size: PhysicalSize<u32>) -> Gpu {
     let caps = surface.get_capabilities(adapter);
-    let format = caps.formats.iter().copied().find(|f| matches!(f, wgpu::TextureFormat::Bgra8UnormSrgb | wgpu::TextureFormat::Rgba8UnormSrgb)).unwrap_or(caps.formats[0]);
+    let sdr_format = caps.formats.iter().copied().find(|f| matches!(f, wgpu::TextureFormat::Bgra8UnormSrgb | wgpu::TextureFormat::Rgba8UnormSrgb)).unwrap_or(caps.formats[0]);
+    let hdr_format = egui_wgpu::preferred_hdr_framebuffer_format(&caps);
+    let pq = caps.format_capabilities.iter().any(|f| f.format == wgpu::TextureFormat::Rgb10a2Unorm && f.color_spaces.contains(wgpu::SurfaceColorSpaces::BT2100_PQ));
     let config = wgpu::SurfaceConfiguration {
       usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-      format,
+      format: sdr_format,
       color_space: wgpu::SurfaceColorSpace::Srgb,
       width: size.width.max(1),
       height: size.height.max(1),
@@ -702,16 +882,54 @@ impl Gpu {
       alpha_mode: wgpu::CompositeAlphaMode::Opaque,
       view_formats: vec![],
     };
-    surface.configure(&device, &config);
-    let mut renderer = egui_wgpu::Renderer::new(&device, format, egui_wgpu::RendererOptions { dithering: true, ..Default::default() });
-    renderer.callback_resources.insert(Resources::new(&device, format, 1.0));
-    Gpu { surface, device, queue, config, renderer, prims: Vec::new(), ppp: 1.0, to_free: Vec::new() }
+    // egui and the universe draw in linear light into a scene of half floats, whatever the swapchain
+    let mut renderer = egui_wgpu::Renderer::new(&device, post::SCENE, egui_wgpu::RendererOptions { dithering: false, ..Default::default() });
+    let mut res = Resources::new(&device, post::SCENE, 1.0);
+    res.let_go = Some(frames_let_go().clone());
+    renderer.callback_resources.insert(res);
+    let post = Post::new(&device, [config.width, config.height]);
+    let mut g = Gpu {
+      surface,
+      device,
+      queue,
+      config,
+      hdr_format,
+      sdr_format,
+      float: false,
+      pq,
+      hdr: false,
+      timing_copied: false,
+      renderer,
+      post,
+      prims: Vec::new(),
+      ppp: 1.0,
+      to_free: Vec::new(),
+    };
+    g.configure(false);
+    g
+  }
+
+  /// The swapchain for HDR output on or off: on, HDR10 where the surface offers it (ten bits a
+  /// primary, BT.2100's perceptual quantizer: measured, it presents in time more often than half
+  /// floats, ui/spec.html Lessons), else scRGB; off, sRGB.
+  fn configure(&mut self, hdr: bool) {
+    let (format, space) = match (hdr, self.pq, self.hdr_format) {
+      (true, true, _) => (wgpu::TextureFormat::Rgb10a2Unorm, wgpu::SurfaceColorSpace::Bt2100Pq),
+      (true, false, Some(f)) => (f, wgpu::SurfaceColorSpace::ExtendedSrgbLinear),
+      _ => (self.sdr_format, wgpu::SurfaceColorSpace::Srgb),
+    };
+    self.config.format = format;
+    self.config.color_space = space;
+    self.float = format == post::SCENE;
+    self.hdr = space != wgpu::SurfaceColorSpace::Srgb;
+    self.surface.configure(&self.device, &self.config);
   }
 
   fn resize(&mut self, size: PhysicalSize<u32>) {
     self.config.width = size.width.max(1);
     self.config.height = size.height.max(1);
     self.surface.configure(&self.device, &self.config);
+    self.post.resize(&self.device, [self.config.width, self.config.height]);
   }
 
   /// egui's new build: its textures, its meshes uploaded once.
@@ -745,16 +963,185 @@ impl Gpu {
     textures.clear();
     cmds
   }
+
+  /// egui's meshes and the universe into `view`.
+  fn render(&mut self, enc: &mut wgpu::CommandEncoder, view: &wgpu::TextureView) {
+    let set = self.renderer.callback_resources.get::<Resources>().and_then(|r| r.timing.as_ref()).map(|t| t.set.clone());
+    let mut pass = enc
+      .begin_render_pass(&wgpu::RenderPassDescriptor {
+        label: Some("the window"),
+        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+          view,
+          depth_slice: None,
+          resolve_target: None,
+          ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+        })],
+        timestamp_writes: set.as_ref().map(|q| wgpu::RenderPassTimestampWrites { query_set: q, beginning_of_pass_write_index: Some(4), end_of_pass_write_index: Some(5) }),
+        ..Default::default()
+      })
+      .forget_lifetime();
+    let sd = egui_wgpu::ScreenDescriptor { size_in_pixels: [self.config.width, self.config.height], pixels_per_point: self.ppp };
+    self.renderer.render(&mut pass, &self.prims, &sd);
+  }
+
+  /// The frame into `target`: straight into an scRGB swapchain where there is no glow to
+  /// spread, else into the scene, and the scene through the last pass.
+  fn draw(&mut self, enc: &mut wgpu::CommandEncoder, target: &wgpu::TextureView, post: &PostParams) {
+    if self.float && (post.glow <= 0.0 || post.chrome.is_empty()) {
+      self.render(enc, target);
+      return;
+    }
+    let scene = self.post.scene_view().clone();
+    self.render(enc, &scene);
+    let set = self.renderer.callback_resources.get::<Resources>().and_then(|r| r.timing.as_ref()).map(|t| t.set.clone());
+    self.post.run_timed(&self.device, &self.queue, enc, target, self.config.format, post, set.as_ref());
+    // the frame's times out, now and then
+    let mut res = self.renderer.callback_resources.remove::<Resources>().expect("the program's resources");
+    if let Some(t) = &mut res.timing {
+      self.timing_copied = t.resolve(enc);
+    }
+    self.renderer.callback_resources.insert(res);
+  }
+
+  /// What is on screen, as the last pass leaves it in scRGB: a PNG in standard range at `path`,
+  /// and with HDR on a Radiance file in the display's range beside it.
+  fn shot(&mut self, post: &PostParams, path: &std::path::Path, hdr: bool) -> Result<(), String> {
+    let (w, h) = (self.config.width, self.config.height);
+    let tex = self.device.create_texture(&wgpu::TextureDescriptor {
+      label: Some("a picture of the screen"),
+      size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+      mip_level_count: 1,
+      sample_count: 1,
+      dimension: wgpu::TextureDimension::D2,
+      format: post::SCENE,
+      usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+      view_formats: &[],
+    });
+    let view = tex.create_view(&Default::default());
+    let row = (w * 8).div_ceil(256) * 256;
+    let buf = self.device.create_buffer(&wgpu::BufferDescriptor {
+      label: Some("a picture of the screen"),
+      size: (row * h) as u64,
+      usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+      mapped_at_creation: false,
+    });
+    let mut enc = self.device.create_command_encoder(&Default::default());
+    // the frame again into the scene, then in scRGB as it is, held under the peak: the standard
+    // range is made from it here
+    let scene = self.post.scene_view().clone();
+    self.render(&mut enc, &scene);
+    let p = PostParams { hdr: true, refresh: true, ..post.clone() };
+    self.post.run(&self.device, &self.queue, &mut enc, &view, post::SCENE, &p);
+    enc.copy_texture_to_buffer(
+      wgpu::TexelCopyTextureInfo { texture: &tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+      wgpu::TexelCopyBufferInfo { buffer: &buf, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) } },
+      wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+    );
+    self.queue.submit([enc.finish()]);
+    buf.slice(..).map_async(wgpu::MapMode::Read, |_| {});
+    let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+    let data = buf.slice(..).get_mapped_range().map_err(|e| format!("{e:?}"))?;
+    let mut rgb = Vec::with_capacity((w * h) as usize);
+    for y in 0..h {
+      for x in 0..w {
+        let o = (y * row + x * 8) as usize;
+        let c = |k: usize| f16(u16::from_le_bytes([data[o + 2 * k], data[o + 2 * k + 1]]));
+        rgb.push([c(0), c(1), c(2)]);
+      }
+    }
+    drop(data);
+    buf.unmap();
+    let png = post::standard_range(&rgb, post.paper);
+    files::write_png(path, w, h, &png)?;
+    if hdr {
+      files::write_hdr(&path.with_extension("hdr"), w, h, &rgb)?;
+    }
+    Ok(())
+  }
+}
+
+/// A half float, as its bits.
+fn f16(b: u16) -> f32 {
+  let (s, e, m) = (b >> 15, ((b >> 10) & 31) as i32, (b & 1023) as f32);
+  let v = if e == 0 {
+    m * 2f32.powi(-24)
+  } else if e == 31 {
+    f32::INFINITY
+  } else {
+    (1.0 + m / 1024.0) * 2f32.powi(e - 15)
+  };
+  if s == 1 {
+    -v
+  } else {
+    v
+  }
+}
+
+/// The display the surface shows on, as Windows says it, with the names of every display.
+fn display_of(surface: &wgpu::Surface, adapter: &wgpu::Adapter, monitors: &(String, Vec<String>)) -> Display {
+  let info = surface.display_hdr_info(adapter);
+  let lum = info.luminance.unwrap_or_default();
+  let caps = surface.get_capabilities(adapter);
+  let sdr_white = lum.sdr_white_nits.filter(|&n| n > 0.0).unwrap_or(80.0);
+  let peak = lum.max_nits.filter(|&n| n > 0.0).unwrap_or(sdr_white);
+  let hdr = egui_wgpu::preferred_hdr_framebuffer_format(&caps).is_some() && info.coarse.and_then(|c| c.high_dynamic_range) != Some(false) && peak > sdr_white + 1.0;
+  Display {
+    hdr,
+    peak,
+    full_frame: lum.max_full_frame_nits.filter(|&n| n > 0.0).unwrap_or(peak),
+    sdr_white,
+    bits: info.bits_per_color,
+    name: monitors.0.clone(),
+    all: monitors.1.clone(),
+  }
+}
+
+/// The chrome's rectangles in pixels, which the instruments' glow comes from: the strip and the
+/// panels on the board (none in the clean view).
+fn chrome_rects(a: &App) -> Vec<[f32; 4]> {
+  if a.clean {
+    return Vec::new();
+  }
+  let s = a.scale;
+  let px = |r: egui::Rect| [r.min.x * s, r.min.y * s, r.max.x * s, r.max.y * s];
+  let mut v = vec![px(a.layout.strip_rect)];
+  for p in &a.layout.panels {
+    if matches!(p.shown, Shown::Open | Shown::Min | Shown::Max) {
+      v.push(px(p.rect));
+    }
+  }
+  v
+}
+
+/// The thread large frames are dropped on, out of the frame's way (`compose::gpu::let_go`).
+fn frames_let_go() -> &'static mpsc::Sender<Arc<ghl::live::Frame>> {
+  static LATER: std::sync::OnceLock<mpsc::Sender<Arc<ghl::live::Frame>>> = std::sync::OnceLock::new();
+  LATER.get_or_init(|| {
+    let (tx, rx) = mpsc::channel::<Arc<ghl::live::Frame>>();
+    std::thread::Builder::new().name("frames let go".into()).spawn(move || rx.into_iter().for_each(drop)).expect("a thread to drop frames on");
+    tx
+  })
 }
 
 /// The frame's thread.
 fn frame_thread(sh: Arc<Shared>, mut gpu: Gpu, window: Arc<Window>, proxy: EventLoopProxy<Wake>, measure: Option<f64>, lose_after: Option<f64>) {
+  // above the engines' threads: a stride at full speed keeps every core busy, and a frame that
+  // waits for a core is late
+  {
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
+    // SAFETY: the calling thread's pseudo-handle and a priority; a failure leaves it as it was
+    unsafe {
+      SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    }
+  }
   let mut shown_seq = u64::MAX;
   let mut lose_after = lose_after;
   let mut failures = 0u32;
   let mut palette: (String, Arc<Vec<[u8; 4]>>) = (String::new(), Arc::new(Vec::new()));
-  let mut playing = false;
+  let mut icons: (Option<String>, Option<Arc<app::light::IconUpload>>) = (None, None);
+  let mut display = false;
   let mut measure_from: Option<Instant> = None;
+  let mut display_check = true;
   loop {
     if sh.quit.load(Ordering::SeqCst) {
       if let Some(mut m) = sh.meshes.lock().expect("lock poisoned").take() {
@@ -765,6 +1152,13 @@ fn frame_thread(sh: Arc<Shared>, mut gpu: Gpu, window: Arc<Window>, proxy: Event
     if let Some((size, _)) = sh.resized.lock().expect("lock poisoned").take() {
       gpu.resize(size);
       shown_seq = u64::MAX;
+    }
+    // the display: what it can show, at the start and after the window moved
+    if display_check || sh.display_moved.swap(false, Ordering::AcqRel) {
+      display_check = false;
+      let names = sh.monitors.lock().expect("lock poisoned").clone();
+      let d = display_of(&gpu.surface, &sh.device.lock().expect("lock poisoned").as_ref().expect("a device").adapter, &names);
+      sh.app.lock().expect("lock poisoned").apply(Command::Display(d));
     }
     // a driver reset, as the test of `frame.lost` makes one
     if lose_after.is_some_and(|t| sh.now() >= t) {
@@ -806,11 +1200,24 @@ fn frame_thread(sh: Arc<Shared>, mut gpu: Gpu, window: Arc<Window>, proxy: Event
       let _ = proxy.send_event(Wake::Lost(format!("{why}; drawing again after {:.0} ms", t.elapsed().as_secs_f64() * 1e3)));
     }
     let t_work = Instant::now();
+    let mut prof = [0f32; 7];
     let have_meshes = sh.meshes.lock().expect("lock poisoned").is_some();
+    // what the renderer measured of the frame before, for the guard against flashing
+    let (stats, densest, parts) = {
+      let mut res = gpu.renderer.callback_resources.remove::<Resources>().expect("the program's resources");
+      let s = res.take_stats();
+      let d = res.densest;
+      let n = res.parts;
+      gpu.renderer.callback_resources.insert(res);
+      (s, d, n)
+    };
     // what this frame draws, taken from the app under its lock
-    let (live, wants, dirty, running) = {
+    let (live, wants, dirty, running, post, shot) = {
       let mut a = sh.app.lock().expect("lock poisoned");
       a.tick(sh.now());
+      if let Some(s) = stats {
+        a.apply(Command::Stats(s));
+      }
       let wants = a.wants_frame(shown_seq) || have_meshes;
       let (frame, st) = a.frame();
       let name = a.doc.rule.name().to_string();
@@ -818,16 +1225,37 @@ fn frame_thread(sh: Arc<Shared>, mut gpu: Gpu, window: Arc<Window>, proxy: Event
         palette = (name, Arc::new(app::palette_of(&a.doc.rule)));
       }
       let (w, h) = (gpu.config.width as f64, gpu.config.height as f64);
-      let live = Live { frame: frame.clone(), placed: a.view.placed(w, h), palette: palette.1.clone(), dynamic: a.dynamic(&frame, &st) };
-      (live, wants, a.chrome_dirty, st.running)
+      let gain = a.set_densest(densest);
+      a.set_frame_parts(parts);
+      let light = a.lighting(gain);
+      let l = &light.levels;
+      // the glow spread anew a frame in four, and whenever egui built
+      let refresh = have_meshes || sh.frames.load(Ordering::Relaxed).is_multiple_of(4);
+      // the last pass writes scRGB where the swapchain is, held under the peak (paper white with
+      // HDR output off); else sRGB clipped at paper white
+      let paper = l.paper_value();
+      let post = PostParams { hdr: l.hdr, paper, peak: if l.hdr { l.peak / light::SCRGB_NITS } else { paper }, glow: l.glow, chrome: chrome_rects(&a), refresh };
+      let hdr_on = l.hdr;
+      let placed = a.view.placed(w, h);
+      let key = a.icons_key(placed.cell_px);
+      if key != icons.0 {
+        icons = (key, a.icons_for(placed.cell_px).map(Arc::new));
+      }
+      let live = Live { frame: frame.clone(), placed, palette: palette.1.clone(), light, icons: icons.1.clone(), dynamic: a.dynamic(&frame, &st) };
+      let shot = sh.shot.lock().expect("lock poisoned").take();
+      (live, wants || shot.is_some(), a.chrome_dirty, st.running, post, shot.map(|p| (p, hdr_on)))
     };
+    prof[0] = t_work.elapsed().as_secs_f32() * 1e3;
     if dirty {
       let _ = proxy.send_event(Wake::Scene);
     }
-    if running != playing {
-      playing = running;
-      keep_display(playing);
+    // the display stays awake while a universe plays fullscreen; the timer is held while one plays
+    let awake = running && window.fullscreen().is_some();
+    if awake != display {
+      display = awake;
+      keep_display(display);
     }
+    hold_timer(running);
     if !wants {
       // nothing to draw: sleep until something changes
       let g = sh.wake_lock.lock().expect("lock poisoned");
@@ -835,6 +1263,14 @@ fn frame_thread(sh: Arc<Shared>, mut gpu: Gpu, window: Arc<Window>, proxy: Event
       *g = false;
       continue;
     }
+    // the swapchain follows HDR output: HDR10 (or scRGB) on, sRGB off
+    if post.hdr != gpu.hdr {
+      gpu.configure(post.hdr);
+      if measure.is_some() {
+        eprintln!("ghl-ui: the swapchain is {:?} in {:?}", gpu.config.format, gpu.config.color_space);
+      }
+    }
+    gpu.renderer.set_paper_white(post.paper);
     let mut enc = gpu.device.create_command_encoder(&Default::default());
     let mut cmds = Vec::new();
     if let Some(m) = sh.meshes.lock().expect("lock poisoned").take() {
@@ -842,7 +1278,12 @@ fn frame_thread(sh: Arc<Shared>, mut gpu: Gpu, window: Arc<Window>, proxy: Event
     }
     {
       let mut res = gpu.renderer.callback_resources.remove::<Resources>().expect("the program's resources");
+      let t = Instant::now();
       res.upload(&gpu.device, &gpu.queue, &live, [gpu.config.width, gpu.config.height], gpu.ppp);
+      prof[1] = t.elapsed().as_secs_f32() * 1e3;
+      let t = Instant::now();
+      res.encode(&mut enc);
+      prof[2] = t.elapsed().as_secs_f32() * 1e3;
       gpu.renderer.callback_resources.insert(res);
     }
     let work_before = t_work.elapsed();
@@ -872,34 +1313,66 @@ fn frame_thread(sh: Arc<Shared>, mut gpu: Gpu, window: Arc<Window>, proxy: Event
     let waited = t_wait.elapsed();
     let t_draw = Instant::now();
     let view = frame.texture.create_view(&Default::default());
-    {
-      let mut pass = enc
-        .begin_render_pass(&wgpu::RenderPassDescriptor {
-          label: Some("the window"),
-          color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-            view: &view,
-            depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
-          })],
-          ..Default::default()
-        })
-        .forget_lifetime();
-      let sd = egui_wgpu::ScreenDescriptor { size_in_pixels: [gpu.config.width, gpu.config.height], pixels_per_point: gpu.ppp };
-      gpu.renderer.render(&mut pass, &gpu.prims, &sd);
-    }
+    gpu.draw(&mut enc, &view, &post);
+    prof[3] = t_draw.elapsed().as_secs_f32() * 1e3;
+    let t = Instant::now();
     cmds.push(enc.finish());
     gpu.queue.submit(cmds);
+    prof[4] = t.elapsed().as_secs_f32() * 1e3;
+    let t = Instant::now();
+    {
+      let mut res = gpu.renderer.callback_resources.remove::<Resources>().expect("the program's resources");
+      res.after_submit();
+      if let (true, Some(t)) = (std::mem::take(&mut gpu.timing_copied), &res.timing) {
+        t.map();
+      }
+      if measure.is_some() && res.timing.is_none() && gpu.device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
+        res.timing = Some(ghl_ui::compose::gpu::Timing::new(&gpu.device, &gpu.queue));
+      }
+      // the samples read since the frame before, moved across: copying them all at every frame
+      // grew the frame's work over an hour's run
+      if let Some(t) = &mut res.timing {
+        if !t.samples.is_empty() {
+          GPU_TIMES.lock().expect("lock poisoned").append(&mut t.samples);
+        }
+      }
+      gpu.renderer.callback_resources.insert(res);
+    }
+    prof[5] = t.elapsed().as_secs_f32() * 1e3;
     let work = work_before + t_draw.elapsed();
     gpu.queue.present(frame);
+    let t = Instant::now();
+    let _ = gpu.device.poll(wgpu::PollType::Poll);
+    prof[6] = t.elapsed().as_secs_f32() * 1e3;
+    if measure.is_some() {
+      PROF.lock().expect("lock poisoned").push(prof);
+    }
     let _ = waited;
+    if let Some((path, hdr)) = shot {
+      let said = match gpu.shot(&post, &path, hdr) {
+        Ok(()) => format!("Saved as {}{}.", path.display(), if hdr { ", with the display's range beside it as a Radiance HDR file" } else { "" }),
+        Err(e) => format!("What is on screen was not saved: {e}."),
+      };
+      let mut a = sh.app.lock().expect("lock poisoned");
+      a.message = Some(app::Message::Note(said));
+      a.chrome_dirty = true;
+    }
     for id in gpu.to_free.drain(..) {
       gpu.renderer.free_texture(&id);
     }
     shown_seq = live.frame.seq;
+    ghl_ui::compose::gpu::let_go(live.frame, Some(frames_let_go()));
     sh.frames.fetch_add(1, Ordering::Relaxed);
     if let Some(secs) = measure {
-      let t0 = *measure_from.get_or_insert_with(Instant::now);
+      let t0 = *measure_from.get_or_insert_with(|| {
+        // room for every frame of the run at up to 600 a second: a vector of a million entries
+        // that grows copies itself, on this thread
+        let n = (secs * 600.0) as usize + 1024;
+        sh.presents.lock().expect("lock poisoned").reserve(n);
+        sh.work.lock().expect("lock poisoned").reserve(n);
+        PROF.lock().expect("lock poisoned").reserve(n);
+        Instant::now()
+      });
       // two seconds of warm-up, then every present kept
       let el = t0.elapsed().as_secs_f64();
       if el > 2.0 {
@@ -954,10 +1427,13 @@ fn panel_thread(
     if let Some(size) = resized.lock().expect("lock poisoned").take() {
       gpu.resize(size);
     }
-    let live = {
+    let (live, post) = {
       let a = sh.app.lock().expect("lock poisoned");
       let (frame, st) = a.frame();
-      Live { frame: frame.clone(), placed: a.view.placed(1.0, 1.0), palette: palette.clone(), dynamic: a.dynamic(&frame, &st) }
+      let light = a.lighting(1.0);
+      let paper = light.levels.sdr_value;
+      let post = PostParams { hdr: false, paper, peak: paper, glow: light.levels.glow, chrome: vec![[0.0, 0.0, gpu.config.width as f32, gpu.config.height as f32]], refresh: true };
+      (Live { frame: frame.clone(), placed: a.view.placed(1.0, 1.0), palette: palette.clone(), light, icons: None, dynamic: a.dynamic(&frame, &st) }, post)
     };
     let mut enc = gpu.device.create_command_encoder(&Default::default());
     let mut cmds = Vec::new();
@@ -983,22 +1459,7 @@ fn panel_thread(
       }
     };
     let view = frame.texture.create_view(&Default::default());
-    {
-      let mut pass = enc
-        .begin_render_pass(&wgpu::RenderPassDescriptor {
-          label: Some("an undocked panel"),
-          color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-            view: &view,
-            depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
-          })],
-          ..Default::default()
-        })
-        .forget_lifetime();
-      let sd = egui_wgpu::ScreenDescriptor { size_in_pixels: [gpu.config.width, gpu.config.height], pixels_per_point: gpu.ppp };
-      gpu.renderer.render(&mut pass, &gpu.prims, &sd);
-    }
+    gpu.draw(&mut enc, &view, &post);
     cmds.push(enc.finish());
     gpu.queue.submit(cmds);
     gpu.queue.present(frame);
@@ -1023,6 +1484,22 @@ impl ApplicationHandler<Wake> for Platform {
     }
     if self.args.fullscreen {
       attrs = attrs.with_fullscreen(Some(winit::window::Fullscreen::Borderless(None)));
+    }
+    // Windows' settings ask for the screensaver in their little window: a child of it, its size
+    if let Some(parent) = self.args.preview.and_then(std::num::NonZeroIsize::new) {
+      let mut r = windows_sys::Win32::Foundation::RECT { left: 0, top: 0, right: 0, bottom: 0 };
+      // SAFETY: GetClientRect fills the rectangle it is given for a window handle Windows gave us
+      unsafe {
+        windows_sys::Win32::UI::WindowsAndMessaging::GetClientRect(parent.get() as _, &mut r);
+      }
+      let handle = winit::raw_window_handle::RawWindowHandle::Win32(winit::raw_window_handle::Win32WindowHandle::new(parent));
+      // SAFETY: the parent is the settings' preview window, which outlives ours (closing it
+      // destroys ours with it)
+      attrs = unsafe { attrs.with_parent_window(Some(handle)) }
+        .with_inner_size(PhysicalSize::new((r.right - r.left).max(1) as u32, (r.bottom - r.top).max(1) as u32))
+        .with_position(winit::dpi::PhysicalPosition::new(0, 0))
+        .with_maximized(false)
+        .with_min_inner_size(PhysicalSize::new(1, 1));
     }
     let window = Arc::new(el.create_window(attrs).expect("a window"));
     let (instance, surface, adapter, device, queue) = device(window.clone());
@@ -1077,6 +1554,9 @@ impl ApplicationHandler<Wake> for Platform {
       panel_frames: AtomicU64::new(0),
       started,
       frames: AtomicU64::new(0),
+      display_moved: AtomicBool::new(false),
+      monitors: Mutex::new(monitors_of(&window)),
+      shot: Mutex::new(None),
     });
     watch_loss(&shared, &device);
     if self.args.measure.is_some() {
@@ -1092,6 +1572,16 @@ impl ApplicationHandler<Wake> for Platform {
         None => a.apply(Command::act("run.max")),
       }
       a.apply(Command::act("run.play"));
+    }
+    {
+      let mut a = shared.app.lock().expect("lock poisoned");
+      if self.args.saver || self.args.preview.is_some() {
+        a.saver_shots = self.args.shots.clone().filter(|_| self.args.measure.is_some());
+        a.start_saver(self.args.os_saver && self.args.preview.is_none());
+      }
+      if self.args.configure {
+        a.settings_at(Section::Screen);
+      }
     }
     if self.args.undock {
       let mut a = shared.app.lock().expect("lock poisoned");
@@ -1183,6 +1673,11 @@ impl ApplicationHandler<Wake> for Platform {
       self.panel_window_event(el, id, event);
       return;
     }
+    // started by Windows as its screensaver: the first input ends it, and does nothing else
+    if self.args.os_saver && self.args.preview.is_none() && self.ends_saver(&event) {
+      self.quit(el);
+      return;
+    }
     // egui sees the pointer and the window; the keys go to their commands here (Esc as well to
     // egui, which closes its menus)
     let to_egui = match &event {
@@ -1198,7 +1693,7 @@ impl ApplicationHandler<Wake> for Platform {
       }
     }
     match event {
-      WindowEvent::CloseRequested => self.quit(el),
+      WindowEvent::CloseRequested | WindowEvent::Destroyed => self.quit(el),
       WindowEvent::Resized(size) => {
         let scale = w.scale_factor() as f32;
         *self.shared().resized.lock().expect("lock poisoned") = Some((size, scale));
@@ -1254,6 +1749,9 @@ impl ApplicationHandler<Wake> for Platform {
         if let Some(mhz) = w.current_monitor().and_then(|m| m.refresh_rate_millihertz()) {
           self.apply(Command::Interval(Duration::from_secs_f64(1000.0 / mhz as f64)));
         }
+        *self.shared().monitors.lock().expect("lock poisoned") = monitors_of(&w);
+        self.shared().display_moved.store(true, Ordering::Release);
+        self.shared().kick();
       }
       _ => {}
     }
@@ -1306,6 +1804,22 @@ impl Platform {
     self.maybe_build();
   }
 
+  /// Whether an event is input that ends a screensaver Windows started: a key, a button, the
+  /// wheel, or the pointer moved more than a few pixels from where it first was.
+  fn ends_saver(&mut self, e: &WindowEvent) -> bool {
+    match e {
+      WindowEvent::KeyboardInput { .. } | WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. } => true,
+      WindowEvent::CursorMoved { position, .. } => match self.saver_pointer {
+        None => {
+          self.saver_pointer = Some(*position);
+          false
+        }
+        Some(p0) => (position.x - p0.x).abs() + (position.y - p0.y).abs() > 6.0,
+      },
+      _ => false,
+    }
+  }
+
   /// The timing run's summary: frames a second, the time between frames, the late ones.
   fn report(&self) {
     let sh = self.shared();
@@ -1319,10 +1833,11 @@ impl Platform {
     let over = d.iter().filter(|&&x| x > 3.0).count() as f64 / d.len() as f64 * 100.0;
     d.sort_by(f64::total_cmp);
     let at = |q: f64| d[((d.len() - 1) as f64 * q).round() as usize];
-    let (a, st) = {
+    let (a, st, saver) = {
       let a = sh.app.lock().expect("lock poisoned");
       let st = a.session.status();
-      (format!("{} ({}x{} px, {})", a.doc.name, a.viewport_px().0, a.viewport_px().1, a.view.scale.describe()), st)
+      let times: Vec<f64> = p.iter().map(|t| t.duration_since(sh.started).as_secs_f64()).collect();
+      (format!("{} ({}x{} px, {})", a.doc.name, a.viewport_px().0, a.viewport_px().1, a.view.scale.describe()), st, a.saver.as_ref().map(|s| saver_summary(s, a.now, &times)))
     };
     let mut work = sh.work.lock().expect("lock poisoned").clone();
     work.sort_by(f64::total_cmp);
@@ -1339,7 +1854,12 @@ impl Platform {
       wk(0.99)
     );
     let line = if self.args.undock { format!("{}\tundocked window's frames {}\n", line.trim_end(), sh.panel_frames.load(Ordering::Relaxed)) } else { line };
+    let line = match saver {
+      Some(s) => format!("{}\t{s}\n", line.trim_end()),
+      None => line,
+    };
     print!("{line}");
+    eprintln!("{}", prof_line());
     let path = self.args.log.clone().unwrap_or_else(|| files::repo().join("research").join("logs").join(date()).join("ui").join("measure.tsv"));
     if let Err(e) = files::append(&path, line.as_bytes()) {
       eprintln!("ghl-ui: the log {}: {e}", path.display());

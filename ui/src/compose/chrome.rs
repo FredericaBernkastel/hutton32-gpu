@@ -149,6 +149,14 @@ impl Chrome {
     let mut b = Build { ctx: ctx.clone(), scene, out: Out::default(), icons: &mut self.icons };
     b.out.faces = vec![face(ui, font_of(FaceId::Big)), face(ui, font_of(FaceId::Num))];
     b.universe(ui);
+    b.card();
+    if scene.clean {
+      // nothing but the universe: a key's name for a second, the screensaver's entry fading
+      b.over_clean();
+      b.palette();
+      b.settings();
+      return b.out;
+    }
     for p in &scene.layout.panels {
       if matches!(p.shown, Shown::Open | Shown::Min | Shown::Max) {
         b.panel(p);
@@ -289,7 +297,8 @@ impl Build<'_> {
       });
       if notches.abs() >= 0.5 {
         if let Some(at) = at {
-          self.out.intents.push(Command::Pointer(PointerCmd::Wheel(notches, at)));
+          let fine = self.ctx.input(|i| i.modifiers.ctrl);
+          self.out.intents.push(Command::Pointer(if fine { PointerCmd::Nudge(notches, at) } else { PointerCmd::Wheel(notches, at) }));
         }
       }
     }
@@ -772,10 +781,12 @@ impl Build<'_> {
   }
 
   fn settings(&mut self) {
+    use crate::app::pages::{Field, Value};
     let s = self.scene;
-    let Some(crate::app::scene::SettingsScene { section, focused, sections }) = &s.settings else { return };
+    let Some(crate::app::scene::SettingsScene { section, focused, sub, typing, sections }) = &s.settings else { return };
     let ctx = self.ctx.clone();
-    let w = 560.0f32.min(s.size.x - 32.0);
+    let w = 820.0f32.min(s.size.x - 32.0);
+    let h = (s.size.y - crate::layout::STRIP - 120.0).max(240.0);
     let at = pos2((s.size.x - w) / 2.0, crate::layout::STRIP + 60.0);
     self.area("settings", at, Order::Foreground).show(&ctx, |ui| {
       egui::Frame::new().fill(Ink::plate()).stroke(Stroke::new(1.0, Ink::accent())).inner_margin(10.0).show(ui, |ui| {
@@ -784,27 +795,117 @@ impl Build<'_> {
         ui.separator();
         ui.horizontal_top(|ui| {
           ui.vertical(|ui| {
-            ui.set_width(140.0);
+            ui.set_width(180.0);
             for (id, _) in sections {
-              let r = ui.selectable_label(id == section, id.name());
-              self.control(&r, &format!("Settings of the {}", id.name().to_lowercase()), Command::Setting(SettingCmd::Section(*id)));
+              let r = ui.selectable_label(id == section, theme::job(id.name(), theme::body(), Ink::ink()));
+              self.control(&r, &format!("Settings: {}", id.name().to_lowercase()), Command::Setting(SettingCmd::Section(*id)));
             }
           });
           ui.separator();
           ui.vertical(|ui| {
-            if let Some((_, items)) = sections.iter().find(|(id, _)| id == section) {
-              for (i, (name, on)) in items.iter().enumerate() {
-                let mut v = *on;
-                let r = ui.checkbox(&mut v, *name);
-                if i == *focused {
-                  ui.painter().rect_stroke(r.rect.expand(2.0), 0.0, Stroke::new(1.0, Ink::accent()), StrokeKind::Outside);
+            let Some((_, items)) = sections.iter().find(|(id, _)| id == section) else { return };
+            egui::ScrollArea::vertical().max_height(h - 120.0).auto_shrink([false, true]).show(ui, |ui| {
+              for (i, st) in items.iter().enumerate() {
+                let enabled = st.enabled.is_ok();
+                let ink = if enabled { Ink::ink() } else { Ink::ink3() };
+                let set = |v: Value| Command::Setting(SettingCmd::Set(*section, i, v));
+                let row = ui.vertical(|ui| {
+                  match &st.field {
+                    Field::Note => {
+                      ui.label(theme::job(&st.name, theme::body(), Ink::ink2()));
+                    }
+                    Field::Switch(on) => {
+                      let mut v = *on;
+                      let r = ui.add_enabled(enabled, egui::Checkbox::new(&mut v, theme::job(&st.name, theme::body(), ink)));
+                      if r.changed() {
+                        self.out.intents.push(set(Value::Bool(v)));
+                      }
+                      self.out.controls.push(Control { label: st.name.clone(), rect: r.rect, command: set(Value::Bool(!on)) });
+                    }
+                    Field::Number { value, min, max, step, unit } => {
+                      ui.horizontal(|ui| {
+                        ui.label(theme::job(&st.name, theme::body(), ink));
+                        let mut v = *value;
+                        // drawn as it is: a value is written only when a person drags or clicks it
+                        let r = ui.add_enabled(enabled, egui::Slider::new(&mut v, *min..=*max).show_value(false).clamping(egui::SliderClamping::Never));
+                        let name = st.name.clone();
+                        r.widget_info(|| egui::WidgetInfo::slider(enabled, *value as f64, &name));
+                        if r.changed() && (r.dragged() || r.clicked()) {
+                          let v = ((v / step).round() * step).clamp(*min, *max);
+                          self.out.intents.push(set(Value::Num(v)));
+                        }
+                        let text = format!("{} {unit}", crate::app::values::decimal(*value as f64, 2));
+                        ui.label(theme::job(&text, theme::body(), ink));
+                        self.out.controls.push(Control { label: st.name.clone(), rect: r.rect, command: set(Value::Num((value + step).min(*max))) });
+                      });
+                    }
+                    Field::States(on) => {
+                      ui.label(theme::job(&st.name, theme::body(), ink));
+                      ui.horizontal_wrapped(|ui| {
+                        for (k, g) in on.iter().enumerate() {
+                          let b = egui::Button::new(theme::job(&k.to_string(), theme::cap(), if *g { Ink::on_accent() } else { Ink::ink2() }))
+                            .fill(if *g { Ink::accent().gamma_multiply(0.7) } else { Color32::TRANSPARENT })
+                            .min_size(vec2(24.0, 20.0));
+                          let r = ui.add_enabled(enabled, b);
+                          if i == *focused && k == *sub {
+                            ui.painter().rect_stroke(r.rect.expand(1.0), 0.0, Stroke::new(1.0, Ink::hot()), StrokeKind::Outside);
+                          }
+                          let label = format!("State {k} glows");
+                          r.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, enabled, *g, &label));
+                          self.out.controls.push(Control { label: label.clone(), rect: r.rect, command: set(Value::Toggle(k as u8)) });
+                          if r.clicked() {
+                            self.out.intents.push(set(Value::Toggle(k as u8)));
+                          }
+                        }
+                      });
+                    }
+                    Field::Choice { index, options } => {
+                      ui.horizontal(|ui| {
+                        ui.label(theme::job(&st.name, theme::body(), ink));
+                        let text = options.get(*index).cloned().unwrap_or_default();
+                        let r = ui.add_enabled(enabled, egui::Button::new(theme::job(&format!("{text}  ›"), theme::body(), ink)));
+                        let next = Value::Index((index + 1) % options.len().max(1));
+                        self.control(&r, &st.name, set(next));
+                      });
+                    }
+                    Field::Text(t) => {
+                      ui.horizontal(|ui| {
+                        ui.label(theme::job(&st.name, theme::body(), ink));
+                        let editing = i == *focused && typing.is_some();
+                        let shown = if editing {
+                          format!("{}|", typing.clone().unwrap_or_default())
+                        } else if t.is_empty() {
+                          "(as shipped)".to_string()
+                        } else {
+                          t.clone()
+                        };
+                        let b = egui::Button::new(theme::job(&shown, theme::mono(), if editing { Ink::ink() } else { Ink::ink2() }))
+                          .stroke(Stroke::new(1.0, if editing { Ink::accent() } else { Ink::line() }))
+                          .min_size(vec2(320.0, 22.0));
+                        let r = ui.add_enabled(enabled, b);
+                        self.control(&r, &st.name, Command::Setting(SettingCmd::Type(*section, i)));
+                      });
+                    }
+                    Field::Button => {
+                      let r = ui.add_enabled(enabled, egui::Button::new(theme::job(&st.name, theme::body(), ink)));
+                      self.control(&r, &st.name, set(Value::Press));
+                    }
+                  }
+                  let about = match &st.enabled {
+                    Err(why) => format!("{} ({why})", st.about),
+                    Ok(()) => st.about.clone(),
+                  };
+                  if !about.trim().is_empty() {
+                    ui.label(theme::job(about.trim(), theme::cap(), Ink::ink3()));
+                  }
+                });
+                if i == *focused && st.field != Field::Note {
+                  ui.painter().rect_stroke(row.response.rect.expand(2.0), 0.0, Stroke::new(1.0, Ink::accent()), StrokeKind::Outside);
+                  row.response.scroll_to_me(None);
                 }
-                if r.changed() {
-                  self.out.intents.push(Command::Setting(SettingCmd::Switch(*section, i, v)));
-                }
-                self.out.controls.push(Control { label: name.to_string(), rect: r.rect, command: Command::Setting(SettingCmd::Switch(*section, i, !on)) });
+                ui.add_space(4.0);
               }
-            }
+            });
           });
         });
         ui.separator();
@@ -813,9 +914,36 @@ impl Build<'_> {
           self.control(&ok, "OK: close the settings and keep what was changed", Command::Setting(SettingCmd::Close(true)));
           let cancel = ui.button("Cancel");
           self.control(&cancel, "Cancel: take back what was changed since the settings opened", Command::Setting(SettingCmd::Close(false)));
+          ui.label(theme::job("Up and Down: a setting · Left and Right: its value · Space: its switch · Page Up and Page Down: a section", theme::cap(), Ink::ink3()));
         });
       });
     });
+  }
+
+  /// The test card's numbers, on its steps and patches.
+  fn card(&mut self) {
+    let s = self.scene;
+    if s.card.is_empty() {
+      return;
+    }
+    let painter = self.ctx.layer_painter(egui::LayerId::new(Order::Background, Id::unique("card")));
+    for (r, text) in &s.card {
+      // under the patch, where it is dark
+      paint(&painter, pos2(r.center().x, r.max.y + 4.0), Align2::CENTER_TOP, text, theme::cap(), Ink::ink());
+    }
+  }
+
+  /// Over the clean view: the last key's name for a second, the screensaver's entry's name as
+  /// it fades.
+  fn over_clean(&mut self) {
+    let s = self.scene;
+    let painter = self.ctx.layer_painter(egui::LayerId::new(Order::Foreground, Id::unique("clean")));
+    if let Some((k, a)) = &s.key_shown {
+      paint(&painter, pos2(s.size.x / 2.0, s.size.y - 48.0), Align2::CENTER_CENTER, k, theme::head(), Ink::ink().gamma_multiply(*a));
+    }
+    if let Some((n, a)) = &s.saver_name {
+      paint(&painter, pos2(32.0, s.size.y - 48.0), Align2::LEFT_CENTER, n, theme::head(), Ink::ink2().gamma_multiply(*a));
+    }
   }
 
   /// Hint letters on every control in view, on top of everything.

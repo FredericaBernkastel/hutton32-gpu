@@ -126,6 +126,48 @@ pub fn soup(text: &str) -> Result<(u32, Option<String>, Option<u64>), Why> {
   Ok((side as u32, rule, seed))
 }
 
+/// A number with at most `places` decimals, trailing zeros dropped: 1.5, 2.828.
+pub fn decimal(x: f64, places: usize) -> String {
+  let s = format!("{x:.places$}");
+  if s.contains('.') {
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+  } else {
+    s
+  }
+}
+
+/// A scale by name, as `log2` of cells a pixel in 256ths of a power of two (negative: pixels a
+/// cell, a whole number): `3 pixels a cell`, `3 px`, `1.5 cells a pixel`, `1.5`, `2^10.5`.
+pub fn scale(text: &str) -> Result<i64, Why> {
+  let t = text.trim().to_lowercase();
+  let num = |s: &str| -> Result<f64, Why> { s.trim().replace(',', "").parse::<f64>().map_err(|_| format!("{} is not a scale", text.trim())) };
+  for suffix in ["pixels a cell", "pixel a cell", "px a cell", "px"] {
+    if let Some(n) = t.strip_suffix(suffix) {
+      let n = num(n)?;
+      if n < 1.0 || n.fract() != 0.0 || n > 64.0 {
+        return Err("above one pixel a cell a scale is a whole number of pixels, 1 to 64".into());
+      }
+      return Ok(-(n as i64));
+    }
+  }
+  let t = t.trim_end_matches("cells a pixel").trim_end_matches("cell a pixel").trim();
+  let z = match t.split_once('^') {
+    Some((b, e)) if b.trim() == "2" => num(e)?,
+    Some(_) => return Err(format!("{} is not a scale", text.trim())),
+    None => {
+      let c = num(t)?;
+      if c <= 0.0 {
+        return Err(format!("{} is not a scale", text.trim()));
+      }
+      c.log2()
+    }
+  };
+  if !(0.0..=62.0).contains(&z) {
+    return Err("a scale is 1 to 2^62 cells a pixel, or 1 to 64 pixels a cell".into());
+  }
+  Ok((z * 256.0).round() as i64)
+}
+
 /// Digits grouped by threes: 1,048,576.
 pub fn group(n: u64) -> String {
   let s = n.to_string();

@@ -318,7 +318,7 @@ impl App {
     self.message = Some(Message::Note(format!("View kept as {d}; ' {d} comes back to it.")));
   }
 
-  fn recall_view(&mut self, d: u8) -> bool {
+  pub(super) fn recall_view(&mut self, d: u8) -> bool {
     let kept = self.notes_key().and_then(|k| self.settings.notes(&k).and_then(|n| n.kept.get(&d).copied()));
     let Some(k) = kept else {
       self.refuse(Refusal::NoView { slot: d });
@@ -490,6 +490,15 @@ impl App {
         let n = notches.round() as i32;
         for _ in 0..n.unsigned_abs() {
           sc = if n > 0 { sc.zoom_in() } else { sc.zoom_out() };
+        }
+        self.view.zoom_to(sc, w, h, at.x as f64 * s, at.y as f64 * s);
+        self.send_view();
+      }
+      PointerCmd::Nudge(notches, at) => {
+        let mut sc = self.view.scale;
+        let n = notches.round() as i32;
+        for _ in 0..n.unsigned_abs() {
+          sc = sc.nudge(n > 0);
         }
         self.view.zoom_to(sc, w, h, at.x as f64 * s, at.y as f64 * s);
         self.send_view();

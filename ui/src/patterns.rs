@@ -455,3 +455,16 @@ pub fn preset() -> PathBuf {
   files::repo().join("research").join("patterns").join("presets").join("hutton32b_8bit_counter.rle")
 }
 pub const PRESET_TICK: u64 = 272;
+
+/// A path as a playlist entry gives it: as typed, or in the library's first folder
+/// (`research/patterns`) where it is relative and found there.
+pub fn library_path(typed: &str) -> PathBuf {
+  let p = files::expand(typed);
+  if p.is_relative() {
+    let in_library = files::repo().join("research").join("patterns").join(&p);
+    if in_library.exists() {
+      return in_library;
+    }
+  }
+  p
+}

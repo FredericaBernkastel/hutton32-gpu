@@ -8,8 +8,11 @@
 //! ([`Hooks::session`]), and what only the platform can do (Windows' dialog, the window's own
 //! buttons) goes out as [`Request`]s.
 
+pub mod light;
+pub mod pages;
 pub mod palette;
 pub mod refusal;
+pub mod saver;
 pub mod scene;
 pub mod values;
 pub mod view;
@@ -138,6 +141,10 @@ pub enum Command {
   Window(Request),
   /// a menu of the strip named by its hint letters: the palette with its rows first
   Menu(String),
+  /// the display the window is on, as Windows says it
+  Display(light::Display),
+  /// what the renderer measured of the frame it drew
+  Stats(light::LightStats),
 }
 
 impl Command {
@@ -165,6 +172,9 @@ pub enum PointerCmd {
   Drag(Vec2),
   /// the wheel: notches, at a point
   Wheel(f32, Pos2),
+  /// the wheel with Ctrl held: notches of a quarter of a power of two (a pixel a cell above one
+  /// pixel a cell), at a point
+  Nudge(f32, Pos2),
   /// the right button, at a point
   Right(Pos2),
 }
@@ -205,10 +215,12 @@ pub enum DrawerCmd {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingCmd {
-  /// a switch of a section: (panel, index of the setting, on)
-  Switch(PanelId, usize, bool),
+  /// a setting of a section given a value: (section, index of the setting, the value)
+  Set(pages::Section, usize, pages::Value),
   /// the section shown
-  Section(PanelId),
+  Section(pages::Section),
+  /// typing into a text field begins
+  Type(pages::Section, usize),
   /// OK or Cancel
   Close(bool),
 }
@@ -256,6 +268,11 @@ pub enum Request {
   /// the strip dragged: Windows moves the window
   DragWindow,
   Quit,
+  /// the pointer shown or hidden over the window
+  Pointer(bool),
+  /// what is on screen saved: a PNG in standard range at this path, and with HDR on a second
+  /// file in the display's range beside it
+  Shot(PathBuf),
 }
 
 /// The open pattern.
@@ -353,12 +370,16 @@ pub struct DrawerRow {
   pub modified: u64,
 }
 
-/// The settings window (its first sections: one a panel).
+/// The settings window: the section shown, the setting with the focus.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingsWindow {
-  pub section: PanelId,
+  pub section: pages::Section,
   /// the setting with the focus, in its section
   pub focused: usize,
+  /// in a field of states, the state with the focus
+  pub sub: usize,
+  /// a text field being typed into: its text so far
+  pub typing: Option<String>,
   /// the settings as they were when it opened, for Cancel
   pub before: Settings,
 }
@@ -418,6 +439,8 @@ pub struct App {
   pub under_cursor: Option<((i64, i64), u8)>,
   hooks: Hooks,
   frame_interval: Duration,
+  /// the draws the renderer takes to send one frame (`set_frame_parts`)
+  frame_parts: u32,
   engines: Config,
   seed: u64,
   opened_count: u64,
@@ -425,6 +448,29 @@ pub struct App {
   pub history: Vec<(f64, u64, f64, EngineKind)>,
   /// the holder of the state, and since when
   pub holder: (EngineKind, f64),
+  /// the display the window is on
+  pub display: light::Display,
+  /// the test card in place of the universe
+  pub card: bool,
+  /// nothing but the universe
+  pub clean: bool,
+  /// in the clean view, the name of the last key's action and when it was pressed
+  pub key_shown: Option<(String, f64)>,
+  pub flash: light::FlashGuard,
+  /// the renderer's last measure of a frame
+  pub stats: light::LightStats,
+  /// the gain of a zoomed-out view, a power of two
+  pub gain: u32,
+  pub saver: Option<saver::Saver>,
+  /// counts the universes and the rewinds: the light of what changed starts again at each
+  pub epoch: u64,
+  /// the generation last seen in a frame, and when it changed
+  pub changed_at: (u64, f64),
+  /// with the blend on, why the frame shown has none (the recursion leapt, it was zoomed out…)
+  pub blend_note: Option<&'static str>,
+  /// a timing run's folder for a picture of each screensaver entry, ten seconds after its name
+  /// has faded (`--shots`)
+  pub saver_shots: Option<PathBuf>,
 }
 
 /// An action of the key table, and whether this release does it.
@@ -434,7 +480,6 @@ pub struct ActionInfo {
   pub later: Option<&'static str>,
 }
 
-const P2: &str = "phase 2, Light and scale";
 const P3: &str = "phase 3, Instruments";
 const P4: &str = "phase 4, Live visuals";
 const P5: &str = "phase 5, Editing";
@@ -465,6 +510,7 @@ pub const ACTIONS: &[(&str, Option<&str>)] = &[
   ("view.goto", None),
   ("view.keep", None),
   ("view.recall", None),
+  ("view.scale", None),
   ("keys.palette", None),
   ("keys.help", None),
   ("keys.hints", None),
@@ -475,8 +521,8 @@ pub const ACTIONS: &[(&str, Option<&str>)] = &[
   ("frame.prev", None),
   ("frame.left", None),
   ("full.toggle", None),
-  ("full.clean", Some(P2)),
-  ("full.saver", Some(P2)),
+  ("full.clean", None),
+  ("full.saver", None),
   ("frame.quit", None),
   ("file.open", None),
   ("file.reload", None),
@@ -502,17 +548,17 @@ pub const ACTIONS: &[(&str, Option<&str>)] = &[
   ("vis.middle", Some(P4)),
   ("vis.none", Some(P4)),
   ("vis.lock-all", Some(P4)),
-  ("light.hdr", Some(P2)),
-  ("light.paper-up", Some(P2)),
-  ("light.paper-down", Some(P2)),
-  ("light.peak", Some(P2)),
-  ("light.activity", Some(P2)),
-  ("light.glow", Some(P2)),
-  ("light.sparks", Some(P2)),
-  ("light.card", Some(P2)),
-  ("light.states", Some(P2)),
-  ("light.limit", Some(P2)),
-  ("light.flash", Some(P2)),
+  ("light.hdr", None),
+  ("light.paper-up", None),
+  ("light.paper-down", None),
+  ("light.peak", None),
+  ("light.activity", None),
+  ("light.glow", None),
+  ("light.sparks", None),
+  ("light.card", None),
+  ("light.states", None),
+  ("light.limit", None),
+  ("light.flash", None),
   ("probe.hud", Some(P3)),
   ("probe.frames", Some(P3)),
   ("probe.race", Some(P3)),
@@ -526,7 +572,7 @@ pub const ACTIONS: &[(&str, Option<&str>)] = &[
   ("edit.paste", Some(P5)),
   ("edit.undo", Some(P5)),
   ("edit.redo", Some(P5)),
-  ("own.shot", Some(P6)),
+  ("own.shot", None),
   ("own.window", None),
   ("own.find", Some(P6)),
   ("own.ok", None),
@@ -637,11 +683,24 @@ impl App {
       under_cursor: None,
       hooks: cfg.hooks,
       frame_interval: cfg.frame_interval,
+      frame_parts: 1,
       engines: cfg.engines,
       seed: cfg.seed,
       opened_count: 0,
       history: Vec::new(),
       holder: (EngineKind::Host, cfg.now),
+      display: light::Display::default(),
+      card: false,
+      clean: false,
+      key_shown: None,
+      flash: light::FlashGuard::default(),
+      stats: light::LightStats::default(),
+      gain: 0,
+      saver: None,
+      epoch: 0,
+      changed_at: (0, cfg.now),
+      blend_note: None,
+      saver_shots: None,
     };
     app.doc.tick = app.tick_of(&opened.path);
     app.settings.opened(opened.path.clone(), opened.rule.name().to_string());
@@ -657,10 +716,14 @@ impl App {
     self.settings.notes(&key).and_then(|n| n.tick).or_else(|| (path == patterns::preset()).then_some(patterns::PRESET_TICK))
   }
 
-  /// A new session: the view and the speed given, the hook run.
+  /// A new session: the view and the speed given, the hook run; a rule of more than two states
+  /// gets its colours, so that zoomed out a block is the mean of its cells' colours; the blend as
+  /// set.
   fn session_started(&mut self) {
     self.send_view();
     self.session.set_speed(self.asked.speed());
+    self.session.set_palette((self.doc.rule.states() > 2).then(|| self.linear_palette()));
+    self.session.set_blend(self.settings.scale.blend);
     if let Some(h) = self.hooks.session.clone() {
       h(&self.session);
     }
@@ -671,7 +734,7 @@ impl App {
   /// Replace the universe with `u`, of the pattern `doc`: the old session closes (its thread
   /// joins), the new one starts paused.
   fn replace(&mut self, u: Universe, doc: Doc) {
-    let session = Arc::new(Session::new(u, SessionConfig { speed: self.asked.speed(), frame_interval: self.frame_interval, ..Default::default() }));
+    let session = Arc::new(Session::new(u, SessionConfig { speed: self.asked.speed(), frame_interval: self.frame_interval * self.frame_parts, ..Default::default() }));
     let old = std::mem::replace(&mut self.session, session);
     drop(old);
     self.doc = doc;
@@ -679,6 +742,8 @@ impl App {
     self.long = None;
     self.follow = None;
     self.started = self.now;
+    self.epoch += 1;
+    self.gain = 0;
     self.session_started();
     self.chrome_dirty = true;
   }
@@ -692,6 +757,10 @@ impl App {
     let names: Vec<String> = self.menu_names().iter().map(|s| s.to_string()).collect();
     let names: Vec<&str> = names.iter().map(|s| s.as_str()).collect();
     self.layout = layout::layout(self.size, self.scale, &self.settings.board, &names);
+    if self.clean {
+      // nothing but the universe: the whole window is free
+      self.layout.free = egui::Rect::from_min_size(Pos2::ZERO, self.size);
+    }
     self.chrome_dirty = true;
   }
 
@@ -725,6 +794,8 @@ impl App {
         Err("the focus is on the universe".into())
       }
       "view.recall" if self.kept_count() == 0 => Err("no view is kept for this pattern".into()),
+      "light.hdr" if !self.display.hdr => Err("the display is not in HDR".into()),
+      "light.paper-up" | "light.paper-down" | "light.peak" if !self.levels().hdr => Err("HDR output is off".into()),
       _ => Ok(()),
     }
   }
@@ -791,7 +862,7 @@ impl App {
       Command::DeviceLost(why) => self.device_lost(&why),
       Command::Interval(i) => {
         self.frame_interval = i;
-        self.session.set_frame_interval(i);
+        self.session.set_frame_interval(i * self.frame_parts);
       }
       Command::Menu(name) => {
         let first: Vec<String> = self.keymap.rows.iter().filter(|r| r.menu() == name).map(|r| r.action.clone()).collect();
@@ -804,6 +875,13 @@ impl App {
         }
         self.requests.push(r);
       }
+      Command::Display(d) => {
+        if d != self.display {
+          self.display = d;
+          self.chrome_dirty = true;
+        }
+      }
+      Command::Stats(s) => self.light_stats(s),
     }
   }
 
@@ -826,6 +904,7 @@ impl App {
       a if a.starts_with("view.") => self.view_action(a, arg),
       a if a.starts_with("file.") => self.file_action(a),
       a if a.starts_with("panel.") => self.panel_action(a, arg),
+      a if a.starts_with("light.") => self.light_action(a),
       "keys.palette" => {
         self.palette = Some(Palette::commands());
         true
@@ -872,10 +951,30 @@ impl App {
         self.requests.push(Request::Fullscreen(self.fullscreen));
         true
       }
+      "full.clean" => {
+        if self.saver.is_some() {
+          self.stop_saver();
+        } else {
+          self.set_clean(!self.clean);
+        }
+        true
+      }
+      "full.saver" => {
+        if self.saver.is_some() {
+          self.stop_saver();
+        } else {
+          self.start_saver(false);
+        }
+        true
+      }
+      "own.shot" => {
+        self.requests.push(Request::Shot(self.shot_path()));
+        true
+      }
       "own.window" => {
         let section = match self.focus {
-          Focus::Panel(p) => p,
-          Focus::Universe => PanelId::Readout,
+          Focus::Panel(p) => pages::Section::Panel(p),
+          Focus::Universe => pages::Section::Light,
         };
         self.open_settings(section);
         true
@@ -967,6 +1066,26 @@ impl App {
         self.open_recent(idx);
         true
       }
+      "view.scale" => match values::scale(text) {
+        Ok(q) => {
+          let s = if q < 0 { Scale::Px((-q) as u32) } else { Scale::of_fine(q) };
+          let (w, h) = self.viewport_px();
+          self.view.zoom_to(s, w, h, w / 2.0, h / 2.0);
+          self.send_view();
+          true
+        }
+        Err(w) => {
+          self.refuse(bad(w));
+          false
+        }
+      },
+      a if a.starts_with("light.") => match self.light_value(a, text) {
+        Ok(()) => true,
+        Err(w) => {
+          self.refuse(bad(w));
+          false
+        }
+      },
       _ => false,
     }
   }
@@ -999,6 +1118,34 @@ impl App {
     if st.holder != self.holder.0 {
       self.holder = (st.holder, now);
     }
+    let frame = self.session.frame();
+    let g = frame.generation;
+    if g != self.changed_at.0 {
+      self.changed_at = (g, now);
+    }
+    // with the blend on, the state line says when a frame has none, and why
+    let note = match &frame.blend {
+      Some(Err(ghl::blend::NoBlend::Leapt)) => Some("no blend: the recursion or the GPU leapt over the generations"),
+      Some(Err(ghl::blend::NoBlend::Long)) => Some("no blend: more than 64 generations a frame"),
+      Some(Err(ghl::blend::NoBlend::Zoomed)) => Some("no blend: zoomed out"),
+      _ => None,
+    };
+    if note != self.blend_note {
+      self.blend_note = note;
+      self.chrome_dirty = true;
+    }
+    if self.saver.is_some() {
+      self.saver_tick();
+      if self.saver_name().is_some() {
+        self.chrome_dirty = true;
+      }
+    }
+    if let Some((_, t)) = &self.key_shown {
+      if now - t >= saver::KEY_SHOWN {
+        self.key_shown = None;
+      }
+      self.chrome_dirty = true;
+    }
     if st.running && self.history.last().is_none_or(|h| now - h.0 >= 0.1) {
       self.history.push((now, st.generation, st.rate, st.holder));
       if self.history.len() > 600 {
@@ -1015,6 +1162,17 @@ impl App {
   }
 
   /// The session's newest frame and status, together.
+  /// How many draws the renderer takes to send one frame: a zoomed-out frame of a block a pixel
+  /// is too large to send in one (`compose::gpu::PART`). The session is asked for frames that
+  /// much less often, so that it does not cut frames no one sees, at the cost of its strides.
+  pub fn set_frame_parts(&mut self, n: u32) {
+    let n = n.clamp(1, 64);
+    if n != self.frame_parts {
+      self.frame_parts = n;
+      self.session.set_frame_interval(self.frame_interval * n);
+    }
+  }
+
   pub fn frame(&self) -> (Arc<Frame>, Status) {
     let f = self.session.frame();
     (f, self.session.status())
@@ -1024,7 +1182,24 @@ impl App {
   /// shown yet, or the chrome changed. Paused with nothing moving, nothing is drawn.
   pub fn wants_frame(&self, shown_seq: u64) -> bool {
     let st = self.session.status();
-    st.running || st.pending_steps > 0 || self.session.frame().seq != shown_seq || self.chrome_dirty || self.drag.is_some() || !self.held.is_empty() || self.opening.is_some()
+    // what changed still glows, its sparks still drift
+    let l = self.levels();
+    let glowing = (l.afterglow || l.sparks) && self.now - self.changed_at.1 < (l.fall as f64).max(if l.sparks { 0.5 } else { 0.0 }) + 0.05;
+    st.running
+      || st.pending_steps > 0
+      || self.session.frame().seq != shown_seq
+      || self.chrome_dirty
+      || self.drag.is_some()
+      || !self.held.is_empty()
+      || self.opening.is_some()
+      || glowing
+      || self.saver.is_some()
+  }
+
+  /// Where `own.shot` saves: the pictures folder, the file named by pattern and generation.
+  pub fn shot_path(&self) -> PathBuf {
+    let stem = self.doc.name.split('.').next().unwrap_or("universe").to_string();
+    crate::files::shots_folder().join(format!("{stem} at {}.png", self.session.frame().generation))
   }
 
   /// The overlays the session is asked for: the box of the live cells while following.

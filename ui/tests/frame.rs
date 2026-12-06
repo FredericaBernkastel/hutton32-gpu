@@ -9,7 +9,11 @@ use common::{e2e::*, *};
 use egui::{pos2, vec2};
 use egui_kittest::kittest::Queryable;
 use ghl_ui::{
-  app::{mid, Command, Focus, Message, PanelCmd, Refusal, SettingCmd, Snapping},
+  app::{
+    mid,
+    pages::{Section, Value},
+    Command, Focus, Message, PanelCmd, Refusal, SettingCmd, Snapping,
+  },
   keys::{Key, Mods, Press},
   layout::{Edges, PanelId, Shown, HEAD},
 };
@@ -78,6 +82,8 @@ fn a_tool_does_what_its_key_does_and_play_is_drawn_as_pause_while_playing() {
   let (mut h, rs) = harness(app());
   click_button(&mut h, "Play or pause");
   assert!(h.state().app.session.status().running || h.state().app.playing, "the tool played it");
+  // the session's thread has taken the command: its status says it runs
+  h.state().app.session.settle();
   h.run_steps(3);
   assert!(has(&h, "Pause"), "drawn as pause while the pattern runs");
   click_button(&mut h, "Pause");
@@ -86,6 +92,12 @@ fn a_tool_does_what_its_key_does_and_play_is_drawn_as_pause_while_playing() {
   h.run_steps(3);
   let t = h.state().app.tools();
   assert_eq!(t.iter().find(|t| t.action == "view.cursor").and_then(|t| t.on), Some(true), "a switch that is on is drawn on");
+  // the picture, of an app that has not played (a played one's rates differ from run to run)
+  let _ = rs;
+  let (mut h, rs) = harness(app());
+  wait(&mut h.state_mut().app, Duration::from_secs(60), |a, f| f.seq > 0 && a.library_ready()).expect("its first frame and the library read");
+  click_button(&mut h, "Cell cursor on or off");
+  wait(&mut h.state_mut().app, Duration::from_secs(10), |a, _| a.cursor.is_some() && a.under_cursor.map(|u| u.0) == a.cursor).expect("the state under the cursor read");
   snapshot(&mut h, &rs, "toolbar_cursor_on");
 }
 
@@ -323,11 +335,11 @@ fn the_gear_opens_the_settings_at_the_panels_section_and_a_change_shows_at_once(
   h.run_steps(3);
   click_button(&mut h, "The panel's settings (Readout)");
   let w = h.state().app.settings_window.clone().expect("the settings window opens");
-  assert_eq!(w.section, PanelId::Readout, "at the panel's own section");
+  assert_eq!(w.section, Section::Panel(PanelId::Readout), "at the panel's own section");
   assert_eq!(w.focused, 0, "its first setting focused");
   snapshot(&mut h, &rs, "settings_readout");
   assert!(h.state().app.readout_words().ticks);
-  apply(&mut h, Command::Setting(SettingCmd::Switch(PanelId::Readout, 0, false)));
+  apply(&mut h, Command::Setting(SettingCmd::Set(Section::Panel(PanelId::Readout), 0, Value::Bool(false))));
   assert!(!h.state().app.readout_words().ticks, "the change is seen in the panel in the next frame");
   apply(&mut h, Command::key(Key::Escape));
   assert!(h.state().app.readout_words().ticks, "Cancel takes back what was changed");

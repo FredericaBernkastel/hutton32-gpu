@@ -95,3 +95,19 @@ fn a_settled_universe_on_the_recursion_keeps_its_frames_at_two_to_the_thirty_a_s
   println!("{line}");
   assert!(field(&line, "p99") <= 12.0, "one frame in a hundred within 12 ms of the one before: {line}");
 }
+
+/// spec: full.saver
+#[test]
+#[ignore = "covers the display for an hour"]
+fn the_screensaver_plays_its_list_for_an_hour_within_the_frame_bounds() {
+  // the playlist as shipped, each entry for its minutes or until it settles, over and over
+  let (line, said) = run(&["--fullscreen", "--saver", "--measure", "3600"]);
+  println!("{line}");
+  assert!(!line.is_empty(), "the run reached its end and wrote its summary: {said}");
+  let entries = field(&line, "entries");
+  assert!(entries >= 5.0, "a list, not one universe: {line}");
+  assert_eq!(field(&line, "played"), entries, "every entry played: {line}");
+  assert_eq!(field(&line, "not opened"), 0.0, "every entry opened its pattern: {line}");
+  assert!(field(&line, "fps") >= 480.0, "480 frames a second or more for the hour: {line} {said}");
+  assert!(field(&line, "over 3 ms") <= 1.0, "every other frame within 3 ms of the one before: {line}");
+}

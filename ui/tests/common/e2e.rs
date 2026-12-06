@@ -26,6 +26,7 @@ pub struct World {
 /// A harness over `app`, at the app's size and scale, rendering with wgpu.
 pub fn harness(app: App) -> (Harness<'static, World>, egui_wgpu::RenderState) {
   let rs = egui_kittest::wgpu::create_render_state(egui_kittest::wgpu::default_wgpu_setup(), egui_wgpu::RendererOptions::PREDICTABLE);
+  rs.device.set_device_lost_callback(|r, m| eprintln!("the test's device was lost: {r:?}: {m}"));
   let size = app.size;
   let ppp = app.scale;
   let world = World { app, chrome: Chrome::new(ghl_ui::files::windows_font("CascadiaMono.ttf")), out_slots: Vec::new(), faces: Vec::new(), t: 0.0 };
@@ -51,10 +52,18 @@ pub fn harness(app: App) -> (Harness<'static, World>, egui_wgpu::RenderState) {
 /// Fill the program's drawing for the newest frame before a render: the cells, the palette,
 /// the slots' texts.
 pub fn prepare(h: &mut Harness<'static, World>, rs: &egui_wgpu::RenderState) {
-  let w = h.state();
-  let (frame, st) = w.app.frame();
+  let w = h.state_mut();
+  let (frame, mut st) = w.app.frame();
+  // The harness steps when the test says, not at a display's pace, so the session's frame rate
+  // is how fast this machine ran the test: pinned, so the picture does not depend on it.
+  st.frame_rate = 0.0;
   let (pw, ph) = w.app.viewport_px();
-  let live = Live { frame: frame.clone(), placed: w.app.view.placed(pw, ph), palette: Arc::new(app::palette_of(&w.app.doc.rule)), dynamic: w.app.dynamic(&frame, &st) };
+  let gain = w.app.update_gain(&frame);
+  let light = w.app.lighting(gain);
+  let w = h.state();
+  let placed = w.app.view.placed(pw, ph);
+  let icons = w.app.icons_for(placed.cell_px).map(Arc::new);
+  let live = Live { frame: frame.clone(), placed, palette: Arc::new(app::palette_of(&w.app.doc.rule)), light, icons, dynamic: w.app.dynamic(&frame, &st) };
   let mut r = rs.renderer.write();
   let mut res = r.callback_resources.remove::<Resources>().unwrap_or_else(|| Resources::new(&rs.device, rs.target_format, 1.0));
   res.slots = w.out_slots.clone();
@@ -64,8 +73,16 @@ pub fn prepare(h: &mut Harness<'static, World>, rs: &egui_wgpu::RenderState) {
   r.callback_resources.insert(res);
 }
 
-/// Run the harness until the chrome is still, then render it with the program's drawing.
+/// Run the harness until the library is read and the chrome is still, then render it with the
+/// program's drawing.
 pub fn snapshot(h: &mut Harness<'static, World>, rs: &egui_wgpu::RenderState, name: &str) {
+  for _ in 0..3000 {
+    if h.state().app.library_ready() {
+      break;
+    }
+    h.run_steps(1);
+    std::thread::sleep(std::time::Duration::from_millis(10));
+  }
   h.run_steps(4);
   prepare(h, rs);
   h.snapshot(name);

@@ -3,6 +3,7 @@
 #![allow(dead_code, reason = "each test file uses a part of these helpers")]
 
 pub mod e2e;
+pub mod gpu;
 
 use std::{
   path::PathBuf,

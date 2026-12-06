@@ -1,0 +1,5 @@
+# The tests draw on Vulkan, as the program does (it tries Vulkan first, DirectX 12 second): this
+# machine's DirectX 12 driver loses the device or draws some passes wrong on shaders Vulkan runs
+# as written (ui/spec.html, Lessons). Set WGPU_BACKEND yourself to test another.
+[env]
+WGPU_BACKEND = { value = "vulkan", force = false }

@@ -2,6 +2,7 @@
 //! by the pointer or by keys, snapped, linked into groups, minimized, maximized, closed,
 //! undocked, and set up in the settings window.
 
+use super::pages::{Field, Section, Value};
 use super::*;
 use crate::layout::Place;
 
@@ -24,7 +25,7 @@ impl App {
       return false;
     };
     match a {
-      "panel.settings" => self.open_settings(id),
+      "panel.settings" => self.open_settings(super::pages::Section::Panel(id)),
       "panel.min" => self.toggle_shown(id, Shown::Min),
       "panel.max" => self.toggle_shown(id, Shown::Max),
       "panel.undock" => self.toggle_shown(id, Shown::Undocked),
@@ -337,41 +338,51 @@ impl App {
 
   // ---- the settings window ----------------------------------------------------------------
 
-  /// The settings window at a panel's own section, its first setting focused; it comes
-  /// forward if it is open.
-  pub(super) fn open_settings(&mut self, section: PanelId) {
-    let before = self.settings_window.as_ref().map_or_else(|| self.settings.clone(), |w| w.before.clone());
-    self.settings_window = Some(SettingsWindow { section, focused: 0, before });
-    self.chrome_dirty = true;
+  /// The settings window at a section, its first setting focused; it comes forward if it is
+  /// open.
+  /// The settings window at a section, as Windows' `/c` asks for the screensaver's.
+  pub fn settings_at(&mut self, section: Section) {
+    self.open_settings(section);
   }
 
-  /// The settings of a section: their names and whether each is on.
-  pub fn section(&self, id: PanelId) -> Vec<(&'static str, bool)> {
-    match id {
-      PanelId::Readout => vec![("The tick count beside the generation", self.settings.readout.ticks), ("The population in the pattern's line", self.settings.readout.population)],
-      PanelId::Drawer => vec![("Each file's rule at the right", self.settings.drawer.rules)],
-    }
+  pub(super) fn open_settings(&mut self, section: Section) {
+    let before = self.settings_window.as_ref().map_or_else(|| self.settings.clone(), |w| w.before.clone());
+    let focused = self.page(section).iter().position(|s| s.field != Field::Note).unwrap_or(0);
+    self.settings_window = Some(SettingsWindow { section, focused, sub: 0, typing: None, before });
+    self.chrome_dirty = true;
   }
 
   pub(super) fn setting(&mut self, s: SettingCmd) {
     self.chrome_dirty = true;
     match s {
-      SettingCmd::Switch(id, i, on) => {
-        match (id, i) {
-          (PanelId::Readout, 0) => self.settings.readout.ticks = on,
-          (PanelId::Readout, 1) => self.settings.readout.population = on,
-          (PanelId::Drawer, 0) => self.settings.drawer.rules = on,
-          _ => {}
-        }
+      SettingCmd::Set(id, i, v) => {
         if let Some(w) = &mut self.settings_window {
           w.section = id;
           w.focused = i;
+          if let Value::Toggle(st) = v {
+            w.sub = st as usize;
+          }
+        }
+        self.set(id, i, v);
+      }
+      SettingCmd::Type(id, i) => {
+        let text = match self.page(id).get(i).map(|s| s.field.clone()) {
+          Some(Field::Text(t)) => t,
+          _ => return,
+        };
+        if let Some(w) = &mut self.settings_window {
+          w.section = id;
+          w.focused = i;
+          w.typing = Some(text);
         }
       }
       SettingCmd::Section(id) => {
+        let focused = self.page(id).iter().position(|s| s.field != Field::Note).unwrap_or(0);
         if let Some(w) = &mut self.settings_window {
           w.section = id;
-          w.focused = 0;
+          w.focused = focused;
+          w.sub = 0;
+          w.typing = None;
         }
       }
       SettingCmd::Close(keep) => {
@@ -387,32 +398,90 @@ impl App {
     }
   }
 
-  /// Keys in the settings window: the arrows through its settings and sections, Space or Enter
-  /// switches the focused one.
+  /// Keys in the settings window: Up and Down through its settings, Page Up and Page Down
+  /// through its sections, Left and Right a step of the focused value (a state, in a field of
+  /// states), Space or Enter its switch, its button, its state, or typing into its text.
   pub(super) fn settings_key(&mut self, p: Press) -> bool {
     let Some(w) = self.settings_window.clone() else { return false };
-    let n = self.section(w.section).len();
-    let sections = PanelId::ALL;
+    if let Some(t) = &w.typing {
+      match p.key {
+        Key::Enter => {
+          let t = t.clone();
+          if let Some(w) = &mut self.settings_window {
+            w.typing = None;
+          }
+          self.setting(SettingCmd::Set(w.section, w.focused, Value::Text(t)));
+        }
+        Key::Backspace => {
+          if let Some(t) = self.settings_window.as_mut().and_then(|w| w.typing.as_mut()) {
+            t.pop();
+          }
+        }
+        _ => {}
+      }
+      self.chrome_dirty = true;
+      return true;
+    }
+    let page = self.page(w.section);
+    let n = page.len();
+    let sections = Section::ALL;
     let si = sections.iter().position(|s| *s == w.section).unwrap_or(0);
+    let cur = page.get(w.focused).cloned();
+    // a line of text takes no focus
+    let skip = |i: usize| page.get(i).is_some_and(|s| s.field == Field::Note);
     match p.key {
       Key::Up => {
+        let mut i = w.focused;
+        while i > 0 {
+          i -= 1;
+          if !skip(i) {
+            break;
+          }
+        }
         if let Some(w) = &mut self.settings_window {
-          w.focused = w.focused.saturating_sub(1);
+          if !skip(i) {
+            w.focused = i;
+          }
+          w.sub = 0;
         }
       }
       Key::Down => {
         if let Some(w) = &mut self.settings_window {
           w.focused = (w.focused + 1).min(n.saturating_sub(1));
+          w.sub = 0;
         }
       }
-      Key::Left | Key::Right => {
-        let j = if p.key == Key::Right { (si + 1) % sections.len() } else { (si + sections.len() - 1) % sections.len() };
+      Key::PageUp | Key::PageDown => {
+        let j = if p.key == Key::PageDown { (si + 1) % sections.len() } else { (si + sections.len() - 1) % sections.len() };
         self.setting(SettingCmd::Section(sections[j]));
       }
-      Key::Space | Key::Enter if p.mods == crate::keys::Mods::NONE => {
-        let on = self.section(w.section).get(w.focused).is_some_and(|s| s.1);
-        self.setting(SettingCmd::Switch(w.section, w.focused, !on));
+      Key::Left | Key::Right => {
+        let up = p.key == Key::Right;
+        match cur.as_ref().map(|s| &s.field) {
+          Some(Field::States(v)) => {
+            if let Some(w) = &mut self.settings_window {
+              w.sub = if up { (w.sub + 1).min(v.len().saturating_sub(1)) } else { w.sub.saturating_sub(1) };
+            }
+          }
+          _ => {
+            if let Some(v) = cur.as_ref().and_then(|s| s.step(up)) {
+              self.setting(SettingCmd::Set(w.section, w.focused, v));
+            }
+          }
+        }
       }
+      Key::Space | Key::Enter if p.mods == crate::keys::Mods::NONE => match cur.as_ref().map(|s| &s.field) {
+        Some(Field::Switch(on)) => self.setting(SettingCmd::Set(w.section, w.focused, Value::Bool(!on))),
+        Some(Field::States(_)) => self.setting(SettingCmd::Set(w.section, w.focused, Value::Toggle(w.sub as u8))),
+        Some(Field::Button) => self.setting(SettingCmd::Set(w.section, w.focused, Value::Press)),
+        Some(Field::Text(t)) => {
+          let t = t.clone();
+          if let Some(w) = &mut self.settings_window {
+            w.typing = Some(t);
+          }
+        }
+        _ => {}
+      },
       _ => return false,
     }
     self.chrome_dirty = true;

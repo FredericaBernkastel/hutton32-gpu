@@ -5,7 +5,8 @@
 use std::{env, fs, path::Path};
 
 fn main() {
-  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data").join("icons");
+  // the crate's folder as cargo gives it to this run (not as it was when this script was built)
+  let dir = Path::new(&env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR")).join("data").join("icons");
   println!("cargo:rerun-if-changed={}", dir.display());
   let mut names: Vec<String> = fs::read_dir(&dir)
     .expect("data/icons, exported from ui/spec.html")

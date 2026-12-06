@@ -27,6 +27,14 @@ pub enum Ask {
   Soup,
   /// one of the recent patterns
   Recent,
+  /// a level of light
+  Nits,
+  /// a strength of glow
+  Glow,
+  /// states of the rule
+  States,
+  /// a scale
+  Scale,
 }
 
 impl Ask {
@@ -39,6 +47,10 @@ impl Ask {
       Ask::Path => "a pattern: a path, completed from the disk (Ctrl+O again: Windows' dialog)",
       Ask::Soup => "side, rule, seed: 512, 512 B3/S23, 512 B3/S23 7",
       Ask::Recent => "a recent pattern, newest first",
+      Ask::Nits => "nits: 600, 1000",
+      Ask::Glow => "none, 1.5, 3.4 (the reference's)",
+      Ask::States => "the states that glow: all, none, 1 3 5-7",
+      Ask::Scale => "3 pixels a cell, 1.5 cells a pixel, 2^10.5",
     }
   }
 }

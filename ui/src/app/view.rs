@@ -4,27 +4,53 @@
 
 use ghl::live::View;
 
-use super::values::HALF;
+use super::values::{self, HALF};
 
-/// The scale: whole device pixels a cell, or a power of two of cells a pixel.
+/// The scale: whole device pixels a cell, a power of two of cells a pixel, or a scale between two
+/// powers of two (ui/spec.html, Scale and antialiasing: above one pixel a cell the scale is a
+/// whole number; under it, any).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scale {
   /// `n` pixels a cell, n ≥ 1
   Px(u32),
   /// `2^k` cells a pixel, k ≥ 1
   Cells(u32),
+  /// `2^(q/256)` cells a pixel, `q` no multiple of 256: between two powers of two
+  Fine(u32),
 }
 
 /// The largest scale: 64 pixels a cell; the smallest: the universe in a pixel.
 pub const MAX_PX: u32 = 64;
 pub const MAX_LEVEL: u32 = 62;
+/// A power of two in the steps of [`Scale::Fine`].
+pub const FINE: u32 = 256;
 
 impl Scale {
+  /// A scale of `2^(q/256)` cells a pixel: a power of two where `q` is a multiple of 256, one
+  /// pixel a cell at or under none.
+  pub fn of_fine(q: i64) -> Scale {
+    if q <= 0 {
+      Scale::Px(1)
+    } else if q % FINE as i64 == 0 {
+      Scale::Cells(((q / FINE as i64) as u32).min(MAX_LEVEL))
+    } else {
+      Scale::Fine((q as u32).min(MAX_LEVEL * FINE))
+    }
+  }
+  /// The scale in steps of a 256th of a power of two of cells a pixel (under one cell a pixel: 0).
+  pub fn fine(self) -> i64 {
+    match self {
+      Scale::Px(_) => 0,
+      Scale::Cells(k) => (k * FINE) as i64,
+      Scale::Fine(q) => q as i64,
+    }
+  }
   pub fn zoom_in(self) -> Scale {
     match self {
       Scale::Px(n) => Scale::Px((n * 2).min(MAX_PX)),
       Scale::Cells(1) => Scale::Px(1),
       Scale::Cells(k) => Scale::Cells(k - 1),
+      Scale::Fine(q) => Scale::of_fine(q as i64 - FINE as i64),
     }
   }
   pub fn zoom_out(self) -> Scale {
@@ -32,18 +58,33 @@ impl Scale {
       Scale::Px(1) => Scale::Cells(1),
       Scale::Px(n) => Scale::Px(n / 2),
       Scale::Cells(k) => Scale::Cells((k + 1).min(MAX_LEVEL)),
+      Scale::Fine(q) => Scale::of_fine(q as i64 + FINE as i64),
     }
   }
-  /// As the settings keep it: positive pixels a cell, negative -k.
+  /// A step of the wheel with Ctrl held: a pixel a cell more or less above one pixel a cell, a
+  /// quarter of a power of two under it.
+  pub fn nudge(self, inward: bool) -> Scale {
+    match (self, inward) {
+      (Scale::Px(n), true) => Scale::Px((n + 1).min(MAX_PX)),
+      (Scale::Px(1), false) => Scale::Fine(FINE / 4),
+      (Scale::Px(n), false) => Scale::Px(n - 1),
+      (s, true) => Scale::of_fine(s.fine() - FINE as i64 / 4),
+      (s, false) => Scale::of_fine(s.fine() + FINE as i64 / 4),
+    }
+  }
+  /// As the settings keep it: positive pixels a cell, negative -k, under -1,000,000 a fine scale.
   pub fn code(self) -> i32 {
     match self {
       Scale::Px(n) => n as i32,
       Scale::Cells(k) => -(k as i32),
+      Scale::Fine(q) => -1_000_000 - q as i32,
     }
   }
   pub fn from_code(c: i32) -> Scale {
     if c >= 1 {
       Scale::Px((c as u32).min(MAX_PX))
+    } else if c <= -1_000_000 {
+      Scale::of_fine((-(c as i64)) - 1_000_000)
     } else if c <= -1 {
       Scale::Cells(((-c) as u32).min(MAX_LEVEL))
     } else {
@@ -55,6 +96,21 @@ impl Scale {
     match self {
       Scale::Px(n) => 1.0 / n as f64,
       Scale::Cells(k) => (2f64).powi(k as i32),
+      Scale::Fine(q) => (2f64).powf(q as f64 / FINE as f64),
+    }
+  }
+  /// The level of the blocks a frame is asked for at this scale, and the device pixels a block
+  /// is drawn with: a cell of whole pixels, a block a pixel, or between two powers of two the
+  /// nearer level, its picture filtered to the scale.
+  pub fn level(self) -> (u32, f64) {
+    match self {
+      Scale::Px(n) => (0, n as f64),
+      Scale::Cells(k) => (k, 1.0),
+      Scale::Fine(q) => {
+        let z = q as f64 / FINE as f64;
+        let k = z.round();
+        (k as u32, (2f64).powf(k - z))
+      }
     }
   }
   /// As the readout says it.
@@ -63,6 +119,8 @@ impl Scale {
       Scale::Px(1) => "1 pixel a cell".into(),
       Scale::Px(n) => format!("{n} pixels a cell"),
       Scale::Cells(k) => format!("2^{k} cells a pixel"),
+      Scale::Fine(q) if q < 10 * FINE => format!("{} cells a pixel", values::decimal(self.cells_per_px(), 3)),
+      Scale::Fine(q) => format!("2^{} cells a pixel", values::decimal(q as f64 / FINE as f64, 2)),
     }
   }
 }
@@ -116,29 +174,30 @@ pub struct Placed {
   pub cell_px: f64,
 }
 
+/// One axis of a view: the first block (a cell at level 0), how many, the device pixel its edge
+/// lies at, and the pixels a block is drawn with.
 fn axis(p: Pos, scale: Scale, size_px: f64) -> (i64, u32, f64, f64) {
-  match scale {
-    Scale::Px(n) => {
-      let n = n as f64;
-      let off = p.f - size_px / (2.0 * n);
-      let fl = off.floor();
-      let x0 = (p.c as i128 + fl as i128).clamp(-HALF, HALF - 1) as i64;
-      let px0 = (fl - p.f) * n + size_px / 2.0;
-      let count = (size_px / n).ceil() as u32 + 2;
-      (x0, count, px0, n)
-    }
-    Scale::Cells(k) => {
-      let s = 1i128 << k;
-      let q = (p.c as i128).div_euclid(s);
-      let r = (p.c as i128).rem_euclid(s);
-      let inner = (r as f64 + p.f) / s as f64;
-      let fl = (inner - size_px / 2.0).floor();
-      let b0 = q + fl as i128;
-      let px0 = fl - inner + size_px / 2.0;
-      let count = size_px.ceil() as u32 + 2;
-      (b0.clamp(i64::MIN as i128, i64::MAX as i128) as i64, count, px0, 1.0)
-    }
-  }
+  let (k, b) = scale.level();
+  let s = 1i128 << k;
+  let q = (p.c as i128).div_euclid(s);
+  let r = (p.c as i128).rem_euclid(s);
+  // where the centre is within its block, in blocks
+  let inner = (r as f64 + p.f) / s as f64;
+  let fl = (inner - size_px / (2.0 * b)).floor();
+  let b0 = q + fl as i128;
+  let px0 = (fl - inner) * b + size_px / 2.0;
+  let count = (size_px / b).ceil() as u32 + 2;
+  let lim = if k == 0 { (-HALF, HALF - 1) } else { (i64::MIN as i128, i64::MAX as i128) };
+  (b0.clamp(lim.0, lim.1) as i64, count, px0, b)
+}
+
+/// A distance of `d` device pixels at `scale`, as whole cells and a fraction more.
+fn cells_of(scale: Scale, d: f64) -> (i128, f64) {
+  let (k, b) = scale.level();
+  let blocks = d / b;
+  let w = blocks.floor();
+  // the whole blocks as whole cells, exactly; the fraction of a block as a float
+  (w as i128 * (1i128 << k), (blocks - w) * (1i128 << k) as f64)
 }
 
 impl ViewState {
@@ -150,25 +209,14 @@ impl ViewState {
   pub fn placed(&self, w: f64, h: f64) -> Placed {
     let (x0, cw, px0, cell) = axis(self.x, self.scale, w);
     let (y0, ch, py0, _) = axis(self.y, self.scale, h);
-    let level = match self.scale {
-      Scale::Px(_) => 0,
-      Scale::Cells(k) => k,
-    };
+    let level = self.scale.level().0;
     Placed { view: View { x: x0, y: y0, w: cw, h: ch, level }, px0, py0, cell_px: cell }
   }
 
   /// The universe's coordinate under device pixel `p` along one axis.
   fn at(p: Pos, scale: Scale, size_px: f64, px: f64) -> Pos {
-    let d = px - size_px / 2.0;
-    match scale {
-      Scale::Px(n) => p.add_f(d / n as f64),
-      Scale::Cells(k) => {
-        let s = (1i128 << k) as f64;
-        let w = d.floor();
-        // the whole pixels as whole cells, exactly; the fraction of a pixel as a float
-        p.add(w as i128 * (1i128 << k), (d - w) * s)
-      }
-    }
+    let (w, f) = cells_of(scale, px - size_px / 2.0);
+    p.add(w, f)
   }
 
   /// The cell under device pixel `(px, py)` of a `w × h` viewport.
@@ -193,13 +241,8 @@ impl ViewState {
     self.scale = scale;
     // the centre is the point, less the pixel's distance at the new scale
     let back = |u: Pos, d: f64| -> Pos {
-      match scale {
-        Scale::Px(n) => u.add_f(-d / n as f64),
-        Scale::Cells(k) => {
-          let wd = d.floor();
-          u.add(-(wd as i128) * (1i128 << k), -(d - wd) * (2f64).powi(k as i32))
-        }
-      }
+      let (w, f) = cells_of(scale, d);
+      u.add(-w, -f)
     };
     self.x = back(ux, px - w / 2.0);
     self.y = back(uy, py - h / 2.0);
@@ -208,14 +251,10 @@ impl ViewState {
 
   /// Move by device pixels: the cells move with them.
   pub fn pan_px(&mut self, dx: f64, dy: f64) {
+    let scale = self.scale;
     let by = |p: Pos, d: f64| -> Pos {
-      match self.scale {
-        Scale::Px(n) => p.add_f(d / n as f64),
-        Scale::Cells(k) => {
-          let w = d.floor();
-          p.add(w as i128 * (1i128 << k), (d - w) * (2f64).powi(k as i32))
-        }
-      }
+      let (w, f) = cells_of(scale, d);
+      p.add(w, f)
     };
     self.x = by(self.x, dx);
     self.y = by(self.y, dy);
@@ -229,10 +268,8 @@ impl ViewState {
 
   /// Whole cells a viewport of `px` device pixels shows along one axis, at least one.
   pub fn cells_across(&self, px: f64) -> i128 {
-    match self.scale {
-      Scale::Px(n) => ((px / n as f64).floor() as i128).max(1),
-      Scale::Cells(k) => ((px.floor() as i128) << k).max(1),
-    }
+    let (k, b) = self.scale.level();
+    (((px / b).floor() as i128) << k).max(1)
   }
 
   /// The view that holds a box of cells whole in a region of device pixels: the largest whole

@@ -25,7 +25,7 @@ pub fn hint_labels(n: usize) -> Vec<String> {
 impl App {
   /// The place the keys go to, as the key table names places.
   pub fn place(&self) -> Place {
-    if self.palette.is_some() || self.library.typing {
+    if self.palette.is_some() || self.library.typing || self.settings_window.as_ref().is_some_and(|w| w.typing.is_some()) {
       Place::Text
     } else if self.settings_window.is_some() {
       Place::Settings
@@ -99,6 +99,11 @@ impl App {
       if p.repeat && Dir::of(p.key).is_some() {
         return;
       }
+      // in the clean view a key does what it does, and its name shows for a second
+      if self.clean && self.saver.is_none() && a != "full.clean" {
+        let label = self.keymap.row(&a).map_or(a.clone(), |r| r.label.trim_end_matches('…').to_string());
+        self.key_shown = Some((label, self.now));
+      }
       self.apply(Command::Act(a, arg));
     }
   }
@@ -132,7 +137,11 @@ impl App {
       self.library.typing = false;
       return;
     }
-    if self.settings_window.is_some() {
+    if let Some(w) = &mut self.settings_window {
+      // typing into a field stops, and the field keeps what it had
+      if w.typing.take().is_some() {
+        return;
+      }
       self.setting(SettingCmd::Close(false));
       return;
     }
@@ -144,6 +153,14 @@ impl App {
     }
     if self.long.is_some() {
       self.pause_long();
+      return;
+    }
+    if self.saver.is_some() {
+      self.stop_saver();
+      return;
+    }
+    if self.clean {
+      self.set_clean(false);
       return;
     }
     if self.message.take().is_some() {
@@ -166,6 +183,9 @@ impl App {
     } else if self.library.typing {
       self.library.filter.push_str(&t);
       self.library.selected = 0;
+      self.chrome_dirty = true;
+    } else if let Some(typed) = self.settings_window.as_mut().and_then(|w| w.typing.as_mut()) {
+      typed.push_str(&t);
       self.chrome_dirty = true;
     }
   }
@@ -215,6 +235,10 @@ impl App {
       "file.rule" => Ask::Rule,
       "file.soup" => Ask::Soup,
       "file.recent" => Ask::Recent,
+      "light.peak" | "light.limit" => Ask::Nits,
+      "light.glow" => Ask::Glow,
+      "light.states" => Ask::States,
+      "view.scale" => Ask::Scale,
       _ => return None,
     })
   }

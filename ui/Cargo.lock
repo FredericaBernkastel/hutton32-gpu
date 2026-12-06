@@ -951,6 +951,7 @@ dependencies = [
  "egui_kittest",
  "flate2",
  "ghl",
+ "png 0.18.1",
  "pollster 0.4.0",
  "resvg",
  "rfd",

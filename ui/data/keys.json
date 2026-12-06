@@ -202,6 +202,14 @@
   "icon": "bookmark"
  },
  {
+  "action": "view.scale",
+  "label": "Zoom to a scale…",
+  "where": "palette",
+  "group": "View",
+  "item": "scale.any",
+  "icon": "scaling"
+ },
+ {
   "action": "keys.palette",
   "label": "Find a command",
   "key": "Ctrl+K",
