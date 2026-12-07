@@ -1,0 +1,68 @@
+﻿cargo :    Compiling schedbench v0.1.0 (C:\git\rust\hutton32-gpu\research\out\schedule\bench)
+At C:\git\rust\hutton32-gpu\research\out\schedule\timing.ps1:26 char:3
++   cargo build --release
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling sc...schedule\bench):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 2m 10s
+cargo :    Compiling schedbench v0.1.0 (C:\git\rust\hutton32-gpu\research\out\schedule\bench)
+At C:\git\rust\hutton32-gpu\research\out\schedule\timing.ps1:26 char:3
++   cargo build --release
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling sc...schedule\bench):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 2m 04s
+round 1 of 6 done after 79 s
+round 2 of 6 done after 159 s
+round 3 of 6 done after 239 s
+round 4 of 6 done after 318 s
+round 5 of 6 done after 398 s
+round 6 of 6 done after 477 s
+network                      gates  AVX2 ns: default before / after, nomisched before / after (change from default before)
+Banks-I                          8      2.00 /     2.00 ( +0.0%),     1.98 ( -1.0%) /     1.93 ( -3.5%)
+HPP                             27      8.42 /     8.40 ( -0.2%),     8.89 ( +5.6%) /     8.84 ( +5.0%)
+WireWorld                       41      6.45 /     6.47 ( +0.3%),     6.46 ( +0.2%) /     6.46 ( +0.2%)
+Worm-complement                 41     20.40 /    19.90 ( -2.5%),    20.33 ( -0.3%) /    20.04 ( -1.8%)
+Banks-II                        43      5.15 /     5.26 ( +2.1%),     5.29 ( +2.7%) /     5.24 ( +1.7%)
+LifeHistory                     55      9.10 /     9.20 ( +1.1%),     9.11 ( +0.1%) /     9.18 ( +0.9%)
+SimpleParticles                 62      9.54 /     9.34 ( -2.1%),     9.89 ( +3.7%) /     9.31 ( -2.4%)
+Banks-III                       92      9.98 /    10.51 ( +5.3%),    10.60 ( +6.2%) /    10.55 ( +5.7%)
+MarBlocks-3-rep                102     14.13 /    13.53 ( -4.2%),    18.09 (+28.0%) /    13.53 ( -4.2%)
+WireWorldMarked                110     27.16 /    27.19 ( +0.1%),    27.34 ( +0.7%) /    27.28 ( +0.4%)
+Banks-IV                       121     13.32 /    13.03 ( -2.2%),    14.08 ( +5.7%) /    13.67 ( +2.6%)
+jvn29                          128     16.30 /    15.83 ( -2.9%),    16.78 ( +2.9%) /    16.23 ( -0.4%)
+CompParticles                  130     24.13 /    23.99 ( -0.6%),    24.94 ( +3.4%) /    24.35 ( +0.9%)
+MRM                            130     13.43 /    13.35 ( -0.6%),    15.67 (+16.7%) /    13.78 ( +2.6%)
+MarBlocks3-OT-2x2-minimal      172     19.13 /    19.05 ( -0.4%),    21.67 (+13.3%) /    18.89 ( -1.3%)
+nobili32                       176     22.22 /    21.25 ( -4.4%),    22.33 ( +0.5%) /    22.10 ( -0.5%)
+Particles                      205     34.29 /    30.17 (-12.0%),    34.76 ( +1.4%) /    31.11 ( -9.3%)
+MarBlocks-5-rep                232     30.60 /    28.23 ( -7.7%),    32.85 ( +7.4%) /    29.75 ( -2.8%)
+Chou-Reggia-2                  244     31.55 /    31.72 ( +0.5%),    37.44 (+18.7%) /    32.45 ( +2.9%)
+Worm-1525115                   245     41.68 /    40.10 ( -3.8%),    44.32 ( +6.3%) /    41.00 ( -1.6%)
+Worm-1042015                   259     44.29 /    42.18 ( -4.8%),    45.54 ( +2.8%) /    42.60 ( -3.8%)
+Worm-1042020                   263     44.79 /    43.07 ( -3.8%),    45.21 ( +0.9%) /    43.33 ( -3.3%)
+Worm-1252121                   265     45.48 /    43.05 ( -5.3%),    45.46 ( -0.0%) /    42.93 ( -5.6%)
+Worm-1040512                   272     43.62 /    44.48 ( +2.0%),    48.06 (+10.2%) /    44.51 ( +2.0%)
+hutton32b                      317     40.88 /    36.19 (-11.5%),    46.01 (+12.5%) /    39.63 ( -3.1%)
+Byl-Loop                       318     42.68 /    39.31 ( -7.9%),    47.58 (+11.5%) /    40.32 ( -5.5%)
+Blocks_and_Walls               333     51.06 /    50.13 ( -1.8%),    54.04 ( +5.8%) /    51.62 ( +1.1%)
+hutton32                       342     42.02 /    39.71 ( -5.5%),    44.63 ( +6.2%) /    39.85 ( -5.2%)
+Circle                         394     64.80 /    61.30 ( -5.4%),    67.32 ( +3.9%) /    59.42 ( -8.3%)
+MarBlocks-7-rep                448     62.51 /    55.55 (-11.1%),    71.00 (+13.6%) /    58.95 ( -5.7%)
+Chou-Reggia-1                  484     72.19 /    65.04 ( -9.9%),    74.23 ( +2.8%) /    64.94 (-10.0%)
+Codd                           540     77.09 /    72.35 ( -6.1%),    81.12 ( +5.2%) /    71.44 ( -7.3%)
+Codd2                          548     76.18 /    73.89 ( -3.0%),    82.69 ( +8.5%) /    73.63 ( -3.3%)
+Evoloop                        641     90.13 /    94.77 ( +5.1%),    94.47 ( +4.8%) /    86.82 ( -3.7%)
+Evoloop-finite                 674     99.13 /    98.25 ( -0.9%),   106.63 ( +7.6%) /    88.01 (-11.2%)
+SDSR-Loop                      757    123.29 /   103.92 (-15.7%),   119.24 ( -3.3%) /    97.77 (-20.7%)
+Langtons-Loops                 758    138.80 /   138.27 ( -0.4%),   144.90 ( +4.4%) /   119.77 (-13.7%)
+Devore                        1075    214.99 /   210.59 ( -2.0%),   223.61 ( +4.0%) /   194.72 ( -9.4%)
+Perrier                       1895    389.65 /   390.00 ( +0.1%),   372.33 ( -4.4%) /   354.68 ( -9.0%)
+Tempesti                      3287    670.28 /   666.61 ( -0.5%),   659.12 ( -1.7%) /   614.07 ( -8.4%)
+WWEJ3                         4210    816.49 /   819.41 ( +0.4%),   827.71 ( +1.4%) /   759.66 ( -7.0%)
+MarBlocks5-OT-2x2-minimal     5184    992.72 /   986.48 ( -0.6%),   942.55 ( -5.1%) /   943.59 ( -4.9%)
+0-300 gates, 24 networks: default after: median -1.4% (16 faster, 7 slower); nomisched before: median +3.1% (2 faster, 21 slower); nomisched after: median -0.5% (13 faster, 11 slower)
+300-900 gates, 13 networks: default after: median -5.5% (12 faster, 1 slower); nomisched before: median +5.8% (1 faster, 12 slower); nomisched after: median -5.7% (12 faster, 1 slower)
+900-1000000 gates, 5 networks: default after: median -0.5% (3 faster, 2 slower); nomisched before: median -1.7% (3 faster, 2 slower); nomisched after: median -8.4% (5 faster, 0 slower)

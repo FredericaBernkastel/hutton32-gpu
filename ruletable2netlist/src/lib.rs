@@ -21,6 +21,7 @@ pub mod map;
 pub mod net;
 mod recut;
 pub mod resub;
+pub mod schedule;
 pub mod simplify;
 pub mod symmetry;
 

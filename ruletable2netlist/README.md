@@ -111,6 +111,20 @@ minutes from results of that kind gave the 353 gates of the circuit kept in
 then optimised with resubstitution and ABC has 367. The times are those of a loaded machine and
 say nothing more than the order of magnitude.
 
+## Gate order
+
+`netlist-schedule [--registers N] [--effort N] [--seed N] [--out DIR] FILE...` puts the gates of
+netlist files in an order that needs fewer moves between registers and memory when the netlist runs
+as straight-line code (16 registers by default: AVX2), and proves each result the same function as
+its file by decision diagrams (or, where those do not fit, finds it to be the same gates in another
+order). The model: a gate's value is live from the gate that makes it to its last reader, the inputs
+are read from memory, and a value that finds no free register is spilled by the rule that evicts
+the value needed furthest ahead. The search starts from the order as given, a depth-first order, a
+greedy one and bottom-up list schedules, and moves single gates and gates with their cones while
+the model's spills and reloads go down (`ruletable2netlist::schedule`). A compiler may reorder the
+code itself: LLVM's machine scheduler does so in large functions, which undoes the order there
+unless it is switched off (`-C llvm-args=-enable-misched=false`).
+
 ## Checking a netlist
 
 `--check FILE` compares a netlist written earlier (or elsewhere) with the table, without changing
