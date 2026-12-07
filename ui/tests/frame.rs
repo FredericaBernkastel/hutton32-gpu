@@ -413,6 +413,38 @@ fn the_readouts_generation_is_the_frames_it_is_drawn_over() {
   assert!(checked >= 200);
 }
 
+/// spec: run.form
+#[test]
+fn the_readout_says_how_the_cpu_and_the_gpu_compute_the_rule() {
+  // the default preset, Hutton32b: what the readout says is what the running universe's rule says it runs on each
+  // platform
+  let app = app();
+  let f = app.session.with(|u| u.rule().forms());
+  let words = |f: ghl::rule::Form| match f {
+    ghl::rule::Form::Network { gates } => format!("network, {} gates", ghl_ui::app::values::group(gates as u64)),
+    ghl::rule::Form::Lut => "LUT".to_string(),
+    ghl::rule::Form::RuleTree => "rule tree".to_string(),
+  };
+  assert_eq!(app.scene().readout.forms, format!("Hutton32b · CPU: {} · GPU: {}", words(f.cpu), words(f.gpu)));
+  assert!(matches!(f.cpu, ghl::rule::Form::Network { gates: 317 }) || matches!(f.gpu, ghl::rule::Form::Network { gates: 317 }), "Hutton32b's network, 317 gates, runs somewhere");
+  // a rule table ghl embeds no network for: its LUT, on both platforms
+  let table = "@RULE FormTable\n@TABLE\nn_states:2\nneighborhood:vonNeumann\nsymmetries:rotate4\n100000\n";
+  scratch("FormTable.rule", table.as_bytes());
+  let lut = app_with(scratch("form-table.rle", b"x = 2, y = 1, rule = FormTable\n2o!\n"));
+  assert_eq!(lut.doc.rule.name(), "FormTable");
+  assert_eq!(lut.scene().readout.forms, "FormTable · CPU: LUT · GPU: LUT");
+  // a choice the configuration forces, the network on neither platform: the readout follows it, and ghl says why
+  let off = ghl::rule::Platforms { cpu: false, gpu: false };
+  let forced = ghl_ui::app::App::new(ghl_ui::app::AppConfig { engines: ghl::Config { network_on: Some(off), ..ghl::Config::cpu() }, settings: settings(), ..Default::default() });
+  let ff = forced.session.with(|u| u.rule().forms());
+  assert!(!matches!(ff.cpu, ghl::rule::Form::Network { .. }) && !matches!(ff.gpu, ghl::rule::Form::Network { .. }), "{ff:?}");
+  assert_eq!(ff.cpu_reason, Some("set by the configuration (Config::network_on)"));
+  assert_eq!(forced.scene().readout.forms, format!("Hutton32b · CPU: {} · GPU: {}", words(ff.cpu), words(ff.gpu)));
+  // and the readout draws it, under the pattern's line
+  let (h, _rs) = harness(app);
+  assert!(has(&h, &format!("Hutton32b · CPU: {} · GPU: {}", words(f.cpu), words(f.gpu))));
+}
+
 /// spec: frame.refusal
 #[test]
 fn a_refusal_is_one_sentence_of_three_parts_until_replaced() {

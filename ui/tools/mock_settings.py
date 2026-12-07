@@ -87,7 +87,7 @@ def registry():
 VIS_NAMES = {
     "visrule.network": "Rule network", "visrule.word": "Network", "visrule.cells": "Word", "visrule.paths": "Paths", "visrule.table": "Table loads",
     "visrule.rows": "Gate rows", "visrule.cost": "Table or network", "visrule.transitions": "Transitions", "visrule.compile": "Compilation",
-    "visrule.share": "Wire share", "visrule.gallery": "Gallery", "visrule.planes": "Bit-planes", "visrule.gate": "Gate",
+    "visrule.share": "Wire share", "visrule.planes": "Bit-planes", "visrule.gate": "Gate",
     "vismemo.tree": "Quadtree", "vismemo.computed": "Computed", "vismemo.node": "Memo entry", "vismemo.table": "Memo table", "vismemo.floor": "Floor",
     "vismemo.learning": "Learning", "vismemo.waves": "Waves",
     "viseng.cone": "Light cone", "viseng.epoch": "Epoch", "viseng.lanes": "Lanes", "viseng.machine": "Machine", "viseng.cost": "GPU cost",

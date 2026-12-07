@@ -663,6 +663,7 @@ fn machine(root: &Path, out: &Path) {
   let frame_bytes = match &s.frame().pixels {
     ghl::live::Pixels::Cells(c) => c.len(),
     ghl::live::Pixels::Counts(c) => c.len() * 4,
+    ghl::live::Pixels::Colours { live, mean } => (live.len() + mean.len()) * 4,
   };
   loop {
     let t = b0.elapsed().as_secs_f64() - BEFORE;
@@ -787,6 +788,57 @@ fn events(golly: &Path, out: &Path) {
   eprintln!("events: {file}, {FRAMES} generations from {FROM}, frame {}x{}", fr.w, fr.h);
 }
 
+/// The networks ghl builds rather than embeds, as netlist text in the form of ghl's own files, for the Rules
+/// window's drawing (ui/tools/mock_rules.py): the adder tree of Life (B3/S23), checked against the rule's table on
+/// every neighbourhood.
+fn netlists(dir: &Path) {
+  for (name, file) in [("B3/S23", "B3-S23.netlist")] {
+    let rule = ghl::Rule::named(name).unwrap();
+    let net = rule.network().expect("a Life-like rule has its adder tree");
+    let (not, and, or, xor) = net.counts();
+    let bad = net.verify(&rule);
+    assert_eq!(bad, 0, "{name}: the network differs from the table");
+    let n = rule.table().map_or(0, |t| t.len());
+    let head = format!(
+      "# {name} ({} states, {:?}) as a bit-sliced gate network, ghl's adder tree for a Life-like rule (Network::life_like).\n\
+       # Checked against the rule's table on {n} neighbourhoods (all of them).\n\
+       # {} gates (AND {and}, OR {or}, XOR {xor}, NOT {not}), depth {}\n",
+      rule.states(),
+      rule.neighbourhood(),
+      net.gates().len(),
+      net.depth()
+    );
+    fs::write(dir.join(file), head + &net.to_netlist()).unwrap();
+    eprintln!("netlists: {name}, {} gates, depth {}", net.gates().len(), net.depth());
+  }
+  // how each platform computes the rules the Rules window's drawing shows, as ghl says (Rule::forms)
+  let golly = std::env::var("BGOLLY").map(|b| PathBuf::from(b).parent().unwrap().join("Rules")).unwrap_or_else(|_| PathBuf::from("C:/Program Files/golly-5.1-win-64bit/Rules"));
+  let rules = [
+    ("Hutton32b", ghl::Rule::named("Hutton32b").unwrap()),
+    ("B3/S23", ghl::Rule::named("B3/S23").unwrap()),
+    ("Langtons-Loops", ghl::Rule::load(golly.join("Langtons-Loops.rule")).unwrap()),
+  ];
+  let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+  let form = |f: ghl::rule::Form, why: Option<&str>| {
+    let (kind, gates) = match f {
+      ghl::rule::Form::Network { gates } => ("network", gates),
+      ghl::rule::Form::Lut => ("lut", 0),
+      ghl::rule::Form::RuleTree => ("tree", 0),
+    };
+    let why = why.map_or("null".to_string(), |w| format!("\"{}\"", esc(w)));
+    format!("{{\"form\":\"{kind}\",\"gates\":{gates},\"reason\":{why}}}")
+  };
+  let body: Vec<String> = rules
+    .iter()
+    .map(|(name, r)| {
+      let f = r.forms();
+      format!("\"{name}\":{{\"cpu\":{},\"gpu\":{}}}", form(f.cpu, f.cpu_reason), form(f.gpu, f.gpu_reason))
+    })
+    .collect();
+  fs::write(dir.join("forms.json"), format!("{{{}}}\n", body.join(",\n"))).unwrap();
+  eprintln!("netlists: forms of {} rules", rules.len());
+}
+
 fn main() {
   let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
   let parts: Vec<String> = std::env::args().skip(1).collect();
@@ -817,5 +869,8 @@ fn main() {
   }
   if want("machine") {
     machine(&root, &dir("machine"));
+  }
+  if want("netlists") {
+    netlists(&dir("netlists"));
   }
 }

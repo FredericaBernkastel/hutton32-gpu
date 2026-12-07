@@ -1,6 +1,6 @@
 /* GHL: the rule as a circuit, as visuals. Copied to ui/mock/vis by ui/tools/mock_vis.py: edit ui/tools/vis/rule.js.
    Built on the paper's figure of the rule's forms (research/tools/fig_rule.py): the paths of a branching kernel, the
-   loads of a lookup table, the gate network lit by one word of 32 cells; and on the network of the main window's
+   loads of a LUT, the gate network lit by one word of 32 cells; and on the network of the main window's
    mockup (ui/tools/mock_main.py). Every picture here is of the word under the cursor, in the generation shown. */
 'use strict';
 (() => {
@@ -769,7 +769,7 @@ function kindKeys(env) {
   });
 }
 
-// ---- visrule.table: what a lookup table would load for this word, and for the cells in view ---------------------------------------------
+// ---- visrule.table: what a LUT would load for this word, and for the cells in view ---------------------------------------------
 {
   const BYTES = 1 << 25;                                  // 32^5 entries of one byte: the cell and its four neighbours
   /* the entries the cells in view address in this generation, once a frame for all steps */
@@ -867,7 +867,7 @@ function kindKeys(env) {
           'The cells in view', ['cells', 'cells'], ['empty', 'of them load entry 0'], ['ve', 'distinct entries'], ['vl', 'cache lines'], ['vp', 'pages'], ['vb', 'bytes on those pages']]);
         const t = V.table(['cell', 'own', 'N', 'E', 'S', 'W', 'address', 'line', 'page', 'gives'], 'v-num');
         const L = V.wide(body, [kv, el('div', null, [V.h(`The megabyte of state ${blk}`), cap(`every entry of the block as a point: across, the states to the south and west; down, to the north and east · bright: addressed in this generation; dim: since this page began to play`)], { style: 'display:grid;gap:8px' })],
-          [], [V.terms([['Lookup table', 'The rule as one byte for every combination of a cell and its four neighbours: 32⁵ entries. A step is one load a cell.'],
+          [], [V.terms([['LUT', 'A lookup table: the rule as one byte for every combination of a cell and its four neighbours, 32⁵ entries. A step is one load a cell.'],
             ['Cache line, page', 'The processor fetches memory 64 bytes at a time and maps it 4,096 bytes at a time. Loads spread over many lines and pages are slow; the network loads nothing.'], TERMS.word, TERMS.neighbours]),
           el('div', null, [V.h('The word\'s 32 loads'), t], { style: 'display:grid;gap:8px' })], 300, 470);
         /* the megabyte is a map of entries, not of cells: what changes there is not a cell that changed, so it does not

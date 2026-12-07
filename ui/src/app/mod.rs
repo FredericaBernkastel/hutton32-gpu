@@ -471,6 +471,9 @@ pub struct App {
   /// a timing run's folder for a picture of each screensaver entry, ten seconds after its name
   /// has faded (`--shots`)
   pub saver_shots: Option<PathBuf>,
+  /// how the CPU and the GPU compute the running rule, as the universe holds it (`Universe::rule().forms()`: a choice
+  /// the configuration forced included), in the readout's words
+  pub forms: String,
 }
 
 /// An action of the key table, and whether this release does it.
@@ -530,6 +533,7 @@ pub const ACTIONS: &[(&str, Option<&str>)] = &[
   ("file.library", None),
   ("file.rule", None),
   ("file.soup", None),
+  ("rules.open", Some(P4)),
   ("file.save", Some(P5)),
   ("overlay.bbox", Some(P3)),
   ("overlay.tiles", Some(P3)),
@@ -638,8 +642,10 @@ impl App {
     let bb = u.bounding_box();
     let doc =
       Doc { name: patterns::file_name(&opened.path), rule: opened.rule.clone(), size: bb.map_or((0, 0), |b| (b.w, b.h)), tick: None, soup: None, path: Some(opened.path.clone()) };
+    let forms = scene::forms_words(&u.rule());
     let session = Arc::new(Session::new(u, SessionConfig { speed: START.speed(), frame_interval: cfg.frame_interval, ..Default::default() }));
     let mut app = App {
+      forms,
       keymap,
       session,
       doc,
@@ -734,6 +740,7 @@ impl App {
   /// Replace the universe with `u`, of the pattern `doc`: the old session closes (its thread
   /// joins), the new one starts paused.
   fn replace(&mut self, u: Universe, doc: Doc) {
+    self.forms = scene::forms_words(&u.rule());
     let session = Arc::new(Session::new(u, SessionConfig { speed: self.asked.speed(), frame_interval: self.frame_interval * self.frame_parts, ..Default::default() }));
     let old = std::mem::replace(&mut self.session, session);
     drop(old);

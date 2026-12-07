@@ -376,6 +376,14 @@
   "icon": "dices"
  },
  {
+  "action": "rules.open",
+  "label": "Rules…",
+  "where": "anywhere",
+  "group": "File",
+  "item": "rules.open",
+  "icon": "file-code"
+ },
+ {
   "action": "file.save",
   "label": "Save the pattern",
   "key": "Ctrl+S",

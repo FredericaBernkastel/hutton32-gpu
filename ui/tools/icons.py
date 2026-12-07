@@ -90,6 +90,7 @@ ICONS = (
         ("folder-clock", L, ("file.recent",), None),
         ("library", L, ("file.library",), None),
         ("square-function", L, ("file.rule",), "The rule"),
+        ("file-code", L, ("rules.open",), None),
         ("dices", L, ("file.soup",), None),
         ("floppy-disk", B, ("file.save",), None),
     )),

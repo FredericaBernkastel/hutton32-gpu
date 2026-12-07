@@ -65,6 +65,20 @@ pub struct ReadoutWords {
   pub population: bool,
   /// the run so far, for the last step
   pub run: Vec<String>,
+  /// how the CPU and the GPU compute the rule, as the engine chose: "Hutton32b · CPU: network, 317 gates · GPU: LUT"
+  pub forms: String,
+}
+
+/// How each platform computes a rule, as the engine chose it (`Rule::forms`): its network with its gates, its LUT, or
+/// its rule tree. Of the running universe's rule (`Universe::rule`), which carries a choice the configuration forced.
+pub fn forms_words(rule: &ghl::Rule) -> String {
+  let one = |f: ghl::rule::Form| match f {
+    ghl::rule::Form::Network { gates } => format!("network, {} gates", values::group(gates as u64)),
+    ghl::rule::Form::Lut => "LUT".to_string(),
+    ghl::rule::Form::RuleTree => "rule tree".to_string(),
+  };
+  let f = rule.forms();
+  format!("{} · CPU: {} · GPU: {}", rule.name(), one(f.cpu), one(f.gpu))
 }
 
 /// Everything the chrome draws, at a build.
@@ -215,7 +229,7 @@ impl App {
     if let Some((side, seed)) = d.soup {
       run.push(format!("soup of {side} cells a side, seed {seed}"));
     }
-    ReadoutWords { state, extras, ticks: d.tick.is_some() && self.settings.readout.ticks, pattern, population: self.settings.readout.population, run }
+    ReadoutWords { state, extras, ticks: d.tick.is_some() && self.settings.readout.ticks, pattern, population: self.settings.readout.population, run, forms: self.forms.clone() }
   }
 
   /// The menus: one a group of the key table, every action a row.

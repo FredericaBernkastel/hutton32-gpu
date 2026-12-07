@@ -589,6 +589,8 @@ impl Build<'_> {
           self.slot(ui, Slot::Population, FaceId::Num, 22, Ink::ink3());
         }
       });
+      // how the CPU and the GPU compute the rule, as the engine chose
+      ui.label(theme::job(&w.forms, theme::body(), Ink::ink3()));
     }
     if step >= 2 {
       ui.separator();

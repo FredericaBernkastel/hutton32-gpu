@@ -630,6 +630,81 @@ def pack_m():
     return j, {}
 
 
+# ---- every network the library embeds, for the Rules window's drawing (mock_rules.py) ----------------------------------
+# Read from ghl's own netlists (ghl/src/rule/generated: von Neumann's family beside them, the other tables in tables/),
+# the facts from each file's head as ruletable2netlist wrote them, and laid out once by ddgraph in columns by depth;
+# a drawing scales the layout. A layout is kept in research/out/gallery under the hash of its netlist, so only a
+# network that changed is laid out again (the largest, some 5,000 gates, takes a minute).
+GALLERY = os.path.join(ROOT, "ghl", "src", "rule", "generated")
+GALLERY_CACHE = os.path.join(ROOT, "research", "out", "gallery")
+GW, GH = 1780, 1040                    # the drawing a network is laid out in: step 4's
+FAMILY = ("hutton32", "hutton32b", "nobili32", "jvn29")
+NBHD = {"vonNeumann": "von Neumann", "Moore": "Moore", "hexagonal": "hexagonal", "oneDimensional": "one-dimensional"}
+
+
+def netlist_of(path):
+    """A netlist file: its head (name, states, neighbourhood, transitions, how it was proven, gates by kind, depth),
+    its inputs, its gates in order and its outputs."""
+    head, ins, gates, outs = [], [], [], []
+    for line in open(path, encoding="utf-8"):
+        line = line.rstrip("\n")
+        if line.startswith("#"):
+            head.append(line[1:].strip())
+        elif line.startswith("INPUT"):
+            ins += line.split()[1:]
+        elif line.startswith("OUTPUT"):
+            _, o, sig = line.split()
+            outs.append((o, sig))
+        elif line.strip():
+            m = re.fullmatch(r"(\S+) = (AND|OR|XOR|NOT) (\S+)(?: (\S+))?", line.strip())
+            assert m, f"{path}: {line}"
+            gates.append((m[1], m[2], [a for a in (m[3], m[4]) if a]))
+    m = re.match(r"(\S+) \((\d+) states, (\w+)(?:, (\d+) transitions)?\)", head[0])
+    k = re.match(r"(\d+) gates \(AND (\d+), OR (\d+), XOR (\d+), NOT (\d+)\), depth (\d+)", head[2])
+    assert m and k, f"{path}: its head"
+    names = set(ins) | {g[0] for g in gates}
+    assert all(a in names for _, _, args in gates for a in args) and all(sig in names for _, sig in outs), f"{path}: a signal not defined"
+    assert int(k[1]) == len(gates), f"{path}: {k[1]} gates in its head, {len(gates)} in it"
+    return dict(name=m[1], states=int(m[2]), nbhd=NBHD.get(m[3], m[3]), transitions=int(m[4] or 0), proof=head[1].rstrip("."),
+                by=dict(AND=int(k[2]), OR=int(k[3]), XOR=int(k[4]), NOT=int(k[5])), depth=int(k[6])), ins, gates, outs
+
+
+def gallery_layout(ins, gates, outs, raw):
+    """Where every gate and wire lies in GW x GH, kept by the netlist's hash."""
+    from ddgraph import layered
+    key = "%08x-%d-%d-2" % (fnv(raw), GW, GH)
+    os.makedirs(GALLERY_CACHE, exist_ok=True)
+    path = os.path.join(GALLERY_CACHE, key + ".json")
+    if os.path.exists(path):
+        return js(path)
+    # the inputs at the left, a group a neighbour (the letters of its name: c, n, ne, e, …), a little apart
+    groups = []
+    for n_ in ins:
+        g_ = re.match(r"[a-z]+", n_)[0]
+        if g_ not in groups:
+            groups.append(g_)
+    gi = {n_: groups.index(re.match(r"[a-z]+", n_)[0]) for n_ in ins}
+    top, bottom, x0, x1 = 24, GH - 24, 40, GW - 40
+    hgt = bottom - top
+    in_y = {n_: top + hgt * (i + 0.5 + 0.6 * gi[n_]) / (len(ins) + 0.6 * (len(groups) - 1)) for i, n_ in enumerate(ins)}
+    gate_names = {g[0] for g in gates}
+    pins = [sig for _, sig in outs if sig in gate_names]
+    pins = list(dict.fromkeys(pins))
+    # the outputs spread over the middle three fifths: pinned close together they drew every gate into a narrow band
+    out_y = {sig: top + hgt * (0.2 + 0.6 * (k + 0.5) / len(pins)) for k, sig in enumerate(pins)}
+    gap = 5.4 if len(gates) < 400 else 2.4 if len(gates) < 1500 else 1.2
+    L = layered({g: list(a) for g, _, a in gates}, x0, x1, top, bottom, in_y=in_y, out_y=out_y, node_gap=gap, wire_gap=gap / 2)
+    idx = {n_: i for i, n_ in enumerate(ins)}
+    for j, g in enumerate(gates):
+        idx[g[0]] = len(ins) + j
+    out = dict(key=key, in_y=[round(in_y[n_], 1) for n_ in ins], pos=[[round(L.pos[g][0], 1), round(L.pos[g][1], 1)] for g, _, _ in gates],
+               out_y=[round(L.pins[sig][1] if sig in L.pins else out_y.get(sig, in_y.get(sig, GH / 2)), 1) for _, sig in outs],
+               wires=[[idx[sig], round(xa, 1), round(ya, 1), round(xb, 1), round(yb, 1)] for sig, (xa, ya), (xb, yb) in L.wires],
+               crossings=L.crossings)
+    json.dump(out, open(path, "w", encoding="utf-8"), separators=(",", ":"))
+    return out
+
+
 # ---- the visuals: a name, the file its drawing is in, the data it needs, its sizes at the first three steps ----------
 S1, S2, S3 = (288, 104), (420, 300), (760, 520)
 NET2, NET3 = (756 + 36, 170 + 110), (1204 + 36, 268 + 114)     # the network's drawing and the panel's own edge
@@ -666,7 +741,7 @@ VIS = (
     ("viseng.lengths", "Run lengths", "eng", ("w",), (S1, (420, 320), (760, 540))),
 )
 # what the mockups leave out, and why: these show data that do not move while a universe runs
-STATIC = ("visrule.compile", "visrule.gallery", "visrule.transitions", "visrule.cost", "viseng.cost",
+STATIC = ("visrule.compile", "visrule.transitions", "visrule.cost", "viseng.cost",
           "visres.universes", "visres.floor", "visres.suite", "visres.xl-ratio", "visres.xl-rate", "visres.here", "visres.again")
 
 PAGE = """<!doctype html>
@@ -746,7 +821,7 @@ SHOWN = {
     "visrule.paths": "The paths a kernel that branches on the cell's own state would take for the word, as the tree such a kernel is: its branch at the root, "
                      "a line to each of the rule's 32 states, a line from every cell to the state it is in. Places are fixed; only the lines change. "
                      "The page works them out from the cells; in the product they are the library's answer (<code>eng-rule-forms</code>).",
-    "visrule.table": "What a lookup table of 32&nbsp;MiB would load for the word, a line from each cell to its entry, over the entries the cells in view address. "
+    "visrule.table": "What a LUT (lookup table) of 32&nbsp;MiB would load for the word, a line from each cell to its entry, over the entries the cells in view address. "
                      "Worked out by the page from the cells, as above (<code>eng-rule-forms</code>).",
     "vismemo.tree": "The universe as tiles of 16&nbsp;×&nbsp;16 cells coloured by ID, a step of 8 generations a frame: equal content is one colour, and an ID that changed in the step is framed.",
     "vismemo.computed": "What the last step did with each part of the live area: computed at the floor, found in the memo, or never asked for because a larger window was found.",

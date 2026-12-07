@@ -56,7 +56,6 @@ VISUALS = (
     ("visrule.transitions", "rule", "".join(box(3, y, 4, 4) + p(f"M9.5 {y + 2}H15.5M13.8 {y + .5}L15.5 {y + 2}L13.8 {y + 3.5}") + box(17.5, y, 4, 4, True) for y in (3, 10, 17))),
     ("visrule.compile", "rule", p(AXES) + p("M6 7H10V11H14V15H18V17.5H21")),
     ("visrule.share", "rule", p("M4.5 12L20 5", ' stroke-width=".7"') + p("M4.5 12H20", ' stroke-width="3"') + p("M4.5 12L20 19", ' stroke-width="1.5"') + dot(4.5, 12, 2)),
-    ("visrule.gallery", "rule", "".join(box(x, y, 8, 8) + p(f"M{x + 2} {y + 5.5}L{x + 4} {y + 2.5}L{x + 6} {y + 5.5}") for x in (3, 13) for y in (3, 13))),
     ("visrule.planes", "rule", "".join(box(3 + 3.8 * i, 3.5 + 4.6 * k, 2.6, 2.6, True) for k, row in enumerate(("10110", "01101", "11010", "00111")) for i, c in enumerate(row) if c == "1")
      + p("M3 7.6H21M3 12.2H21M3 16.8H21M3 21.4H21", ' stroke-width=".6"')),
     ("visrule.gate", "rule", p("M7 6H12A6 6 0 0 1 12 18H7Z") + p("M2.5 9H7M2.5 15H7M18 12H21.5") + dot(12, 12, 1.6)),
@@ -98,7 +97,7 @@ OVERLAYS = (("overlay.bbox", "results"), ("overlay.tiles", "tiles"), ("overlay.e
 
 # the console's groups, overlays first: an area of the registry, its letter in the map below, its name in one word,
 # and how many cells the name takes
-GROUPS = (("overlay", "U", "Universe", 3), ("visrule", "R", "Rule", 2), ("vismemo", "M", "Memo", 2),
+GROUPS = (("overlay", "U", "Universe", 3), ("visrule", "R", "Rule", 3), ("vismemo", "M", "Memo", 2),
           ("viseng", "E", "Engines", 3), ("visres", "X", "Results", 3))
 # The console is a honeycomb with no cell left empty: a row of twelve, every other row half a cell in, and a region
 # of touching cells for each group. A group's name lies in the first run of cells of its region that holds it; its
@@ -142,7 +141,7 @@ def lamps():
     assert len({o[1] for o in out}) == len(out)
     # every visual of the catalogue has a lamp: the items of the four areas of visuals, but for the three that are
     # not visuals (a control of all of them, a capability, an action on a case)
-    want = {i for i in items if i.split(".")[0] in ("visrule", "vismemo", "viseng", "visres")} - {"vismemo.level", "vismemo.elsewhere", "visres.case"}
+    want = {i for i, v in items.items() if i.split(".")[0] in ("visrule", "vismemo", "viseng", "visres") and v["state"] != "cut"} - {"vismemo.level", "vismemo.elsewhere", "visres.case"}
     have = {o[1] for o in out if o[0] != "overlay"}
     assert want == have, (sorted(want - have), sorted(have - want))
     return out, {a["id"]: a["name"] for a in reg["areas"]}
