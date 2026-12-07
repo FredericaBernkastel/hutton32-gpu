@@ -1,3 +1,0 @@
-=== golly-soup-hashlife  started 23:32:11
-soup:2048:1	4096	B3/S23	21.08316470007412	HashLife 2^10	134822	4091x4097	687e1f67f52a3254
-=== finished 23:33:19

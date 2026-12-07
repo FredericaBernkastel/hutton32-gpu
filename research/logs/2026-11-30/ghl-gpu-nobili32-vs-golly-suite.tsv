@@ -1,4 +1,0 @@
-pattern	generations	rule	golly_s	golly_config	ghl_gpu_s	ghl_gpu_x	state	engines
-Self-Rep/JvN/codon4-auto-retract.rle	65536	Nobili32	0.05311849992722273	JvN 2^16	0.023207	2.289	same	Host
-Self-Rep/JvN/codon4-auto-retract.rle	16777216	Nobili32	1.1314393999055028	JvN 2^24	0.735456	1.538	same	Host
-Self-Rep/JvN/codon4-auto-retract.rle	4311744512	Nobili32	48.728913599974476	JvN 2^24	29.300659	1.663	same	Host

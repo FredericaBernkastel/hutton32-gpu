@@ -1,5 +1,0 @@
-=== cpu-caches       the CPU's data caches as the operating system reports them (tools/cpu_caches.py)
-cpu: Intel64 Family 6 Model 94 Stepping 3, GenuineIntel
-L1 data: 32768 bytes, lines of 64 bytes, 4 of them
-L2 unified: 262144 bytes, lines of 64 bytes, 4 of them
-L3 unified: 6291456 bytes, lines of 64 bytes, 1 of them

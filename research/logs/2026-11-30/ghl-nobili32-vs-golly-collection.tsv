@@ -1,5 +1,0 @@
-pattern	generations	rule	golly_s	golly_config	ghl_auto_s	ghl_auto_x	state	engines
-C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle	65536	Nobili32	0.11790880002081394	JvN 2^16	0.036168	3.260	same	Host
-C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon4-auto-retract.rle	65536	Nobili32	0.05375129997264594	JvN 2^10	0.020446	2.629	same	Host
-C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon5-auto-retract.rle	65536	Nobili32	0.05728750000707805	JvN 2^16	0.025555	2.242	same	Host
-C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\construction-arm-demo.rle	65536	Nobili32	0.0007171500474214554	JvN 2^16	6.4e-05	11.205	same	HostCells

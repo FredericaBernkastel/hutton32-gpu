@@ -1,8 +1,0 @@
-spike: winit-wgpu (present Mailbox), 2026-12-05
-surface: Rgba16Float / ExtendedSrgbLinear; HDR on; display max Some(1037.507) nits, full frame Some(329.1726), SDR white Some(280.0), Some(10) bits; scRGB formats: Bgra8UnormSrgb SurfaceColorSpaces(SRGB), Rgba8UnormSrgb SurfaceColorSpaces(SRGB), Bgra8Unorm SurfaceColorSpaces(SRGB), Rgba8Unorm SurfaceColorSpaces(SRGB), Rgb10a2Unorm SurfaceColorSpaces(SRGB | BT2100_PQ), Rgba16Float SurfaceColorSpaces(EXTENDED_SRGB_LINEAR)
-pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
-playing 60.0 s: 28260 frames presented, 471.0 a second
-frame time ms: median 2.042, p99 3.401, worst 21.327; 725 of 28259 over 3 ms (2.566 %)
-session: 498 frames published a second (median of samples), 1.58e14 generations a second
-keys: 40 of 40 shown; key to frame presented ms: median 4.73, p99 5.91, worst 5.91; key to its arrival in the toolkit: median 0.97, worst 1.78
-wall clock: 68.5 s

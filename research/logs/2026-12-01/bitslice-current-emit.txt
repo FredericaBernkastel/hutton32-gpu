@@ -1,9 +1,0 @@
-wrote step_planes.wgsl, step_planes.rs to bitslice\current: 317 gates (AND 133, OR 91, XOR 60, NOT 33), depth 55 (53 not counting NOT)
-Form A (scalar, branch-free, one cell per evaluation), from hutton32b.netlist:
-      9  extract states (4 shifts + 5 masks)
-     66  single-cell predicates (1 shift each)
-    237  gates combining different cells
-     13  pack result (5 masks + 4 shifts + 4 ors)
-    325  total
-  not checked here (no numpy): bitslice-bench checks it on all 2^25 table entries before it times anything
-Form B for comparison: 317 gates per word -> 9.9 ops/cell with 32-bit words, 5.0 with 64-bit words (plus about 30 shift/or ops per word to align E/W neighbours)

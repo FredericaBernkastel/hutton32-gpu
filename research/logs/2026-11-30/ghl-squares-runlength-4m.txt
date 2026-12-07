@@ -1,5 +1,0 @@
-pattern                                         gens rule           golly s golly config          ghl gpu      x     ghl auto      x     ghl host      x    ghl tiles      x   ghl shared      x  state
-misc/squares.rle                             4194304 Hutton32        failed                      226.6062    nan     225.8473    nan     229.0111    nan      86.9160    nan      10.7831    nan  ?,?,?,?,?  Host | Host | Host | HostCells | GpuSharedTile
-
-GHL (gpu) is faster than Golly on 0 of 1 cases.
-  slower: misc/squares.rle for 4194304 generations: nanx

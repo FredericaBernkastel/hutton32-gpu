@@ -1,7 +1,0 @@
-# Life/Miscellaneous/die658.rle, 65,536 generations: the one row of ghl-vs-golly-collection.tsv whose state is '?'.
-# Both programs end with an empty universe; vs_golly.py's fingerprint of Golly's output cannot read an empty RLE.
-$ examples/run.exe die658.rle 65536 --config auto --max-runs 1
-ghl config auto seconds 0.000573 runs 1 population 0 bbox 0x0 hash 0000000000000000 engines HostCells
-$ bgolly -m 65536 -i 1024 -o out.rle die658.rle; cat out.rle
-x = 0, y = 0, rule = B3/S23
-!

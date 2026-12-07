@@ -1,8 +1,0 @@
-spike: egui (present Fifo), 2026-12-05
-surface: Rgba16Float / ExtendedSrgbLinear (egui in an Rgba8UnormSrgb layer, composited); HDR on; display max Some(1037.507) nits, full frame Some(329.1726), SDR white Some(280.0)
-pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
-playing 120.0 s: 57884 frames presented, 482.4 a second
-frame time ms: median 2.024, p99 3.105, worst 23.447; 815 of 57883 over 3 ms (1.408 %)
-session: 501 frames published a second (median of samples), 1.60e14 generations a second
-keys: 40 of 40 shown; key to frame presented ms: median 5.11, p99 6.31, worst 6.31; key to its arrival in the toolkit: median 1.30, worst 2.53
-wall clock: 128.5 s

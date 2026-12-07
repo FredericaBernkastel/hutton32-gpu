@@ -1,8 +1,0 @@
-spike: egui (present Mailbox), 2026-12-05
-surface: Rgba16Float / ExtendedSrgbLinear (egui in an Rgba8UnormSrgb layer, composited); HDR on; display max Some(1037.507) nits, full frame Some(329.1726), SDR white Some(280.0)
-pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
-playing 60.0 s: 28506 frames presented, 475.1 a second
-frame time ms: median 2.037, p99 3.232, worst 6.426; 641 of 28505 over 3 ms (2.249 %)
-session: 500 frames published a second (median of samples), 1.65e14 generations a second
-keys: 40 of 40 shown; key to frame presented ms: median 4.84, p99 6.38, worst 6.38; key to its arrival in the toolkit: median 1.15, worst 2.50
-wall clock: 68.5 s

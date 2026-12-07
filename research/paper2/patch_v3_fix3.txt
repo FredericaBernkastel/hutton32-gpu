@@ -1,3 +1,0 @@
-@@@ REPLACE  2  if S suits plain cells
- 2  if S suits plain cells (at most 2^18 places hold a base tile; at most 256 do, or a quarter of them or more are distinct):
-@@@ END

@@ -1,5 +1,0 @@
-pattern	generations	rule	golly_s	golly_config	ghl_auto_s	ghl_auto_x	ghl_gpu_s	ghl_gpu_x	state	engines
-misc/extra/lotr1.ANSI-1M.rle	1056	Hutton32b	265.80702879989985	RuleLoader 2^5	2.813815	94.465	0.096462	2755.562	same,same	HostCells | GpuSharedTile
-misc/extra/lotr1.ANSI-1M.rle	2112	Hutton32b	265.8495830000611	RuleLoader 2^6	5.353451	49.659	0.166698	1594.798	same,same	HostCells | GpuSharedTile
-../out/golly/sparse100k.mc	16384	Hutton32b	4.249281600001268	RuleLoader 2^10	1.251147	3.396	1.240793	3.425	same,same	Host | Host
-../out/life/sparse_ulc.mc	16384	B3/S23	0.049738500034436584	HashLife 2^14	0.02132	2.333	0.020108	2.474	same,same	Host | Host

@@ -1,3 +1,0 @@
-@@@ REPLACE The first engine to finish sets a flag that the others poll: $\mathrm{memo}$
-The first engine to finish sets a flag that the others poll: $\mathrm{memo}$ between nodes, $\mathrm{cpu}$ between batches of tiles, $\mathrm{gpu}$ while it waits for an epoch. Against the best engine alone, whose time is $\vartheta_{e}$, a race costs the factor $\tilde\vartheta_{e} / \vartheta_{e}$ and the delay $\delta_{e}$ of its winner. (16) and (17) keep both small, and they use only $T$, $p$, $u$, $\nu$ and the pace of $\mathrm{cpu}$ itself: no rule compares the speeds of two engines.
-@@@ END

@@ -1,2 +1,0 @@
-pattern	generations	rule	golly_s	golly_config	ghl_tiles_s	ghl_tiles_x	ghl_shared_s	ghl_shared_x	state	engines
-misc/squares.rle	4194304	Hutton32			128.343065	nan	10.990572	nan	?,?	HostCells | GpuSharedTile

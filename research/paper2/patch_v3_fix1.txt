@@ -1,5 +1,0 @@
-@@@ REPLACE $$\mathrm{memo} \in E, \qquad \mathrm{cpu} \in E
-$$\mathrm{memo} \in E, \qquad \mathrm{cpu} \in E \Leftrightarrow p \le 2^{18} \land (p \le 2^{8} \lor 4u \ge p), \qquad \mathrm{gpu} \in E \Leftrightarrow T \le 2^{21} \land \gamma \qquad (16)$$
-@@@ REPLACE (for events, the condition in parentheses is replaced
-where $\gamma$ holds if a GPU is present and its buffers, of at most $2^{28}$ bytes each, hold the grid (for events, the condition in parentheses is replaced by a bounding box of at most $2^{24}$ cells). A run of $T \lt 2^{6}$ is not raced: it goes to $\mathrm{cpu}$ if (16) admits it and to $\mathrm{memo}$ otherwise.
-@@@ END

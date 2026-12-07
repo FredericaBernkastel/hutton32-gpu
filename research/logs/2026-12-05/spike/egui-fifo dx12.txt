@@ -1,9 +1,0 @@
-spike: egui (present Fifo Dx12), 2026-12-05
-surface: Rgba16Float / ExtendedSrgbLinear (egui in an Rgba8UnormSrgb layer, composited); HDR on; display max Some(1037.507) nits, full frame Some(329.1726), SDR white Some(280.0)
-pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
-playing 60.0 s: 29146 frames presented, 485.8 a second
-frame time ms: median 2.019, p99 3.020, worst 4.660; 320 of 29145 over 3 ms (1.098 %)
-session: 502 frames published a second (median of samples), 1.57e14 generations a second
-keys: 40 of 40 shown; key to frame presented ms: median 5.00, p99 6.08, worst 6.08; key to its arrival in the toolkit: median 1.31, worst 2.34
-CPU while playing, in cores of 4: this program 1.83 (the thread that draws 0.88, the rest: the session's engines and the driver's threads 0.95); the machine 2.86 busy (71 %), of which other programs 1.03
-wall clock: 68.5 s

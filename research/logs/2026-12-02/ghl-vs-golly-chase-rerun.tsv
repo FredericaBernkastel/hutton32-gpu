@@ -1,5 +1,0 @@
-pattern	generations	rule	golly_s	golly_config	ghl_auto_s	ghl_auto_x	ghl_gpu_s	ghl_gpu_x	state	engines
-Self-Rep/JvN/counter-demo.rle	16777216	JvN29	0.023516249959357083	JvN 2^24	0.01527	1.540	0.015148	1.552	same,same	Host | Host
-Self-Rep/JvN/small-JvN-self-replicator.rle	4096	JvN29	0.3371912998845801	JvN 2^10	0.111133	3.034	0.01343	25.107	same,same	HostCells | GpuSharedTile
-Self-Rep/JvN/small-JvN-self-replicator.rle	65536	JvN29	2.4487729999236763	JvN 2^16	1.475336	1.660	0.191924	12.759	same,same	Host | GpuSharedTile
-Self-Rep/JvN/small-JvN-self-replicator.rle	262144	JvN29	10.937075099907815	JvN 2^18	8.464519	1.292	0.90104	12.138	same,same	Host | GpuSharedTile

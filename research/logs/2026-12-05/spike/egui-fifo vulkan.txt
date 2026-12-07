@@ -1,9 +1,0 @@
-spike: egui (present Fifo Vulkan), 2026-12-05
-surface: Rgba16Float / ExtendedSrgbLinear (egui in an Rgba8UnormSrgb layer, composited); HDR on; display max Some(1037.507) nits, full frame Some(329.1726), SDR white Some(280.0)
-pattern: the counter (presets/hutton32b_8bit_counter.rle), 512 x 512 cells, speed Max, host engines, frame interval 2 ms
-playing 60.0 s: 29993 frames presented, 499.9 a second
-frame time ms: median 1.998, p99 2.500, worst 4.925; 31 of 29992 over 3 ms (0.103 %)
-session: 501 frames published a second (median of samples), 1.54e14 generations a second
-keys: 40 of 40 shown; key to frame presented ms: median 5.02, p99 5.83, worst 5.83; key to its arrival in the toolkit: median 1.27, worst 1.94
-CPU while playing, in cores of 4: this program 1.94 (the thread that draws 0.68, the rest: the session's engines and the driver's threads 1.26); the machine 2.96 busy (74 %), of which other programs 1.02
-wall clock: 68.5 s

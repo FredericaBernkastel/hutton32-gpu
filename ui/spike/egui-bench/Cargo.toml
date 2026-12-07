@@ -1,8 +1,0 @@
-[package]
-name = "spike-egui-bench"
-version = "0.1.0"
-edition = "2021"
-description = "egui's own cost per frame, with no window: the UI built and tessellated, at the sizes the main window would have"
-
-[dependencies]
-egui = { version = "0.38", features = ["default_fonts"] }   # 0.38 has no default features: no fonts without it
