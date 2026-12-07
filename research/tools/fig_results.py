@@ -12,10 +12,13 @@
 
     python research/tools/fig_results.py          (writes research/figures/)
 
-Sources, in research/logs/2026-12-01 (the circuits of Table I): ghl-vs-golly-suite.tsv (the suite,
-tests/fixtures/vs_golly.py --ghl auto,gpu), bench-xl.tsv (research/tools/bench_xl.sh), with the five
-rows of bench-xl-nostate.tsv in place of theirs (timed without the final state's fingerprint), and
-ghl-gpubench.txt (ghl/examples/gpubench.rs). die658-empty.txt (research/logs/2026-11-29) shows the one
+Sources: in research/logs/2026-12-07/retime (the networks and default forms of Table I, timed by
+retime.ps1 there), ghl-vs-golly-suite.tsv (the suite, tests/fixtures/vs_golly.py --ghl auto,gpu) and
+bench-xl.tsv (bench-xl, its two halves bench-xl-1.tsv and bench-xl-2.tsv in the suite's order, GHL cut
+off after 30 s as research/tools/bench_xl.sh does; cases whose final state is too large to fingerprint
+are timed again by vs_golly.py without it); in research/logs/2026-12-01, ghl-gpubench.txt
+(ghl/examples/gpubench.rs). research/logs/2026-12-06/circuits-vs-lut.tsv gives each rule's form on the
+CPU, which decides whether its plain cells on the CPU are tiles or events. die658-empty.txt (research/logs/2026-11-29) shows the one
 pattern both programs end empty, which the harness cannot fingerprint. bench-xl-cells.tsv
 (research/logs/2026-12-02, research/tools/bench_xl_cells.py) holds the box of every pattern of bench-xl
 as it is loaded: a case's cell-updates are that box's cells times the generations run.
@@ -50,7 +53,7 @@ def rule_colour(rule):
 EXPLAIN = {
     "recursion": "the HashLife recursion: memoized squares of the quadtree",
     "CPU tiles": "plain cells on the CPU: 64×64 tiles, only strips that changed are stepped",
-    "events": "plain cells on the CPU for a rule without a compiled network: only cells whose neighbourhood changed",
+    "events": "plain cells on the CPU for a rule it evaluates by lookups: only cells whose neighbourhood changed",
     "GPU tiles": "plain cells on the GPU: active tiles, 16 generations per dispatch",
 }
 
@@ -119,18 +122,31 @@ def stamp(svg, x, y, kind, colour, r=4.2):
 # ---- the cases of the suite and of bench-xl ------------------------------------------------------------
 
 LOGS_NOW = os.path.join(HERE, "..", "logs", "2026-12-01")
-SUITE = os.path.join(LOGS_NOW, "ghl-vs-golly-suite.tsv")
-BENCH = os.path.join(LOGS_NOW, "bench-xl.tsv")
-# cases of bench-xl timed again without the final state's fingerprint, which visits every live cell:
-# colonies of loops of 10^9 cells and more after 2^20 generations (vs_golly.py falls back to it)
-BENCH_NOSTATE = os.path.join(LOGS_NOW, "bench-xl-nostate.tsv")
+LOGS_TIMED = os.path.join(HERE, "..", "logs", "2026-12-07", "retime")
+SUITE = os.path.join(LOGS_TIMED, "ghl-vs-golly-suite.tsv")
+BENCH = os.path.join(LOGS_TIMED, "bench-xl.tsv")
+# vs_golly.py itself times again, without the final state's fingerprint, the cases whose state is too
+# large to visit (colonies of loops of 10^9 cells and more after 2^20 generations): no overlay
+BENCH_NOSTATE = None
+# each rule's form on the CPU (E4): plain cells on the CPU are tiles where it is a network
+FORMS = os.path.join(HERE, "..", "logs", "2026-12-06", "circuits-vs-lut.tsv")
+
+
+def cpu_network(rule):
+    """Whether the CPU evaluates the rule by a network (a compiled circuit or the adder tree), so that
+    its plain cells are tiles rather than events."""
+    if not hasattr(cpu_network, "forms"):
+        with open(FORMS, encoding="utf-8") as f:
+            lines = [l for l in f if not l.startswith("#")]
+        cpu_network.forms = {r["rule"]: r["cpu"] for r in csv.DictReader(lines, delimiter="\t")}
+    return cpu_network.forms.get(rule) in ("network", "adder")
 # the box of every pattern of bench-xl as it is loaded (bench_xl_cells.py)
 BENCH_CELLS = os.path.join(HERE, "..", "logs", "2026-12-02", "bench-xl-cells.tsv")
 GOLLY_DIR = os.path.dirname(os.environ.get("BGOLLY") or r"C:\Program Files\golly-5.1-win-64bit\bgolly.exe")
 # the shape of a mark: the kind of rule
 SHAPES = {"life-like": "circle", "von Neumann": "square", "table": "triangle", "tree": "diamond"}
-KIND_TEXT = {"life-like": "Life-like rules: an adder tree, compiled", "von Neumann": "von Neumann's family: an embedded circuit, compiled",
-             "table": "other rule tables: an embedded network, compiled on the GPU only", "tree": "rule trees: no network, cell by cell"}
+KIND_TEXT = {"life-like": "Life-like rules: an adder tree, or on the GPU a compiled network for three", "von Neumann": "von Neumann's family: an embedded circuit, compiled",
+             "table": "other rule tables: an embedded network on each platform where it outran lookups (Table I)", "tree": "rule trees: no network, cell by cell"}
 
 
 def kind_of(rule):
@@ -140,11 +156,12 @@ def kind_of(rule):
     return k
 
 
-def engine_of(raw, kind):
+def engine_of(raw, kind, rule):
     """The engine that finished first, by the harness's name: plain cells on the CPU are the tiles
-    where the CPU runs the rule's network compiled, events elsewhere."""
+    where the CPU runs a network for the rule (Life-like rules, von Neumann's family, and the tables
+    whose default form on the CPU is their network), events elsewhere."""
     e = ENGINES[raw.replace("(no state)", "").strip()]
-    if e == "CPU tiles" and kind not in ("life-like", "von Neumann"):
+    if e == "CPU tiles" and kind not in ("life-like", "von Neumann") and not cpu_network(rule):
         e = "events"
     return e
 
@@ -187,7 +204,7 @@ def cases_of(path, overlay=None):
             nostate = "(no state)" in eng
             if st != "same":
                 assert st == "?" and (nostate or both_empty(r["pattern"])), f"{r['pattern']}: a final state differs from Golly's ({st})"
-            c[key_] = dict(t=t, x=g / t, engine=engine_of(eng, kind), compared=not nostate)
+            c[key_] = dict(t=t, x=g / t, engine=engine_of(eng, kind, r["rule"]), compared=not nostate)
         c["only_ghl"] = g is None and any(r[col] for col in ("ghl_auto_s", "ghl_gpu_s"))
         out.append(c)
     return out
@@ -266,8 +283,8 @@ FROM_BENCH = {"life": 4, "loops": 12, "tables": 12, "trees": 6}
 GROUPS = [("32", "[[Hutton32]] and [[Hutton32b]]: 32 states, von Neumann neighbourhood (the suite)"),
           ("jvn", "[[JvN29]] and [[Nobili32]]: 29 and 32 states, von Neumann neighbourhood (the suite)"),
           ("life", "[[Life]] and other Life-like rules: 2 states, Moore neighbourhood (the suite, then bench-xl)"),
-          ("loops", "Self-replicating loops and constructors: rule tables with an embedded network (bench-xl)"),
-          ("tables", "Other rule tables with an embedded network: wires, particles, lattice gases, worms (bench-xl)"),
+          ("loops", "Self-replicating loops and constructors: rule tables, most with an embedded network (bench-xl)"),
+          ("tables", "Other rule tables: wires, particles, lattice gases, worms (bench-xl)"),
           ("trees", "Rule trees, without a network: turmites, ants, emulated block rules (bench-xl)")]
 
 
@@ -601,10 +618,12 @@ def fig_bench_xl(right_x="ghl", out=None):
     # under the plot: what was lost in each configuration, and what is not shown
     def losses(key, title):
         st = stats[key]
+        item = lambda r: f"{name(r)} ({rule_label(r['rule'])}, {dd.thousands(r['gens'])}) {dd.times(r[key]['x'])}"  # noqa: E731
         return (f"**{title}**, {len(st['lost'])} lost: {len(st['short'])} take [[Golly]] under 2 ms, where the fixed cost of a run decides (the census, loading the tiles, "
-                f"a second thread" + (", the GPU's thread and its first epoch" if key == "gpu" else "") + f"); {len(st['movers'])} are small objects that move or turn under "
-                f"Life-like rules, followed more closely by [[Golly]]'s QuickLife than by tiles of 64×64 cells; {len(st['rest'])} more: "
-                + ", ".join(f"{name(r)} ({rule_label(r['rule'])}, {dd.thousands(r['gens'])}) {dd.times(r[key]['x'])}" for r in sorted(st["rest"], key=lambda r: r[key]["x"])) + ".")
+                f"a second thread" + (", the GPU's thread and its first epoch" if key == "gpu" else "") + f"); {len(st['movers'])} under Life-like rules, most of them small "
+                f"objects that move or turn, followed more closely by [[Golly]]'s QuickLife than by tiles of 64×64 cells: "
+                + ", ".join(item(r) for r in sorted(st["movers"], key=lambda r: r[key]["x"])) + f"; {len(st['rest'])} under other rules: "
+                + ", ".join(item(r) for r in sorted(st["rest"], key=lambda r: r[key]["x"])) + ".")
 
     med = lambda v: dd.sci(statistics.median(v))  # noqa: E731
     best = top["work"] / min(top[k]["t"] for k in both if top[k])

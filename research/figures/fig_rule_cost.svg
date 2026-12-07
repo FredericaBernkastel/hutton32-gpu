@@ -532,19 +532,19 @@
 <text x="608.0" y="294.0" font-size="9.5" fill="#555555" text-anchor="middle">8</text>
 <text x="664.0" y="294.0" font-size="9.5" fill="#555555" text-anchor="middle">16</text>
 <text x="720.0" y="294.0" font-size="9.5" fill="#555555" text-anchor="middle">24</text>
-<text x="530.5" y="312.0" font-size="10" fill="#555555">Above, the word's cells; below, the table laid out by</text>
+<text x="530.5" y="312.0" font-size="10" fill="#555555">Above, the word's cells; below, the LUT laid out by</text>
 <text x="530.5" y="324.7" font-size="10" fill="#555555">address, a block of 1 MB per state of the cell itself (0 to</text>
 <text x="530.5" y="337.4" font-size="10" fill="#555555">31). Grey: the 2,907 entries the pattern addresses; red:</text>
 <text x="530.5" y="350.1" font-size="10" fill="#555555">the 32 loads of this word.</text>
-<text x="530.5" y="368.8" font-size="10.5" fill="#555555">One load from a table with an entry for every</text>
+<text x="530.5" y="368.8" font-size="10.5" fill="#555555">One load from a LUT with an entry for every</text>
 <text x="530.5" y="382.1" font-size="10.5" fill="#555555">neighbourhood, 33,554,432 bytes (32 MB), addressed</text>
 <text x="530.5" y="395.4" font-size="10.5" fill="#555555">by the five states. No branch, but the load is fast only</text>
-<text x="530.5" y="408.7" font-size="10.5" fill="#555555">while the part of the table in use stays in a cache.</text>
+<text x="530.5" y="408.7" font-size="10.5" fill="#555555">while the part of the LUT in use stays in a cache.</text>
 <path d="M530.5,424.4L535.1,419.8L539.7,424.4L535.1,429.0Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.3"/>
 <text x="543.5" y="428.0" font-size="10.5" fill="#555555">This word: 32 loads from 25 cache lines of 64 bytes.</text>
 <text x="543.5" y="441.3" font-size="10.5" fill="#555555">The pattern, tiled, over 64 generations: 2,907</text>
 <text x="543.5" y="454.6" font-size="10.5" fill="#555555">entries on 1,298 lines, 81 KB. Uniform random</text>
-<text x="543.5" y="467.9" font-size="10.5" fill="#555555">states: every line of the table.</text>
+<text x="543.5" y="467.9" font-size="10.5" fill="#555555">states: every line of the LUT.</text>
 <text x="810.0" y="203.0" font-size="13" fill="#1a1a1a" font-weight="bold">c</text>
 <text x="826.0" y="203.0" font-size="13" fill="#1a1a1a" font-weight="bold">A gate network on bit-planes</text>
 <image x="836.00" y="216.00" width="96.00" height="106.00" preserveAspectRatio="none" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAABqCAMAAADqZ6PMAAAABlBMVEXo7vYYToIU4GKqAAABU0lEQVR42tVWSxYDIQhL7n/pvs74AQTBaRcti/loFAgIAgTfcj1xy/XzfvP+aYPXSJOGaV8T0EDA/JmLuorr1VUEAG4BQs89ZL0YVg6Y6yaGm7lsadJGOj6sAOND4yT2gZ4NgvYSgItAsAx/h5wa52sDMAnCkUudBqxkiiipD8LV3YM+NoNJoTNAy5Vp6WJkn4GK4HaHKgAqX9vRsREOeHguJlHt5BcBDCUx0Ni6riY/5SDx4pzQh87+jKRefA54VGG+XaOMy6qTwfQTyiqu+lHoO4isbSJj7w+CdWqDXDB6kROLlbAyILDYbZyiNLtXmDm5yzruVKjiXrfBJhqiYImFhYwqBkvYaG4z6eELdqC9LmoAJGCvIgegDLCNlQt6cwA4zvG6w4ENhwD6CCqCDUnUAC6AioawANQAzIw8LvesNwzub71erUZcqx0Az8gQNAzECwFzBQKC5vwAAAAAAElFTkSuQmCC" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAABqCAMAAADqZ6PMAAAABlBMVEXo7vYYToIU4GKqAAABU0lEQVR42tVWSxYDIQhL7n/pvs74AQTBaRcti/loFAgIAgTfcj1xy/XzfvP+aYPXSJOGaV8T0EDA/JmLuorr1VUEAG4BQs89ZL0YVg6Y6yaGm7lsadJGOj6sAOND4yT2gZ4NgvYSgItAsAx/h5wa52sDMAnCkUudBqxkiiipD8LV3YM+NoNJoTNAy5Vp6WJkn4GK4HaHKgAqX9vRsREOeHguJlHt5BcBDCUx0Ni6riY/5SDx4pzQh87+jKRefA54VGG+XaOMy6qTwfQTyiqu+lHoO4isbSJj7w+CdWqDXDB6kROLlbAyILDYbZyiNLtXmDm5yzruVKjiXrfBJhqiYImFhYwqBkvYaG4z6eELdqC9LmoAJGCvIgegDLCNlQt6cwA4zvG6w4ENhwD6CCqCDUnUAC6AioawANQAzIw8LvesNwzub71erUZcqx0Az8gQNAzECwFzBQKC5vwAAAAAAElFTkSuQmCC" style="image-rendering:pixelated"/>
@@ -582,10 +582,10 @@
 <text x="810.0" y="466.4" font-size="10.5" fill="#555555">the CPU.</text>
 <circle cx="814.60" cy="482.10" r="4" fill="#1a1a1a"/>
 <text x="823.0" y="485.7" font-size="10.5" fill="#555555">Checked while drawing: on all 40,795 cells of the pattern the network's five</text>
-<text x="823.0" y="499.0" font-size="10.5" fill="#555555">outputs are the table's next states.</text>
+<text x="823.0" y="499.0" font-size="10.5" fill="#555555">outputs are the rule table's next states.</text>
 <line x1="24.00" y1="522.30" x2="1176.00" y2="522.30" stroke="#dddddd" stroke-width="1"/>
-<text x="24.0" y="546.3" font-size="13" fill="#1a1a1a" font-weight="bold">What b and c cost: a table is as fast as the part of it in use is small; the network is as fast on any content</text>
-<text x="24.0" y="563.3" font-size="10.5" fill="#555555">Cell-updates per second against the bytes of table that a kernel addresses during one timed run, counted in whole cache lines of 64 bytes (1 KB = 1,024 bytes).</text>
+<text x="24.0" y="546.3" font-size="13" fill="#1a1a1a" font-weight="bold">What b and c cost: a LUT is as fast as the part of it in use is small; the network is as fast on any content</text>
+<text x="24.0" y="563.3" font-size="10.5" fill="#555555">Cell-updates per second against the bytes of LUT that a kernel addresses during one timed run, counted in whole cache lines of 64 bytes (1 KB = 1,024 bytes).</text>
 <circle cx="1057.23" cy="559.73" r="4" fill="#1a1a1a"/>
 <text x="1065.6" y="563.3" font-size="10.5" fill="#555555">rates</text>
 <path d="M1107.0,559.7L1111.6,555.1L1116.2,559.7L1111.6,564.3Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.3"/>
@@ -611,7 +611,7 @@
 <text x="452.4" y="747.3" font-size="10" fill="#555555" text-anchor="middle">4 MB</text>
 <path d="M529.2,732.3000000000001v4" fill="none" stroke="#555555" stroke-width="0.8"/>
 <text x="529.2" y="747.3" font-size="10" fill="#555555" text-anchor="middle">16 MB</text>
-<text x="329.5" y="762.3" font-size="10.5" fill="#555555" text-anchor="middle">bytes of table in use during one timed run</text>
+<text x="329.5" y="762.3" font-size="10.5" fill="#555555" text-anchor="middle">bytes of LUT in use during one timed run</text>
 <path d="M260.6,592.3000000000001v140" fill="none" stroke="#555555" stroke-width="1" stroke-dasharray="5 3"/>
 <text x="255.6" y="604.3" font-size="9.5" fill="#555555" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L1 of one multiprocessor: 128 KB</text>
 <path d="M567.5,592.3000000000001v140" fill="none" stroke="#555555" stroke-width="1" stroke-dasharray="5 3"/>
@@ -626,8 +626,9 @@
 <rect x="410.68" y="675.25" width="6.80" height="6.80" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.3"/>
 <text x="558.2" y="709.0" font-size="9.5" fill="#1a1a1a" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">random states</text>
 <text x="558.2" y="720.5" font-size="9.5" fill="#555555" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">all 32 MB</text>
-<text x="414.0" y="659.1" font-size="9.5" fill="#1a1a1a" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">a table indexed by classes of states</text>
-<text x="414.0" y="670.6" font-size="9.5" fill="#555555" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">random states: at most its 2 MB</text>
+<line x1="409.35" y1="677.03" x2="405.32" y2="675.65" stroke="#8c8c8c" stroke-width="0.7"/>
+<text x="411.3" y="659.1" font-size="9.5" fill="#1a1a1a" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">a LUT indexed by classes of states</text>
+<text x="411.3" y="670.6" font-size="9.5" fill="#555555" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">random states: at most its 2 MB</text>
 <line x1="197.06" y1="630.44" x2="141.51" y2="630.54" stroke="#8c8c8c" stroke-width="0.7"/>
 <text x="80.0" y="628.0" font-size="9.5" fill="#1a1a1a" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="8.8">chaotic.rle</tspan></text>
 <text x="80.0" y="639.5" font-size="9.5" fill="#555555" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">tiled: 44 KB</text>
@@ -660,7 +661,7 @@
 <text x="1043.4" y="747.3" font-size="10" fill="#555555" text-anchor="middle">4 MB</text>
 <path d="M1120.2,732.3000000000001v4" fill="none" stroke="#555555" stroke-width="0.8"/>
 <text x="1120.2" y="747.3" font-size="10" fill="#555555" text-anchor="middle">16 MB</text>
-<text x="920.5" y="762.3" font-size="10.5" fill="#555555" text-anchor="middle">bytes of table in use during one timed run</text>
+<text x="920.5" y="762.3" font-size="10.5" fill="#555555" text-anchor="middle">bytes of LUT in use during one timed run</text>
 <path d="M774.9,592.3000000000001v140" fill="none" stroke="#555555" stroke-width="1" stroke-dasharray="5 3"/>
 <text x="769.9" y="604.3" font-size="9.5" fill="#555555" text-anchor="end" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">L1: 32 KB</text>
 <path d="M890.0,592.3000000000001v140" fill="none" stroke="#555555" stroke-width="1" stroke-dasharray="5 3"/>
@@ -704,22 +705,22 @@
 <line x1="864.64" y1="654.54" x2="854.12" y2="694.31" stroke="#8c8c8c" stroke-width="0.7"/>
 <text x="780.9" y="691.8" font-size="9.5" fill="#1a1a1a" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">the counter, tiled</text>
 <text x="780.9" y="703.3" font-size="9.5" fill="#555555" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">512²: 166 KB</text>
-<text x="687.0" y="634.0" font-size="9.5" fill="#1a1a1a" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">a table factored into</text>
-<text x="687.0" y="645.5" font-size="9.5" fill="#555555" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">five loads: 15 KB</text>
+<text x="690.0" y="634.0" font-size="9.5" fill="#1a1a1a" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">a LUT factored into</text>
+<text x="690.0" y="645.5" font-size="9.5" fill="#555555" stroke="#f6f6f6" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">five loads: 15 KB</text>
 <circle cx="29.00" cy="781.80" r="3.6" fill="#1a1a1a"/>
-<text x="38.0" y="785.3" font-size="10.5" fill="#555555">b: the table of one byte per neighbourhood, one mark per run, at the bytes it had in use</text>
-<rect x="460.93" y="778.40" width="6.80" height="6.80" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.3"/>
-<text x="473.3" y="785.3" font-size="10.5" fill="#555555">b with smaller tables</text>
-<rect x="586.44" y="777.30" width="16.00" height="8.00" fill="#0072B2" opacity="0.4"/>
-<text x="608.4" y="785.3" font-size="10.5" fill="#555555">c: the gate network, which has no table (the band spans its runs)</text>
-<path d="M926.4200000000001,773.3000000000001v14" fill="none" stroke="#555555" stroke-width="1" stroke-dasharray="5 3"/>
-<text x="933.4" y="785.3" font-size="10.5" fill="#555555">the size of a cache: what lies left of it fits</text>
-<text x="24.0" y="805.3" font-size="10.5" fill="#555555">The network reaches 2.94·10<tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> to 2.96·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> cell-updates/s on all four contents. The table reaches 1.85·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> at best, on</tspan></text>
+<text x="38.0" y="785.3" font-size="10.5" fill="#555555">b: the LUT of one byte per neighbourhood, one mark per run, at the bytes it had in use</text>
+<rect x="458.00" y="778.40" width="6.80" height="6.80" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.3"/>
+<text x="470.4" y="785.3" font-size="10.5" fill="#555555">b with smaller LUTs</text>
+<rect x="580.58" y="777.30" width="16.00" height="8.00" fill="#0072B2" opacity="0.4"/>
+<text x="602.6" y="785.3" font-size="10.5" fill="#555555">c: the gate network, which has no LUT (the band spans its runs)</text>
+<path d="M917.6315,773.3000000000001v14" fill="none" stroke="#555555" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="924.6" y="785.3" font-size="10.5" fill="#555555">the size of a cache: what lies left of it fits</text>
+<text x="24.0" y="805.3" font-size="10.5" fill="#555555">The network reaches 2.94·10<tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> to 2.96·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> cell-updates/s on all four contents. The LUT reaches 1.85·10</tspan><tspan dy="-3.8" font-size="7.6">11</tspan><tspan dy="3.8"> at best, on</tspan></text>
 <text x="24.0" y="818.6" font-size="10.5" fill="#555555">circuits that keep it within the 128 KB of L1, and 1.57·10<tspan dy="-3.8" font-size="7.6">10</tspan><tspan dy="3.8"> on random states, which address all of it: 19 times below the</tspan></text>
 <text x="24.0" y="831.9" font-size="10.5" fill="#555555">network on the same cells.</text>
 <text x="615.0" y="805.3" font-size="10.5" fill="#555555">The network reaches 2.8·10<tspan dy="-3.8" font-size="7.6">9</tspan><tspan dy="3.8"> to 4.7·10</tspan><tspan dy="-3.8" font-size="7.6">9</tspan><tspan dy="3.8"> in 256-bit registers and 2.6·10</tspan><tspan dy="-3.8" font-size="7.6">7</tspan><tspan dy="3.8"> to 2.7·10</tspan><tspan dy="-3.8" font-size="7.6">7</tspan><tspan dy="3.8"> one cell at a time, slower than every</tspan></text>
-<text x="615.0" y="818.6" font-size="10.5" fill="#555555">table: its gain is the slicing, 32 or 256 cells per operation. The table is 8 to 9 times slower on random states than on the</text>
-<text x="615.0" y="831.9" font-size="10.5" fill="#555555">counter; five chained loads from a table small enough for L1 are no faster than one load from L2.</text>
-<text x="24.0" y="850.2" font-size="10.5" fill="#555555">Measured with the harness of GHL's first design running the 317-gate network drawn above, on a quiet machine; every kernel was compared with the table before it was timed. The bytes in use were counted with GHL's own table on the measured</text>
+<text x="615.0" y="818.6" font-size="10.5" fill="#555555">LUT: its gain is the slicing, 32 or 256 cells per operation. The LUT is 8 to 9 times slower on random states than on the</text>
+<text x="615.0" y="831.9" font-size="10.5" fill="#555555">counter; five chained loads from a LUT small enough for L1 are no faster than one load from L2.</text>
+<text x="24.0" y="850.2" font-size="10.5" fill="#555555">Measured with the harness of GHL's first design running the 317-gate network drawn above, on a quiet machine; every kernel was compared with the LUT before it was timed. The bytes in use were counted with GHL's own LUT on the measured</text>
 <text x="24.0" y="863.5" font-size="10.5" fill="#555555">contents: a tiled pattern on one copy with its margin, wrapped, over the generations of one timed run.</text>
 </svg>

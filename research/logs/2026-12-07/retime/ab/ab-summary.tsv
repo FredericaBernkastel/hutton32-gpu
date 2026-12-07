@@ -1,0 +1,18 @@
+pattern	generations	rule	kind	config	wt_min_s	wt_rounds	head_min_s	head_rounds	1201_min_s	1201_rounds	wt/head	wt/1201	head/1201	state	engines
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\roth.mc	65536	B3/S23	outlier	auto	0.038299	5	0.037513	5	0.035908	5	1.021	1.067	1.045	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\roth.mc	65536	B3/S23	outlier	gpu	0.037786	5	0.037456	5	0.036434	5	1.009	1.037	1.028	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\roth.mc	65536	B3/S23	outlier	host	0.038183	5	0.037278	5	0.036187	5	1.024	1.055	1.030	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\Unit-Life-Cell-512x512.rle	65536	B3/S23	outlier	auto	0.020224	5	0.019215	5	0.018563	5	1.053	1.089	1.035	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\Unit-Life-Cell-512x512.rle	65536	B3/S23	outlier	gpu	0.020775	5	0.020688	5	0.017619	5	1.004	1.179	1.174	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\reflectors2.rle	65536	B3/S23	outlier	auto	0.075622	5	0.071129	5	0.069114	5	1.063	1.094	1.029	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Signal-Circuitry\reflectors2.rle	65536	B3/S23	outlier	gpu	0.128508	5	0.128672	5	0.123680	5	0.999	1.039	1.040	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\p138.rle	65536	B3/S23	outlier	auto	0.007988	5	0.007688	5	0.007275	5	1.039	1.098	1.057	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Oscillators\p138.rle	65536	B3/S23	outlier	gpu	0.008596	5	0.009081	5	0.008240	5	0.947	1.043	1.102	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\mosquito5.mc	65536	B3/S23	outlier	auto	0.364070	5	0.346809	5	0.343591	5	1.050	1.060	1.009	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\HashLife\Eventful\mosquito5.mc	65536	B3/S23	outlier	gpu	0.428743	5	0.432939	5	0.421064	5	0.990	1.018	1.028	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\Langtons-Ant.rle	65536	Langtons-Ant	outlier	auto	0.015503	5	0.015954	5	0.012941	5	0.972	1.198	1.233	same	wt:HostCells | head:HostCells | 1201:HostCells
+C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\Langtons-Ant.rle	65536	Langtons-Ant	outlier	gpu	0.016765	5	0.016683	5	0.014418	5	1.005	1.163	1.157	same	wt:HostCells | head:HostCells | 1201:HostCells
+C:\git\rust\hutton32-gpu\research\patterns\presets\hutton32b_8bit_counter.rle	65536	Hutton32b	control	auto	0.241053	5	0.249189	5	0.238020	5	0.967	1.013	1.047	same	wt:Host | head:Host | 1201:Host
+C:\git\rust\hutton32-gpu\research\patterns\presets\hutton32b_8bit_counter.rle	65536	Hutton32b	control	gpu	0.111360	5	0.110347	5	0.110547	5	1.009	1.007	0.998	same	wt:GpuSharedTile | head:GpuSharedTile | 1201:GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle	65536	Nobili32	control	auto	0.039262	5	0.040162	5	0.037171	5	0.978	1.056	1.080	same	wt:Host | head:Host | 1201:Host
+C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle	65536	Nobili32	control	gpu	0.041696	5	0.042026	5	0.039945	5	0.992	1.044	1.052	same	wt:Host | head:Host | 1201:Host

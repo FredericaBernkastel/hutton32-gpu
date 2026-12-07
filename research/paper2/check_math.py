@@ -6,7 +6,7 @@ import re
 import sys
 
 s = io.open(sys.argv[1], encoding="utf-8").read()
-abstract = re.search(r"\*\*Abstract\*\*—(.*)\n", s).group(1)
+abstract = re.search(r"\*\*Abstract\*\*(?:—|: )(.*)\n", s).group(1)
 n = len(re.sub(r"\[\\\[\d+\\\]\]", "", abstract).split())
 print("abstract:", n, "words")
 assert n <= 250, n

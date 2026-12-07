@@ -1,0 +1,333 @@
+﻿=== 2026-12-07 06:25:14 part xl2; timer 15.625 ms before, 1 ms held (throttling opt-out: True); display held on
+$ python ghl\tests\fixtures\vs_golly.py --suite C:\git\rust\hutton32-gpu\research\logs\2026-12-07\retime\bench-xl-2-cases.tsv --ghl auto,gpu --timeout 30 --golly-cache research\out\vs_golly\bench-xl-golly.tsv --out C:\git\rust\hutton32-gpu\research\logs\2026-12-07\retime\bench-xl-2.tsv
+warmed the GPU's kernels of Banks-IV (3.3 s)
+warmed the GPU's kernels of Codd (1.2 s)
+warmed the GPU's kernels of Nobili32 (1.9 s)
+warmed the GPU's kernels of LifeHistory (2.6 s)
+warmed the GPU's kernels of Byl-Loop (0.8 s)
+warmed the GPU's kernels of Chou-Reggia-2 (0.7 s)
+warmed the GPU's kernels of Evoloop (0.8 s)
+warmed the GPU's kernels of Perrier (1.2 s)
+warmed the GPU's kernels of SDSR-Loop (0.8 s)
+warmed the GPU's kernels of Circle (2.8 s)
+warmed the GPU's kernels of Langtons-Ant (1.0 s)
+warmed the GPU's kernels of HPP (0.8 s)
+warmed the GPU's kernels of LifeOnTheEdge (0.8 s)
+warmed the GPU's kernels of SMOSMOSMOSMOS_Rule (0.9 s)
+warmed the GPU's kernels of TriRep (0.9 s)
+warmed the GPU's kernels of Worm-1040512 (0.8 s)
+warmed the GPU's kernels of Worm-1042020 (0.8 s)
+warmed the GPU's kernels of Worm-1525115 (0.8 s)
+warmed the GPU's kernels of Banks-II (0.7 s)
+warmed the GPU's kernels of Devore (0.9 s)
+warmed the GPU's kernels of JvN29 (1.6 s)
+warmed the GPU's kernels of AbsoluteTurmite_0N21S10E00S01W11N2 (0.9 s)
+warmed the GPU's kernels of Turmite_611000000000000000000126000000000000000000142422582612000000313042183223313144245346243124284314000000000143125285315000000000343126286316000000000 (1.3 s)
+warmed the GPU's kernels of Turmite_181181121010 (1.1 s)
+warmed the GPU's kernels of LangtonsAnt_LLRR (1.2 s)
+warmed the GPU's kernels of TriTurmite_120010 (1.2 s)
+warmed the GPU's kernels of Turmite_121181121020 (1.2 s)
+warmed the GPU's kernels of Banks-III (0.7 s)
+warmed the GPU's kernels of Blocks_and_Walls (1.2 s)
+warmed the GPU's kernels of Particles (0.8 s)
+warmed the GPU's kernels of CompParticles (0.8 s)
+warmed the GPU's kernels of SimpleParticles (1.5 s)
+warmed the GPU's kernels of WireWorldMarked (0.9 s)
+warmed the GPU's kernels of WWEJ3 (6.0 s)
+warmed the GPU's kernels of AbsoluteTurmite_0S11W11E21S21W00N0 (0.9 s)
+warmed the GPU's kernels of Chou-Reggia-1 (0.7 s)
+warmed the GPU's kernels of Ed-rep (1.0 s)
+warmed the GPU's kernels of Evoloop-finite (0.8 s)
+warmed the GPU's kernels of LifeOnTheSlope (0.8 s)
+warmed the GPU's kernels of SoManyShips2 (0.9 s)
+warmed the GPU's kernels of Worm-1042015 (0.8 s)
+warmed the GPU's kernels of Worm-1252121 (0.8 s)
+pattern                                         gens rule           golly s golly config         ghl auto      x      ghl gpu      x  state
+32x32 movie/32x32 movie.mc                     65536 Hutton32b       5.3645 RuleLoader 2^10        1.9186   2.80       0.4341  12.36  same,same  Host | GpuSharedTile
+C:\git\rust\hutton32-gpu\research\out\be       65536 B3/S23          0.5548 HashLife 2^16          0.3271   1.70       0.3000   1.85  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 B3/S23          0.4406 HashLife 2^16          0.2561   1.72       0.2350   1.88  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 B3/S23          1.1946 HashLife 2^10          0.5601   2.13       0.5801   2.06  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 B3/S23          0.3559 HashLife 2^10          0.1447   2.46       0.1228   2.90  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 B3/S23          1.5453 HashLife 2^10          0.7808   1.98       0.7769   1.99  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 B3/S23          3.7893 HashLife 2^10          1.3184   2.87       0.5181   7.31  same,same  Host | GpuSharedTile
+C:\git\rust\hutton32-gpu\research\out\be       65536 B3/S23          0.0027 QuickLife 2^10         0.0025   1.10       0.0032   0.85  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 B3/S23          0.1751 HashLife 2^10          0.0956   1.83       0.0921   1.90  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 Banks-IV        0.1384 RuleLoader 2^16        0.0370   3.74       0.1221   1.13  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 Codd            0.0377 RuleLoader 2^16        0.0474   0.79       0.0583   0.65  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be       65536 Nobili32        0.0603 JvN 2^16               0.0264   2.29       0.0342   1.76  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0425 HashLife 2^16          0.0152   2.80       0.0164   2.60  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.2279 HashLife 2^10          0.0783   2.91       0.1150   1.98  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          1.2751 HashLife 2^16          0.3646   3.50       0.4319   2.95  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0511 HashLife 2^10          0.0374   1.37       0.0364   1.40  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0900 HashLife 2^16          0.0362   2.49       0.0614   1.46  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.4612 HashLife 2^10          0.1812   2.55       0.1821   2.53  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          1.3134 HashLife 2^10          0.3581   3.67       0.4080   3.22  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0093 HashLife 2^16          0.0055   1.68       0.0059   1.56  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          1.9242 HashLife 2^16          0.5204   3.70       0.7734   2.49  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B34/S34         0.0009 HashLife 2^16          0.0008   1.23       0.0005   1.82  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3578/S23       0.0006 HashLife 2^16          0.0004   1.57       0.0003   2.12  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B017/S01       16.8632 QuickLife 2^10         0.0046 3642.96       0.0052 3244.80  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3678/S34678    0.0042 HashLife 2^16          0.0025   1.71       0.0028   1.47  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B1357/S02468    0.0005 HashLife 2^16          0.0003   1.58       0.0003   1.92  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B36/S23         0.0485 HashLife 2^16          0.0283   1.72       0.0228   2.13  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B02346/S023     1.0847 QuickLife 2^10         0.0002 4576.64       0.0003 4253.58  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B368/S245       0.2885 HashLife 2^16          0.1309   2.20       0.1005   2.87  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B0124/S025      8.1119 QuickLife 2^10         3.4469   2.35       0.2719  29.84  same,same  HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B38/S23         0.2961 HashLife 2^10          0.1210   2.45       0.0923   3.21  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B34568/S1567    0.0134 QuickLife 2^10         0.0161   0.83       0.0157   0.86  same,same  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B013468/S023    failed                        0.1538    nan       0.1367    nan  ?,?  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.9242 HashLife 2^10          0.1442   6.41       0.1723   5.36  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.2987 HashLife 2^10          0.1152   2.59       0.0884   3.38  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.1368 HashLife 2^16          0.0605   2.26       0.0496   2.76  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0563 HashLife 2^16          0.0331   1.70       0.0258   2.18  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0008 HashLife 2^16          0.0006   1.25       0.0005   1.59  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.1323 HashLife 2^16          0.0553   2.39       0.0564   2.34  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0492 HashLife 2^16          0.0298   1.65       0.0280   1.76  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0597 HashLife 2^16          0.0249   2.40       0.0308   1.94  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          1.0877 HashLife 2^16          0.4537   2.40       0.1122   9.69  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.2100 HashLife 2^10          0.0532   3.95       0.0580   3.62  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0238 HashLife 2^10          0.0151   1.57       0.0119   1.99  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.1278 HashLife 2^16          0.0514   2.49       0.0500   2.55  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.1431 HashLife 2^16          0.0712   2.01       0.0563   2.54  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0181 HashLife 2^10          0.0080   2.26       0.0076   2.39  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.7128 QuickLife 2^10         0.2683   2.66       0.1700   4.19  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.2345 HashLife 2^16          0.0754   3.11       0.1164   2.01  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0012 HashLife 2^16          0.0013   0.90       0.0009   1.33  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.3590 QuickLife 2^10         0.1239   2.90       0.1688   2.13  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.4721 HashLife 2^10          0.1368   3.45       0.1727   2.73  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.1755 HashLife 2^10          0.0594   2.95       0.1177   1.49  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0926 HashLife 2^10          0.0310   2.99       0.0290   3.19  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0376 HashLife 2^10          0.0182   2.06       0.0134   2.80  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0010 HashLife 2^10          0.0003   3.03       0.0005   1.89  ?,?  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.2251 HashLife 2^10          0.1104   2.04       0.1087   2.07  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0090 HashLife 2^16          0.0042   2.15       0.0051   1.77  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.1332 HashLife 2^10          0.0728   1.83       0.0679   1.96  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0073 HashLife 2^16          0.0028   2.59       0.0033   2.22  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0043 HashLife 2^16          0.0027   1.58       0.0030   1.44  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0211 HashLife 2^16          0.0128   1.65       0.0158   1.34  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.6088 QuickLife 2^10         0.2584   2.36       0.1704   3.57  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0035 HashLife 2^10          0.0015   2.33       0.0020   1.73  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.7848 HashLife 2^10          0.3861   2.03       0.1098   7.15  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          4.6230 HashLife 2^16          1.9154   2.41       0.3530  13.10  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0182 HashLife 2^16          0.0112   1.63       0.0091   1.99  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0042 HashLife 2^10          0.0018   2.29       0.0024   1.76  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0217 HashLife 2^16          0.0144   1.51       0.0136   1.59  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          5.5961 QuickLife 2^10         2.0668   2.71       0.4527  12.36  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.3495 HashLife 2^16          0.1240   2.82       0.1815   1.93  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0020 HashLife 2^16          0.0012   1.60       0.0011   1.84  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.2327 HashLife 2^16          0.0634   3.67       0.0794   2.93  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0512 HashLife 2^10          0.0314   1.63       0.0246   2.08  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0044 HashLife 2^16          0.0026   1.71       0.0026   1.72  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.1346 HashLife 2^16          0.0667   2.02       0.0561   2.40  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.1218 HashLife 2^16          0.0503   2.42       0.0408   2.99  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0401 HashLife 2^10          0.0137   2.94       0.0163   2.46  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0024 HashLife 2^16          0.0015   1.62       0.0010   2.39  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.2923 HashLife 2^16          0.1300   2.25       0.1010   2.89  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0020 HashLife 2^10          0.0012   1.72       0.0009   2.19  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0019 HashLife 2^10          0.0011   1.71       0.0009   2.18  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0095 HashLife 2^10          0.0053   1.80       0.0050   1.91  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0565 HashLife 2^10          0.0271   2.08       0.0271   2.09  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0075 HashLife 2^16          0.0025   3.03       0.0031   2.39  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.5021 HashLife 2^16          0.1866   2.69       0.1845   2.72  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0478 HashLife 2^10          0.0217   2.20       0.0218   2.19  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0346 HashLife 2^10          0.0102   3.38       0.0099   3.48  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0083 HashLife 2^16          0.0039   2.14       0.0050   1.66  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0207 HashLife 2^16          0.0109   1.89       0.0106   1.95  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0187 HashLife 2^10          0.0086   2.17       0.0083   2.25  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0089 HashLife 2^16          0.0035   2.52       0.0038   2.33  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0047 HashLife 2^10          0.0028   1.64       0.0030   1.56  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0211 HashLife 2^10          0.0132   1.60       0.0157   1.34  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0022 HashLife 2^16          0.0003   8.23       0.0013   1.65  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0008 HashLife 2^10          0.0002   4.01       0.0004   1.94  same,same  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0003 HashLife 2^16          0.0002   1.30       0.0003   0.95  same,same  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0031 QuickLife 2^10         0.0007   4.23       0.0013   2.31  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0159 HashLife 2^16          0.0111   1.44       0.0094   1.70  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0015 HashLife 2^16          0.0010   1.61       0.0008   1.89  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0050 HashLife 2^16          0.0027   1.87       0.0038   1.32  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0035 HashLife 2^16          0.0018   1.94       0.0023   1.52  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0048 HashLife 2^16          0.0027   1.76       0.0032   1.50  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B3/S23          0.0049 HashLife 2^16          0.0040   1.22       0.0038   1.28  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 LifeHistory     0.0234 RuleLoader 2^10        0.0090   2.60       0.0100   2.33  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Byl-Loop        0.0225 RuleLoader 2^16        0.0098   2.29       0.0121   1.86  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Chou-Reggia-    0.0105 RuleLoader 2^16        0.0047   2.25       0.0075   1.39  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Evoloop         failed                        failed             13.2076    nan  ?,?  timeout | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Perrier         0.0157 RuleLoader 2^16        0.0080   1.96       0.0088   1.77  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 SDSR-Loop       failed                        failed             16.2418    nan  ?,?  timeout | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Circle          7.5787 RuleLoader 2^16        2.6077   2.91       0.2202  34.41  same,same  HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B135/S0246H     0.0010 HashLife 2^16          0.0004   2.48       0.0004   2.62  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Langtons-Ant    0.0942 RuleLoader 2^16        0.0899   1.05       0.0821   1.15  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 HPP             failed                        1.3221    nan       0.5356    nan  ?,?  HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 LifeOnTheEdg    failed                        failed              failed         ?,?  timeout | timeout
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 B135/S135H      0.0004 HashLife 2^16          0.0003   1.31       0.0003   1.60  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 SMOSMOSMOSMO    0.0207 RuleLoader 2^16        0.0085   2.45       0.0094   2.21  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 TriRep          0.0131 RuleLoader 2^10        0.0078   1.70       0.0084   1.57  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Worm-1040512    0.0224 RuleLoader 2^16        0.0210   1.07       0.0210   1.07  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Worm-1042020    0.0542 RuleLoader 2^10        0.0230   2.36       0.0252   2.15  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Worm-1525115    0.0223 RuleLoader 2^10        0.0206   1.08       0.0208   1.07  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Banks-II        0.0204 RuleLoader 2^10        0.0136   1.50       0.0141   1.44  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Banks-IV        0.0008 RuleLoader 2^10        0.0008   1.09       0.0014   0.60  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Codd            0.0005 RuleLoader 2^10        0.0005   1.17       0.0004   1.35  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Codd            0.0055 RuleLoader 2^16        0.0031   1.76       0.0035   1.57  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Codd            0.0558 RuleLoader 2^10        0.0323   1.73       0.0350   1.59  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Codd            0.0007 RuleLoader 2^16        0.0006   1.04       0.0005   1.20  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Codd            0.0002 RuleLoader 2^10        0.0002   0.82       0.0003   0.60  same,same  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Codd            0.0013 RuleLoader 2^16        0.0005   2.70       0.0011   1.25  same,same  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Codd            0.0190 RuleLoader 2^10        0.0148   1.29       0.0135   1.41  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Devore          0.0025 RuleLoader 2^16        0.0020   1.25       0.0030   0.83  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Devore          0.0027 RuleLoader 2^10        0.0012   2.32       0.0018   1.53  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 JvN29           0.0009 JvN 2^10               0.0002   4.58       0.0003   3.37  same,same  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Nobili32        0.0573 JvN 2^16               0.0279   2.05       0.0299   1.92  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 JvN29           0.0060 JvN 2^16               0.0036   1.68       0.0066   0.90  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Hutton32        2.8398 JvN 2^10               2.3650   1.20       0.2495  11.38  same,same  HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 JvN29           0.0043 JvN 2^16               0.0004   9.49       0.0007   5.99  same,same  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 AbsoluteTurm    0.0366 RuleLoader 2^16        0.0072   5.06       0.0088   4.17  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Turmite_6110    0.0327 RuleLoader 2^10        0.0084   3.91       0.0098   3.32  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Turmite_1811    0.0199 RuleLoader 2^10        0.0080   2.48       0.0095   2.09  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 LangtonsAnt_    0.1267 RuleLoader 2^10        0.0082  15.37       0.0099  12.83  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 TriTurmite_1    0.0007 RuleLoader 2^16        0.0005   1.42       0.0005   1.47  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat       65536 Turmite_1211    0.0760 RuleLoader 2^16        0.0077   9.86       0.0095   8.00  same,same  HostCells | HostCells
+component-basis.rle                            65536 Hutton32b       0.0423 RuleLoader 2^10        0.0153   2.76       0.0167   2.54  same,same  Host | Host
+golly-3.2/Banks/Banks-III-demo.rle             65536 Banks-III       0.0068 RuleLoader 2^10        0.0056   1.22       0.0064   1.05  same,same  Host | Host
+golly-3.2/Blocks_and_Walls/Evade Blocker       65536 Blocks_and_W    0.0003 RuleLoader 2^16        0.0002   1.31       0.0003   1.06  same,same  Host | Host
+golly-3.2/Blocks_and_Walls/Omniperiodici       65536 Blocks_and_W    0.0013 RuleLoader 2^16        0.0008   1.62       0.0007   1.73  same,same  Host | Host
+golly-3.2/Codd/repeater-emitter-demo.rle       65536 Codd            0.0015 RuleLoader 2^10        0.0009   1.64       0.0008   1.82  same,same  Host | Host
+golly-3.2/HashLife/demonoid-c512-hashlif       65536 B3/S23          0.6254 HashLife 2^16          0.3244   1.93       0.2982   2.10  same,same  Host | Host
+golly-3.2/HashLife/metapixel-galaxy.mc         65536 B3/S23          0.3634 HashLife 2^10          0.1493   2.43       0.1840   1.98  same,same  Host | Host
+golly-3.2/HashLife/metapixel-parity64.mc       65536 B3/S23          0.3393 HashLife 2^10          0.1469   2.31       0.1224   2.77  same,same  Host | Host
+golly-3.2/HashLife/triple-Snark-wick-ext       65536 B3/S23          9.0558 HashLife 2^10          7.7924   1.16       0.1959  46.23  same,same  HostCells | GpuSharedTile
+golly-3.2/Hutton32/misc/deprecated stuff       65536 Hutton32        0.1409 JvN 2^10               0.0764   1.84       0.0749   1.88  same,same  Host | Host
+golly-3.2/Hutton32/misc/fractal.rle            65536 Hutton32        2.5516 JvN 2^16               1.1374   2.24       0.7142   3.57  same,same  Host | GpuSharedTile
+golly-3.2/Hutton32/misc/ruletable tests.       65536 Hutton32b       0.0021 RuleLoader 2^10        0.0002   9.96       0.0003   6.06  same,same  HostCells | Host
+golly-3.2/Hutton32/misc/weird designs/4b       65536 Nobili32        0.0009 JvN 2^16               0.0002   3.54       0.0003   2.74  same,same  HostCells | Host
+golly-3.2/Hutton32/misc/weird designs/bi       65536 Hutton32        0.0013 JvN 2^10               0.0003   3.86       0.0005   2.69  same,same  HostCells | Host
+golly-3.2/Hutton32/misc/weird designs/fu       65536 Hutton32        0.0017 JvN 2^16               0.0003   5.30       0.0005   3.44  same,same  HostCells | Host
+golly-3.2/Hutton32/misc/weird designs/na       65536 Hutton32        0.0002 JvN 2^16               0.0002   0.96       0.0003   0.61  same,same  Host | Host
+golly-3.2/Hutton32/misc/weird designs/xo       65536 Nobili32        0.0021 JvN 2^10               0.0003   8.00       0.0004   5.53  same,same  HostCells | Host
+golly-3.2/Life/Oscillators/DRH-oscillato       65536 B3/S23          0.8537 HashLife 2^10          0.3731   2.29       0.1615   5.29  same,same  Host | GpuSharedTile
+golly-3.2/Life/Rakes/c3-forward-rake-p33       65536 B3/S23          0.6739 HashLife 2^16          0.2497   2.70       0.1963   3.43  same,same  Host | GpuSharedTile
+golly-3.2/Life/Signal-Circuitry/lightspe       65536 B3/S23          0.6647 HashLife 2^10          0.1782   3.73       0.1864   3.57  same,same  Host | Host
+golly-3.2/Life/Spaceships/short-thin-rac       65536 B3/S23          0.0043 HashLife 2^16          0.0035   1.24       0.0032   1.34  same,same  Host | Host
+golly-3.2/particles/adder.mc                   65536 Particles       0.0003 RuleLoader 2^16        0.0005   0.74       0.0005   0.70  same,same  Host | Host
+golly-3.2/particles/crossover.mc               65536 CompParticle    0.0003 RuleLoader 2^16        0.0004   0.57       0.0004   0.63  same,same  Host | Host
+golly-3.2/particles/freq4to12.mc               65536 Particles       0.0001 RuleLoader 2^16        0.0004   0.25       0.0003   0.30  same,same  Host | Host
+golly-3.2/particles/memory_block.mc            65536 CompParticle    0.0002 RuleLoader 2^16        0.0003   0.60       0.0008   0.24  same,same  HostCells | Host
+golly-3.2/particles/memoryBackup.mc            65536 CompParticle    0.0022 RuleLoader 2^16        0.0025   0.88       0.0027   0.84  same,same  Host | Host
+golly-3.2/particles/memoryBackup_12_26_1       65536 CompParticle    0.0909 RuleLoader 2^16        0.0688   1.32       0.0699   1.30  same,same  Host | Host
+golly-3.2/particles/MemoryChip.mc              65536 SimplePartic    0.0030 RuleLoader 2^16        0.0027   1.12       0.0032   0.95  same,same  Host | Host
+golly-3.2/particles/parallel_counter.mc        65536 CompParticle    0.0367 RuleLoader 2^10        0.0226   1.63       0.0242   1.52  same,same  Host | Host
+golly-3.2/particles/sequenceGenerator.mc       65536 CompParticle    0.0000 RuleLoader 2^16        0.0002   0.24       0.0003   0.17  same,same  Host | Host
+golly-3.2/particles/virtualMemoryModule.       65536 SimplePartic    0.0057 RuleLoader 2^16        0.0044   1.28       0.0064   0.89  same,same  Host | Host
+golly-3.2/Turmites/WireWoldMarked/Marked       65536 WireWorldMar    0.2899 RuleLoader 2^10        0.1295   2.24       0.1320   2.20  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3builder.rle               65536 WWEJ3           0.0316 RuleLoader 2^10        0.0202   1.56       0.0199   1.59  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder2.       65536 WWEJ3           0.0574 RuleLoader 2^10        0.0385   1.49       0.0437   1.31  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder4.       65536 WWEJ3           0.0203 RuleLoader 2^16        0.0153   1.32       0.0162   1.25  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicato       65536 WWEJ3           0.0474 RuleLoader 2^16        0.0296   1.60       0.0299   1.59  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicato       65536 WWEJ3           0.6155 RuleLoader 2^10        0.4451   1.38       0.4463   1.38  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicato       65536 WWEJ3           0.0184 RuleLoader 2^10        0.0109   1.68       0.0109   1.69  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3HaymanizerReplicato       65536 WWEJ3           0.0436 RuleLoader 2^16        0.0266   1.64       0.0262   1.67  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3spacefiller.rle           65536 WWEJ3           0.0156 RuleLoader 2^16        0.0075   2.09       0.0082   1.90  same,same  Host | Host
+golly-3.2/WWEJ3/WWEJ3test.rle                  65536 WWEJ3           0.0243 RuleLoader 2^10        0.0152   1.60       0.0157   1.55  same,same  Host | Host
+misc/BIN2BCD.rle                               65536 Hutton32b       0.0377 RuleLoader 2^16        0.0105   3.59       0.0112   3.38  same,same  Host | Host
+misc/efficient_demultiplexer.mc                65536 Hutton32        0.0164 JvN 2^16               0.0069   2.38       0.0083   1.96  same,same  Host | Host
+misc/extra/lotr1.PPMd-244K.rle                 65536 Hutton32b       failed                        2.0816    nan       1.0763    nan  ?,?  Host | GpuSharedTile
+misc/Segmented ROM (256k).mc                   65536 Hutton32b       0.2643 RuleLoader 2^16        0.1099   2.40       0.1109   2.38  same,same  Host | Host
+misc/squares.rle                               65536 Hutton32        2.2035 JvN 2^10               1.0214   2.16       0.1617  13.62  same,same  Host | GpuSharedTile
+presets/hutton32_8bit_counter_old.rle          65536 Hutton32        0.1151 JvN 2^10               0.0432   2.67       0.0445   2.58  same,same  Host | Host
+Self-Rep/JvN/JvN-loop-replicator.rle           65536 JvN29          10.4404 JvN 2^10               4.7075   2.22       4.8168   2.17  same,same  Host | Host
+Self-Rep/JvN/sphinx-midpoint.mc                65536 JvN29           0.2304 JvN 2^16               0.0712   3.24       0.0880   2.62  same,same  Host | Host
+Self-Rep/JvN/sphinx.mc                         65536 JvN29           0.1906 JvN 2^16               0.0648   2.94       0.0851   2.24  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 AbsoluteTurm    1.5327 RuleLoader 2^10        0.1227  12.49       0.1410  10.87  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 B0124/S025      0.0062 QuickLife 2^10         0.0085   0.72       0.0071   0.87  same,same  HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B013568/S01     0.3530 QuickLife 2^10         0.0045  77.78       0.0048  74.04  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 B02346/S023     0.0119 QuickLife 2^10         0.0003  42.78       0.0003  36.06  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B13/S024V       0.0011 HashLife 2^20          0.0004   2.98       0.0003   3.60  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B135/S0246H     0.0010 HashLife 2^20          0.0006   1.63       0.0004   2.31  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B1357/S02468    0.0005 HashLife 2^20          0.0003   2.06       0.0003   1.99  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B2/S23V         0.0142 HashLife 2^20          0.0045   3.17       0.0074   1.90  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B34/S34         0.0012 HashLife 2^20          0.0008   1.52       0.0006   2.09  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B34568/S1567    0.0155 HashLife 2^10          0.0163   0.95       0.0138   1.12  same,same  HostCells | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B36/S245        0.1363 HashLife 2^20          0.0679   2.01       0.0615   2.22  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B37/S23         0.0399 HashLife 2^20          0.0151   2.65       0.0146   2.73  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Banks-II        0.0979 RuleLoader 2^20        0.0595   1.64       0.0593   1.65  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Chou-Reggia-    0.0216 RuleLoader 2^20        0.0086   2.50       0.0093   2.31  ?,?  Host (no state) | Host (no state)
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 Circle          0.1114 RuleLoader 2^10        0.0272   4.09       0.0104  10.67  same,same  HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 Ed-rep          failed                       24.0892    nan       0.4154    nan  ?,?  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 Evoloop-fini    0.0817 RuleLoader 2^10        0.0688   1.19       0.0263   3.10  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 LangtonsAnt_    2.4032 RuleLoader 2^10        0.1301  18.48       0.1296  18.55  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 LifeOnTheSlo    failed                       26.6851    nan       0.2327    nan  ?,?  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 SDSR-Loop       0.2637 RuleLoader 2^10        0.1347   1.96       0.0159  16.56  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 SoManyShips2    0.1027 RuleLoader 2^20        0.0787   1.30       0.0762   1.35  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 TriRep          0.0632 RuleLoader 2^10        0.0373   1.69       0.0366   1.73  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Turmite_1211    1.3874 RuleLoader 2^10        0.1204  11.53       0.1209  11.48  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Turmite_1811    0.0925 RuleLoader 2^10        0.1209   0.77       0.1104   0.84  same,same  Host | Host
+golly-3.2/Turmites/WireWoldMarked/Marked        4096 WireWorldMar    0.0895 RuleLoader 2^10        0.0594   1.51       0.0172   5.20  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Worm-1042015    0.8248 RuleLoader 2^20        0.3321   2.48       0.3361   2.45  same,same  HostCells | HostCells
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Worm-1252121    0.1127 RuleLoader 2^10        0.0912   1.24       0.0950   1.19  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B3578/S23       0.0005 HashLife 2^20          0.0005   0.91       0.0004   1.26  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B368/S245       0.2761 HashLife 2^10          0.1345   2.05       0.1075   2.57  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Banks-III       0.0218 RuleLoader 2^20        0.0172   1.27       0.0247   0.88  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 HPP             0.1278 RuleLoader 2^10        0.0651   1.96       0.0661   1.93  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 LifeHistory     0.0220 RuleLoader 2^10        0.0086   2.57       0.0048   4.56  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 TriTurmite_1    0.0011 RuleLoader 2^20        0.0005   1.96       0.0006   1.91  same,same  Host | Host
+golly-3.2/particles/adder.mc                    4096 Particles       0.0005 RuleLoader 2^10        0.0004   1.09       0.0004   1.19  same,same  Host | Host
+golly-3.2/particles/MemoryChip.mc               4096 SimplePartic    0.0029 RuleLoader 2^10        0.0027   1.08       0.0032   0.90  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be        4096 Nobili32        0.0535 JvN 2^10               0.0173   3.10       0.0254   2.11  same,same  Host | Host
+golly-3.2/particles/countdown.mc                4096 CompParticle    0.0009 RuleLoader 2^10        0.0009   1.06       0.0008   1.12  same,same  Host | Host
+16x16 movie/16x16 movie.mc                      4096 Hutton32        0.0311 JvN 2^10               0.0224   1.39       0.0139   2.24  same,same  Host | GpuSharedTile
+golly-3.2/WWEJ3/WWEJ3builder.rle                4096 WWEJ3           0.0156 RuleLoader 2^10        0.0096   1.62       0.0100   1.56  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 B3578/S23       0.3896 QuickLife 2^10         0.1097   3.55       0.0088  44.09  same,same  HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 B368/S245       0.0486 HashLife 2^20          0.0327   1.49       0.0228   2.13  same,same  Host | Host
+golly-3.2/Banks/Banks-III-demo.rle              4096 Banks-III       0.0023 RuleLoader 2^10        0.0024   0.95       0.0024   0.97  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 HPP            24.1960 RuleLoader 2^12        0.0885 273.36       0.0081 3002.73  same,same  HostCells | GpuSharedTile
+golly-3.2/Life/Signal-Circuitry/Herschel        4096 LifeHistory     0.0747 RuleLoader 2^12        0.0382   1.95       0.0083   8.95  same,same  Host | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 TriTurmite_1    2.0130 RuleLoader 2^10        0.1224  16.45       0.1195  16.85  same,same  HostCells | HostCells
+golly-3.2/particles/freq4to12.mc                4096 Particles       0.0002 RuleLoader 2^10        0.0003   0.66       0.0003   0.62  same,same  Host | Host
+golly-3.2/particles/random.mc                   4096 SimplePartic    0.0043 RuleLoader 2^12        0.0026   1.62       0.0033   1.29  same,same  Host | Host
+C:\git\rust\hutton32-gpu\research\out\be        4096 Nobili32        0.0317 JvN 2^10               0.0116   2.74       0.0180   1.76  same,same  Host | Host
+golly-3.2/particles/crossover.mc                4096 CompParticle    0.0003 RuleLoader 2^12        0.0005   0.66       0.0004   0.79  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 Hutton32        0.4807 JvN 2^12               0.0321  14.99       0.0094  51.19  same,same  HostCells | GpuSharedTile
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder1.        4096 WWEJ3           0.0169 RuleLoader 2^12        0.0087   1.94       0.0090   1.89  same,same  Host | Host
+golly-3.2/particles/WallCreator.mc              4096 Particles       0.0002 RuleLoader 2^12        0.0004   0.63       0.0003   0.65  same,same  Host | Host
+golly-3.2/particles/subtractor.mc               4096 SimplePartic    0.0025 RuleLoader 2^12        0.0025   1.00       0.0030   0.84  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Nobili32        0.1901 JvN 2^20               0.1014   1.88       0.1051   1.81  same,same  Host | Host
+golly-3.2/particles/doubled_OR_loop.mc          4096 CompParticle    0.0002 RuleLoader 2^10        0.0002   0.66       0.0003   0.55  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Hutton32        0.1134 JvN 2^20               0.0104  10.89       0.0122   9.31  same,same  HostCells | HostCells
+golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder2.        4096 WWEJ3           0.0214 RuleLoader 2^10        0.0225   0.95       0.0278   0.77  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Devore          0.0027 RuleLoader 2^20        0.0013   2.09       0.0022   1.25  same,same  Host | Host
+golly-3.2/Blocks_and_Walls/Omniperiodici        4096 Blocks_and_W    0.0012 RuleLoader 2^12        0.0007   1.82       0.0006   1.97  same,same  Host | Host
+C:\Program Files\golly-5.1-win-64bit\Pat        4096 JvN29           0.3165 JvN 2^10               0.0985   3.21       0.0133  23.74  same,same  HostCells | GpuSharedTile
+C:\Program Files\golly-5.1-win-64bit\Pat     1048576 Codd            0.0007 RuleLoader 2^20        0.0004   1.53       0.0005   1.34  same,same  Host | Host
+component-basis.rle                             4096 Hutton32b       0.0343 RuleLoader 2^12        0.0125   2.75       0.0095   3.63  same,same  Host | GpuSharedTile
+C:\git\rust\hutton32-gpu\research\out\be        4096 B3/S23          0.6482 HashLife 2^10          0.5032   1.29       0.0149  43.55  same,same  HostCells | GpuSharedTile
+
+GHL (auto) is faster than Golly on 227 of 256 cases.
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\waffle-rake.rle for 65536 generations: nanx
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop.rle for 65536 generations: nanx
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\SDSR-Loop.rle for 65536 generations: nanx
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo.rle for 65536 generations: nanx
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\life-on-the-edge.rle for 65536 generations: nanx
+  slower: misc/extra/lotr1.PPMd-244K.rle for 65536 generations: nanx
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\Ed-rep.rle for 4096 generations: nanx
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\life-on-the-slope.rle for 4096 generations: nanx
+  slower: golly-3.2/particles/sequenceGenerator.mc for 65536 generations: 0.24x
+  slower: golly-3.2/particles/freq4to12.mc for 65536 generations: 0.25x
+  slower: golly-3.2/particles/crossover.mc for 65536 generations: 0.57x
+  slower: golly-3.2/particles/memory_block.mc for 65536 generations: 0.60x
+  slower: golly-3.2/particles/WallCreator.mc for 4096 generations: 0.63x
+  slower: golly-3.2/particles/freq4to12.mc for 4096 generations: 0.66x
+  slower: golly-3.2/particles/doubled_OR_loop.mc for 4096 generations: 0.66x
+  slower: golly-3.2/particles/crossover.mc for 4096 generations: 0.66x
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\mortality.rle for 4096 generations: 0.72x
+  slower: golly-3.2/particles/adder.mc for 65536 generations: 0.74x
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Turmites\FibonacciSpiral.rle for 1048576 generations: 0.77x
+  slower: C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\golly-constructor.rle for 65536 generations: 0.79x
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sensing-demo.rle for 65536 generations: 0.82x
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\spiral-growth.rle for 65536 generations: 0.83x
+  slower: golly-3.2/particles/memoryBackup.mc for 65536 generations: 0.88x
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\die-1120271.rle for 65536 generations: 0.90x
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\b3578s23-2d-replicator.rle for 1048576 generations: 0.91x
+  slower: golly-3.2/Banks/Banks-III-demo.rle for 4096 generations: 0.95x
+  slower: C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\spiral-growth.rle for 1048576 generations: 0.95x
+  slower: golly-3.2/WWEJ3/WWEJ3HaymanizerBuilder2.rle for 4096 generations: 0.95x
+  slower: golly-3.2/Hutton32/misc/weird designs/nand.mc for 65536 generations: 0.96x
+=== part xl2 done after 1,656 s; mean CPU load 43.6 % over 1642 s

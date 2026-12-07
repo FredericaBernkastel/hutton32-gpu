@@ -1,8 +1,8 @@
 """The paper's figures on the rule as a circuit, drawn from GHL's own data; no number is typed in.
 
-    fig_rule_cost.svg    one word of 32 real cells evaluated three ways (branches, a lookup table,
+    fig_rule_cost.svg    one word of 32 real cells evaluated three ways (branches, a LUT,
                          a bit-sliced gate network), and what the last two cost against the bytes
-                         of table a kernel must keep cached
+                         of LUT a kernel must keep cached
     fig_circuits.svg     a rule table on its way to a gate network, JvN29's embedded network, and four
                          networks GHL embeds for rules outside von Neumann's family, each drawn in full
 
@@ -353,7 +353,7 @@ def cost_figure():
     dd.status_mark(svg, "model", xa + 4.6, ta + 2.4)
     ta = svg.para(xa + 13, ta + 6, "No branching kernel was built or timed.", WA - 13, size=10.5)
 
-    # b. the table
+    # b. the LUT
     heading(xb, "b", "Look the next state up")
     sx0, sx1 = xb + GUT, xb + GUT + 32 * CW
     strip_y = top + 50
@@ -368,13 +368,13 @@ def cost_figure():
     svg.path("".join(f"M{X(e):.1f},{strip_y - 1}v18" for e in index), stroke=VERMILION, sw=1.1)
     for c in range(0, 32, 8):
         svg.text(X(c << 20) + CW / 2, strip_y + 28, str(c), size=9.5, anchor="middle", fill=GREY)
-    tb = svg.para(xb, strip_y + 46, f"Above, the word's cells; below, the table laid out by address, a block of 1 MB per state of the cell itself (0 to {len(pal) - 1}). "
+    tb = svg.para(xb, strip_y + 46, f"Above, the word's cells; below, the LUT laid out by address, a block of 1 MB per state of the cell itself (0 to {len(pal) - 1}). "
                   f"Grey: the {dd.thousands(show['entries'])} entries the pattern addresses; red: the 32 loads of this word.", WA, size=10)
-    tb = svg.para(xb, tb + 6, f"One load from a table with an entry for every neighbourhood, {dd.thousands(table_bytes)} bytes (32 MB), addressed by the five states. No branch, but the load "
-                  "is fast only while the part of the table in use stays in a cache.", WA, size=10.5)
+    tb = svg.para(xb, tb + 6, f"One load from a LUT with an entry for every neighbourhood, {dd.thousands(table_bytes)} bytes (32 MB), addressed by the five states. No branch, but the load "
+                  "is fast only while the part of the LUT in use stays in a cache.", WA, size=10.5)
     dd.status_mark(svg, "partial", xb + 4.6, tb + 2.4)
     tb = svg.para(xb + 13, tb + 6, f"This word: 32 loads from {word_lines} cache lines of 64 bytes. The pattern, tiled, over {show['gens']} generations: {dd.thousands(show['entries'])} "
-                  f"entries on {dd.thousands(show['lines'])} lines, {size(show['lines'] * 64)}. Uniform random states: every line of the table.", WA - 13, size=10.5)
+                  f"entries on {dd.thousands(show['lines'])} lines, {size(show['lines'] * 64)}. Uniform random states: every line of the LUT.", WA - 13, size=10.5)
 
     # c. the network: every gate's output on the word, a row per gate, in three blocks
     count = net.count()
@@ -400,13 +400,13 @@ def cost_figure():
     tc = svg.para(xc, tc + 6, f"A row above is one gate, in the order of evaluation: its output for the 32 cells of the word (dark: 1); five of the outputs are the bits of the next state. "
                   f"{gates} operations for 32 cells are {gates / LANES_GPU:.0f} per cell on the GPU, {gates / LANES_CPU:.1f} in a 256-bit register of the CPU.", WC, size=10.5)
     dd.status_mark(svg, "full", xc + 4.6, tc + 2.4)
-    tc = svg.para(xc + 13, tc + 6, f"Checked while drawing: on all {dd.thousands(w * h)} cells of the pattern the network's five outputs are the table's next states.", WC - 13, size=10.5)
+    tc = svg.para(xc + 13, tc + 6, f"Checked while drawing: on all {dd.thousands(w * h)} cells of the pattern the network's five outputs are the rule table's next states.", WC - 13, size=10.5)
 
     # -- what it costs --
     y = max(left_bottom, ta, tb, tc) + 22
     svg.line(M, y - 12, svg.W - M, y - 12, stroke="#dddddd", sw=1, check=False)
-    svg.text(M, y + 12, "What b and c cost: a table is as fast as the part of it in use is small; the network is as fast on any content", size=13, weight="bold")
-    svg.text(M, y + 29, "Cell-updates per second against the bytes of table that a kernel addresses during one timed run, counted in whole cache lines of 64 bytes (1 KB = 1,024 bytes).", size=10.5, fill=GREY)
+    svg.text(M, y + 12, "What b and c cost: a LUT is as fast as the part of it in use is small; the network is as fast on any content", size=13, weight="bold")
+    svg.text(M, y + 29, "Cell-updates per second against the bytes of LUT that a kernel addresses during one timed run, counted in whole cache lines of 64 bytes (1 KB = 1,024 bytes).", size=10.5, fill=GREY)
     dd.status_row(svg, svg.W - M, y + 29, [("full", "rates"), ("partial", "bytes in use")], size=10.5)
     caches = cpu_caches()
     (G, g_gates), (Cr, small) = gpu_rates(), cpu_rates()
@@ -421,7 +421,7 @@ def cost_figure():
 
     def plot(x0, x1, top, ph, ylo, yhi, title, marks, levels, bands):
         """One chart. marks: (bytes, [rates], kind, name, note); levels: (bytes, name), the caches;
-        bands: (lo, hi, dash, label, where), the network, which has no table."""
+        bands: (lo, hi, dash, label, where), the network, which has no LUT."""
         Xs = dd.Log(XLO, XHI, x0, x1)
         Ys = dd.Log(ylo, yhi, top + ph, top)
         svg.text(x0, top - 9, title, size=11.5, weight="bold")
@@ -434,7 +434,7 @@ def cost_figure():
         for v, name in ((16 << 10, "16 KB"), (64 << 10, "64 KB"), (256 << 10, "256 KB"), (1 << 20, "1 MB"), (4 << 20, "4 MB"), (16 << 20, "16 MB")):
             svg.path(f"M{Xs(v):.1f},{top + ph}v4", stroke=GREY, sw=0.8)
             svg.text(Xs(v), top + ph + 15, name, size=10, anchor="middle", fill=GREY)
-        svg.text((x0 + x1) / 2, top + ph + 30, "bytes of table in use during one timed run", size=10.5, anchor="middle", fill=GREY)
+        svg.text((x0 + x1) / 2, top + ph + 30, "bytes of LUT in use during one timed run", size=10.5, anchor="middle", fill=GREY)
         # a cache: what lies left of its line fits in it
         taken = []                       # the boxes of the texts drawn in the chart
         for b, name in levels:
@@ -598,7 +598,7 @@ def cost_figure():
     rnd = next(v for k, v in foot.items() if k[0] == "random" and k[2] == 16384)
     assert rnd["lines"] * 64 == table_bytes, "random states on the GPU's grid address every line of the table"
     marks.append((table_bytes, [G["random, held constant"]["table"]], "dot", "random states", f"all {size(table_bytes)}"))
-    marks.append((2 << 20, [G["random, held constant"]["classes"]], "square", "a table indexed by classes of states", "random states: at most its 2 MB"))
+    marks.append((2 << 20, [G["random, held constant"]["classes"]], "square", "a LUT indexed by classes of states", "random states: at most its 2 MB"))
     nets = [v["network"] for v in G.values()]
     plot(M + 50, M + PW, top1, ph1, 8e9, 6e11, "On the GPU: grids of 16,384² cells, tiled patterns and random states", marks,
          [(GPU_L1, f"L1 of one multiprocessor: {size(GPU_L1)}"), (GPU_L2, f"L2: {size(GPU_L2)}")],
@@ -620,7 +620,7 @@ def cost_figure():
         what = "the counter, tiled" if content == "counter" else "random states"
         marks.append((b, [r["table"] for r in runs], "dot", what, f"{dd.thousands(math.isqrt(ncells))}²: {size(b)}"))
     smalls = [r["small"] for _, _, r in Cr]
-    marks.append((small, smalls, "square", "a table factored into", f"five loads: {size(small)}"))
+    marks.append((small, smalls, "square", "a LUT factored into", f"five loads: {size(small)}"))
     avx = [r["avx2"] for _, _, r in Cr if "avx2" in r]
     sc = [r["scalar"] for _, _, r in Cr]
     t_counter = [r["table"] for c, _, r in Cr if c == "counter"]
@@ -633,30 +633,30 @@ def cost_figure():
           (min(sc), max(sc), "4 3", "c, one cell at a time", (caches[1][1], "a"))])
     ky = top1 + ph1 + 53
     svg.circle(M + 5, ky - 3.5, 3.6, fill=INK)
-    kx = M + 14 + svg.text(M + 14, ky, "b: the table of one byte per neighbourhood, one mark per run, at the bytes it had in use", size=10.5, fill=GREY) + 18
+    kx = M + 14 + svg.text(M + 14, ky, "b: the LUT of one byte per neighbourhood, one mark per run, at the bytes it had in use", size=10.5, fill=GREY) + 18
     svg.rect(kx + 1.6, ky - 6.9, 6.8, 6.8, fill="#ffffff", stroke=INK, sw=1.3)
-    kx = kx + 14 + svg.text(kx + 14, ky, "b with smaller tables", size=10.5, fill=GREY) + 18
+    kx = kx + 14 + svg.text(kx + 14, ky, "b with smaller LUTs", size=10.5, fill=GREY) + 18
     svg.rect(kx, ky - 8, 16, 8, fill=BLUE, opacity=0.4)
-    kx = kx + 22 + svg.text(kx + 22, ky, "c: the gate network, which has no table (the band spans its runs)", size=10.5, fill=GREY) + 18
+    kx = kx + 22 + svg.text(kx + 22, ky, "c: the gate network, which has no LUT (the band spans its runs)", size=10.5, fill=GREY) + 18
     svg.path(f"M{kx},{ky - 12}v14", stroke=GREY, sw=1, dash="5 3")
     svg.text(kx + 7, ky, "the size of a cache: what lies left of it fits", size=10.5, fill=GREY)
     chained = ("are no faster than one load from L2." if max(smalls) <= min(t_counter) else
                f"reach {min(smalls) / max(t_counter):.1f} to {max(smalls) / min(t_counter):.1f} times one load from L2." if min(smalls) > max(t_counter) else
                "are about as fast as one load from L2.")
-    ya = svg.para(M, ky + 20, f"The network reaches {dd.sci(min(nets), 3)} to {dd.sci(max(nets), 3)} cell-updates/s on all four contents. The table reaches {dd.sci(best_t, 3)} at best, on circuits "
+    ya = svg.para(M, ky + 20, f"The network reaches {dd.sci(min(nets), 3)} to {dd.sci(max(nets), 3)} cell-updates/s on all four contents. The LUT reaches {dd.sci(best_t, 3)} at best, on circuits "
                   f"that keep it within the {size(GPU_L1)} of L1, and {dd.sci(worst['table'], 3)} on random states, which address all of it: "
                   f"{worst['network'] / worst['table']:.0f} times below the network on the same cells.", PW, size=10.5)
     yb = svg.para(x2, ky + 20, f"The network reaches {dd.sci(min(avx))} to {dd.sci(max(avx))} in 256-bit registers and {dd.sci(min(sc))} to {dd.sci(max(sc))} one cell at a time, slower than every "
-                  f"table: its gain is the slicing, 32 or 256 cells per operation. The table is {min(t_counter) / max(t_random):.0f} to {max(t_counter) / min(t_random):.0f} times slower on random "
-                  f"states than on the counter; five chained loads from a table small enough for L1 {chained}", PW, size=10.5)
-    yy = svg.para(M, max(ya, yb) + 5, f"Measured with the harness of GHL's first design running the {gates}-gate network drawn above, on a quiet machine; every kernel was compared with the table before it was timed. "
-                  "The bytes in use were counted with GHL's own table on the measured contents: a tiled pattern on one copy with its margin, wrapped, over the generations of one timed run.", svg.W - 2 * M, size=10.5)
+                  f"LUT: its gain is the slicing, 32 or 256 cells per operation. The LUT is {min(t_counter) / max(t_random):.0f} to {max(t_counter) / min(t_random):.0f} times slower on random "
+                  f"states than on the counter; five chained loads from a LUT small enough for L1 {chained}", PW, size=10.5)
+    yy = svg.para(M, max(ya, yb) + 5, f"Measured with the harness of GHL's first design running the {gates}-gate network drawn above, on a quiet machine; every kernel was compared with the LUT before it was timed. "
+                  "The bytes in use were counted with GHL's own LUT on the measured contents: a tiled pattern on one copy with its margin, wrapped, over the generations of one timed run.", svg.W - 2 * M, size=10.5)
     os.makedirs(OUT, exist_ok=True)
     out = os.path.join(OUT, "fig_rule_cost.svg")
     svg.save(out, yy + 6)
     print(f"fig_rule_cost.svg: word at ({wx}, {wy}), {d} states, {word_lines} lines; {gates} gates; "
-          f"GPU table {worst['table']:.3g}..{best_t:.3g}, network {min(nets):.4g}..{max(nets):.4g}; "
-          f"CPU table random {min(t_random):.2g}..{max(t_random):.2g}, counter {min(t_counter):.2g}..{max(t_counter):.2g}, small {min(smalls):.2g}..{max(smalls):.2g}, avx2 {min(avx):.2g}..{max(avx):.2g}, scalar {min(sc):.2g}..{max(sc):.2g}")
+          f"GPU LUT {worst['table']:.3g}..{best_t:.3g}, network {min(nets):.4g}..{max(nets):.4g}; "
+          f"CPU LUT random {min(t_random):.2g}..{max(t_random):.2g}, counter {min(t_counter):.2g}..{max(t_counter):.2g}, small {min(smalls):.2g}..{max(smalls):.2g}, avx2 {min(avx):.2g}..{max(avx):.2g}, scalar {min(sc):.2g}..{max(sc):.2g}")
 
 
 GATE = {"AND": BLUE, "OR": dd.ORANGE, "XOR": dd.GREEN, "NOT": "#3a3a3a"}     # as in the headline figure

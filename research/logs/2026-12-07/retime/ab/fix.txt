@@ -1,0 +1,456 @@
+=== 2026-12-07 09:55:14 A/B batch fix of examples/run; timer 15.625 ms before, 1 ms held (throttling opt-out: True); display held on
+  fixed        working tree with the fix (09:42)  C:\git\rust\hutton32-gpu-ab\fixed\run.exe (2026-12-07 09:42)
+  head         6dc4ca0                            C:\git\rust\hutton32-gpu-ab\6dc4ca0\target\release\examples\run.exe (2026-12-07 07:02)
+  native       fixed, target-cpu=native           C:\git\rust\hutton32-gpu-ab\native\run.exe (2026-12-07 09:46)
+  native-nopin fixed, native, no pins             C:\git\rust\hutton32-gpu-ab\native-nopin\run.exe (2026-12-07 09:48)
+  nopin        fixed, no pins                     C:\git\rust\hutton32-gpu-ab\nopin\run.exe (2026-12-07 09:51)
+  wt           working tree (04:46 build)         C:\git\rust\hutton32-gpu-ab\wt-0446\run.exe (2026-12-07 04:46)
+  environment: GHL_GPU_TRACE=1
+  7 rounds x 17 (case, configuration) pairs, 58 runs a round, 65536 generations
+r1 Unit-Life-Cell-512x512.rle         auto wt             0.037107 x5  wall   0.39  duel 5  Host
+r1 Unit-Life-Cell-512x512.rle         auto fixed          0.032736 x5  wall   0.37  duel 5  Host
+r1 Unit-Life-Cell-512x512.rle         auto head           0.026637 x5  wall   0.23  duel 5  Host
+r1 Boustrophedon-replicator.rle       auto nopin          1.039046 x1  wall   1.33  duel 1  HostCells
+r1 Boustrophedon-replicator.rle       auto native         0.851912 x2  wall   1.91  duel 2  HostCells
+r1 Boustrophedon-replicator.rle       auto native-nopin   0.748819 x2  wall   1.70  duel 2  HostCells
+r1 Boustrophedon-replicator.rle       auto fixed          0.764608 x2  wall   1.72  duel 2  HostCells
+r1 Unit-Life-Cell-512x512.rle         host head           0.019552 x5  wall   0.17  Host
+r1 Unit-Life-Cell-512x512.rle         host wt             0.020109 x5  wall   0.17  Host
+r1 Unit-Life-Cell-512x512.rle         host fixed          0.019810 x5  wall   0.17  Host
+r1 circle-generator.rle               auto native-nopin   2.761320 x1  wall   4.83  duel 1  HostCells
+r1 circle-generator.rle               auto fixed          2.382188 x1  wall   4.51  duel 1  HostCells
+r1 circle-generator.rle               auto nopin          2.309092 x1  wall   4.40  duel 1  HostCells
+r1 circle-generator.rle               auto native         2.304298 x1  wall   4.37  duel 1  HostCells
+r1 hutton32b_8bit_counter.rle         auto fixed          0.250034 x4  wall   1.19  duel 4  Host
+r1 hutton32b_8bit_counter.rle         auto nopin          0.244905 x5  wall   1.43  duel 5  Host
+r1 hutton32b_8bit_counter.rle         auto native         0.242488 x5  wall   1.42  duel 5  Host
+r1 hutton32b_8bit_counter.rle         auto native-nopin   0.243157 x5  wall   1.41  duel 5  Host
+r1 roth.mc                            host head           0.037259 x5  wall   0.27  Host
+r1 roth.mc                            host wt             0.039625 x5  wall   0.29  Host
+r1 roth.mc                            host fixed          0.037898 x5  wall   0.27  Host
+r1 mosquito5.mc                       host wt             0.342182 x3  wall   1.17  Host
+r1 mosquito5.mc                       host fixed          0.327395 x4  wall   1.45  Host
+r1 mosquito5.mc                       host head           0.329440 x4  wall   1.46  Host
+r1 reflectors2.rle                    host fixed          0.071116 x5  wall   0.43  Host
+r1 reflectors2.rle                    host head           0.069994 x5  wall   0.43  Host
+r1 reflectors2.rle                    host wt             0.075090 x5  wall   0.46  Host
+r1 advanced counter v2 (synchronous v auto fixed          0.250307 x4  wall   1.19  duel 4  Host
+r1 advanced counter v2 (synchronous v auto nopin          0.246677 x5  wall   1.44  duel 5  Host
+r1 advanced counter v2 (synchronous v auto native         0.247559 x5  wall   1.43  duel 5  Host
+r1 advanced counter v2 (synchronous v auto native-nopin   0.243344 x5  wall   1.42  duel 5  Host
+r1 N-compressed-replicator.rle        auto nopin          0.038560 x5  wall   1.25  Host
+r1 N-compressed-replicator.rle        auto native         0.038636 x5  wall   1.24  Host
+r1 N-compressed-replicator.rle        auto native-nopin   0.038824 x5  wall   1.24  Host
+r1 N-compressed-replicator.rle        auto fixed          0.041366 x5  wall   1.27  Host
+r1 p138.rle                           auto fixed          0.007867 x5  wall   0.11  duel 5  Host
+r1 p138.rle                           auto head           0.007758 x5  wall   0.11  duel 5  Host
+r1 p138.rle                           auto wt             0.008121 x5  wall   0.11  duel 5  Host
+r1 p138.rle                           host head           0.007547 x5  wall   0.11  Host
+r1 p138.rle                           host wt             0.008014 x5  wall   0.11  Host
+r1 p138.rle                           host fixed          0.007652 x5  wall   0.11  Host
+r1 mosquito5.mc                       auto wt             0.363746 x3  wall   1.24  duel 3  Host
+r1 mosquito5.mc                       auto fixed          0.348936 x3  wall   1.19  duel 3  Host
+r1 mosquito5.mc                       auto head           0.348202 x3  wall   1.19  duel 3  Host
+r1 reflectors2.rle                    auto fixed          0.072044 x5  wall   0.45  duel 5  Host
+r1 reflectors2.rle                    auto head           0.071512 x5  wall   0.44  duel 5  Host
+r1 reflectors2.rle                    auto wt             0.075802 x5  wall   0.46  duel 5  Host
+r1 roth.mc                            auto head           0.037415 x5  wall   0.27  duel 5  Host
+r1 roth.mc                            auto wt             0.038761 x5  wall   0.27  duel 5  Host
+r1 roth.mc                            auto fixed          0.037813 x5  wall   0.27  duel 5  Host
+r1 squares.rle                        auto native-nopin   0.984945 x2  wall   2.17  duel 2  Host
+r1 squares.rle                        auto fixed          0.998765 x2  wall   2.20  duel 2  Host
+r1 squares.rle                        auto nopin          0.967071 x2  wall   2.14  duel 2  Host
+r1 squares.rle                        auto native         0.964996 x2  wall   2.14  duel 2  Host
+r1 chaotic.rle                        auto fixed          0.708426 x2  wall   1.62  Host
+r1 chaotic.rle                        auto nopin          0.680994 x2  wall   1.56  Host
+r1 chaotic.rle                        auto native         0.682433 x2  wall   1.56  Host
+r1 chaotic.rle                        auto native-nopin   0.686442 x2  wall   1.58  Host
+--- round 1 done at 70 s
+r2 hutton32b_8bit_counter.rle         auto nopin          0.256728 x4  wall   1.27  duel 4  Host
+r2 hutton32b_8bit_counter.rle         auto native         0.243152 x5  wall   1.47  duel 5  Host
+r2 hutton32b_8bit_counter.rle         auto native-nopin   0.277257 x3  wall   1.31  duel 3  Host
+r2 hutton32b_8bit_counter.rle         auto fixed          0.257520 x4  wall   1.27  duel 4  Host
+r2 reflectors2.rle                    host head           0.072270 x5  wall   0.44  Host
+r2 reflectors2.rle                    host wt             0.074660 x5  wall   0.46  Host
+r2 reflectors2.rle                    host fixed          0.071144 x5  wall   0.43  Host
+r2 N-compressed-replicator.rle        auto native-nopin   0.040295 x5  wall   1.28  Host
+r2 N-compressed-replicator.rle        auto fixed          0.039741 x5  wall   1.26  Host
+r2 N-compressed-replicator.rle        auto nopin          0.039126 x5  wall   1.24  Host
+r2 N-compressed-replicator.rle        auto native         0.039049 x5  wall   1.24  Host
+r2 Boustrophedon-replicator.rle       auto fixed          0.757734 x2  wall   1.70  duel 2  HostCells
+r2 Boustrophedon-replicator.rle       auto nopin          0.734109 x2  wall   1.67  duel 2  HostCells
+r2 Boustrophedon-replicator.rle       auto native         0.706177 x2  wall   1.61  duel 2  HostCells
+r2 Boustrophedon-replicator.rle       auto native-nopin   0.733859 x2  wall   1.66  duel 2  HostCells
+r2 mosquito5.mc                       host head           0.327201 x4  wall   1.45  Host
+r2 mosquito5.mc                       host wt             0.341477 x3  wall   1.16  Host
+r2 mosquito5.mc                       host fixed          0.327387 x4  wall   1.45  Host
+r2 roth.mc                            auto wt             0.039409 x5  wall   0.29  duel 5  Host
+r2 roth.mc                            auto fixed          0.037952 x5  wall   0.27  duel 5  Host
+r2 roth.mc                            auto head           0.036740 x5  wall   0.27  duel 5  Host
+r2 mosquito5.mc                       auto fixed          0.350473 x3  wall   1.20  duel 3  Host
+r2 mosquito5.mc                       auto head           0.348396 x3  wall   1.18  duel 3  Host
+r2 mosquito5.mc                       auto wt             0.362082 x3  wall   1.23  duel 3  Host
+r2 squares.rle                        auto fixed          0.999586 x2  wall   2.20  duel 2  Host
+r2 squares.rle                        auto nopin          0.968221 x2  wall   2.14  duel 2  Host
+r2 squares.rle                        auto native         0.960105 x2  wall   2.12  duel 2  Host
+r2 squares.rle                        auto native-nopin   0.976610 x2  wall   2.15  duel 2  Host
+r2 Unit-Life-Cell-512x512.rle         host wt             0.020053 x5  wall   0.17  Host
+r2 Unit-Life-Cell-512x512.rle         host fixed          0.018757 x5  wall   0.17  Host
+r2 Unit-Life-Cell-512x512.rle         host head           0.018881 x5  wall   0.17  Host
+r2 p138.rle                           auto fixed          0.007950 x5  wall   0.11  duel 5  Host
+r2 p138.rle                           auto head           0.007989 x5  wall   0.11  duel 5  Host
+r2 p138.rle                           auto wt             0.008222 x5  wall   0.11  duel 5  Host
+r2 advanced counter v2 (synchronous v auto native-nopin   0.243219 x5  wall   1.41  duel 5  Host
+r2 advanced counter v2 (synchronous v auto fixed          0.250452 x4  wall   1.21  duel 4  Host
+r2 advanced counter v2 (synchronous v auto nopin          0.243498 x5  wall   1.41  duel 5  Host
+r2 advanced counter v2 (synchronous v auto native         0.244004 x5  wall   1.43  duel 5  Host
+r2 chaotic.rle                        auto fixed          0.709702 x2  wall   1.61  Host
+r2 chaotic.rle                        auto nopin          0.682836 x2  wall   1.56  Host
+r2 chaotic.rle                        auto native         0.685537 x2  wall   1.58  Host
+r2 chaotic.rle                        auto native-nopin   0.682798 x2  wall   1.56  Host
+r2 p138.rle                           host fixed          0.007634 x5  wall   0.11  Host
+r2 p138.rle                           host head           0.007551 x5  wall   0.11  Host
+r2 p138.rle                           host wt             0.007986 x5  wall   0.11  Host
+r2 roth.mc                            host head           0.038141 x5  wall   0.27  Host
+r2 roth.mc                            host wt             0.037842 x5  wall   0.27  Host
+r2 roth.mc                            host fixed          0.039181 x5  wall   0.27  Host
+r2 circle-generator.rle               auto native-nopin   2.248880 x1  wall   4.32  duel 1  HostCells
+r2 circle-generator.rle               auto fixed          2.319916 x1  wall   5.69  duel 1  HostCells
+r2 circle-generator.rle               auto nopin          2.222539 x1  wall   4.29  duel 1  HostCells
+r2 circle-generator.rle               auto native         2.302406 x1  wall   4.36  duel 1  HostCells
+r2 Unit-Life-Cell-512x512.rle         auto fixed          0.019231 x5  wall   0.17  duel 5  Host
+r2 Unit-Life-Cell-512x512.rle         auto head           0.019517 x5  wall   0.17  duel 5  Host
+r2 Unit-Life-Cell-512x512.rle         auto wt             0.020577 x5  wall   0.18  duel 5  Host
+r2 reflectors2.rle                    auto head           0.071524 x5  wall   0.43  duel 5  Host
+r2 reflectors2.rle                    auto wt             0.076704 x5  wall   0.46  duel 5  Host
+r2 reflectors2.rle                    auto fixed          0.072678 x5  wall   0.45  duel 5  Host
+--- round 2 done at 140 s
+r3 squares.rle                        auto native         1.058314 x1  wall   1.24  duel 1  Host
+r3 squares.rle                        auto native-nopin   1.027257 x1  wall   1.22  duel 1  Host
+r3 squares.rle                        auto fixed          1.596529 x1  wall   1.79  duel 1  Host
+r3 squares.rle                        auto nopin          1.027815 x1  wall   1.23  duel 1  Host
+r3 chaotic.rle                        auto native-nopin   0.687187 x2  wall   1.58  Host
+r3 chaotic.rle                        auto fixed          0.710401 x2  wall   1.62  Host
+r3 chaotic.rle                        auto nopin          0.683403 x2  wall   1.57  Host
+r3 chaotic.rle                        auto native         0.693196 x2  wall   1.59  Host
+r3 p138.rle                           host fixed          0.007632 x5  wall   0.11  Host
+r3 p138.rle                           host head           0.007858 x5  wall   0.11  Host
+r3 p138.rle                           host wt             0.008154 x5  wall   0.11  Host
+r3 Boustrophedon-replicator.rle       auto nopin          0.733991 x2  wall   1.67  duel 2  HostCells
+r3 Boustrophedon-replicator.rle       auto native         0.740522 x2  wall   1.67  duel 2  HostCells
+r3 Boustrophedon-replicator.rle       auto native-nopin   0.713336 x2  wall   1.62  duel 2  HostCells
+r3 Boustrophedon-replicator.rle       auto fixed          0.756379 x2  wall   1.70  duel 2  HostCells
+r3 p138.rle                           auto wt             0.008159 x5  wall   0.11  duel 5  Host
+r3 p138.rle                           auto fixed          0.007879 x5  wall   0.11  duel 5  Host
+r3 p138.rle                           auto head           0.007755 x5  wall   0.11  duel 5  Host
+r3 roth.mc                            auto fixed          0.039033 x5  wall   0.29  duel 5  Host
+r3 roth.mc                            auto head           0.037913 x5  wall   0.27  duel 5  Host
+r3 roth.mc                            auto wt             0.038778 x5  wall   0.27  duel 5  Host
+r3 mosquito5.mc                       auto head           0.348924 x3  wall   1.19  duel 3  Host
+r3 mosquito5.mc                       auto wt             0.367617 x3  wall   1.24  duel 3  Host
+r3 mosquito5.mc                       auto fixed          0.347381 x3  wall   1.20  duel 3  Host
+r3 Unit-Life-Cell-512x512.rle         host wt             0.019870 x5  wall   0.17  Host
+r3 Unit-Life-Cell-512x512.rle         host fixed          0.019402 x5  wall   0.18  Host
+r3 Unit-Life-Cell-512x512.rle         host head           0.018851 x5  wall   0.17  Host
+r3 mosquito5.mc                       host fixed          0.329675 x4  wall   1.46  Host
+r3 mosquito5.mc                       host head           0.325334 x4  wall   1.44  Host
+r3 mosquito5.mc                       host wt             0.341260 x3  wall   1.16  Host
+r3 reflectors2.rle                    auto head           0.072168 x5  wall   0.45  duel 5  Host
+r3 reflectors2.rle                    auto wt             0.076316 x5  wall   0.46  duel 5  Host
+r3 reflectors2.rle                    auto fixed          0.071732 x5  wall   0.44  duel 5  Host
+r3 hutton32b_8bit_counter.rle         auto fixed          0.249572 x4  wall   1.19  duel 4  Host
+r3 hutton32b_8bit_counter.rle         auto nopin          0.244268 x5  wall   1.42  duel 5  Host
+r3 hutton32b_8bit_counter.rle         auto native         0.244613 x5  wall   1.43  duel 5  Host
+r3 hutton32b_8bit_counter.rle         auto native-nopin   0.242335 x5  wall   1.41  duel 5  Host
+r3 advanced counter v2 (synchronous v auto nopin          0.245563 x5  wall   1.44  duel 5  Host
+r3 advanced counter v2 (synchronous v auto native         0.245220 x5  wall   1.42  duel 5  Host
+r3 advanced counter v2 (synchronous v auto native-nopin   0.244193 x5  wall   1.42  duel 5  Host
+r3 advanced counter v2 (synchronous v auto fixed          0.249973 x5  wall   1.45  duel 5  Host
+r3 N-compressed-replicator.rle        auto native         0.038467 x5  wall   1.24  Host
+r3 N-compressed-replicator.rle        auto native-nopin   0.038900 x5  wall   1.23  Host
+r3 N-compressed-replicator.rle        auto fixed          0.040378 x5  wall   1.26  Host
+r3 N-compressed-replicator.rle        auto nopin          0.039491 x5  wall   1.24  Host
+r3 reflectors2.rle                    host wt             0.074609 x5  wall   0.46  Host
+r3 reflectors2.rle                    host fixed          0.070992 x5  wall   0.45  Host
+r3 reflectors2.rle                    host head           0.070284 x5  wall   0.43  Host
+r3 circle-generator.rle               auto fixed          2.294815 x1  wall   4.35  duel 1  HostCells
+r3 circle-generator.rle               auto nopin          2.343549 x1  wall   4.40  duel 1  HostCells
+r3 circle-generator.rle               auto native         2.283089 x1  wall   4.34  duel 1  HostCells
+r3 circle-generator.rle               auto native-nopin   2.148941 x1  wall   4.20  duel 1  HostCells
+r3 Unit-Life-Cell-512x512.rle         auto head           0.019585 x5  wall   0.18  duel 5  Host
+r3 Unit-Life-Cell-512x512.rle         auto wt             0.020358 x5  wall   0.18  duel 5  Host
+r3 Unit-Life-Cell-512x512.rle         auto fixed          0.019441 x5  wall   0.17  duel 5  Host
+r3 roth.mc                            host wt             0.038170 x5  wall   0.27  Host
+r3 roth.mc                            host fixed          0.038079 x5  wall   0.27  Host
+r3 roth.mc                            host head           0.038682 x5  wall   0.27  Host
+--- round 3 done at 205 s
+r4 mosquito5.mc                       auto wt             0.368439 x3  wall   1.31  duel 3  Host
+r4 mosquito5.mc                       auto fixed          0.353451 x3  wall   1.19  duel 3  Host
+r4 mosquito5.mc                       auto head           0.426851 x3  wall   1.56  duel 3  Host
+r4 Unit-Life-Cell-512x512.rle         host fixed          0.019105 x5  wall   0.19  Host
+r4 Unit-Life-Cell-512x512.rle         host head           0.018946 x5  wall   0.17  Host
+r4 Unit-Life-Cell-512x512.rle         host wt             0.020264 x5  wall   0.17  Host
+r4 p138.rle                           auto head           0.008278 x5  wall   0.11  duel 5  Host
+r4 p138.rle                           auto wt             0.008121 x5  wall   0.11  duel 5  Host
+r4 p138.rle                           auto fixed          0.008017 x5  wall   0.11  duel 5  Host
+r4 Boustrophedon-replicator.rle       auto native         0.727442 x2  wall   1.64  duel 2  HostCells
+r4 Boustrophedon-replicator.rle       auto native-nopin   0.692364 x2  wall   1.58  duel 2  HostCells
+r4 Boustrophedon-replicator.rle       auto fixed          0.759416 x2  wall   1.72  duel 2  HostCells
+r4 Boustrophedon-replicator.rle       auto nopin          0.735341 x2  wall   1.67  duel 2  HostCells
+r4 advanced counter v2 (synchronous v auto native-nopin   0.253542 x4  wall   1.22  duel 4  Host
+r4 advanced counter v2 (synchronous v auto fixed          0.250848 x4  wall   1.22  duel 4  Host
+r4 advanced counter v2 (synchronous v auto nopin          0.240966 x5  wall   1.41  duel 5  Host
+r4 advanced counter v2 (synchronous v auto native         0.244241 x5  wall   1.42  duel 5  Host
+r4 N-compressed-replicator.rle        auto fixed          0.040644 x5  wall   1.26  Host
+r4 N-compressed-replicator.rle        auto nopin          0.039472 x5  wall   1.24  Host
+r4 N-compressed-replicator.rle        auto native         0.038618 x5  wall   1.24  Host
+r4 N-compressed-replicator.rle        auto native-nopin   0.039138 x5  wall   1.24  Host
+r4 Unit-Life-Cell-512x512.rle         auto wt             0.020861 x5  wall   0.19  duel 5  Host
+r4 Unit-Life-Cell-512x512.rle         auto fixed          0.019662 x5  wall   0.18  duel 5  Host
+r4 Unit-Life-Cell-512x512.rle         auto head           0.020044 x5  wall   0.18  duel 5  Host
+r4 chaotic.rle                        auto native         0.682344 x2  wall   1.56  Host
+r4 chaotic.rle                        auto native-nopin   0.682840 x2  wall   1.57  Host
+r4 chaotic.rle                        auto fixed          0.707843 x2  wall   1.61  Host
+r4 chaotic.rle                        auto nopin          0.683342 x2  wall   1.57  Host
+r4 roth.mc                            auto head           0.038705 x5  wall   0.27  duel 5  Host
+r4 roth.mc                            auto wt             0.039357 x5  wall   0.27  duel 5  Host
+r4 roth.mc                            auto fixed          0.038042 x5  wall   0.27  duel 5  Host
+r4 roth.mc                            host wt             0.038152 x5  wall   0.27  Host
+r4 roth.mc                            host fixed          0.038412 x5  wall   0.27  Host
+r4 roth.mc                            host head           0.037380 x5  wall   0.27  Host
+r4 squares.rle                        auto nopin          0.970606 x2  wall   2.15  duel 2  Host
+r4 squares.rle                        auto native         0.959794 x2  wall   2.12  duel 2  Host
+r4 squares.rle                        auto native-nopin   0.972594 x2  wall   2.15  duel 2  Host
+r4 squares.rle                        auto fixed          1.067727 x1  wall   1.25  duel 1  Host
+r4 hutton32b_8bit_counter.rle         auto native         0.243373 x5  wall   1.44  duel 5  Host
+r4 hutton32b_8bit_counter.rle         auto native-nopin   0.243087 x5  wall   1.42  duel 5  Host
+r4 hutton32b_8bit_counter.rle         auto fixed          0.248805 x4  wall   1.19  duel 4  Host
+r4 hutton32b_8bit_counter.rle         auto nopin          0.243311 x5  wall   1.42  duel 5  Host
+r4 circle-generator.rle               auto native-nopin   2.171933 x1  wall   4.22  duel 1  HostCells
+r4 circle-generator.rle               auto fixed          2.313216 x1  wall   5.69  duel 1  HostCells
+r4 circle-generator.rle               auto nopin          2.613948 x1  wall   5.06  duel 1  HostCells
+r4 circle-generator.rle               auto native         2.259875 x1  wall   4.67  duel 1  HostCells
+r4 mosquito5.mc                       host fixed          0.358491 x3  wall   1.35  Host
+r4 mosquito5.mc                       host head           0.487452 x3  wall   1.46  Host
+r4 mosquito5.mc                       host wt             0.347009 x3  wall   1.18  Host
+r4 reflectors2.rle                    host head           0.071712 x5  wall   0.44  Host
+r4 reflectors2.rle                    host wt             0.075390 x5  wall   0.46  Host
+r4 reflectors2.rle                    host fixed          0.071701 x5  wall   0.45  Host
+r4 reflectors2.rle                    auto wt             0.076456 x5  wall   0.46  duel 5  Host
+r4 reflectors2.rle                    auto fixed          0.071982 x5  wall   0.45  duel 5  Host
+r4 reflectors2.rle                    auto head           0.072144 x5  wall   0.44  duel 5  Host
+r4 p138.rle                           host fixed          0.007567 x5  wall   0.11  Host
+r4 p138.rle                           host head           0.007555 x5  wall   0.11  Host
+r4 p138.rle                           host wt             0.007934 x5  wall   0.11  Host
+--- round 4 done at 275 s
+r5 reflectors2.rle                    host fixed          0.071216 x5  wall   0.43  Host
+r5 reflectors2.rle                    host head           0.071025 x5  wall   0.44  Host
+r5 reflectors2.rle                    host wt             0.077196 x5  wall   0.46  Host
+r5 mosquito5.mc                       auto head           0.359468 x3  wall   1.25  duel 3  Host
+r5 mosquito5.mc                       auto wt             0.510215 x2  wall   1.16  duel 2  Host
+r5 mosquito5.mc                       auto fixed          0.377234 x3  wall   1.29  duel 3  Host
+r5 chaotic.rle                        auto native         0.693393 x2  wall   1.59  Host
+r5 chaotic.rle                        auto native-nopin   0.689904 x2  wall   1.57  Host
+r5 chaotic.rle                        auto fixed          0.713309 x2  wall   1.62  Host
+r5 chaotic.rle                        auto nopin          0.695676 x2  wall   1.59  Host
+r5 squares.rle                        auto native-nopin   0.981585 x2  wall   2.17  duel 2  Host
+r5 squares.rle                        auto fixed          1.019292 x1  wall   1.21  duel 1  Host
+r5 squares.rle                        auto nopin          0.980048 x2  wall   2.17  duel 2  Host
+r5 squares.rle                        auto native         0.968725 x2  wall   2.15  duel 2  Host
+r5 hutton32b_8bit_counter.rle         auto fixed          0.251928 x4  wall   1.20  duel 4  Host
+r5 hutton32b_8bit_counter.rle         auto nopin          0.245162 x5  wall   1.44  duel 5  Host
+r5 hutton32b_8bit_counter.rle         auto native         0.249244 x5  wall   1.44  duel 5  Host
+r5 hutton32b_8bit_counter.rle         auto native-nopin   0.243720 x5  wall   1.42  duel 5  Host
+r5 reflectors2.rle                    auto wt             0.075918 x5  wall   0.46  duel 5  Host
+r5 reflectors2.rle                    auto fixed          0.072615 x5  wall   0.45  duel 5  Host
+r5 reflectors2.rle                    auto head           0.072315 x5  wall   0.44  duel 5  Host
+r5 Unit-Life-Cell-512x512.rle         host fixed          0.019260 x5  wall   0.17  Host
+r5 Unit-Life-Cell-512x512.rle         host head           0.019055 x5  wall   0.17  Host
+r5 Unit-Life-Cell-512x512.rle         host wt             0.020095 x5  wall   0.17  Host
+r5 roth.mc                            auto head           0.037974 x5  wall   0.27  duel 5  Host
+r5 roth.mc                            auto wt             0.038283 x5  wall   0.27  duel 5  Host
+r5 roth.mc                            auto fixed          0.039415 x5  wall   0.27  duel 5  Host
+r5 N-compressed-replicator.rle        auto fixed          0.040414 x5  wall   1.26  Host
+r5 N-compressed-replicator.rle        auto nopin          0.038747 x5  wall   1.26  Host
+r5 N-compressed-replicator.rle        auto native         0.038889 x5  wall   1.24  Host
+r5 N-compressed-replicator.rle        auto native-nopin   0.039149 x5  wall   1.26  Host
+r5 Boustrophedon-replicator.rle       auto nopin          0.865381 x2  wall   1.92  duel 2  HostCells
+r5 Boustrophedon-replicator.rle       auto native         0.924926 x2  wall   2.05  duel 2  HostCells
+r5 Boustrophedon-replicator.rle       auto native-nopin   0.869956 x2  wall   1.95  duel 2  HostCells
+r5 Boustrophedon-replicator.rle       auto fixed          0.738239 x2  wall   1.74  duel 2  HostCells
+r5 Unit-Life-Cell-512x512.rle         auto head           0.019699 x5  wall   0.17  duel 5  Host
+r5 Unit-Life-Cell-512x512.rle         auto wt             0.020911 x5  wall   0.19  duel 5  Host
+r5 Unit-Life-Cell-512x512.rle         auto fixed          0.019678 x5  wall   0.17  duel 5  Host
+r5 circle-generator.rle               auto native-nopin   2.152794 x1  wall   4.22  duel 1  HostCells
+r5 circle-generator.rle               auto fixed          2.395357 x1  wall   4.49  duel 1  HostCells
+r5 circle-generator.rle               auto nopin          2.224624 x1  wall   4.37  duel 1  HostCells
+r5 circle-generator.rle               auto native         2.224281 x1  wall   4.30  duel 1  HostCells
+r5 p138.rle                           auto fixed          0.007821 x5  wall   0.11  duel 5  Host
+r5 p138.rle                           auto head           0.007908 x5  wall   0.11  duel 5  Host
+r5 p138.rle                           auto wt             0.008182 x5  wall   0.11  duel 5  Host
+r5 advanced counter v2 (synchronous v auto nopin          0.244826 x5  wall   1.43  duel 5  Host
+r5 advanced counter v2 (synchronous v auto native         0.245775 x5  wall   1.43  duel 5  Host
+r5 advanced counter v2 (synchronous v auto native-nopin   0.246079 x5  wall   1.44  duel 5  Host
+r5 advanced counter v2 (synchronous v auto fixed          0.254216 x4  wall   1.22  duel 4  Host
+r5 roth.mc                            host wt             0.038544 x5  wall   0.27  Host
+r5 roth.mc                            host fixed          0.037745 x5  wall   0.27  Host
+r5 roth.mc                            host head           0.038912 x5  wall   0.27  Host
+r5 mosquito5.mc                       host fixed          0.330858 x4  wall   1.48  Host
+r5 mosquito5.mc                       host head           0.328778 x4  wall   1.47  Host
+r5 mosquito5.mc                       host wt             0.344539 x3  wall   1.18  Host
+r5 p138.rle                           host head           0.007472 x5  wall   0.11  Host
+r5 p138.rle                           host wt             0.008133 x5  wall   0.11  Host
+r5 p138.rle                           host fixed          0.007504 x5  wall   0.11  Host
+--- round 5 done at 344 s
+r6 Boustrophedon-replicator.rle       auto nopin          1.041062 x2  wall   2.27  duel 2  HostCells
+r6 Boustrophedon-replicator.rle       auto native         0.814544 x2  wall   1.87  duel 2  HostCells
+r6 Boustrophedon-replicator.rle       auto native-nopin   0.761759 x2  wall   1.72  duel 2  HostCells
+r6 Boustrophedon-replicator.rle       auto fixed          0.736203 x2  wall   1.67  duel 2  HostCells
+r6 Unit-Life-Cell-512x512.rle         auto wt             0.020436 x5  wall   0.18  duel 5  Host
+r6 Unit-Life-Cell-512x512.rle         auto fixed          0.019319 x5  wall   0.18  duel 5  Host
+r6 Unit-Life-Cell-512x512.rle         auto head           0.019559 x5  wall   0.18  duel 5  Host
+r6 reflectors2.rle                    auto fixed          0.071839 x5  wall   0.45  duel 5  Host
+r6 reflectors2.rle                    auto head           0.071739 x5  wall   0.44  duel 5  Host
+r6 reflectors2.rle                    auto wt             0.075298 x5  wall   0.45  duel 5  Host
+r6 p138.rle                           auto head           0.007669 x5  wall   0.11  duel 5  Host
+r6 p138.rle                           auto wt             0.008237 x5  wall   0.11  duel 5  Host
+r6 p138.rle                           auto fixed          0.007897 x5  wall   0.11  duel 5  Host
+r6 roth.mc                            host wt             0.038012 x5  wall   0.27  Host
+r6 roth.mc                            host fixed          0.037273 x5  wall   0.27  Host
+r6 roth.mc                            host head           0.038547 x5  wall   0.27  Host
+r6 mosquito5.mc                       host fixed          0.329072 x3  wall   1.15  Host
+r6 mosquito5.mc                       host head           0.330683 x4  wall   1.46  Host
+r6 mosquito5.mc                       host wt             0.341807 x3  wall   1.16  Host
+r6 reflectors2.rle                    host head           0.071568 x5  wall   0.44  Host
+r6 reflectors2.rle                    host wt             0.075637 x5  wall   0.46  Host
+r6 reflectors2.rle                    host fixed          0.071699 x5  wall   0.45  Host
+r6 Unit-Life-Cell-512x512.rle         host wt             0.020135 x5  wall   0.17  Host
+r6 Unit-Life-Cell-512x512.rle         host fixed          0.019250 x5  wall   0.18  Host
+r6 Unit-Life-Cell-512x512.rle         host head           0.019238 x5  wall   0.18  Host
+r6 p138.rle                           host fixed          0.007622 x5  wall   0.11  Host
+r6 p138.rle                           host head           0.007760 x5  wall   0.11  Host
+r6 p138.rle                           host wt             0.008225 x5  wall   0.11  Host
+r6 roth.mc                            auto head           0.038811 x5  wall   0.27  duel 5  Host
+r6 roth.mc                            auto wt             0.038813 x5  wall   0.27  duel 5  Host
+r6 roth.mc                            auto fixed          0.038289 x5  wall   0.27  duel 5  Host
+r6 circle-generator.rle               auto native-nopin   2.151750 x1  wall   4.22  duel 1  HostCells
+r6 circle-generator.rle               auto fixed          2.349147 x1  wall   4.43  duel 1  HostCells
+r6 circle-generator.rle               auto nopin          2.233735 x1  wall   4.28  duel 1  HostCells
+r6 circle-generator.rle               auto native         2.329772 x1  wall   4.39  duel 1  HostCells
+r6 hutton32b_8bit_counter.rle         auto fixed          0.251654 x4  wall   1.21  duel 4  Host
+r6 hutton32b_8bit_counter.rle         auto nopin          0.243597 x5  wall   1.42  duel 5  Host
+r6 hutton32b_8bit_counter.rle         auto native         0.242561 x5  wall   1.42  duel 5  Host
+r6 hutton32b_8bit_counter.rle         auto native-nopin   0.244234 x5  wall   1.43  duel 5  Host
+r6 squares.rle                        auto nopin          0.973272 x2  wall   2.15  duel 2  Host
+r6 squares.rle                        auto native         1.017862 x1  wall   1.21  duel 1  Host
+r6 squares.rle                        auto native-nopin   0.973570 x2  wall   2.15  duel 2  Host
+r6 squares.rle                        auto fixed          1.001064 x2  wall   2.21  duel 2  Host
+r6 N-compressed-replicator.rle        auto native         0.038926 x5  wall   1.24  Host
+r6 N-compressed-replicator.rle        auto native-nopin   0.039551 x5  wall   1.23  Host
+r6 N-compressed-replicator.rle        auto fixed          0.039972 x5  wall   1.26  Host
+r6 N-compressed-replicator.rle        auto nopin          0.039483 x5  wall   1.24  Host
+r6 chaotic.rle                        auto native-nopin   0.687935 x2  wall   1.56  Host
+r6 chaotic.rle                        auto fixed          0.711430 x2  wall   1.63  Host
+r6 chaotic.rle                        auto nopin          0.689646 x2  wall   1.59  Host
+r6 chaotic.rle                        auto native         0.686098 x2  wall   1.56  Host
+r6 advanced counter v2 (synchronous v auto fixed          0.250303 x4  wall   1.19  duel 4  Host
+r6 advanced counter v2 (synchronous v auto nopin          0.248151 x4  wall   1.20  duel 4  Host
+r6 advanced counter v2 (synchronous v auto native         0.242664 x5  wall   1.43  duel 5  Host
+r6 advanced counter v2 (synchronous v auto native-nopin   0.244505 x5  wall   1.42  duel 5  Host
+r6 mosquito5.mc                       auto wt             0.363734 x3  wall   1.24  duel 3  Host
+r6 mosquito5.mc                       auto fixed          0.348837 x3  wall   1.19  duel 3  Host
+r6 mosquito5.mc                       auto head           0.350453 x3  wall   1.19  duel 3  Host
+--- round 6 done at 412 s
+r7 squares.rle                        auto native         1.002089 x2  wall   2.21  duel 2  Host
+r7 squares.rle                        auto native-nopin   1.224668 x1  wall   1.41  duel 1  Host
+r7 squares.rle                        auto fixed          1.071781 x1  wall   1.29  duel 1  Host
+r7 squares.rle                        auto nopin          0.980064 x2  wall   2.17  duel 2  Host
+r7 roth.mc                            host fixed          0.038180 x5  wall   0.27  Host
+r7 roth.mc                            host head           0.037729 x5  wall   0.27  Host
+r7 roth.mc                            host wt             0.038620 x5  wall   0.27  Host
+r7 mosquito5.mc                       auto head           0.354864 x3  wall   1.19  duel 3  Host
+r7 mosquito5.mc                       auto wt             0.363984 x3  wall   1.24  duel 3  Host
+r7 mosquito5.mc                       auto fixed          0.360310 x3  wall   1.21  duel 3  Host
+r7 Unit-Life-Cell-512x512.rle         host wt             0.019865 x5  wall   0.17  Host
+r7 Unit-Life-Cell-512x512.rle         host fixed          0.019241 x5  wall   0.17  Host
+r7 Unit-Life-Cell-512x512.rle         host head           0.019528 x5  wall   0.17  Host
+r7 p138.rle                           auto fixed          0.007964 x5  wall   0.11  duel 5  Host
+r7 p138.rle                           auto head           0.007687 x5  wall   0.11  duel 5  Host
+r7 p138.rle                           auto wt             0.008448 x5  wall   0.11  duel 5  Host
+r7 advanced counter v2 (synchronous v auto native-nopin   0.246025 x5  wall   1.43  duel 5  Host
+r7 advanced counter v2 (synchronous v auto fixed          0.250637 x4  wall   1.19  duel 4  Host
+r7 advanced counter v2 (synchronous v auto nopin          0.244861 x5  wall   1.44  duel 5  Host
+r7 advanced counter v2 (synchronous v auto native         0.244159 x5  wall   1.42  duel 5  Host
+r7 hutton32b_8bit_counter.rle         auto fixed          0.253809 x4  wall   1.21  duel 4  Host
+r7 hutton32b_8bit_counter.rle         auto nopin          0.243782 x5  wall   1.43  duel 5  Host
+r7 hutton32b_8bit_counter.rle         auto native         0.245013 x5  wall   1.42  duel 5  Host
+r7 hutton32b_8bit_counter.rle         auto native-nopin   0.243805 x5  wall   1.42  duel 5  Host
+r7 reflectors2.rle                    host fixed          0.071193 x5  wall   0.44  Host
+r7 reflectors2.rle                    host head           0.070788 x5  wall   0.43  Host
+r7 reflectors2.rle                    host wt             0.074873 x5  wall   0.46  Host
+r7 p138.rle                           host head           0.007493 x5  wall   0.11  Host
+r7 p138.rle                           host wt             0.007992 x5  wall   0.11  Host
+r7 p138.rle                           host fixed          0.007755 x5  wall   0.11  Host
+r7 mosquito5.mc                       host wt             0.343894 x3  wall   1.18  Host
+r7 mosquito5.mc                       host fixed          0.328259 x4  wall   1.45  Host
+r7 mosquito5.mc                       host head           0.327714 x4  wall   1.44  Host
+r7 circle-generator.rle               auto fixed          2.324988 x1  wall   4.41  duel 1  HostCells
+r7 circle-generator.rle               auto nopin          2.289290 x1  wall   4.33  duel 1  HostCells
+r7 circle-generator.rle               auto native         2.286761 x1  wall   4.33  duel 1  HostCells
+r7 circle-generator.rle               auto native-nopin   2.224676 x1  wall   4.27  duel 1  HostCells
+r7 Boustrophedon-replicator.rle       auto nopin          0.736923 x2  wall   1.67  duel 2  HostCells
+r7 Boustrophedon-replicator.rle       auto native         0.724611 x2  wall   1.66  duel 2  HostCells
+r7 Boustrophedon-replicator.rle       auto native-nopin   0.717555 x2  wall   1.63  duel 2  HostCells
+r7 Boustrophedon-replicator.rle       auto fixed          0.758213 x2  wall   1.71  duel 2  HostCells
+r7 roth.mc                            auto wt             0.040230 x5  wall   0.28  duel 5  Host
+r7 roth.mc                            auto fixed          0.039179 x5  wall   0.27  duel 5  Host
+r7 roth.mc                            auto head           0.039233 x5  wall   0.27  duel 5  Host
+r7 reflectors2.rle                    auto fixed          0.072725 x5  wall   0.45  duel 5  Host
+r7 reflectors2.rle                    auto head           0.071591 x5  wall   0.45  duel 5  Host
+r7 reflectors2.rle                    auto wt             0.076250 x5  wall   0.46  duel 5  Host
+r7 chaotic.rle                        auto fixed          0.714282 x2  wall   1.63  Host
+r7 chaotic.rle                        auto nopin          0.688180 x2  wall   1.56  Host
+r7 chaotic.rle                        auto native         0.685824 x2  wall   1.56  Host
+r7 chaotic.rle                        auto native-nopin   0.690068 x2  wall   1.58  Host
+r7 N-compressed-replicator.rle        auto nopin          0.038973 x5  wall   1.26  Host
+r7 N-compressed-replicator.rle        auto native         0.039158 x5  wall   1.24  Host
+r7 N-compressed-replicator.rle        auto native-nopin   0.038831 x5  wall   1.24  Host
+r7 N-compressed-replicator.rle        auto fixed          0.040536 x5  wall   1.26  Host
+r7 Unit-Life-Cell-512x512.rle         auto fixed          0.019646 x5  wall   0.17  duel 5  Host
+r7 Unit-Life-Cell-512x512.rle         auto head           0.019376 x5  wall   0.17  duel 5  Host
+r7 Unit-Life-Cell-512x512.rle         auto wt             0.020299 x5  wall   0.18  duel 5  Host
+--- round 7 done at 480 s
+
+roth.mc                            auto wt 0.038283 fixed 0.037813 head 0.036740  fixed/wt=0.988 fixed/head=1.029 wt/head=1.042  same
+roth.mc                            host wt 0.037842 fixed 0.037273 head 0.037259  fixed/wt=0.985 fixed/head=1.000 wt/head=1.016  same
+Unit-Life-Cell-512x512.rle         auto wt 0.020299 fixed 0.019231 head 0.019376  fixed/wt=0.947 fixed/head=0.993 wt/head=1.048  same
+Unit-Life-Cell-512x512.rle         host wt 0.019865 fixed 0.018757 head 0.018851  fixed/wt=0.944 fixed/head=0.995 wt/head=1.054  same
+reflectors2.rle                    auto wt 0.075298 fixed 0.071732 head 0.071512  fixed/wt=0.953 fixed/head=1.003 wt/head=1.053  same
+reflectors2.rle                    host wt 0.074609 fixed 0.070992 head 0.069994  fixed/wt=0.952 fixed/head=1.014 wt/head=1.066  same
+p138.rle                           auto wt 0.008121 fixed 0.007821 head 0.007669  fixed/wt=0.963 fixed/head=1.020 wt/head=1.059  same
+p138.rle                           host wt 0.007934 fixed 0.007504 head 0.007472  fixed/wt=0.946 fixed/head=1.004 wt/head=1.062  same
+mosquito5.mc                       auto wt 0.362082 fixed 0.347381 head 0.348202  fixed/wt=0.959 fixed/head=0.998 wt/head=1.040  same
+mosquito5.mc                       host wt 0.341260 fixed 0.327387 head 0.325334  fixed/wt=0.959 fixed/head=1.006 wt/head=1.049  same
+hutton32b_8bit_counter.rle         auto fixed 0.248805 nopin 0.243311 native 0.242488 native-nopin 0.242335  nopin/fixed=0.978 native/fixed=0.975 native-nopin/native=0.999 native-nopin/fixed=0.974  same
+advanced counter v2 (synchronous v auto fixed 0.249973 nopin 0.240966 native 0.242664 native-nopin 0.243219  nopin/fixed=0.964 native/fixed=0.971 native-nopin/native=1.002 native-nopin/fixed=0.973  same
+chaotic.rle                        auto fixed 0.707843 nopin 0.680994 native 0.682344 native-nopin 0.682798  nopin/fixed=0.962 native/fixed=0.964 native-nopin/native=1.001 native-nopin/fixed=0.965  same
+squares.rle                        auto fixed 0.998765 nopin 0.967071 native 0.959794 native-nopin 0.972594  nopin/fixed=0.968 native/fixed=0.961 native-nopin/native=1.013 native-nopin/fixed=0.974  same
+Boustrophedon-replicator.rle       auto fixed 0.736203 nopin 0.733991 native 0.706177 native-nopin 0.692364  nopin/fixed=0.997 native/fixed=0.959 native-nopin/native=0.980 native-nopin/fixed=0.940  same
+N-compressed-replicator.rle        auto fixed 0.039741 nopin 0.038560 native 0.038467 native-nopin 0.038824  nopin/fixed=0.970 native/fixed=0.968 native-nopin/native=1.009 native-nopin/fixed=0.977  same
+circle-generator.rle               auto fixed 2.294815 nopin 2.222539 native 2.224281 native-nopin 2.148941  nopin/fixed=0.969 native/fixed=0.969 native-nopin/native=0.966 native-nopin/fixed=0.936  same
+
+geomean circuit  auto native/fixed 0.966  (6 cases)
+geomean circuit  auto native-nopin/fixed 0.967  (6 cases)
+geomean circuit  auto native-nopin/native 1.001  (6 cases)
+geomean circuit  auto nopin/fixed 0.973  (6 cases)
+geomean life     auto fixed/head 1.008  (5 cases)
+geomean life     auto fixed/wt 0.962  (5 cases)
+geomean life     auto wt/head 1.048  (5 cases)
+geomean life     host fixed/head 1.004  (5 cases)
+geomean life     host fixed/wt 0.957  (5 cases)
+geomean life     host wt/head 1.049  (5 cases)
+geomean table    auto native/fixed 0.969  (1 cases)
+geomean table    auto native-nopin/fixed 0.936  (1 cases)
+geomean table    auto native-nopin/native 0.966  (1 cases)
+geomean table    auto nopin/fixed 0.969  (1 cases)
+=== done after 480 s; timer 15.625 ms at the end; mean CPU load 48.8 % over 478 s

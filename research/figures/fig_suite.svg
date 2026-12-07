@@ -25,489 +25,488 @@
 <text x="267.3" y="179.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan></text>
 <text x="462.8" y="179.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="179.1" font-size="10.5" fill="#555555" text-anchor="end">2.29 s</text>
-<line x1="628.55" y1="175.55" x2="735.79" y2="175.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="628.55" cy="175.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="735.79" cy="175.55" r="4.2" fill="#D55E00"/>
-<text x="743.8" y="179.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">13×</text>
-<text x="620.5" y="179.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.1×</text>
+<line x1="634.30" y1="175.55" x2="738.83" y2="175.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="634.30" cy="175.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="738.83" cy="175.55" r="4.2" fill="#D55E00"/>
+<text x="746.8" y="179.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">14×</text>
+<text x="626.3" y="179.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×</text>
 <text x="24.0" y="194.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Hutton-replicator.rle</tspan></text>
 <text x="267.3" y="194.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan></text>
 <text x="462.8" y="194.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="194.6" font-size="10.5" fill="#555555" text-anchor="end">3.11 s</text>
-<line x1="589.16" y1="191.05" x2="730.33" y2="191.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="589.16" cy="191.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="730.33" cy="191.05" r="4.2" fill="#D55E00"/>
-<text x="738.3" y="194.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12×</text>
-<text x="581.2" y="194.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.1×</text>
+<line x1="600.72" y1="191.05" x2="729.76" y2="191.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="600.72" cy="191.05" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
+<circle cx="729.76" cy="191.05" r="4.2" fill="#D55E00"/>
+<text x="737.8" y="194.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12×</text>
+<text x="592.7" y="194.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.3×</text>
 <text x="24.0" y="210.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">32x32 movie.mc</tspan></text>
 <text x="267.3" y="210.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan></text>
 <text x="462.8" y="210.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="210.1" font-size="10.5" fill="#555555" text-anchor="end">5.91 s</text>
-<line x1="647.32" y1="206.55" x2="736.75" y2="206.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="647.32" cy="206.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="736.75" cy="206.55" r="4.2" fill="#D55E00"/>
-<text x="744.7" y="210.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">13×</text>
-<text x="639.3" y="210.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
+<line x1="650.79" y1="206.55" x2="737.59" y2="206.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="650.79" cy="206.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="737.59" cy="206.55" r="4.2" fill="#D55E00"/>
+<text x="745.6" y="210.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">14×</text>
+<text x="642.8" y="210.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.1×</text>
 <text x="24.0" y="225.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">advanced counter v2.rle</tspan></text>
 <text x="267.3" y="225.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan></text>
 <text x="462.8" y="225.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,384</text>
 <text x="522.0" y="225.6" font-size="10.5" fill="#555555" text-anchor="end">72.9 ms</text>
-<line x1="645.16" y1="222.05" x2="647.23" y2="222.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="647.23" cy="222.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="645.16" cy="222.05" r="4.2" fill="#CC79A7"/>
-<text x="655.2" y="225.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
-<text x="637.2" y="225.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.8×</text>
+<line x1="645.33" y1="222.05" x2="647.14" y2="222.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="647.14" cy="222.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="645.33" cy="222.05" r="4.2" fill="#CC79A7"/>
+<text x="655.1" y="225.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
+<text x="637.3" y="225.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.8×</text>
 <text x="24.0" y="241.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">advanced counter v2.rle</tspan></text>
 <text x="267.3" y="241.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan></text>
 <text x="462.8" y="241.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,777,216</text>
 <text x="522.0" y="241.1" font-size="10.5" fill="#555555" text-anchor="end">2.41 s</text>
-<line x1="684.91" y1="237.55" x2="686.49" y2="237.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="684.91" cy="237.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="686.49" cy="237.55" r="4.2" fill="#CC79A7"/>
-<text x="694.5" y="241.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.7×</text>
-<text x="676.9" y="241.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.5×</text>
+<line x1="685.47" y1="237.55" x2="686.75" y2="237.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="685.47" cy="237.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="686.75" cy="237.55" r="4.2" fill="#CC79A7"/>
+<text x="694.8" y="241.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.7×</text>
+<text x="677.5" y="241.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.6×</text>
 <text x="24.0" y="256.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">chaotic.rle</tspan></text>
 <text x="267.3" y="256.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan></text>
 <text x="462.8" y="256.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,384</text>
 <text x="522.0" y="256.6" font-size="10.5" fill="#555555" text-anchor="end">443.2 ms</text>
-<line x1="659.96" y1="253.05" x2="740.85" y2="253.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="659.96" cy="253.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="740.85" cy="253.05" r="4.2" fill="#D55E00"/>
-<text x="748.8" y="256.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">14×</text>
-<text x="652.0" y="256.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.6×</text>
+<line x1="659.12" y1="253.05" x2="742.09" y2="253.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="659.12" cy="253.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="742.09" cy="253.05" r="4.2" fill="#D55E00"/>
+<text x="750.1" y="256.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">15×</text>
+<text x="651.1" y="256.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.6×</text>
 <text x="24.0" y="272.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">chaotic.rle</tspan></text>
 <text x="267.3" y="272.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan></text>
 <text x="462.8" y="272.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,777,216</text>
 <text x="522.0" y="272.1" font-size="10.5" fill="#555555" text-anchor="end">6.22 s</text>
-<circle cx="639.60" cy="268.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="639.34" cy="268.55" r="4.2" fill="#CC79A7"/>
-<text x="647.6" y="272.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.6×</text>
+<circle cx="640.04" cy="268.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="640.23" cy="268.55" r="4.2" fill="#CC79A7"/>
+<text x="648.2" y="272.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.6×</text>
 <text x="24.0" y="287.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">lotr1.ANSI-1M.rle</tspan></text>
 <text x="267.3" y="287.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan></text>
 <text x="462.8" y="287.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">2,112</text>
 <text x="522.0" y="287.6" font-size="10.5" fill="#555555" text-anchor="end">265.85 s</text>
-<line x1="824.90" y1="284.05" x2="1031.96" y2="284.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="824.90" cy="284.05" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
-<circle cx="1031.96" cy="284.05" r="4.2" fill="#D55E00"/>
-<text x="1040.0" y="287.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2,077×</text>
-<text x="816.9" y="287.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">61×</text>
+<line x1="831.97" y1="284.05" x2="1033.67" y2="284.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="831.97" cy="284.05" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
+<circle cx="1033.67" cy="284.05" r="4.2" fill="#D55E00"/>
+<text x="1041.7" y="287.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2,139×</text>
+<text x="824.0" y="287.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">68×</text>
 <text x="24.0" y="303.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Segmented ROM (256k).mc</tspan></text>
 <text x="267.3" y="303.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32b</tspan></text>
 <text x="462.8" y="303.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,777,216</text>
 <text x="522.0" y="303.1" font-size="10.5" fill="#555555" text-anchor="end">1.80 s</text>
-<line x1="643.09" y1="299.55" x2="656.81" y2="299.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="656.81" cy="299.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="643.09" cy="299.55" r="4.2" fill="#CC79A7"/>
-<text x="664.8" y="303.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.4×</text>
-<text x="635.1" y="303.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.7×</text>
+<line x1="649.53" y1="299.55" x2="652.87" y2="299.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="652.87" cy="299.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="649.53" cy="299.55" r="4.2" fill="#CC79A7"/>
+<text x="660.9" y="303.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.2×</text>
+<text x="641.5" y="303.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.0×</text>
 <text x="24.0" y="318.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">cpu.mc</tspan></text>
 <text x="267.3" y="318.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Hutton32</tspan></text>
 <text x="462.8" y="318.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,777,216</text>
 <text x="522.0" y="318.6" font-size="10.5" fill="#555555" text-anchor="end">7.20 ms</text>
-<line x1="618.79" y1="315.05" x2="619.85" y2="315.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="618.79" cy="315.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="619.85" cy="315.05" r="4.2" fill="#CC79A7"/>
-<text x="627.8" y="318.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.8×</text>
+<line x1="614.24" y1="315.05" x2="621.50" y2="315.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="614.24" cy="315.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="621.50" cy="315.05" r="4.2" fill="#CC79A7"/>
+<text x="629.5" y="318.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.9×</text>
+<text x="606.2" y="318.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.7×</text>
 <line x1="24.00" y1="322.80" x2="1124.00" y2="322.80" stroke="#8c8c8c" stroke-width="0.8"/>
 <text x="24.0" y="337.3" font-size="11" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#0072B2">JvN29</tspan> and <tspan font-weight="bold" font-style="italic" fill="#0072B2">Nobili32</tspan>: 29 and 32 states, von Neumann neighbourhood (the suite)</text>
 <text x="24.0" y="355.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">small-JvN-self-replicator.rle</tspan></text>
 <text x="267.3" y="355.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">JvN29</tspan></text>
 <text x="462.8" y="355.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="355.1" font-size="10.5" fill="#555555" text-anchor="end">2.45 s</text>
-<line x1="614.21" y1="351.55" x2="734.07" y2="351.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="614.21" cy="351.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="734.07" cy="351.55" r="4.2" fill="#D55E00"/>
-<text x="742.1" y="355.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">13×</text>
-<text x="606.2" y="355.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.7×</text>
+<line x1="614.63" y1="351.55" x2="735.80" y2="351.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="614.63" cy="351.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="735.80" cy="351.55" r="4.2" fill="#D55E00"/>
+<text x="743.8" y="355.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">13×</text>
+<text x="606.6" y="355.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.7×</text>
 <text x="24.0" y="370.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">partial-constructor.mc</tspan></text>
 <text x="267.3" y="370.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">JvN29</tspan></text>
 <text x="462.8" y="370.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">262,144</text>
 <text x="522.0" y="370.6" font-size="10.5" fill="#555555" text-anchor="end">8.82 s</text>
-<line x1="654.02" y1="367.05" x2="755.81" y2="367.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="654.02" cy="367.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="755.81" cy="367.05" r="4.2" fill="#D55E00"/>
-<text x="763.8" y="370.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">19×</text>
-<text x="646.0" y="370.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.3×</text>
+<line x1="653.12" y1="367.05" x2="758.02" y2="367.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="653.12" cy="367.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="758.02" cy="367.05" r="4.2" fill="#D55E00"/>
+<text x="766.0" y="370.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">19×</text>
+<text x="645.1" y="370.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.2×</text>
 <text x="24.0" y="386.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">JvN-loop-replicator.rle</tspan></text>
 <text x="267.3" y="386.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">JvN29</tspan></text>
 <text x="462.8" y="386.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="386.1" font-size="10.5" fill="#555555" text-anchor="end">10.30 s</text>
-<line x1="629.48" y1="382.55" x2="631.47" y2="382.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="631.47" cy="382.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="629.48" cy="382.55" r="4.2" fill="#CC79A7"/>
-<text x="639.5" y="386.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
+<line x1="629.54" y1="382.55" x2="631.42" y2="382.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="631.42" cy="382.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="629.54" cy="382.55" r="4.2" fill="#CC79A7"/>
+<text x="639.4" y="386.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
 <text x="24.0" y="401.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">codon4-auto-retract.rle</tspan></text>
 <text x="267.3" y="401.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Nobili32</tspan></text>
 <text x="462.8" y="401.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="401.6" font-size="10.5" fill="#555555" text-anchor="end">53.1 ms</text>
-<line x1="627.46" y1="398.05" x2="631.64" y2="398.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="631.64" cy="398.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="627.46" cy="398.05" r="4.2" fill="#CC79A7"/>
-<text x="639.6" y="401.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
-<text x="619.5" y="401.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.1×</text>
+<line x1="629.64" y1="398.05" x2="634.81" y2="398.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="634.81" cy="398.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="629.64" cy="398.05" r="4.2" fill="#CC79A7"/>
+<text x="642.8" y="401.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.4×</text>
+<text x="621.6" y="401.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
 <text x="24.0" y="417.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">codon4-auto-retract.rle</tspan></text>
 <text x="267.3" y="417.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Nobili32</tspan></text>
 <text x="462.8" y="417.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">4,311,744,512</text>
 <text x="522.0" y="417.1" font-size="10.5" fill="#555555" text-anchor="end">48.73 s</text>
-<circle cx="609.61" cy="413.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="610.40" cy="413.55" r="4.2" fill="#CC79A7"/>
-<text x="618.4" y="417.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.6×</text>
+<circle cx="610.01" cy="413.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="610.06" cy="413.55" r="4.2" fill="#CC79A7"/>
+<text x="618.1" y="417.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.5×</text>
 <text x="24.0" y="432.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">sphinx.mc</tspan></text>
 <text x="267.3" y="432.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">JvN29</tspan></text>
 <text x="462.8" y="432.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,777,216</text>
 <text x="522.0" y="432.6" font-size="10.5" fill="#555555" text-anchor="end">1.54 s</text>
-<line x1="627.04" y1="429.05" x2="629.15" y2="429.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="627.04" cy="429.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="629.15" cy="429.05" r="4.2" fill="#CC79A7"/>
-<text x="637.2" y="432.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.1×</text>
+<circle cx="628.01" cy="429.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="627.92" cy="429.05" r="4.2" fill="#CC79A7"/>
+<text x="636.0" y="432.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.1×</text>
 <line x1="24.00" y1="436.80" x2="1124.00" y2="436.80" stroke="#8c8c8c" stroke-width="0.8"/>
 <text x="24.0" y="451.3" font-size="11" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#009E73">Life</tspan> and other Life-like rules: 2 states, Moore neighbourhood (the suite, then bench-xl)</text>
 <text x="24.0" y="469.1" font-size="10.5" fill="#1a1a1a">soup 2048×2048, seed 1</text>
 <text x="267.3" y="469.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B3/S23</tspan></text>
 <text x="462.8" y="469.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">4,096</text>
 <text x="522.0" y="469.1" font-size="10.5" fill="#555555" text-anchor="end">1.12 s</text>
-<line x1="643.47" y1="465.55" x2="803.85" y2="465.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="643.47" cy="465.55" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
-<circle cx="803.85" cy="465.55" r="4.2" fill="#D55E00"/>
-<text x="811.9" y="469.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">42×</text>
-<text x="635.5" y="469.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.7×</text>
+<line x1="647.47" y1="465.55" x2="806.20" y2="465.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="647.47" cy="465.55" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
+<circle cx="806.20" cy="465.55" r="4.2" fill="#D55E00"/>
+<text x="814.2" y="469.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">44×</text>
+<text x="639.5" y="469.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
 <text x="24.0" y="484.6" font-size="10.5" fill="#1a1a1a">soup 512×512, seed 2</text>
 <text x="267.3" y="484.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B03/S23</tspan></text>
 <text x="462.8" y="484.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">4,096</text>
 <text x="522.0" y="484.6" font-size="10.5" fill="#555555" text-anchor="end">2.52 s</text>
-<line x1="679.98" y1="481.05" x2="875.71" y2="481.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="679.98" cy="481.05" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
-<circle cx="875.71" cy="481.05" r="4.2" fill="#D55E00"/>
-<text x="883.7" y="484.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">144×</text>
-<text x="672.0" y="484.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.1×</text>
+<line x1="686.01" y1="481.05" x2="878.06" y2="481.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="686.01" cy="481.05" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
+<circle cx="878.06" cy="481.05" r="4.2" fill="#D55E00"/>
+<text x="886.1" y="484.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">150×</text>
+<text x="678.0" y="484.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.7×</text>
 <text x="24.0" y="500.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">metapixel-galaxy.mc</tspan></text>
 <text x="267.3" y="500.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B3/S23</tspan></text>
 <text x="462.8" y="500.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,777,216</text>
 <text x="522.0" y="500.1" font-size="10.5" fill="#555555" text-anchor="end">705.2 ms</text>
-<line x1="660.50" y1="496.55" x2="666.77" y2="496.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="660.50" cy="496.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="666.77" cy="496.55" r="4.2" fill="#CC79A7"/>
+<line x1="659.44" y1="496.55" x2="666.82" y2="496.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="659.44" cy="496.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="666.82" cy="496.55" r="4.2" fill="#CC79A7"/>
 <text x="674.8" y="500.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">4.1×</text>
-<text x="652.5" y="500.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.7×</text>
+<text x="651.4" y="500.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.6×</text>
 <text x="24.0" y="515.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Unit-Life-Cell-512x512.rle</tspan></text>
 <text x="267.3" y="515.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B3/S23</tspan></text>
 <text x="462.8" y="515.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">16,777,216</text>
 <text x="522.0" y="515.6" font-size="10.5" fill="#555555" text-anchor="end">48.7 ms</text>
-<line x1="635.80" y1="512.05" x2="641.66" y2="512.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="635.80" cy="512.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="641.66" cy="512.05" r="4.2" fill="#CC79A7"/>
-<text x="649.7" y="515.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.7×</text>
-<text x="627.8" y="515.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.4×</text>
+<line x1="633.44" y1="512.05" x2="643.91" y2="512.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="633.44" cy="512.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="643.91" cy="512.05" r="4.2" fill="#CC79A7"/>
+<text x="651.9" y="515.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.8×</text>
+<text x="625.4" y="515.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×</text>
 <text x="24.0" y="531.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">catacryst.mc</tspan></text>
 <text x="267.3" y="531.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B3/S23</tspan></text>
 <text x="462.8" y="531.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="531.1" font-size="10.5" fill="#555555" text-anchor="end">428.3 ms</text>
-<line x1="640.97" y1="527.55" x2="658.28" y2="527.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="658.28" cy="527.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="640.97" cy="527.55" r="4.2" fill="#CC79A7"/>
-<text x="666.3" y="531.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.5×</text>
-<text x="633.0" y="531.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.6×</text>
+<line x1="641.37" y1="527.55" x2="659.21" y2="527.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="659.21" cy="527.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="641.37" cy="527.55" r="4.2" fill="#CC79A7"/>
+<text x="667.2" y="531.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.6×</text>
+<text x="633.4" y="531.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.6×</text>
 <text x="24.0" y="546.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">mosquito5.mc</tspan></text>
 <text x="267.3" y="546.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B3/S23</tspan></text>
 <text x="462.8" y="546.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="546.6" font-size="10.5" fill="#555555" text-anchor="end">1.31 s</text>
-<line x1="646.16" y1="543.05" x2="657.19" y2="543.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="657.19" cy="543.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="646.16" cy="543.05" r="4.2" fill="#CC79A7"/>
-<text x="665.2" y="546.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.5×</text>
-<text x="638.2" y="546.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
+<line x1="647.10" y1="543.05" x2="658.02" y2="543.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="658.02" cy="543.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="647.10" cy="543.05" r="4.2" fill="#CC79A7"/>
+<text x="666.0" y="546.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.5×</text>
+<text x="639.1" y="546.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
 <text x="24.0" y="562.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">binary-counter-and-iterated-log-gun.rle</tspan></text>
 <text x="267.3" y="562.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B017/S01</tspan></text>
 <text x="462.8" y="562.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="562.1" font-size="10.5" fill="#555555" text-anchor="end">16.86 s</text>
-<line x1="1061.78" y1="558.55" x2="1069.62" y2="558.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="1069.62" cy="558.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="1061.78" cy="558.55" r="4.2" fill="#CC79A7"/>
-<text x="1077.6" y="562.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3,951×</text>
-<text x="1053.8" y="562.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3,456×</text>
+<line x1="1058.08" y1="558.55" x2="1064.86" y2="558.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="1064.86" cy="558.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="1058.08" cy="558.55" r="4.2" fill="#CC79A7"/>
+<text x="1072.9" y="562.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3,643×</text>
+<text x="1050.1" y="562.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3,245×</text>
 <text x="24.0" y="577.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">b026s1-unidimensional-spaceships.rle</tspan></text>
 <text x="267.3" y="577.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B026/S1</tspan></text>
 <text x="462.8" y="577.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="577.6" font-size="10.5" fill="#555555" text-anchor="end">9.07 s</text>
-<line x1="663.59" y1="574.05" x2="810.09" y2="574.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="663.59" cy="574.05" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
-<circle cx="810.09" cy="574.05" r="4.2" fill="#D55E00"/>
-<text x="818.1" y="577.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">47×</text>
-<text x="655.6" y="577.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.9×</text>
+<line x1="664.51" y1="574.05" x2="809.90" y2="574.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="664.51" cy="574.05" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
+<circle cx="809.90" cy="574.05" r="4.2" fill="#D55E00"/>
+<text x="817.9" y="577.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">47×</text>
+<text x="656.5" y="577.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.9×</text>
 <text x="24.0" y="593.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">mortality.rle</tspan></text>
 <text x="267.3" y="593.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B0124/S025</tspan></text>
 <text x="462.8" y="593.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="593.1" font-size="10.5" fill="#555555" text-anchor="end">8.11 s</text>
-<line x1="637.31" y1="589.55" x2="785.13" y2="589.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="637.31" cy="589.55" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
-<circle cx="785.13" cy="589.55" r="4.2" fill="#D55E00"/>
-<text x="793.1" y="593.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">31×</text>
-<text x="629.3" y="593.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.5×</text>
+<line x1="634.70" y1="589.55" x2="783.45" y2="589.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="634.70" cy="589.55" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
+<circle cx="783.45" cy="589.55" r="4.2" fill="#D55E00"/>
+<text x="791.5" y="593.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">30×</text>
+<text x="626.7" y="593.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.4×</text>
 <text x="24.0" y="608.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">knightwise-linear-replicator.rle</tspan></text>
 <text x="267.3" y="608.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#009E73">B02346/S023</tspan></text>
 <text x="462.8" y="608.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="608.6" font-size="10.5" fill="#555555" text-anchor="end">1.08 s</text>
-<line x1="1074.86" y1="605.05" x2="1088.16" y2="605.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="1088.16" cy="605.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="1074.86" cy="605.05" r="4.2" fill="#CC79A7"/>
-<text x="1096.2" y="608.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5,423×</text>
-<text x="1066.9" y="608.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">4,321×</text>
+<line x1="1073.94" y1="605.05" x2="1078.22" y2="605.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="1078.22" cy="605.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="1073.94" cy="605.05" r="4.2" fill="#CC79A7"/>
+<text x="1086.2" y="608.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">4,577×</text>
+<text x="1065.9" y="608.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">4,254×</text>
 <line x1="24.00" y1="612.80" x2="1124.00" y2="612.80" stroke="#8c8c8c" stroke-width="0.8"/>
-<text x="24.0" y="627.3" font-size="11" fill="#555555">Self-replicating loops and constructors: rule tables with an embedded network (bench-xl)</text>
+<text x="24.0" y="627.3" font-size="11" fill="#555555">Self-replicating loops and constructors: rule tables, most with an embedded network (bench-xl)</text>
 <text x="24.0" y="645.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Evoloop-finite.rle</tspan></text>
 <text x="267.3" y="645.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Evoloop-finite</tspan></text>
 <text x="462.8" y="645.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="645.1" font-size="10.5" fill="#555555" text-anchor="end">21.61 s</text>
-<line x1="599.74" y1="641.55" x2="810.60" y2="641.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="599.74" cy="641.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="810.60" cy="641.55" r="4.2" fill="#D55E00"/>
-<text x="818.6" y="645.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">47×</text>
-<text x="591.7" y="645.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.3×</text>
+<line x1="591.52" y1="641.55" x2="810.48" y2="641.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="591.52" cy="641.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="810.48" cy="641.55" r="4.2" fill="#D55E00"/>
+<text x="818.5" y="645.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">47×</text>
+<text x="583.5" y="645.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.1×</text>
 <text x="24.0" y="660.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Tempesti-Loop.rle</tspan></text>
 <text x="267.3" y="660.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Tempesti</tspan></text>
 <text x="462.8" y="660.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="660.6" font-size="10.5" fill="#555555" text-anchor="end">459.5 ms</text>
-<circle cx="646.56" cy="657.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="647.16" cy="657.05" r="4.2" fill="#CC79A7"/>
-<text x="655.2" y="660.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
+<line x1="638.34" y1="657.05" x2="640.39" y2="657.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="640.39" cy="657.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="638.34" cy="657.05" r="4.2" fill="#CC79A7"/>
+<text x="648.4" y="660.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.6×</text>
+<text x="630.3" y="660.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.5×</text>
 <text x="24.0" y="676.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Devore-rep.rle</tspan></text>
 <text x="267.3" y="676.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Devore</tspan></text>
 <text x="462.8" y="676.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="676.1" font-size="10.5" fill="#555555" text-anchor="end">301.0 ms</text>
-<line x1="604.39" y1="672.55" x2="607.29" y2="672.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="607.29" cy="672.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="604.39" cy="672.55" r="4.2" fill="#CC79A7"/>
-<text x="615.3" y="676.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.5×</text>
-<text x="596.4" y="676.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.4×</text>
+<line x1="599.90" y1="672.55" x2="603.28" y2="672.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="603.28" cy="672.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="599.90" cy="672.55" r="4.2" fill="#CC79A7"/>
+<text x="611.3" y="676.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.4×</text>
+<text x="591.9" y="676.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.3×</text>
 <text x="24.0" y="691.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Langtons-Loops.rle</tspan></text>
 <text x="267.3" y="691.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Langtons-Loops</tspan></text>
 <text x="462.8" y="691.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="691.6" font-size="10.5" fill="#555555" text-anchor="end">290.0 ms</text>
-<circle cx="645.97" cy="688.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="646.60" cy="688.05" r="4.2" fill="#CC79A7"/>
-<text x="654.6" y="691.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
+<line x1="637.55" y1="688.05" x2="642.60" y2="688.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="637.55" cy="688.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="642.60" cy="688.05" r="4.2" fill="#CC79A7"/>
+<text x="650.6" y="691.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.7×</text>
+<text x="629.6" y="691.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.5×</text>
 <text x="24.0" y="707.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">SDSR-Loop.rle</tspan></text>
 <text x="267.3" y="707.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">SDSR-Loop</tspan></text>
 <text x="462.8" y="707.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">4,096</text>
 <text x="522.0" y="707.1" font-size="10.5" fill="#555555" text-anchor="end">263.7 ms</text>
-<line x1="627.40" y1="703.55" x2="747.62" y2="703.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="627.40" cy="703.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="747.62" cy="703.55" r="4.2" fill="#D55E00"/>
-<text x="755.6" y="707.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">16×</text>
-<text x="619.4" y="707.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.1×</text>
+<line x1="623.93" y1="703.55" x2="748.99" y2="703.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="623.93" cy="703.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="748.99" cy="703.55" r="4.2" fill="#D55E00"/>
+<text x="757.0" y="707.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">17×</text>
+<text x="615.9" y="707.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.0×</text>
 <text x="24.0" y="722.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Banks-IV-constructor.rle</tspan></text>
 <text x="267.3" y="722.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Banks-IV</tspan></text>
 <text x="462.8" y="722.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">4,096</text>
 <text x="522.0" y="722.6" font-size="10.5" fill="#555555" text-anchor="end">150.1 ms</text>
-<line x1="597.23" y1="719.05" x2="688.95" y2="719.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="688.95" cy="719.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="597.23" cy="719.05" r="4.2" fill="#CC79A7"/>
-<text x="697.0" y="722.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.9×</text>
-<text x="589.2" y="722.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.2×</text>
+<line x1="600.32" y1="719.05" x2="684.05" y2="719.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="684.05" cy="719.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="600.32" cy="719.05" r="4.2" fill="#CC79A7"/>
+<text x="692.0" y="722.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">5.5×</text>
+<text x="592.3" y="722.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.3×</text>
 <text x="24.0" y="738.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Goucher-replicator.mc</tspan></text>
 <text x="267.3" y="738.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Codd2</tspan></text>
 <text x="462.8" y="738.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="738.1" font-size="10.5" fill="#555555" text-anchor="end">127.0 ms</text>
-<line x1="616.05" y1="734.55" x2="617.94" y2="734.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="616.05" cy="734.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="617.94" cy="734.55" r="4.2" fill="#CC79A7"/>
-<text x="625.9" y="738.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.8×</text>
-<text x="608.0" y="738.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.7×</text>
+<line x1="603.90" y1="734.55" x2="610.63" y2="734.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="603.90" cy="734.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="610.63" cy="734.55" r="4.2" fill="#CC79A7"/>
+<text x="618.6" y="738.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.6×</text>
+<text x="595.9" y="738.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.4×</text>
 <text x="24.0" y="753.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Banks-II-demo.rle</tspan></text>
 <text x="267.3" y="753.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Banks-II</tspan></text>
 <text x="462.8" y="753.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="753.6" font-size="10.5" fill="#555555" text-anchor="end">97.9 ms</text>
-<line x1="616.63" y1="750.05" x2="619.45" y2="750.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="619.45" cy="750.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="616.63" cy="750.05" r="4.2" fill="#CC79A7"/>
-<text x="627.4" y="753.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.8×</text>
-<text x="608.6" y="753.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.7×</text>
+<circle cx="613.72" cy="750.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="613.91" cy="750.05" r="4.2" fill="#CC79A7"/>
+<text x="621.9" y="753.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.7×</text>
 <text x="24.0" y="769.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Evoloop.rle</tspan></text>
 <text x="267.3" y="769.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Evoloop</tspan></text>
 <text x="462.8" y="769.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">4,096</text>
 <text x="522.0" y="769.1" font-size="10.5" fill="#555555" text-anchor="end">87.2 ms</text>
-<line x1="612.11" y1="765.55" x2="693.04" y2="765.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="612.11" cy="765.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="693.04" cy="765.55" r="4.2" fill="#D55E00"/>
-<text x="701.0" y="769.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">6.4×</text>
-<text x="604.1" y="769.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.6×</text>
+<line x1="608.47" y1="765.55" x2="692.84" y2="765.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="608.47" cy="765.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="692.84" cy="765.55" r="4.2" fill="#D55E00"/>
+<text x="700.8" y="769.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">6.4×</text>
+<text x="600.5" y="769.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.5×</text>
 <text x="24.0" y="784.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">decoder-4bit-demo.rle</tspan></text>
 <text x="267.3" y="784.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Codd</tspan></text>
 <text x="462.8" y="784.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="784.6" font-size="10.5" fill="#555555" text-anchor="end">71.3 ms</text>
-<line x1="611.81" y1="781.05" x2="631.09" y2="781.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="631.09" cy="781.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="611.81" cy="781.05" r="4.2" fill="#CC79A7"/>
-<text x="639.1" y="784.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
-<text x="603.8" y="784.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.6×</text>
+<line x1="608.75" y1="781.05" x2="625.70" y2="781.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="625.70" cy="781.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="608.75" cy="781.05" r="4.2" fill="#CC79A7"/>
+<text x="633.7" y="784.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.0×</text>
+<text x="600.8" y="784.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.5×</text>
 <text x="24.0" y="800.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Perrier-Loop.rle</tspan></text>
 <text x="267.3" y="800.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Perrier</tspan></text>
 <text x="462.8" y="800.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="800.1" font-size="10.5" fill="#555555" text-anchor="end">23.5 ms</text>
-<line x1="633.83" y1="796.55" x2="642.06" y2="796.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="642.06" cy="796.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="633.83" cy="796.55" r="4.2" fill="#CC79A7"/>
-<text x="650.1" y="800.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.7×</text>
-<text x="625.8" y="800.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×</text>
+<line x1="631.02" y1="796.55" x2="638.06" y2="796.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="638.06" cy="796.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="631.02" cy="796.55" r="4.2" fill="#CC79A7"/>
+<text x="646.1" y="800.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.5×</text>
+<text x="623.0" y="800.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
 <text x="24.0" y="815.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Byl-Loop.rle</tspan></text>
 <text x="267.3" y="815.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Byl-Loop</tspan></text>
 <text x="462.8" y="815.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="815.6" font-size="10.5" fill="#555555" text-anchor="end">22.5 ms</text>
-<line x1="626.14" y1="812.05" x2="635.73" y2="812.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="635.73" cy="812.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="626.14" cy="812.05" r="4.2" fill="#CC79A7"/>
-<text x="643.7" y="815.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.4×</text>
-<text x="618.1" y="815.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.0×</text>
+<line x1="621.01" y1="812.05" x2="633.04" y2="812.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="633.04" cy="812.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="621.01" cy="812.05" r="4.2" fill="#CC79A7"/>
+<text x="641.0" y="815.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×</text>
+<text x="613.0" y="815.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.9×</text>
 <line x1="24.00" y1="819.80" x2="1124.00" y2="819.80" stroke="#8c8c8c" stroke-width="0.8"/>
-<text x="24.0" y="834.3" font-size="11" fill="#555555">Other rule tables with an embedded network: wires, particles, lattice gases, worms (bench-xl)</text>
+<text x="24.0" y="834.3" font-size="11" fill="#555555">Other rule tables: wires, particles, lattice gases, worms (bench-xl)</text>
 <text x="24.0" y="852.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">HPP-demo.rle</tspan></text>
 <text x="267.3" y="852.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">HPP</tspan></text>
 <text x="462.8" y="852.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">4,096</text>
 <text x="522.0" y="852.1" font-size="10.5" fill="#555555" text-anchor="end">24.20 s</text>
-<line x1="654.61" y1="848.55" x2="1042.10" y2="848.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="654.61" cy="848.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="1042.10" cy="848.55" r="4.2" fill="#D55E00"/>
-<text x="1050.1" y="852.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2,470×</text>
-<text x="646.6" y="852.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3.3×</text>
+<line x1="913.19" y1="848.55" x2="1053.54" y2="848.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="913.19" cy="848.55" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
+<circle cx="1053.54" cy="848.55" r="4.2" fill="#D55E00"/>
+<text x="1061.5" y="852.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">3,003×</text>
+<text x="905.2" y="852.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">273×</text>
 <text x="24.0" y="867.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">circle-generator.rle</tspan></text>
 <text x="267.3" y="867.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Circle</tspan></text>
 <text x="462.8" y="867.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="867.6" font-size="10.5" fill="#555555" text-anchor="end">7.58 s</text>
-<line x1="608.96" y1="864.05" x2="792.31" y2="864.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="608.96" cy="864.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="792.31" cy="864.05" r="4.2" fill="#D55E00"/>
-<text x="800.3" y="867.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">35×</text>
-<text x="601.0" y="867.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.5×</text>
+<line x1="647.06" y1="864.05" x2="791.82" y2="864.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="647.06" cy="864.05" r="3.8000000000000003" fill="#ffffff" stroke="#E69F00" stroke-width="1.7"/>
+<circle cx="791.82" cy="864.05" r="4.2" fill="#D55E00"/>
+<text x="799.8" y="867.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">34×</text>
+<text x="639.1" y="867.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.9×</text>
 <text x="24.0" y="883.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">worm-1042015.rle</tspan></text>
 <text x="267.3" y="883.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Worm-1042015</tspan></text>
 <text x="462.8" y="883.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="883.1" font-size="10.5" fill="#555555" text-anchor="end">824.8 ms</text>
-<circle cx="640.97" cy="879.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="640.26" cy="879.55" r="4.2" fill="#56B4E9"/>
-<text x="649.0" y="883.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.6×</text>
+<circle cx="637.85" cy="879.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
+<circle cx="637.16" cy="879.55" r="4.2" fill="#56B4E9"/>
+<text x="645.9" y="883.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.5×</text>
 <text x="24.0" y="898.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">WWEJ3HaymanizerReplicator3v2.rle</tspan></text>
 <text x="267.3" y="898.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">WWEJ3</tspan></text>
 <text x="462.8" y="898.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="898.6" font-size="10.5" fill="#555555" text-anchor="end">708.0 ms</text>
-<circle cx="598.85" cy="895.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="598.66" cy="895.05" r="4.2" fill="#CC79A7"/>
-<text x="606.9" y="898.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.3×</text>
+<circle cx="596.17" cy="895.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="595.99" cy="895.05" r="4.2" fill="#CC79A7"/>
+<text x="604.2" y="898.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.2×</text>
 <text x="24.0" y="914.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">primes.mc</tspan></text>
 <text x="267.3" y="914.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">WireWorld</tspan></text>
 <text x="462.8" y="914.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="914.1" font-size="10.5" fill="#555555" text-anchor="end">661.8 ms</text>
-<line x1="623.14" y1="910.55" x2="627.76" y2="910.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="627.76" cy="910.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="623.14" cy="910.55" r="4.2" fill="#CC79A7"/>
-<text x="635.8" y="914.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.1×</text>
-<text x="615.1" y="914.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.9×</text>
+<line x1="621.12" y1="910.55" x2="624.17" y2="910.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="624.17" cy="910.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="621.12" cy="910.55" r="4.2" fill="#CC79A7"/>
+<text x="632.2" y="914.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.0×</text>
+<text x="613.1" y="914.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.9×</text>
 <text x="24.0" y="929.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">worm-1042020.rle</tspan></text>
 <text x="267.3" y="929.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Worm-1042020</tspan></text>
 <text x="462.8" y="929.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="929.6" font-size="10.5" fill="#555555" text-anchor="end">561.7 ms</text>
-<circle cx="617.48" cy="926.05" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="617.86" cy="926.05" r="4.2" fill="#56B4E9"/>
-<text x="625.9" y="929.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.8×</text>
+<line x1="613.12" y1="926.05" x2="614.31" y2="926.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="614.31" cy="926.05" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
+<circle cx="613.12" cy="926.05" r="4.2" fill="#56B4E9"/>
+<text x="622.3" y="929.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.7×</text>
+<text x="605.1" y="929.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.6×</text>
 <text x="24.0" y="945.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">MarkedPrimesComputer.rle</tspan></text>
 <text x="267.3" y="945.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">WireWorldMarked</tspan></text>
 <text x="462.8" y="945.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="945.1" font-size="10.5" fill="#555555" text-anchor="end">289.9 ms</text>
-<line x1="634.36" y1="941.55" x2="636.46" y2="941.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="636.46" cy="941.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="634.36" cy="941.55" r="4.2" fill="#CC79A7"/>
-<text x="644.5" y="945.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.4×</text>
-<text x="626.4" y="945.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.3×</text>
+<line x1="630.65" y1="941.55" x2="631.77" y2="941.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="631.77" cy="941.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="630.65" cy="941.55" r="4.2" fill="#CC79A7"/>
+<text x="639.8" y="945.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.2×</text>
 <text x="24.0" y="960.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">worm-1252121.rle</tspan></text>
 <text x="267.3" y="960.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Worm-1252121</tspan></text>
 <text x="462.8" y="960.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="960.6" font-size="10.5" fill="#555555" text-anchor="end">112.7 ms</text>
-<circle cx="597.80" cy="957.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="598.20" cy="957.05" r="4.2" fill="#CC79A7"/>
-<text x="606.2" y="960.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.3×</text>
+<line x1="594.58" y1="957.05" x2="596.99" y2="957.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="596.99" cy="957.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="594.58" cy="957.05" r="4.2" fill="#CC79A7"/>
+<text x="605.0" y="960.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.2×</text>
 <text x="24.0" y="976.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">worm-1525115.rle</tspan></text>
 <text x="267.3" y="976.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Worm-1525115</tspan></text>
 <text x="462.8" y="976.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="976.1" font-size="10.5" fill="#555555" text-anchor="end">112.1 ms</text>
-<line x1="594.38" y1="972.55" x2="597.02" y2="972.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="597.02" cy="972.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="594.38" cy="972.55" r="4.2" fill="#CC79A7"/>
-<text x="605.0" y="976.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.2×</text>
+<circle cx="590.83" cy="972.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="591.13" cy="972.55" r="4.2" fill="#CC79A7"/>
+<text x="599.1" y="976.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.1×</text>
 <text x="24.0" y="991.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">worm-1040512.rle</tspan></text>
 <text x="267.3" y="991.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Worm-1040512</tspan></text>
 <text x="462.8" y="991.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="991.6" font-size="10.5" fill="#555555" text-anchor="end">105.7 ms</text>
-<line x1="589.85" y1="988.05" x2="593.85" y2="988.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="593.85" cy="988.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="589.85" cy="988.05" r="4.2" fill="#CC79A7"/>
-<text x="601.8" y="991.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.2×</text>
-<text x="581.9" y="991.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.1×</text>
+<line x1="586.63" y1="988.05" x2="588.55" y2="988.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="588.55" cy="988.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="586.63" cy="988.05" r="4.2" fill="#CC79A7"/>
+<text x="596.5" y="991.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.1×</text>
+<text x="578.6" y="991.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.0×</text>
 <text x="24.0" y="1007.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">memoryBackup_12_27_12.mc</tspan></text>
 <text x="267.3" y="1007.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">CompParticles</tspan></text>
 <text x="462.8" y="1007.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="1007.1" font-size="10.5" fill="#555555" text-anchor="end">97.6 ms</text>
-<line x1="605.24" y1="1003.55" x2="608.20" y2="1003.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="608.20" cy="1003.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="605.24" cy="1003.55" r="4.2" fill="#CC79A7"/>
-<text x="616.2" y="1007.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.5×</text>
-<text x="597.2" y="1007.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.4×</text>
+<circle cx="601.77" cy="1003.55" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="602.55" cy="1003.55" r="4.2" fill="#CC79A7"/>
+<text x="610.6" y="1007.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.4×</text>
 <text x="24.0" y="1022.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Herschel-conduit-stamp-collection.rle</tspan></text>
 <text x="267.3" y="1022.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">LifeHistory</tspan></text>
 <text x="462.8" y="1022.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">65,536</text>
 <text x="522.0" y="1022.6" font-size="10.5" fill="#555555" text-anchor="end">82.8 ms</text>
-<line x1="606.03" y1="1019.05" x2="609.18" y2="1019.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="609.18" cy="1019.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
-<circle cx="606.03" cy="1019.05" r="4.2" fill="#CC79A7"/>
-<text x="617.2" y="1022.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.5×</text>
-<text x="598.0" y="1022.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#f1f1f1" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">1.4×</text>
+<circle cx="626.77" cy="1019.05" r="3.8000000000000003" fill="#ffffff" stroke="#CC79A7" stroke-width="1.7"/>
+<circle cx="626.86" cy="1019.05" r="4.2" fill="#CC79A7"/>
+<text x="634.9" y="1022.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">2.1×</text>
 <line x1="24.00" y1="1026.80" x2="1124.00" y2="1026.80" stroke="#8c8c8c" stroke-width="0.8"/>
 <text x="24.0" y="1041.3" font-size="11" fill="#555555">Rule trees, without a network: turmites, ants, emulated block rules (bench-xl)</text>
 <text x="24.0" y="1059.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">LangtonsAnt_LLRR.rle</tspan></text>
 <text x="267.3" y="1059.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">LangtonsAnt_LLRR</tspan></text>
 <text x="462.8" y="1059.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="1059.1" font-size="10.5" fill="#555555" text-anchor="end">2.40 s</text>
-<line x1="758.20" y1="1055.55" x2="759.39" y2="1055.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="759.39" cy="1055.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="758.20" cy="1055.55" r="4.2" fill="#56B4E9"/>
-<text x="767.4" y="1059.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">20×</text>
-<text x="750.2" y="1059.1" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">19×</text>
+<circle cx="755.39" cy="1055.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
+<circle cx="755.62" cy="1055.55" r="4.2" fill="#56B4E9"/>
+<text x="763.6" y="1059.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">19×</text>
 <text x="24.0" y="1074.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">TriangularLangtonsAnt.rle</tspan></text>
 <text x="267.3" y="1074.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">TriTurmite_120010</tspan></text>
 <text x="462.8" y="1074.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="1074.6" font-size="10.5" fill="#555555" text-anchor="end">2.01 s</text>
-<circle cx="757.53" cy="1071.05" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="757.38" cy="1071.05" r="4.2" fill="#56B4E9"/>
-<text x="765.5" y="1074.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">19×</text>
+<line x1="748.59" y1="1071.05" x2="749.98" y2="1071.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="748.59" cy="1071.05" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
+<circle cx="749.98" cy="1071.05" r="4.2" fill="#56B4E9"/>
+<text x="758.0" y="1074.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">17×</text>
+<text x="740.6" y="1074.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">16×</text>
 <text x="24.0" y="1090.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Highway2074575.rle</tspan></text>
 <text x="267.3" y="1090.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">AbsoluteTurmite_1…</tspan></text>
 <text x="462.8" y="1090.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="1090.1" font-size="10.5" fill="#555555" text-anchor="end">1.98 s</text>
-<line x1="755.48" y1="1086.55" x2="757.59" y2="1086.55" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="757.59" cy="1086.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="755.48" cy="1086.55" r="4.2" fill="#56B4E9"/>
-<text x="765.6" y="1090.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">19×</text>
+<circle cx="746.32" cy="1086.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
+<circle cx="746.06" cy="1086.55" r="4.2" fill="#56B4E9"/>
+<text x="754.3" y="1090.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">16×</text>
 <text x="24.0" y="1105.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">Perfectionist.rle</tspan></text>
 <text x="267.3" y="1105.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">AbsoluteTurmite_0…</tspan></text>
 <text x="462.8" y="1105.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="1105.6" font-size="10.5" fill="#555555" text-anchor="end">1.53 s</text>
-<line x1="741.21" y1="1102.05" x2="744.41" y2="1102.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="744.41" cy="1102.05" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="741.21" cy="1102.05" r="4.2" fill="#56B4E9"/>
-<text x="752.4" y="1105.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">15×</text>
+<line x1="724.34" y1="1102.05" x2="732.47" y2="1102.05" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="732.47" cy="1102.05" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
+<circle cx="724.34" cy="1102.05" r="4.2" fill="#56B4E9"/>
+<text x="740.5" y="1105.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12×</text>
+<text x="716.3" y="1105.6" font-size="10" fill="#1a1a1a" text-anchor="end" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">11×</text>
 <text x="24.0" y="1121.1" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">ComputerArt.rle</tspan></text>
 <text x="267.3" y="1121.1" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Turmite_180121020081</tspan></text>
 <text x="462.8" y="1121.1" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="1121.1" font-size="10.5" fill="#555555" text-anchor="end">1.41 s</text>
-<circle cx="730.85" cy="1117.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="730.24" cy="1117.55" r="4.2" fill="#56B4E9"/>
-<text x="738.8" y="1121.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12×</text>
+<line x1="722.75" y1="1117.55" x2="725.18" y2="1117.55" stroke="#8c8c8c" stroke-width="1"/>
+<circle cx="725.18" cy="1117.55" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
+<circle cx="722.75" cy="1117.55" r="4.2" fill="#56B4E9"/>
+<text x="733.2" y="1121.1" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">11×</text>
 <text x="24.0" y="1136.6" font-size="10.5" fill="#1a1a1a"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="9.8">WormTrails.rle</tspan></text>
 <text x="267.3" y="1136.6" font-size="10.5" fill="#1a1a1a"><tspan font-weight="bold" font-style="italic" fill="#0072B2">Turmite_121181121020</tspan></text>
 <text x="462.8" y="1136.6" font-size="10.5" fill="#1a1a1a" text-anchor="end">1,048,576</text>
 <text x="522.0" y="1136.6" font-size="10.5" fill="#555555" text-anchor="end">1.39 s</text>
-<line x1="728.29" y1="1133.05" x2="731.05" y2="1133.05" stroke="#8c8c8c" stroke-width="1"/>
-<circle cx="731.05" cy="1133.05" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
-<circle cx="728.29" cy="1133.05" r="4.2" fill="#56B4E9"/>
-<text x="739.1" y="1136.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12×</text>
+<circle cx="727.75" cy="1133.05" r="3.8000000000000003" fill="#ffffff" stroke="#56B4E9" stroke-width="1.7"/>
+<circle cx="727.50" cy="1133.05" r="4.2" fill="#56B4E9"/>
+<text x="735.7" y="1136.6" font-size="10" fill="#1a1a1a" stroke="#edf3f8" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">12×</text>
 <text x="584.6" y="1156.8" font-size="10" fill="#555555" text-anchor="middle">1×</text>
 <text x="719.4" y="1156.8" font-size="10" fill="#555555" text-anchor="middle">10×</text>
 <text x="854.3" y="1156.8" font-size="10" fill="#555555" text-anchor="middle">10<tspan dy="-3.6" font-size="7.2">2</tspan><tspan dy="3.6">×</tspan></text>
@@ -524,8 +523,8 @@
 <circle cx="458.75" cy="1211.80" r="4.2" fill="#E69F00"/>
 <text x="467.7" y="1215.8" font-size="10.5" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#E69F00">CPU tiles</tspan>, plain cells on the CPU: 64×64 tiles, only strips that changed are stepped</text>
 <circle cx="99.94" cy="1228.80" r="4.2" fill="#56B4E9"/>
-<text x="108.9" y="1232.8" font-size="10.5" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#56B4E9">events</tspan>, plain cells on the CPU for a rule without a compiled network: only cells whose neighbourhood changed</text>
-<circle cx="646.67" cy="1228.80" r="4.2" fill="#D55E00"/>
-<text x="655.7" y="1232.8" font-size="10.5" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#D55E00">GPU tiles</tspan>, plain cells on the GPU: active tiles, 16 generations per dispatch</text>
+<text x="108.9" y="1232.8" font-size="10.5" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#56B4E9">events</tspan>, plain cells on the CPU for a rule it evaluates by lookups: only cells whose neighbourhood changed</text>
+<circle cx="626.26" cy="1228.80" r="4.2" fill="#D55E00"/>
+<text x="635.3" y="1232.8" font-size="10.5" fill="#555555"><tspan font-weight="bold" font-style="italic" fill="#D55E00">GPU tiles</tspan>, plain cells on the GPU: active tiles, 16 generations per dispatch</text>
 <text x="24.0" y="1257.8" font-size="11.5" fill="#555555">With the GPU in the race, <tspan font-weight="bold" font-style="italic" fill="#D55E00">GPU tiles</tspan> finished first in 16 of these cases, the <tspan font-weight="bold" font-style="italic" fill="#CC79A7">recursion</tspan> in 32, <tspan font-weight="bold" font-style="italic" fill="#E69F00">CPU tiles</tspan> in 0 and <tspan font-weight="bold" font-style="italic" fill="#56B4E9">events</tspan> in 8; the median ratio is 2.9× (2.5× with the CPU alone), and 23 cases are ten times as fast or more.</text>
 </svg>
