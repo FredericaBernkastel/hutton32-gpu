@@ -1,0 +1,115 @@
+# research/tools/circuits_vs_lut.py: one row per rule and real pattern at engine level, seconds for 65,536 generations, the CPU alone
+rule	pattern	lookups_s	network_s	adder_s	speedup	adder_over_network	same_state	golly
+Hutton32b	research\patterns\golly-3.2\Hutton32\advanced counter v2 (synchronous ver.).rle	0.4544	0.2629		1.73		true	equal
+Hutton32b	research\patterns\golly-3.2\Hutton32\misc\ring buffer.mc	0.0007	0.0005		1.38		true	equal
+Hutton32b	research\patterns\golly-3.2\Hutton32\misc\ruletable tests.mc	0.0022	0.0003		6.86		true	equal
+Hutton32b	research\patterns\golly-3.2\Life\Oscillators\oscillator-stamp-collection-24Nov2021.rle	0.1061	0.0830		1.28		true	
+Hutton32b	research\patterns\misc\extra\lotr1.ANSI-1M.rle	83.8076	14.3465		5.84		true	
+Hutton32b	research\patterns\misc\serial display (32x32).mc	0.1177	0.1081		1.09		true	equal
+Hutton32	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Hutton-replicator.rle	2.5174	2.5019		1.01		true	equal
+Hutton32	research\patterns\16x16 movie\16x16 movie.mc	0.4247	0.4422		0.96		true	equal
+Hutton32	research\patterns\golly-3.2\Hutton32\misc\deprecated stuff.rle	0.1293	0.0761		1.70		true	equal
+Hutton32	research\patterns\golly-3.2\Hutton32\misc\weird designs\cpu-2.mc	0.0016	0.0004		3.66		true	equal
+Hutton32	research\patterns\golly-3.2\Hutton32\misc\weird designs\full-adder.mc	0.0020	0.0004		4.66		true	equal
+Hutton32	research\patterns\golly-3.2\Hutton32\misc\weird designs\nand.mc	0.0003	0.0003		0.82		true	equal
+Nobili32	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle	0.0763	0.0403		1.89		true	equal
+Nobili32	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon4-auto-retract.rle	0.0337	0.0221		1.53		true	equal
+Nobili32	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\construction-arm-demo.rle	0.0004	0.0001		5.83		true	equal
+Nobili32	research\out\bench-xl\Self-Rep\JvN\NP-mutation.rle	0.0295	0.0312		0.95		true	equal
+Nobili32	research\patterns\Self-Rep\JvN\codon4-auto-retract.rle	0.0341	0.0220		1.55		true	
+Nobili32	research\patterns\golly-3.2\Hutton32\misc\weird designs\4bit.mc	0.0014	0.0003		4.77		true	equal
+JvN29	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\read-arm-demo.rle	0.0048	0.0006		7.38		true	equal
+JvN29	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\small-JvN-self-replicator.rle	1.4645	1.5494		0.95		true	equal
+JvN29	research\patterns\Self-Rep\JvN\cell-coders-demo.rle	0.0015	0.0003		4.29		true	
+JvN29	research\patterns\Self-Rep\JvN\partial-constructor.mc	2.0842	1.2577		1.66		true	equal
+JvN29	research\patterns\Self-Rep\JvN\sphinx-spark.mc	0.0296	0.0252		1.17		true	equal
+JvN29	research\patterns\golly-3.2\Hutton32\misc\weird designs\serial-parallel.mc	0.0003	0.0000		16.82		true	equal
+Banks-I	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-I-demo.rle	0.0009	0.0005		1.92		true	equal
+Banks-I	research\patterns\golly-3.2\Banks\Banks-I-demo.rle	0.0009	0.0004		2.01		true	equal
+Banks-II	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-II-demo.rle	0.0133	0.0147		0.91		true	equal
+Banks-III	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-III-demo.rle	0.0056	0.0061		0.92		true	equal
+Banks-III	research\patterns\golly-3.2\Banks\Banks-III-demo.rle	0.0057	0.0061		0.93		true	equal
+Banks-III	research\patterns\golly-5.1\Self-Rep\Banks\Banks-III-demo.rle	0.0060	0.0066		0.91		true	
+Banks-IV	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-IV-demo.rle	0.0008	0.0003		3.19		true	equal
+Banks-IV	research\out\bench-xl\Self-Rep\Banks\Banks-IV-constructor.rle	0.0373	0.0413		0.90		true	equal
+Banks-IV	research\patterns\golly-5.1\Self-Rep\Banks\Banks-IV-constructor.rle	0.0403	0.0411		0.98		true	
+Blocks_and_Walls	research\patterns\golly-3.2\Blocks_and_Walls\Block Mover.rle	0.0005	0.0006		0.90		true	equal
+Blocks_and_Walls	research\patterns\golly-3.2\Blocks_and_Walls\Evade Blocker.rle	0.0002	0.0003		0.66		true	equal
+Blocks_and_Walls	research\patterns\golly-3.2\Blocks_and_Walls\Generic Detector.rle	0.0003	0.0003		1.11		true	equal
+Blocks_and_Walls	research\patterns\golly-3.2\Blocks_and_Walls\Omniperiodicity.rle	0.0008	0.0009		0.90		true	equal
+Blocks_and_Walls	research\patterns\golly-3.2\Blocks_and_Walls\RudimentaryHeadDetector.rle	0.0005	0.0005		1.03		true	equal
+Byl-Loop	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Byl-Loop.rle	0.0101	0.0115		0.88		true	equal
+Byl-Loop	research\patterns\golly-5.1\Loops\Byl-Loop.rle	0.0104	0.0123		0.84		true	
+Chou-Reggia-1	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-1.rle	0.0062	0.0084		0.74		true	equal
+Chou-Reggia-1	research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-1.rle	0.0068	0.0082		0.83		true	
+Chou-Reggia-2	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-2.rle	0.0048	0.0060		0.81		true	equal
+Chou-Reggia-2	research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-2.rle	0.0051	0.0052		0.99		true	
+Circle	research\patterns\golly-5.1\Other-Rules\circle-generator.rle	5.6628	2.3950		2.36		true	
+Codd	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\clocking-on-demo.rle	0.0004	0.0003		1.29		true	equal
+Codd	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\echo-switch-demo.rle	0.0345	0.0487		0.71		true	equal
+Codd	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\extend-coder-demo.rle	0.0018	0.0021		0.86		true	equal
+Codd	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sheathing-problems.rle	0.0004	0.0003		1.43		true	equal
+Codd	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\signals-demo.rle	0.0004	0.0003		1.42		true	equal
+Codd	research\out\bench-xl\Self-Rep\Codd\decoder-4bit-demo.rle	0.0359	0.0703		0.51		true	equal
+Codd2	research\out\bench-xl\Self-Rep\Codd\Goucher-replicator.mc	0.0817	0.1133		0.72		true	equal
+CompParticles	research\patterns\golly-3.2\particles\OR_loop.mc	0.0002	0.0003		0.73		true	equal
+CompParticles	research\patterns\golly-3.2\particles\countdown.mc	0.0009	0.0004		2.44		true	equal
+CompParticles	research\patterns\golly-3.2\particles\doubled_OR_loop.mc	0.0003	0.0003		0.86		true	equal
+CompParticles	research\patterns\golly-3.2\particles\memory.mc	0.0748	0.0953		0.79		true	equal
+CompParticles	research\patterns\golly-3.2\particles\memoryBackup_12_26_12.mc	0.0675	0.0932		0.72		true	equal
+CompParticles	research\patterns\golly-3.2\particles\memory_block.mc	0.0004	0.0001		7.21		true	equal
+Devore	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-body.rle	0.0021	0.0004		5.28		true	equal
+Devore	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-rep.rle	0.0866	0.1695		0.51		true	equal
+Devore	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\crossover.rle	0.0009	0.0013		0.68		true	equal
+Devore	C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\discriminator.rle	0.0013	0.0028		0.48		true	equal
+Evoloop-finite	research\patterns\golly-5.1\Loops\Evoloop-finite.rle	18.2588	24.2041		0.75		true	
+Evoloop	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop.rle	120.0000	120.0000		1.00			
+HPP	C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo-small.rle	0.0254	0.0273		0.93		true	equal
+HPP	C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo.rle	120.0000	1.3511		88.82		true	
+HPP	research\patterns\golly-5.1\Other-Rules\HPP-demo.rle	120.0000	1.3593		88.28		true	
+Langtons-Loops	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Langtons-Loops.rle	0.1249	0.1755		0.71		true	equal
+Langtons-Loops	research\patterns\golly-5.1\Loops\Langtons-Loops.rle	0.1223	0.1714		0.71		true	
+LifeHistory	C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\two-glider-collisions-lh.rle	0.0211	0.0091		2.31		true	equal
+LifeHistory	C:\Program Files\golly-5.1-win-64bit\Patterns\Super\pure-nonfiller-LifeHistory.rle	0.0029	0.0019		1.51		true	
+LifeHistory	research\patterns\golly-3.2\Life\Signal-Circuitry\Herschel-conduit-stamp-collection.rle	0.0588	0.0412		1.43		true	equal
+MarBlocks-3-rep	C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-3.rle	0.9464	0.0704		13.45		true	
+MarBlocks-5-rep	C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-5.rle	1.7908	0.1144		15.65		true	
+MarBlocks-7-rep	C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-7.rle	0.0128	0.0163		0.78		true	
+MarBlocks3-OT-2x2-minimal	C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-3.rle	0.0792	0.1261		0.63		true	
+MarBlocks5-OT-2x2-minimal	C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-5.rle	0.3186	1.8938		0.17		true	
+Particles	research\patterns\golly-3.2\particles\WallCreator.mc	0.0005	0.0004		1.17		true	equal
+Particles	research\patterns\golly-3.2\particles\adder.mc	0.0005	0.0004		1.28		true	equal
+Particles	research\patterns\golly-3.2\particles\freq4to12.mc	0.0004	0.0004		0.90		true	equal
+Perrier	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Loop.rle	0.0081	0.0201		0.40		true	equal
+Perrier	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Parenthesis-Checker.rle	0.0173	0.0531		0.33		true	equal
+SDSR-Loop	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\SDSR-Loop.rle	120.0000	120.0000		1.00			
+SimpleParticles	research\patterns\golly-3.2\particles\MemoryChip.mc	0.0029	0.0023		1.26		true	equal
+SimpleParticles	research\patterns\golly-3.2\particles\random.mc	0.0061	0.0090		0.68		true	equal
+SimpleParticles	research\patterns\golly-3.2\particles\subtractor.mc	0.0026	0.0019		1.35		true	equal
+SimpleParticles	research\patterns\golly-3.2\particles\virtualMemoryModule.mc	0.0046	0.0046		0.99		true	equal
+Tempesti	C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Tempesti-Loop.rle	0.1759	0.4005		0.44		true	equal
+Tempesti	research\patterns\golly-5.1\Loops\Tempesti-Loop.rle	0.1774	0.3951		0.45		true	
+WireWorld	C:\Program Files\golly-5.1-win-64bit\Patterns\WireWorld\primes.mc	0.1197	0.1364		0.88		true	equal
+WireWorld	research\patterns\golly-3.2\WireWorld\3-xor.mc	0.0002	0.0000		26.13		true	equal
+WireWorldMarked	research\patterns\golly-3.2\Turmites\WireWoldMarked\MarkedPrimesComputer.rle	0.1284	0.2052		0.63		true	equal
+Worm-1040512	C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1040512.rle	0.0185	0.0311		0.59		true	equal
+Worm-1042015	C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042015.rle	0.0218	0.0303		0.72		true	equal
+Worm-1042020	C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042020.rle	0.0232	0.0313		0.74		true	equal
+Worm-1252121	C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1252121.rle	0.0183	0.0325		0.56		true	equal
+Worm-1525115	C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1525115.rle	0.0172	0.0320		0.54		true	equal
+WWEJ3	research\patterns\golly-3.2\WWEJ3\WWEJ3HaymanizerBuilder2.rle	0.0390	0.1222		0.32		true	equal
+WWEJ3	research\patterns\golly-3.2\WWEJ3\WWEJ3HaymanizerBuilder3.rle	0.0218	0.0479		0.46		true	equal
+WWEJ3	research\patterns\golly-3.2\WWEJ3\WWEJ3HaymanizerReplicator1.rle	0.0302	0.0966		0.31		true	equal
+WWEJ3	research\patterns\golly-3.2\WWEJ3\WWEJ3HaymanizerReplicator3v2.rle	0.5890	1.2404		0.47		true	equal
+WWEJ3	research\patterns\golly-3.2\WWEJ3\WWEJ3builder.rle	0.0196	0.0959		0.20		true	equal
+WWEJ3	research\patterns\golly-3.2\WWEJ3\WWEJ3spacefiller.rle	0.0077	0.0318		0.24		true	equal
+B3/S23	C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Guns\p148-B29-gun.rle	0.0788	0.1240	0.0497	0.64	0.40	true	equal
+B3/S23	C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\ark1.rle	0.1391	0.0781	0.0327	1.78	0.42	true	equal
+B3/S23	C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\corderships.rle	0.0086	0.0078	0.0034	1.11	0.44	true	equal
+B3/S23	C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-osc-p5-plus.rle	0.0123	0.0116	0.0061	1.06	0.53	true	equal
+B3/S23	research\patterns\life\wedge-grow.mc	0.0592	0.0345	0.0145	1.71	0.42	true	
+B3/S23	research\patterns\sparse\sparse_ulc.mc	0.0284	0.0444	0.0218	0.64	0.49	true	
+B36/S23	C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\HighLife-replicator-spaceship.rle	0.0055	0.0088	0.0044	0.63	0.51	true	equal
+B36/S23	C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\highlife-c98o-spaceship-p1728-gun.rle	0.0312	0.0587	0.0280	0.53	0.48	true	equal
+B3678/S34678	C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Day-and-Night-gun-and-antigun.rle	0.0046	0.0034	0.0027	1.36	0.78	true	equal
+B1357/S1357	C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\replicator.rle	0.0011	0.0004	0.0003	2.70	0.84	true	equal

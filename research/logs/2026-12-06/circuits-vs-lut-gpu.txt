@@ -1,0 +1,1027 @@
+=== 2026-12-07 02:45:10 part gpu, 51 rules
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule Hutton32b --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/ring buffer.mc" --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/ruletable tests.mc" --pattern "C:\git\rust\hutton32-gpu\research\patterns\misc/serial display (32x32).mc" --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/advanced counter v2 (synchronous ver.).rle" --no-cpu
+rule Hutton32b states 32 planes 5 gates 317 kind Hutton32b lut 33554432
+content pattern0 49x15 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/ring buffer.mc
+content pattern1 118x55 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/ruletable tests.mc
+content pattern2 938x1824 C:\git\rust\hutton32-gpu\research\patterns\misc/serial display (32x32).mc
+content pattern3 191x197 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/advanced counter v2 (synchronous ver.).rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (317 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 4.4035e11
+measure gpu network pattern0 4096 shared 1.8292e11
+measure gpu lookups pattern0 4096 plain 7.6012e10
+measure gpu lookups pattern0 4096 shared 2.7784e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 4.3684e11
+measure gpu network pattern1 4096 shared 3.9942e13
+measure gpu lookups pattern1 4096 plain 7.6295e10
+measure gpu lookups pattern1 4096 shared 3.8149e13
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 4.3327e11
+measure gpu network pattern2 4096 shared 2.3157e13
+measure gpu lookups pattern2 4096 plain 7.5775e10
+measure gpu lookups pattern2 4096 shared 2.6086e12
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 4.3449e11
+measure gpu network pattern3 4096 shared 1.8064e11
+measure gpu lookups pattern3 4096 plain 7.5779e10
+measure gpu lookups pattern3 4096 shared 5.7357e10
+agree gpu random true
+measure gpu network random 4096 plain 4.2963e11
+measure gpu network random 4096 shared 1.7998e11
+measure gpu lookups random 4096 plain 4.1966e10
+measure gpu lookups random 4096 shared 1.6552e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule Hutton32 --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/nand.mc" --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/full-adder.mc" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Hutton-replicator.rle" --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/cpu-2.mc" --no-cpu
+rule Hutton32 states 32 planes 5 gates 342 kind Hutton32 lut 33554432
+content pattern0 30x8 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/nand.mc
+content pattern1 90x46 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/full-adder.mc
+content pattern2 3129x4 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Hutton-replicator.rle
+content pattern3 404x402 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/cpu-2.mc
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (342 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 4.3272e11
+measure gpu network pattern0 4096 shared 3.9393e13
+measure gpu lookups pattern0 4096 plain 7.6420e10
+measure gpu lookups pattern0 4096 shared 3.8121e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 4.2829e11
+measure gpu network pattern1 4096 shared 3.8702e13
+measure gpu lookups pattern1 4096 plain 7.6363e10
+measure gpu lookups pattern1 4096 shared 3.7231e12
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 4.3130e11
+measure gpu network pattern2 4096 shared 2.1836e11
+measure gpu lookups pattern2 4096 plain 7.6319e10
+measure gpu lookups pattern2 4096 shared 2.6732e10
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 4.3417e11
+measure gpu network pattern3 4096 shared 3.9700e13
+measure gpu lookups pattern3 4096 plain 7.6208e10
+measure gpu lookups pattern3 4096 shared 3.8688e13
+agree gpu random true
+measure gpu network random 4096 plain 4.1276e11
+measure gpu network random 4096 shared 1.6592e11
+measure gpu lookups random 4096 plain 4.2101e10
+measure gpu lookups random 4096 shared 1.6018e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule Nobili32 --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/4bit.mc" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\construction-arm-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon4-auto-retract.rle" --no-cpu
+rule Nobili32 states 32 planes 5 gates 176 kind Nobili32 lut 33554432
+content pattern0 92x54 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/4bit.mc
+content pattern1 96x110 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\construction-arm-demo.rle
+content pattern2 4096x100 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle
+content pattern3 4096x59 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon4-auto-retract.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (176 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 4.3711e11
+measure gpu network pattern0 4096 shared 3.7988e13
+measure gpu lookups pattern0 4096 plain 7.6382e10
+measure gpu lookups pattern0 4096 shared 1.3910e12
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 4.3314e11
+measure gpu network pattern1 4096 shared 3.8588e13
+measure gpu lookups pattern1 4096 plain 7.6263e10
+measure gpu lookups pattern1 4096 shared 3.9444e13
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 4.3777e11
+measure gpu network pattern2 4096 shared 7.5048e12
+measure gpu lookups pattern2 4096 plain 7.6724e10
+measure gpu lookups pattern2 4096 shared 8.2101e11
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 4.2304e11
+measure gpu network pattern3 4096 shared 7.1059e12
+measure gpu lookups pattern3 4096 plain 7.6552e10
+measure gpu lookups pattern3 4096 shared 7.0805e11
+agree gpu random true
+measure gpu network random 4096 plain 4.2487e11
+measure gpu network random 4096 shared 3.0003e11
+measure gpu lookups random 4096 plain 4.2433e10
+measure gpu lookups random 4096 shared 1.6255e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule JvN29 --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/serial-parallel.mc" --pattern C:\git\rust\hutton32-gpu\research\patterns\Self-Rep\JvN\cell-coders-demo.rle --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\read-arm-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\small-JvN-self-replicator.rle" --no-cpu
+rule JvN29 states 29 planes 5 gates 128 kind JvN29 lut 33554432
+content pattern0 16x11 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/serial-parallel.mc
+content pattern1 60x66 C:\git\rust\hutton32-gpu\research\patterns\Self-Rep\JvN\cell-coders-demo.rle
+content pattern2 124x88 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\read-arm-demo.rle
+content pattern3 4096x21 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\small-JvN-self-replicator.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (128 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.9496e11
+measure gpu network pattern0 4096 shared 4.1478e13
+measure gpu lookups pattern0 4096 plain 7.6898e10
+measure gpu lookups pattern0 4096 shared 4.0563e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 3.9610e11
+measure gpu network pattern1 4096 shared 4.1614e13
+measure gpu lookups pattern1 4096 plain 7.6652e10
+measure gpu lookups pattern1 4096 shared 4.1064e13
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 3.9641e11
+measure gpu network pattern2 4096 shared 4.0509e13
+measure gpu lookups pattern2 4096 plain 7.6665e10
+measure gpu lookups pattern2 4096 shared 5.5323e11
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 3.9627e11
+measure gpu network pattern3 4096 shared 9.0640e12
+measure gpu lookups pattern3 4096 plain 7.6463e10
+measure gpu lookups pattern3 4096 shared 4.2650e10
+agree gpu random true
+measure gpu network random 4096 plain 3.9539e11
+measure gpu network random 4096 shared 3.9966e11
+measure gpu lookups random 4096 plain 4.0056e10
+measure gpu lookups random 4096 shared 1.5123e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Banks-I.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Banks/Banks-I-demo.rle --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-I-demo.rle" --no-cpu
+rule Banks-I states 2 planes 1 gates 8 kind Embedded(0) lut 32
+content pattern0 75x123 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Banks/Banks-I-demo.rle
+content pattern1 75x123 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-I-demo.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (8 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 1.7532e12
+measure gpu network pattern0 4096 shared 4.0432e13
+measure gpu lookups pattern0 4096 plain 3.4484e11
+measure gpu lookups pattern0 4096 shared 3.9087e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 1.7029e12
+measure gpu network pattern1 4096 shared 3.8624e13
+measure gpu lookups pattern1 4096 plain 3.4389e11
+measure gpu lookups pattern1 4096 shared 4.0646e13
+agree gpu random true
+measure gpu network random 4096 plain 1.7454e12
+measure gpu network random 4096 shared 1.8817e12
+measure gpu lookups random 4096 plain 3.4404e11
+measure gpu lookups random 4096 shared 1.2516e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Banks-II.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-II-demo.rle" --no-cpu
+rule Banks-II states 3 planes 2 gates 43 kind Embedded(1) lut 1024
+content pattern0 59x85 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-II-demo.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (43 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 1.2302e12
+measure gpu network pattern0 4096 shared 9.2830e11
+measure gpu lookups pattern0 4096 plain 1.7222e11
+measure gpu lookups pattern0 4096 shared 6.2064e10
+agree gpu random true
+measure gpu network random 4096 plain 1.2238e12
+measure gpu network random 4096 shared 9.1295e11
+measure gpu lookups random 4096 plain 1.7194e11
+measure gpu lookups random 4096 shared 5.8948e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Banks-III.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Banks/Banks-III-demo.rle --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-III-demo.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Self-Rep\Banks\Banks-III-demo.rle --no-cpu
+rule Banks-III states 2 planes 1 gates 92 kind Embedded(2) lut 512
+content pattern0 89x54 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Banks/Banks-III-demo.rle
+content pattern1 89x54 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-III-demo.rle
+content pattern2 89x54 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Self-Rep\Banks\Banks-III-demo.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (92 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 1.2251e12
+measure gpu network pattern0 4096 shared 7.3077e11
+measure gpu lookups pattern0 4096 plain 2.0268e11
+measure gpu lookups pattern0 4096 shared 8.0515e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 1.1919e12
+measure gpu network pattern1 4096 shared 7.1698e11
+measure gpu lookups pattern1 4096 plain 2.1580e11
+measure gpu lookups pattern1 4096 shared 8.2973e10
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 1.1672e12
+measure gpu network pattern2 4096 shared 7.2461e11
+measure gpu lookups pattern2 4096 plain 2.2163e11
+measure gpu lookups pattern2 4096 shared 8.1593e10
+agree gpu random true
+measure gpu network random 4096 plain 1.1960e12
+measure gpu network random 4096 shared 5.4912e11
+measure gpu lookups random 4096 plain 2.2052e11
+measure gpu lookups random 4096 shared 7.7987e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Banks-IV.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-IV-demo.rle" --pattern C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Banks\Banks-IV-constructor.rle --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Self-Rep\Banks\Banks-IV-constructor.rle --no-cpu
+rule Banks-IV states 4 planes 2 gates 121 kind Embedded(3) lut 1024
+content pattern0 93x112 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-IV-demo.rle
+content pattern1 4096x66 C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Banks\Banks-IV-constructor.rle
+content pattern2 4096x66 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Self-Rep\Banks\Banks-IV-constructor.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (121 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 1.0466e12
+measure gpu network pattern0 4096 shared 3.3143e13
+measure gpu lookups pattern0 4096 plain 1.7100e11
+measure gpu lookups pattern0 4096 shared 3.5842e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 1.0403e12
+measure gpu network pattern1 4096 shared 3.7390e13
+measure gpu lookups pattern1 4096 plain 1.7171e11
+measure gpu lookups pattern1 4096 shared 4.0200e12
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 1.0537e12
+measure gpu network pattern2 4096 shared 3.7893e13
+measure gpu lookups pattern2 4096 plain 1.7146e11
+measure gpu lookups pattern2 4096 shared 3.3295e12
+agree gpu random true
+measure gpu network random 4096 plain 1.0524e12
+measure gpu network random 4096 shared 4.7944e11
+measure gpu lookups random 4096 plain 1.6995e11
+measure gpu lookups random 4096 shared 5.9693e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\Blocks_and_Walls.rule --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Evade Blocker.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/RudimentaryHeadDetector.rle --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Generic Detector.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Omniperiodicity.rle --no-cpu
+rule Blocks_and_Walls states 21 planes 5 gates 333 kind Embedded(4) lut 0
+content pattern0 4x14 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Evade Blocker.rle
+content pattern1 13x45 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/RudimentaryHeadDetector.rle
+content pattern2 12x38 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Generic Detector.rle
+content pattern3 17x59 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Omniperiodicity.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (333 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.6449e11
+measure gpu network pattern0 4096 shared 1.3634e13
+measure gpu lookups pattern0 4096 plain 4.5475e10
+measure gpu lookups pattern0 4096 shared 2.0287e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 3.6696e11
+measure gpu network pattern1 4096 shared 3.3584e12
+measure gpu lookups pattern1 4096 plain 4.5711e10
+measure gpu lookups pattern1 4096 shared 1.8577e10
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 3.6545e11
+measure gpu network pattern2 4096 shared 2.4322e13
+measure gpu lookups pattern2 4096 plain 4.5527e10
+measure gpu lookups pattern2 4096 shared 1.9017e10
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 3.5996e11
+measure gpu network pattern3 4096 shared 1.5026e11
+measure gpu lookups pattern3 4096 plain 4.4840e10
+measure gpu lookups pattern3 4096 shared 1.5475e10
+agree gpu random true
+measure gpu network random 4096 plain 3.5430e11
+measure gpu network random 4096 shared 3.8439e12
+measure gpu lookups random 4096 plain 4.5442e10
+measure gpu lookups random 4096 shared 4.2064e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Byl-Loop.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Byl-Loop.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Byl-Loop.rle --no-cpu
+rule Byl-Loop states 6 planes 3 gates 318 kind Embedded(5) lut 32768
+content pattern0 4x4 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Byl-Loop.rle
+content pattern1 4x4 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Byl-Loop.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (318 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 4.8572e11
+measure gpu network pattern0 4096 shared 3.8346e13
+measure gpu lookups pattern0 4096 plain 1.2562e11
+measure gpu lookups pattern0 4096 shared 3.8813e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 4.8489e11
+measure gpu network pattern1 4096 shared 3.8699e13
+measure gpu lookups pattern1 4096 plain 1.2604e11
+measure gpu lookups pattern1 4096 shared 3.9031e13
+agree gpu random true
+measure gpu network random 4096 plain 4.5871e11
+measure gpu network random 4096 shared 1.8260e11
+measure gpu lookups random 4096 plain 1.2421e11
+measure gpu lookups random 4096 shared 4.4362e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Chou-Reggia-1.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-1.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-1.rle --no-cpu
+rule Chou-Reggia-1 states 8 planes 3 gates 484 kind Embedded(6) lut 32768
+content pattern0 4x2 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-1.rle
+content pattern1 4x2 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-1.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (484 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.4345e11
+measure gpu network pattern0 4096 shared 1.6344e12
+measure gpu lookups pattern0 4096 plain 1.2620e11
+measure gpu lookups pattern0 4096 shared 6.9124e11
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 3.4321e11
+measure gpu network pattern1 4096 shared 1.6344e12
+measure gpu lookups pattern1 4096 plain 1.2488e11
+measure gpu lookups pattern1 4096 shared 6.6962e11
+agree gpu random true
+measure gpu network random 4096 plain 3.4313e11
+measure gpu network random 4096 shared 1.9329e12
+measure gpu lookups random 4096 plain 1.2475e11
+measure gpu lookups random 4096 shared 8.1210e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Chou-Reggia-2.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-2.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-2.rle --no-cpu
+rule Chou-Reggia-2 states 8 planes 3 gates 244 kind Embedded(7) lut 32768
+content pattern0 3x2 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-2.rle
+content pattern1 3x2 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-2.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (244 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 5.9585e11
+measure gpu network pattern0 4096 shared 3.8607e13
+measure gpu lookups pattern0 4096 plain 1.2537e11
+measure gpu lookups pattern0 4096 shared 3.9237e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 5.9581e11
+measure gpu network pattern1 4096 shared 3.8882e13
+measure gpu lookups pattern1 4096 plain 1.2558e11
+measure gpu lookups pattern1 4096 shared 3.7959e13
+agree gpu random true
+measure gpu network random 4096 plain 5.9493e11
+measure gpu network random 4096 shared 4.0007e13
+measure gpu lookups random 4096 plain 1.2457e11
+measure gpu lookups random 4096 shared 3.9162e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Circle.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Other-Rules\circle-generator.rle --no-cpu
+rule Circle states 17 planes 5 gates 394 kind Embedded(8) lut 0
+content pattern0 1x1 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Other-Rules\circle-generator.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (394 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.0749e11
+measure gpu network pattern0 4096 shared 3.9225e13
+measure gpu lookups pattern0 4096 plain 4.5114e10
+measure gpu lookups pattern0 4096 shared 1.4874e12
+agree gpu random true
+measure gpu network random 4096 plain 3.0623e11
+measure gpu network random 4096 shared 2.7849e11
+measure gpu lookups random 4096 plain 1.7279e10
+measure gpu lookups random 4096 shared 7.5611e9
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Codd.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\signals-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\clocking-on-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\extend-coder-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sheathing-problems.rle" --no-cpu
+rule Codd states 8 planes 3 gates 540 kind Embedded(9) lut 32768
+content pattern0 27x15 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\signals-demo.rle
+content pattern1 39x20 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\clocking-on-demo.rle
+content pattern2 54x20 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\extend-coder-demo.rle
+content pattern3 99x33 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sheathing-problems.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (540 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.0546e11
+measure gpu network pattern0 4096 shared 3.9357e13
+measure gpu lookups pattern0 4096 plain 1.2570e11
+measure gpu lookups pattern0 4096 shared 3.3278e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 3.0501e11
+measure gpu network pattern1 4096 shared 9.8699e10
+measure gpu lookups pattern1 4096 plain 1.2597e11
+measure gpu lookups pattern1 4096 shared 4.6075e10
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 3.0490e11
+measure gpu network pattern2 4096 shared 9.7497e10
+measure gpu lookups pattern2 4096 plain 1.2600e11
+measure gpu lookups pattern2 4096 shared 4.5173e10
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 3.0576e11
+measure gpu network pattern3 4096 shared 3.9032e13
+measure gpu lookups pattern3 4096 plain 1.2578e11
+measure gpu lookups pattern3 4096 shared 4.0648e13
+agree gpu random true
+measure gpu network random 4096 plain 3.0577e11
+measure gpu network random 4096 shared 2.8287e11
+measure gpu lookups random 4096 plain 1.2423e11
+measure gpu lookups random 4096 shared 1.2815e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Codd2.rule" --pattern C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\Goucher-replicator.mc --no-cpu
+rule Codd2 states 8 planes 3 gates 548 kind Embedded(10) lut 32768
+content pattern0 4096x819 C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\Goucher-replicator.mc
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (548 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 2.9467e11
+measure gpu network pattern0 4096 shared 7.1295e12
+measure gpu lookups pattern0 4096 plain 1.2649e11
+measure gpu lookups pattern0 4096 shared 3.2710e12
+agree gpu random true
+measure gpu network random 4096 plain 2.9500e11
+measure gpu network random 4096 shared 2.5965e11
+measure gpu lookups random 4096 plain 1.2144e11
+measure gpu lookups random 4096 shared 1.2308e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\CompParticles.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/OR_loop.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/doubled_OR_loop.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/countdown.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/memory_block.mc --no-cpu
+rule CompParticles states 9 planes 4 gates 130 kind Embedded(11) lut 0
+content pattern0 19x5 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/OR_loop.mc
+content pattern1 43x6 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/doubled_OR_loop.mc
+content pattern2 46x48 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/countdown.mc
+content pattern3 72x73 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/memory_block.mc
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (130 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 4.6202e11
+measure gpu network pattern0 4096 shared 3.9969e13
+measure gpu lookups pattern0 4096 plain 5.4430e10
+measure gpu lookups pattern0 4096 shared 3.7859e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 4.6197e11
+measure gpu network pattern1 4096 shared 3.4475e13
+measure gpu lookups pattern1 4096 plain 5.4776e10
+measure gpu lookups pattern1 4096 shared 3.9102e13
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 4.6197e11
+measure gpu network pattern2 4096 shared 4.0376e13
+measure gpu lookups pattern2 4096 plain 5.4566e10
+measure gpu lookups pattern2 4096 shared 3.0407e11
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 4.6282e11
+measure gpu network pattern3 4096 shared 4.0109e13
+measure gpu lookups pattern3 4096 plain 5.4328e10
+measure gpu lookups pattern3 4096 shared 3.8916e13
+agree gpu random true
+measure gpu network random 4096 plain 4.6180e11
+measure gpu network random 4096 shared 2.8303e12
+measure gpu lookups random 4096 plain 5.4205e10
+measure gpu lookups random 4096 shared 1.9000e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Devore.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\discriminator.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\crossover.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-body.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-rep.rle" --no-cpu
+rule Devore states 8 planes 3 gates 1075 kind Embedded(12) lut 32768
+content pattern0 79x14 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\discriminator.rle
+content pattern1 25x16 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\crossover.rle
+content pattern2 367x243 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-body.rle
+content pattern3 4096x244 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-rep.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (1075 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 1.6653e11
+measure gpu network pattern0 4096 shared 2.2360e10
+measure gpu lookups pattern0 4096 plain 1.2612e11
+measure gpu lookups pattern0 4096 shared 4.5948e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 1.6802e11
+measure gpu network pattern1 4096 shared 2.2404e10
+measure gpu lookups pattern1 4096 plain 1.2604e11
+measure gpu lookups pattern1 4096 shared 4.5759e10
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 1.6774e11
+measure gpu network pattern2 4096 shared 3.8142e13
+measure gpu lookups pattern2 4096 plain 1.2642e11
+measure gpu lookups pattern2 4096 shared 3.8106e13
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 1.6830e11
+measure gpu network pattern3 4096 shared 8.0625e11
+measure gpu lookups pattern3 4096 plain 1.2624e11
+measure gpu lookups pattern3 4096 shared 1.6258e12
+agree gpu random true
+measure gpu network random 4096 plain 1.6852e11
+measure gpu network random 4096 shared 9.1792e10
+measure gpu lookups random 4096 plain 1.2466e11
+measure gpu lookups random 4096 shared 2.1824e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Evoloop-finite.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Evoloop-finite.rle --no-cpu
+rule Evoloop-finite states 10 planes 4 gates 674 kind Embedded(13) lut 1048576
+content pattern0 628x533 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Evoloop-finite.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (674 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 2.4373e11
+measure gpu network pattern0 4096 shared 1.1031e11
+measure gpu lookups pattern0 4096 plain 9.2577e10
+measure gpu lookups pattern0 4096 shared 5.8400e10
+agree gpu random true
+measure gpu network random 4096 plain 2.4318e11
+measure gpu network random 4096 shared 7.9188e10
+measure gpu lookups random 4096 plain 9.2022e10
+measure gpu lookups random 4096 shared 3.2007e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Evoloop.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop.rle" --no-cpu
+rule Evoloop states 9 planes 4 gates 641 kind Embedded(14) lut 1048576
+content pattern0 17x17 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (641 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 2.5698e11
+measure gpu network pattern0 4096 shared 3.9601e13
+measure gpu lookups pattern0 4096 plain 9.2985e10
+measure gpu lookups pattern0 4096 shared 2.5888e12
+agree gpu random true
+measure gpu network random 4096 plain 2.5721e11
+measure gpu network random 4096 shared 3.9206e13
+measure gpu lookups random 4096 plain 9.3151e10
+measure gpu lookups random 4096 shared 3.9511e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\HPP.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo-small.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Other-Rules\HPP-demo.rle --no-cpu
+rule HPP states 34 planes 6 gates 27 kind Embedded(15) lut 0
+content pattern0 14x10 C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo-small.rle
+content pattern1 256x256 C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo.rle
+content pattern2 256x256 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Other-Rules\HPP-demo.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (27 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.1787e11
+measure gpu network pattern0 4096 shared 5.9449e11
+measure gpu lookups pattern0 4096 plain 6.1725e10
+measure gpu lookups pattern0 4096 shared 2.2294e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 3.1782e11
+measure gpu network pattern1 4096 shared 5.8805e11
+measure gpu lookups pattern1 4096 plain 6.1258e10
+measure gpu lookups pattern1 4096 shared 2.1760e10
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 3.1732e11
+measure gpu network pattern2 4096 shared 5.8458e11
+measure gpu lookups pattern2 4096 plain 6.1037e10
+measure gpu lookups pattern2 4096 shared 2.1732e10
+agree gpu random true
+measure gpu network random 4096 plain 3.1786e11
+measure gpu network random 4096 shared 5.8437e11
+measure gpu lookups random 4096 plain 6.1108e10
+measure gpu lookups random 4096 shared 2.1763e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Langtons-Loops.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Langtons-Loops.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Langtons-Loops.rle --no-cpu
+rule Langtons-Loops states 8 planes 3 gates 758 kind Embedded(16) lut 32768
+content pattern0 15x10 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Langtons-Loops.rle
+content pattern1 15x10 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Langtons-Loops.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (758 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 2.0445e11
+measure gpu network pattern0 4096 shared 4.0921e13
+measure gpu lookups pattern0 4096 plain 1.2586e11
+measure gpu lookups pattern0 4096 shared 3.8950e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 2.0424e11
+measure gpu network pattern1 4096 shared 3.9581e13
+measure gpu lookups pattern1 4096 plain 1.2517e11
+measure gpu lookups pattern1 4096 shared 3.9621e13
+agree gpu random true
+measure gpu network random 4096 plain 2.0467e11
+measure gpu network random 4096 shared 3.8757e13
+measure gpu lookups random 4096 plain 1.2485e11
+measure gpu lookups random 4096 shared 3.9506e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\LifeHistory.rule --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Super\pure-nonfiller-LifeHistory.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\two-glider-collisions-lh.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Life/Signal-Circuitry/Herschel-conduit-stamp-collection.rle --no-cpu
+rule LifeHistory states 7 planes 3 gates 55 kind Embedded(17) lut 134217728
+content pattern0 33x27 C:\Program Files\golly-5.1-win-64bit\Patterns\Super\pure-nonfiller-LifeHistory.rle
+content pattern1 379x375 C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\two-glider-collisions-lh.rle
+content pattern2 571x760 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Life/Signal-Circuitry/Herschel-conduit-stamp-collection.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (55 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 5.9767e11
+measure gpu network pattern0 4096 shared 2.2421e13
+measure gpu lookups pattern0 4096 plain 7.7883e10
+measure gpu lookups pattern0 4096 shared 3.2959e12
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 5.9789e11
+measure gpu network pattern1 4096 shared 3.8221e13
+measure gpu lookups pattern1 4096 plain 7.8024e10
+measure gpu lookups pattern1 4096 shared 3.8840e13
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 5.9668e11
+measure gpu network pattern2 4096 shared 1.3590e12
+measure gpu lookups pattern2 4096 plain 7.8110e10
+measure gpu lookups pattern2 4096 shared 7.2871e10
+agree gpu random true
+measure gpu network random 4096 plain 5.9712e11
+measure gpu network random 4096 shared 1.6962e13
+measure gpu lookups random 4096 plain 4.7913e10
+measure gpu lookups random 4096 shared 1.5556e12
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks-3-rep.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-3.rle" --no-cpu
+rule MarBlocks-3-rep states 3 planes 2 gates 102 kind Embedded(18) lut 262144
+content pattern0 54x55 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-3.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (102 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 9.3713e11
+measure gpu network pattern0 4096 shared 5.1242e11
+measure gpu lookups pattern0 4096 plain 1.0868e11
+measure gpu lookups pattern0 4096 shared 3.8275e10
+agree gpu random true
+measure gpu network random 4096 plain 9.3767e11
+measure gpu network random 4096 shared 5.0852e11
+measure gpu lookups random 4096 plain 1.0873e11
+measure gpu lookups random 4096 shared 3.7606e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks-5-rep.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-5.rle" --no-cpu
+rule MarBlocks-5-rep states 5 planes 3 gates 232 kind Embedded(19) lut 134217728
+content pattern0 54x55 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-5.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (232 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 5.5620e11
+measure gpu network pattern0 4096 shared 2.4330e11
+measure gpu lookups pattern0 4096 plain 7.8230e10
+measure gpu lookups pattern0 4096 shared 2.7404e10
+agree gpu random true
+measure gpu network random 4096 plain 5.5590e11
+measure gpu network random 4096 shared 2.4359e11
+measure gpu lookups random 4096 plain 7.8101e10
+measure gpu lookups random 4096 shared 2.7591e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks-7-rep.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-7.rle" --no-cpu
+rule MarBlocks-7-rep states 7 planes 3 gates 448 kind Embedded(20) lut 134217728
+content pattern0 54x55 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-7.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (448 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.3052e11
+measure gpu network pattern0 4096 shared 1.2339e11
+measure gpu lookups pattern0 4096 plain 7.8437e10
+measure gpu lookups pattern0 4096 shared 2.7630e10
+agree gpu random true
+measure gpu network random 4096 plain 3.3036e11
+measure gpu network random 4096 shared 1.2677e11
+measure gpu lookups random 4096 plain 7.8037e10
+measure gpu lookups random 4096 shared 2.9024e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks3-OT-2x2-minimal.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-3.rle" --no-cpu
+rule MarBlocks3-OT-2x2-minimal states 3 planes 2 gates 172 kind Embedded(21) lut 262144
+content pattern0 458x2 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-3.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (172 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 7.6434e11
+measure gpu network pattern0 4096 shared 3.9271e13
+measure gpu lookups pattern0 4096 plain 1.0861e11
+measure gpu lookups pattern0 4096 shared 4.0240e13
+agree gpu random true
+measure gpu network random 4096 plain 7.6396e11
+measure gpu network random 4096 shared 4.0072e13
+measure gpu lookups random 4096 plain 1.0879e11
+measure gpu lookups random 4096 shared 3.8046e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks5-OT-2x2-minimal.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-5.rle" --no-cpu
+rule MarBlocks5-OT-2x2-minimal states 5 planes 3 gates 5184 kind Embedded(22) lut 134217728
+content pattern0 458x2 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-5.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (5184 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 1.7118e10
+measure gpu network pattern0 4096 shared 7.1645e9
+measure gpu lookups pattern0 4096 plain 7.8620e10
+measure gpu lookups pattern0 4096 shared 4.5905e10
+agree gpu random true
+measure gpu network random 4096 plain 1.7045e10
+measure gpu network random 4096 shared 3.8471e13
+measure gpu lookups random 4096 plain 7.8764e10
+measure gpu lookups random 4096 shared 3.8792e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\MRM.rule --no-cpu
+rule MRM states 4 planes 2 gates 130 kind Embedded(23) lut 262144
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (130 gates) | adder: - | lookups: LUT
+agree gpu random true
+measure gpu network random 4096 plain 8.4644e11
+measure gpu network random 4096 shared 1.9506e13
+measure gpu lookups random 4096 plain 1.0766e11
+measure gpu lookups random 4096 shared 4.3359e12
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\Particles.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/freq4to12.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/WallCreator.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/adder.mc --no-cpu
+rule Particles states 10 planes 4 gates 205 kind Embedded(24) lut 0
+content pattern0 9x96 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/freq4to12.mc
+content pattern1 11x15 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/WallCreator.mc
+content pattern2 56x20 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/adder.mc
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (205 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 4.9139e11
+measure gpu network pattern0 4096 shared 1.8532e13
+measure gpu lookups pattern0 4096 plain 5.4478e10
+measure gpu lookups pattern0 4096 shared 2.3233e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 4.9141e11
+measure gpu network pattern1 4096 shared 3.9864e13
+measure gpu lookups pattern1 4096 plain 5.4252e10
+measure gpu lookups pattern1 4096 shared 4.0465e13
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 4.9155e11
+measure gpu network pattern2 4096 shared 4.0686e13
+measure gpu lookups pattern2 4096 plain 5.4398e10
+measure gpu lookups pattern2 4096 shared 1.9407e11
+agree gpu random true
+measure gpu network random 4096 plain 4.9116e11
+measure gpu network random 4096 shared 2.2395e11
+measure gpu lookups random 4096 plain 5.4334e10
+measure gpu lookups random 4096 shared 1.8624e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Perrier.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Loop.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Parenthesis-Checker.rle" --no-cpu
+rule Perrier states 64 planes 6 gates 1895 kind Embedded(25) lut 0
+content pattern0 15x31 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Loop.rle
+content pattern1 34x376 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Parenthesis-Checker.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (1895 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 7.2164e10
+measure gpu network pattern0 4096 shared 1.0294e10
+measure gpu lookups pattern0 4096 plain 6.0434e10
+measure gpu lookups pattern0 4096 shared 2.2098e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 7.2156e10
+measure gpu network pattern1 4096 shared 2.2720e10
+measure gpu lookups pattern1 4096 plain 6.0470e10
+measure gpu lookups pattern1 4096 shared 5.5058e10
+agree gpu random true
+measure gpu network random 4096 plain 7.1888e10
+measure gpu network random 4096 shared 3.9014e13
+measure gpu lookups random 4096 plain 6.0330e10
+measure gpu lookups random 4096 shared 4.1483e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\SDSR-Loop.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\SDSR-Loop.rle" --no-cpu
+rule SDSR-Loop states 9 planes 4 gates 757 kind Embedded(26) lut 1048576
+content pattern0 15x10 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\SDSR-Loop.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (757 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 2.4260e11
+measure gpu network pattern0 4096 shared 4.1636e13
+measure gpu lookups pattern0 4096 plain 9.3268e10
+measure gpu lookups pattern0 4096 shared 1.7604e12
+agree gpu random true
+measure gpu network random 4096 plain 2.4287e11
+measure gpu network random 4096 shared 3.9916e13
+measure gpu lookups random 4096 plain 9.3391e10
+measure gpu lookups random 4096 shared 3.9690e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\SimpleParticles.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/random.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/subtractor.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/MemoryChip.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/virtualMemoryModule.mc --no-cpu
+rule SimpleParticles states 6 planes 3 gates 62 kind Embedded(27) lut 134217728
+content pattern0 65x35 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/random.mc
+content pattern1 163x131 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/subtractor.mc
+content pattern2 332x242 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/MemoryChip.mc
+content pattern3 256x261 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/virtualMemoryModule.mc
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (62 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 7.0209e11
+measure gpu network pattern0 4096 shared 4.9608e11
+measure gpu lookups pattern0 4096 plain 7.8744e10
+measure gpu lookups pattern0 4096 shared 2.7774e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 6.9940e11
+measure gpu network pattern1 4096 shared 8.9059e11
+measure gpu lookups pattern1 4096 plain 7.8235e10
+measure gpu lookups pattern1 4096 shared 3.7283e10
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 7.0011e11
+measure gpu network pattern2 4096 shared 1.0525e12
+measure gpu lookups pattern2 4096 plain 7.8175e10
+measure gpu lookups pattern2 4096 shared 6.0911e10
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 7.0089e11
+measure gpu network pattern3 4096 shared 7.4225e11
+measure gpu lookups pattern3 4096 plain 7.8103e10
+measure gpu lookups pattern3 4096 shared 4.0556e10
+agree gpu random true
+measure gpu network random 4096 plain 6.9969e11
+measure gpu network random 4096 shared 4.9846e11
+measure gpu lookups random 4096 plain 7.7371e10
+measure gpu lookups random 4096 shared 2.7329e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Tempesti.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Tempesti-Loop.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Tempesti-Loop.rle --no-cpu
+rule Tempesti states 10 planes 4 gates 3287 kind Embedded(28) lut 0
+content pattern0 22x22 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Tempesti-Loop.rle
+content pattern1 22x22 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Tempesti-Loop.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (3287 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 2.0923e10
+measure gpu network pattern0 4096 shared 5.0471e9
+measure gpu lookups pattern0 4096 plain 5.4278e10
+measure gpu lookups pattern0 4096 shared 1.9060e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 2.0786e10
+measure gpu network pattern1 4096 shared 5.0186e9
+measure gpu lookups pattern1 4096 plain 5.4274e10
+measure gpu lookups pattern1 4096 shared 1.9052e10
+agree gpu random true
+measure gpu network random 4096 plain 2.0989e10
+measure gpu network random 4096 shared 2.1888e11
+measure gpu lookups random 4096 plain 5.3636e10
+measure gpu lookups random 4096 shared 3.9846e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\WireWorld.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WireWorld/3-xor.mc --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\WireWorld\primes.mc" --no-cpu
+rule WireWorld states 4 planes 2 gates 41 kind Embedded(29) lut 262144
+content pattern0 26x28 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WireWorld/3-xor.mc
+content pattern1 568x903 C:\Program Files\golly-5.1-win-64bit\Patterns\WireWorld\primes.mc
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (41 gates) | adder: - | lookups: LUT
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 9.2984e11
+measure gpu network pattern0 4096 shared 3.9639e13
+measure gpu lookups pattern0 4096 plain 1.0866e11
+measure gpu lookups pattern0 4096 shared 3.8232e13
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 9.1331e11
+measure gpu network pattern1 4096 shared 1.0828e12
+measure gpu lookups pattern1 4096 plain 1.0697e11
+measure gpu lookups pattern1 4096 shared 6.3397e10
+agree gpu random true
+measure gpu network random 4096 plain 9.1307e11
+measure gpu network random 4096 shared 7.0765e11
+measure gpu lookups random 4096 plain 5.2243e10
+measure gpu lookups random 4096 shared 1.9749e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\WireWorldMarked.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Turmites/WireWoldMarked/MarkedPrimesComputer.rle --no-cpu
+rule WireWorldMarked states 22 planes 5 gates 110 kind Embedded(30) lut 0
+content pattern0 568x902 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Turmites/WireWoldMarked/MarkedPrimesComputer.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (110 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.7792e11
+measure gpu network pattern0 4096 shared 4.5722e11
+measure gpu lookups pattern0 4096 plain 4.6136e10
+measure gpu lookups pattern0 4096 shared 3.3409e10
+agree gpu random true
+measure gpu network random 4096 plain 3.6777e11
+measure gpu network random 4096 shared 2.8457e11
+measure gpu lookups random 4096 plain 4.5818e10
+measure gpu lookups random 4096 shared 1.5718e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1040512.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1040512.rle" --no-cpu
+rule Worm-1040512 states 17 planes 5 gates 272 kind Embedded(31) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1040512.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (272 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.7839e11
+measure gpu network pattern0 4096 shared 4.1122e13
+measure gpu lookups pattern0 4096 plain 4.5777e10
+measure gpu lookups pattern0 4096 shared 4.1303e13
+agree gpu random true
+measure gpu network random 4096 plain 3.7207e11
+measure gpu network random 4096 shared 3.9880e13
+measure gpu lookups random 4096 plain 4.5781e10
+measure gpu lookups random 4096 shared 4.0649e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1042015.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042015.rle" --no-cpu
+rule Worm-1042015 states 17 planes 5 gates 259 kind Embedded(32) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042015.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (259 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.7058e11
+measure gpu network pattern0 4096 shared 3.5622e13
+measure gpu lookups pattern0 4096 plain 4.5956e10
+measure gpu lookups pattern0 4096 shared 3.6120e13
+agree gpu random true
+measure gpu network random 4096 plain 3.6319e11
+measure gpu network random 4096 shared 4.0438e13
+measure gpu lookups random 4096 plain 4.5732e10
+measure gpu lookups random 4096 shared 4.0886e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1042020.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042020.rle" --no-cpu
+rule Worm-1042020 states 17 planes 5 gates 263 kind Embedded(33) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042020.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (263 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.7656e11
+measure gpu network pattern0 4096 shared 3.9231e13
+measure gpu lookups pattern0 4096 plain 4.5930e10
+measure gpu lookups pattern0 4096 shared 3.9313e13
+agree gpu random true
+measure gpu network random 4096 plain 3.6766e11
+measure gpu network random 4096 shared 4.0103e13
+measure gpu lookups random 4096 plain 4.5783e10
+measure gpu lookups random 4096 shared 4.0190e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1252121.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1252121.rle" --no-cpu
+rule Worm-1252121 states 17 planes 5 gates 265 kind Embedded(34) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1252121.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (265 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.8965e11
+measure gpu network pattern0 4096 shared 4.1042e13
+measure gpu lookups pattern0 4096 plain 4.5807e10
+measure gpu lookups pattern0 4096 shared 3.9438e13
+agree gpu random true
+measure gpu network random 4096 plain 3.7699e11
+measure gpu network random 4096 shared 4.2087e13
+measure gpu lookups random 4096 plain 4.5804e10
+measure gpu lookups random 4096 shared 4.0124e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1525115.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1525115.rle" --no-cpu
+rule Worm-1525115 states 17 planes 5 gates 245 kind Embedded(35) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1525115.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (245 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 3.8182e11
+measure gpu network pattern0 4096 shared 4.1297e13
+measure gpu lookups pattern0 4096 plain 4.5947e10
+measure gpu lookups pattern0 4096 shared 3.9095e13
+agree gpu random true
+measure gpu network random 4096 plain 3.7276e11
+measure gpu network random 4096 shared 4.1014e13
+measure gpu lookups random 4096 plain 4.5930e10
+measure gpu lookups random 4096 shared 3.9730e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-complement.rule" --no-cpu
+rule Worm-complement states 17 planes 5 gates 41 kind Embedded(36) lut 0
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (41 gates) | adder: - | lookups: rule tree
+agree gpu random true
+measure gpu network random 4096 plain 4.5724e11
+measure gpu network random 4096 shared 3.1770e13
+measure gpu lookups random 4096 plain 4.6031e10
+measure gpu lookups random 4096 shared 3.8682e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\WWEJ3.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3spacefiller.rle --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3builder.rle --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator3v2.rle --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator1.rle --no-cpu
+rule WWEJ3 states 18 planes 5 gates 4210 kind Embedded(37) lut 0
+content pattern0 50x20 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3spacefiller.rle
+content pattern1 227x275 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3builder.rle
+content pattern2 3183x12 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator3v2.rle
+content pattern3 4096x100 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator1.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: circuit (4210 gates) | adder: - | lookups: rule tree
+agree gpu pattern0 true
+measure gpu network pattern0 4096 plain 8.8980e9
+measure gpu network pattern0 4096 shared 1.7041e9
+measure gpu lookups pattern0 4096 plain 4.3114e10
+measure gpu lookups pattern0 4096 shared 1.2476e10
+agree gpu pattern1 true
+measure gpu network pattern1 4096 plain 8.9282e9
+measure gpu network pattern1 4096 shared 8.1004e9
+measure gpu lookups pattern1 4096 plain 4.5902e10
+measure gpu lookups pattern1 4096 shared 4.8298e10
+agree gpu pattern2 true
+measure gpu network pattern2 4096 plain 8.8916e9
+measure gpu network pattern2 4096 shared 3.0983e9
+measure gpu lookups pattern2 4096 plain 4.5415e10
+measure gpu lookups pattern2 4096 shared 2.0059e10
+agree gpu pattern3 true
+measure gpu network pattern3 4096 plain 8.9093e9
+measure gpu network pattern3 4096 shared 4.2660e10
+measure gpu lookups pattern3 4096 plain 4.5798e10
+measure gpu lookups pattern3 4096 shared 4.1805e11
+agree gpu random true
+measure gpu network random 4096 plain 8.8997e9
+measure gpu network random 4096 shared 3.9271e13
+measure gpu lookups random 4096 plain 4.6111e10
+measure gpu lookups random 4096 shared 3.7671e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B3/S23 --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\ark1.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\life\wedge-grow.mc --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\corderships.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-osc-p5-plus.rle" --no-cpu
+rule B3/S23 states 2 planes 1 gates 25 kind Embedded(46) lut 512
+content pattern0 32x29 C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\ark1.rle
+content pattern1 4096x4096 C:\git\rust\hutton32-gpu\research\patterns\life\wedge-grow.mc
+content pattern2 244x255 C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\corderships.rle
+content pattern3 343x232 C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-osc-p5-plus.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: LUT
+agree gpu pattern0 true
+agree gpu adder pattern0 true
+measure gpu network pattern0 4096 plain 1.4454e12
+measure gpu network pattern0 4096 shared 2.7743e13
+measure gpu adder pattern0 4096 plain 1.4407e12
+measure gpu adder pattern0 4096 shared 2.8050e13
+measure gpu lookups pattern0 4096 plain 2.2313e11
+measure gpu lookups pattern0 4096 shared 1.1453e12
+agree gpu pattern1 true
+agree gpu adder pattern1 true
+measure gpu network pattern1 4096 plain 1.4421e12
+measure gpu network pattern1 4096 shared 3.9396e13
+measure gpu adder pattern1 4096 plain 1.4368e12
+measure gpu adder pattern1 4096 shared 4.0913e13
+measure gpu lookups pattern1 4096 plain 2.2281e11
+measure gpu lookups pattern1 4096 shared 4.1137e13
+agree gpu pattern2 true
+agree gpu adder pattern2 true
+measure gpu network pattern2 4096 plain 1.4373e12
+measure gpu network pattern2 4096 shared 2.2895e13
+measure gpu adder pattern2 4096 plain 1.4438e12
+measure gpu adder pattern2 4096 shared 1.9527e13
+measure gpu lookups pattern2 4096 plain 2.2332e11
+measure gpu lookups pattern2 4096 shared 2.2742e11
+agree gpu pattern3 true
+agree gpu adder pattern3 true
+measure gpu network pattern3 4096 plain 1.4429e12
+measure gpu network pattern3 4096 shared 1.5220e12
+measure gpu adder pattern3 4096 plain 1.4452e12
+measure gpu adder pattern3 4096 shared 1.4886e12
+measure gpu lookups pattern3 4096 plain 2.2384e11
+measure gpu lookups pattern3 4096 shared 2.0027e11
+agree gpu random true
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4410e12
+measure gpu network random 4096 shared 2.5014e13
+measure gpu adder random 4096 plain 1.4351e12
+measure gpu adder random 4096 shared 2.2994e13
+measure gpu lookups random 4096 plain 2.2349e11
+measure gpu lookups random 4096 shared 1.8677e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B0/S8 --no-cpu
+rule B0/S8 states 2 planes 1 gates 15 kind Embedded(38) lut 512
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: LUT
+agree gpu random true
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4341e12
+measure gpu network random 4096 shared 1.3451e12
+measure gpu adder random 4096 plain 1.4422e12
+measure gpu adder random 4096 shared 8.2729e11
+measure gpu lookups random 4096 plain 2.2261e11
+measure gpu lookups random 4096 shared 7.8062e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B03/S23 --no-cpu
+rule B03/S23 states 2 planes 1 gates 65 kind LifeLike(502, 499, Moore) lut 512
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: -
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4404e12
+measure gpu network random 4096 shared 9.8049e11
+measure gpu adder random 4096 plain 1.4339e12
+measure gpu adder random 4096 shared 9.1544e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B0123478/S01234678 --no-cpu
+rule B0123478/S01234678 states 2 planes 1 gates 25 kind Embedded(46) lut 512
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: LUT
+agree gpu random true
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4400e12
+measure gpu network random 4096 shared 2.5970e13
+measure gpu adder random 4096 plain 1.4397e12
+measure gpu adder random 4096 shared 2.2927e13
+measure gpu lookups random 4096 plain 2.2381e11
+measure gpu lookups random 4096 shared 1.9003e11
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B0/S --no-cpu
+rule B0/S states 2 planes 1 gates 8 kind Embedded(39) lut 512
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: -
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4394e12
+measure gpu network random 4096 shared 3.9845e13
+measure gpu adder random 4096 plain 1.4420e12
+measure gpu adder random 4096 shared 4.1006e13
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B0125/S0135 --no-cpu
+rule B0125/S0135 states 2 planes 1 gates 30 kind Embedded(42) lut 512
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: -
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4416e12
+measure gpu network random 4096 shared 3.1096e12
+measure gpu adder random 4096 plain 1.4340e12
+measure gpu adder random 4096 shared 2.4946e12
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B36/S23 --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\HighLife-replicator-spaceship.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\highlife-c98o-spaceship-p1728-gun.rle" --no-cpu
+rule B36/S23 states 2 planes 1 gates 25 kind Embedded(45) lut 512
+content pattern0 588x601 C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\HighLife-replicator-spaceship.rle
+content pattern1 583x546 C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\highlife-c98o-spaceship-p1728-gun.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: LUT
+agree gpu pattern0 true
+agree gpu adder pattern0 true
+measure gpu network pattern0 4096 plain 1.4400e12
+measure gpu network pattern0 4096 shared 2.7928e13
+measure gpu adder pattern0 4096 plain 1.4364e12
+measure gpu adder pattern0 4096 shared 2.7734e13
+measure gpu lookups pattern0 4096 plain 2.2339e11
+measure gpu lookups pattern0 4096 shared 2.2951e12
+agree gpu pattern1 true
+agree gpu adder pattern1 true
+measure gpu network pattern1 4096 plain 1.4432e12
+measure gpu network pattern1 4096 shared 1.4446e12
+measure gpu adder pattern1 4096 plain 1.4361e12
+measure gpu adder pattern1 4096 shared 1.1728e12
+measure gpu lookups pattern1 4096 plain 2.2313e11
+measure gpu lookups pattern1 4096 shared 9.1973e10
+agree gpu random true
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4386e12
+measure gpu network random 4096 shared 2.6310e13
+measure gpu adder random 4096 plain 1.4364e12
+measure gpu adder random 4096 shared 2.2841e13
+measure gpu lookups random 4096 plain 2.2388e11
+measure gpu lookups random 4096 shared 1.6436e12
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B3678/S34678 --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Day-and-Night-gun-and-antigun.rle" --no-cpu
+rule B3678/S34678 states 2 planes 1 gates 24 kind Embedded(44) lut 512
+content pattern0 107x80 C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Day-and-Night-gun-and-antigun.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: LUT
+agree gpu pattern0 true
+agree gpu adder pattern0 true
+measure gpu network pattern0 4096 plain 1.4414e12
+measure gpu network pattern0 4096 shared 1.3927e12
+measure gpu adder pattern0 4096 plain 1.4360e12
+measure gpu adder pattern0 4096 shared 1.0551e12
+measure gpu lookups pattern0 4096 plain 2.2330e11
+measure gpu lookups pattern0 4096 shared 8.4190e10
+agree gpu random true
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4396e12
+measure gpu network random 4096 shared 2.7669e12
+measure gpu adder random 4096 plain 1.4389e12
+measure gpu adder random 4096 shared 2.0627e12
+measure gpu lookups random 4096 plain 2.2337e11
+measure gpu lookups random 4096 shared 8.3855e10
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B1357/S1357 --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\replicator.rle" --no-cpu
+rule B1357/S1357 states 2 planes 1 gates 7 kind Embedded(41) lut 512
+content pattern0 13x6 C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\replicator.rle
+gpu NVIDIA GeForce RTX 5060 Ti [Vulkan] max_buffer=4094 MiB max_storage_binding=2047 MiB | network: adder tree | adder: adder tree | lookups: LUT
+agree gpu pattern0 true
+agree gpu adder pattern0 true
+measure gpu network pattern0 4096 plain 1.4429e12
+measure gpu network pattern0 4096 shared 1.4107e12
+measure gpu adder pattern0 4096 plain 1.4411e12
+measure gpu adder pattern0 4096 shared 1.0481e12
+measure gpu lookups pattern0 4096 plain 2.2329e11
+measure gpu lookups pattern0 4096 shared 7.8158e10
+agree gpu random true
+agree gpu adder random true
+measure gpu network random 4096 plain 1.4382e12
+measure gpu network random 4096 shared 1.4102e12
+measure gpu adder random 4096 plain 1.4356e12
+measure gpu adder random 4096 shared 1.0470e12
+measure gpu lookups random 4096 plain 2.2310e11
+measure gpu lookups random 4096 shared 7.8809e10

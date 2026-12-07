@@ -39,6 +39,7 @@ pub mod sched;
 pub mod tile;
 
 mod error;
+pub mod tuning;
 mod universe;
 
 pub use error::{Error, Result};
@@ -48,6 +49,7 @@ pub use query::{EngineKind, Fingerprint, Memory, Races, Rect, Stats, StepReport,
 pub use rule::{Neighbourhood, Network, Pos, Rule};
 pub use sched::{Controller, Regime};
 pub use tile::{TileId, NONE};
+pub use tuning::{PlainCells, Racers, Tuning};
 pub use universe::{Config, Core, Engines, Interrupt, Root, Snapshot, Universe, CHASE_SLICE};
 
 #[cfg(feature = "gpu")]

@@ -600,6 +600,14 @@ const ATLAS_WIDTH: usize = 1024;
 
 impl Engine {
   /// An engine for `rule` with base tiles of side `2^a` and steps of `2^k` generations.
+  /// The recursion's floor windows look the LUT up where it has at most `n` entries, the tree past
+  /// that (`Tuning::lookups.floor_lut`).
+  pub fn set_floor_lut(&mut self, n: usize) {
+    if let Some(w) = self.cell_win.as_mut() {
+      w.set_lut_max(n);
+    }
+  }
+
   pub fn new(rule: &Rule, a: usize, k: usize) -> Engine {
     assert!((1..=6).contains(&a), "base tiles of 2x2 to 64x64 cells");
     assert!(!rule.alternates() || a >= 2, "an alternating B0 rule needs base tiles of at least 4x4 cells");

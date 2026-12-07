@@ -69,6 +69,8 @@ pub struct GpuCore {
   miss: Option<miss::MissPath>,
   /// generations per dense epoch, adapted to the epoch's time
   dense_gens: u64,
+  /// the kernels' epochs, trials and bursts ([`crate::Tuning::gpu`])
+  tuning: crate::tuning::Gpu,
   /// sweeps per memo burst
   burst: u32,
   overflows: u64,
@@ -153,7 +155,7 @@ impl GpuCore {
   pub fn new(ctx: GpuContext, rule: &Rule, config: &Config) -> Result<GpuCore> {
     let mut ctx = ctx;
     ctx.trusted = config.trusted_kernels;
-    let kernels = DenseKernels::new(&ctx, rule)?;
+    let kernels = DenseKernels::with_tuning(&ctx, rule, &config.tuning.gpu)?;
     let core = GpuCore {
       ctx,
       rule: rule.clone(),
@@ -168,8 +170,9 @@ impl GpuCore {
       horizon: 0,
       memo: None,
       miss: None,
-      dense_gens: 1024,
-      burst: 8,
+      dense_gens: config.tuning.gpu.epoch_start.unwrap_or(1024).max(1),
+      tuning: config.tuning.gpu,
+      burst: config.tuning.gpu.memo_burst,
       overflows: 0,
       gpu_miss: config.gpu_miss_path,
       epoch_target: config.epoch_target,
@@ -184,7 +187,7 @@ impl GpuCore {
       variant_best: 0,
       variant_per_gen: f64::INFINITY,
       since_trial: 0,
-      trial_gap: 2,
+      trial_gap: config.tuning.gpu.trial_gap.0,
       trials: 0,
       changed_share: 0.0,
       expanding: true,
@@ -517,9 +520,10 @@ impl GpuCore {
   fn adapt_epoch(&mut self, wall: Duration) {
     let kk = self.kernels.tile_shape.2 as u64;
     let target = self.epoch_target.as_secs_f64();
-    if wall.as_secs_f64() < target / 2.0 && self.dense_gens < 1 << 16 {
+    let band = self.tuning.epoch_band;
+    if wall.as_secs_f64() < target / band && self.dense_gens < self.tuning.epoch_max {
       self.dense_gens *= 2;
-    } else if wall.as_secs_f64() > 2.0 * target && self.dense_gens > kk.max(1) {
+    } else if wall.as_secs_f64() > band * target && self.dense_gens > kk.max(1) {
       self.dense_gens /= 2;
     }
   }
@@ -543,13 +547,13 @@ impl GpuCore {
   fn dense_advance(&mut self, left: u64, gen0: u64, cancel: Option<&std::sync::atomic::AtomicBool>) -> Result<Option<(u64, Option<(i64, i64, i64, i64)>, Option<(i64, i64, i64, i64)>, Duration)>> {
     let nvar = self.kernels.variants();
     let plain = nvar - 1;
-    let dense = self.changed_share >= 0.9;
+    let dense = self.changed_share >= self.tuning.plain_share;
     let mut others: Vec<usize> = (0..nvar).filter(|&v| v != self.variant_best && (v != plain || dense)).collect();
     if dense {
       // the plain kernel first where it can win
       others.sort_by_key(|&v| v != plain);
     }
-    let trial = !others.is_empty() && self.dense_gens >= 64 && left >= 2 * self.dense_gens && self.since_trial >= self.trial_gap;
+    let trial = self.tuning.variant_trials && !others.is_empty() && self.dense_gens >= self.tuning.trial_min_generations && left >= 2 * self.dense_gens && self.since_trial >= self.trial_gap;
     let variant = if trial { others[self.trials as usize % others.len()] } else { self.variant_best };
     let kk = self.kernels.k_of(variant);
     let mut gens = self.dense_gens.min(left).max(1);
@@ -573,7 +577,7 @@ impl GpuCore {
     // that spreads gets a larger grid as soon as an epoch does not fit; content that stays where it
     // is only when it comes within 512 cells of the edge: a larger grid is an allocation (about
     // 6 ms for 10^8 cells of five planes), a shorter epoch a read-back.
-    let grow_at = if self.expanding { gens } else { gens.min(512) };
+    let grow_at = if self.expanding { gens } else { gens.min(self.tuning.grow_at) };
     if d.margin() <= grow_at as i64 {
       let side = |a: i64, b: i64| (b - a).max(1) as u64;
       let (bw, bh) = d.live_box().map(|b| (side(b.0, b.2), side(b.1, b.3))).unwrap_or((64, 64));
@@ -633,12 +637,12 @@ impl GpuCore {
       self.changed_share = d_tiles.map_or(0.0, |(a, b, c, e)| changed as f64 / (((c - a) * (e - b)) as f64).max(1.0));
     }
     if trial {
-      if per < 0.9 * self.variant_per_gen {
+      if per < self.tuning.trial_win * self.variant_per_gen {
         self.variant_best = variant;
         self.variant_per_gen = per;
-        self.trial_gap = 2;
+        self.trial_gap = self.tuning.trial_gap.0;
       } else {
-        self.trial_gap = (self.trial_gap * 2).min(64);
+        self.trial_gap = (self.trial_gap * 2).min(self.tuning.trial_gap.1);
       }
       self.since_trial = 0;
       self.trials += 1;
@@ -678,8 +682,8 @@ impl GpuCore {
     // the first epochs are not long: an epoch's light cone grows with it, and trials of the
     // variants need a few (the GPU's thread sees a cancel while it waits for an epoch)
     let kk = self.kernels.tile_shape.2 as u64;
-    self.dense_gens = 32 * kk;
-    (self.variant_best, self.variant_per_gen, self.since_trial, self.trial_gap, self.trials, self.changed_share, self.expanding) = (0, f64::INFINITY, 0, 2, 0, 0.0, true);
+    self.dense_gens = self.tuning.epoch_start.unwrap_or(32 * kk).max(1);
+    (self.variant_best, self.variant_per_gen, self.since_trial, self.trial_gap, self.trials, self.changed_share, self.expanding) = (0, f64::INFINITY, 0, self.tuning.trial_gap.0, 0, 0.0, true);
     self.upload_dense(host, root, gens, self.dense_gens.min(gens).max(1))?;
     if matches!(self.state, State::Dense(_)) {
       return Ok(true);
@@ -716,8 +720,8 @@ impl GpuCore {
       return Ok(false);
     }
     let kk = self.kernels.tile_shape.2 as u64;
-    self.dense_gens = 32 * kk;
-    (self.variant_best, self.variant_per_gen, self.since_trial, self.trial_gap, self.trials, self.changed_share, self.expanding) = (0, f64::INFINITY, 0, 2, 0, 0.0, true);
+    self.dense_gens = self.tuning.epoch_start.unwrap_or(32 * kk).max(1);
+    (self.variant_best, self.variant_per_gen, self.since_trial, self.trial_gap, self.trials, self.changed_share, self.expanding) = (0, f64::INFINITY, 0, self.tuning.trial_gap.0, 0, 0.0, true);
     let room = dense_room(gens.max(self.horizon), self.dense_gens.min(gens).max(1), bw, bh, planes as u64, self.ctx.max_binding(), 0);
     let (gx0, gy0) = ((x0 - room).div_euclid(32) * 32, y0 - room);
     let (w, h) = ((x1 + room - gx0) as u64, (y1 + room - gy0) as u64);
@@ -1743,11 +1747,11 @@ impl Core {
         }
         if b.overflow.is_none() && b.unresolved == 0 {
           // the burst as a trace: the GPU's own counters per level
-          let waves = b.levels.iter().filter(|x| x.3 > 0 || x.1 > 0).map(|&(l, misses, inserts, distinct)| crate::inspect::Wave { level: l, side: 1 << l, generations: 1 << (l.saturating_sub(2)).min(lt as u32 - 1), requests: distinct, distinct, misses, inserts, dispatches: b.dispatches, capacity: mp.cap.get(l as usize).copied().unwrap_or(0) as u64, micros: 0.0, parent: None }).collect();
+          let waves = b.levels.iter().filter(|x| x.3 > 0 || x.1 > 0).map(|&(l, misses, inserts, distinct)| crate::inspect::Wave { level: l, side: crate::inspect::side_of(l), generations: 1 << (l.saturating_sub(2)).min(lt as u32 - 1), requests: distinct, distinct, misses, inserts, dispatches: b.dispatches, capacity: mp.cap.get(l as usize).copied().unwrap_or(0) as u64, micros: 0.0, parent: None }).collect();
           g.last_trace = Some(crate::inspect::StepTrace { generation: self.generation, step: n as u64 * per_sweep, engine: Some(EngineKind::GpuMemo), waves, atlases: Vec::new() });
           for (l, misses, inserts, distinct) in b.levels {
             if distinct > 0 || misses > 0 {
-              levels.push(LevelCounters { level: l, side: 1 << l, windows: distinct, distinct, misses, inserts, entries: 0, waves: 0 });
+              levels.push(LevelCounters { level: l, side: crate::inspect::side_of(l), windows: distinct, distinct, misses, inserts, entries: 0, waves: 0 });
             }
           }
           resolved = true;
@@ -1793,7 +1797,7 @@ impl Core {
     // the outer rings must stay empty: grow through the host when they are not
     let ring = grid.ring_check(&g.ctx) > 0;
     // a globally periodic universe: IDs are canonical, so equal grids are equal universes
-    if self.config.detect_cycles && (grid.nx as u64 * grid.ny as u64) <= 1 << 16 && self.sched.cycles.found.is_none() {
+    if self.config.detect_cycles && (grid.nx as u64 * grid.ny as u64) <= self.config.tuning.costs.gpu_cycle_tiles.unwrap_or(1 << 16) && self.sched.cycles.found.is_none() {
       let ids = grid.read_a(&g.ctx);
       let mut h = rustc_hash::FxHasher::default();
       std::hash::Hash::hash(&ids, &mut h);

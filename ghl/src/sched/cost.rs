@@ -11,7 +11,7 @@ pub enum KernelClass {
   /// a synthesised circuit on bit-planes (Hutton32b)
   Circuit,
   /// the rule's table, one byte per cell (Hutton32 today)
-  ByteLut,
+  Lut,
   /// the rule tree, for tables that do not fit
   Tree,
 }
@@ -48,7 +48,7 @@ impl Rates {
       r_b: match class {
         KernelClass::LifeLike => 1.42e12,
         KernelClass::Circuit => 3.0e11,
-        KernelClass::ByteLut => 1.85e11,
+        KernelClass::Lut => 1.85e11,
         KernelClass::Tree => 2.0e10,
       },
       r_p: 3.7e9,
@@ -61,7 +61,7 @@ impl Rates {
       host_r_b: match class {
         KernelClass::LifeLike => 4.0e9,
         KernelClass::Circuit => 1.0e9,
-        KernelClass::ByteLut => 3.5e8,
+        KernelClass::Lut => 3.5e8,
         KernelClass::Tree => 5.0e7,
       },
       measured: false,
@@ -205,7 +205,7 @@ mod tests {
   #[test]
   fn floors_follow_rho() {
     assert_eq!(Rates::paper(KernelClass::Circuit).base_tile_log2(), 3);
-    assert_eq!(Rates::paper(KernelClass::ByteLut).base_tile_log2(), 3);
+    assert_eq!(Rates::paper(KernelClass::Lut).base_tile_log2(), 3);
     assert_eq!(Rates::paper(KernelClass::LifeLike).base_tile_log2(), 4);
     let t = paper_thresholds(3.4e-6);
     assert!((t.a1 / 1.0e6 - 1.0).abs() < 0.1, "{t:?}");

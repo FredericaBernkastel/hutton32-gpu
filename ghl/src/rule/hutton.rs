@@ -25,7 +25,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use super::{split_sections, Inner, Inversion, Looks, Network, NetworkKind, Neighbourhood, Rule, Source};
+use super::{network::Use, split_sections, Inner, Inversion, Looks, Network, NetworkKind, Neighbourhood, Rule, Source};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Variant {
@@ -83,6 +83,7 @@ pub fn rule(v: Variant) -> Rule {
         palette: HUTTON32_COLORS.to_vec(),
         // the two share their states: Hutton32b.rule's icons draw both
         looks: Looks::from_sections(&split_sections(HUTTON32B_RULE, "rule"), 32, &HUTTON32_COLORS),
+        forced: [None; 2],
         source: Source::Canonical,
       }))
     })
@@ -184,17 +185,72 @@ pub(crate) fn table_key(body: &str) -> u64 {
   h
 }
 
-/// The embedded network of a rule table other than the canonical four ([`super::tables`]: the
-/// networks `ruletable2netlist` made and proved equal to the tables of Golly's rule files), found by
-/// the [`table_key`] of the rule file's `@TABLE` section. Before it is used it is compared with
+/// What an embedded network is keyed by: the section of a rule file, the first `@TABLE` or
+/// `@TREE` (the one Golly runs), or the B and S sets of a Life-like rule on the Moore
+/// neighbourhood.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Keyed {
+  Table,
+  Tree,
+  /// key: `birth | survive << 16`
+  Life,
+}
+
+/// An embedded network of a rule table or tree ([`super::tables::TABLE_CIRCUITS`]), and the
+/// platforms it was measured to outrun the rule's lookups on.
+pub(crate) struct Embedded {
+  pub(crate) name: &'static str,
+  pub(crate) keyed: Keyed,
+  /// [`table_key`] of the section
+  pub(crate) key: u64,
+  pub(crate) netlist: &'static str,
+  /// what computes the rule on the CPU: the network (compiled, on 8×8 base tiles and up and the
+  /// tiles of plain cells), the adder tree (Life-like rules) or the lookups
+  pub(crate) cpu: Use,
+  /// on the GPU: the network or the adder tree compiled into its kernels, or the LUT or tree kernel
+  pub(crate) gpu: Use,
+  /// the measurement behind `cpu` and `gpu` (empty: none)
+  pub(crate) cpu_why: &'static str,
+  pub(crate) gpu_why: &'static str,
+}
+
+/// A reason of the index, `None` where it has none.
+fn reason(why: &'static str) -> Option<&'static str> {
+  (!why.is_empty()).then_some(why)
+}
+
+/// The measured reasons of a rule whose network is not an embedded one (the canonical circuits,
+/// the adder trees of Life-like rules), by the rule's name.
+pub(crate) fn measured_reasons(name: &str) -> (Option<&'static str>, Option<&'static str>) {
+  super::tables::MEASURED.iter().find(|m| m.0 == name).map_or((None, None), |m| (reason(m.1), reason(m.2)))
+}
+
+/// The embedded network of a rule table or tree other than the canonical four
+/// ([`super::tables`]: the networks `ruletable2netlist` made and proved equal to the tables of
+/// Golly's rule files), found by the [`table_key`] of the rule file's first `@TABLE` or `@TREE`
+/// section, `keyed`, and run on the platforms measured for it. Before it is used it is compared with
 /// `rule` itself on random neighbourhoods; a network that differs, or has the wrong number of
 /// planes, is not used.
-pub(crate) fn table_network(body: &str, rule: &Rule) -> Option<Arc<Network>> {
+pub(crate) fn table_network(keyed: Keyed, body: &str, rule: &Rule) -> Option<Arc<Network>> {
   let key = table_key(body);
-  let &(name, _, text) = super::tables::TABLE_CIRCUITS.iter().find(|e| e.1 == key)?;
-  let net = Network::parse(text).ok()?;
+  let (i, e) = super::tables::TABLE_CIRCUITS.iter().enumerate().find(|(_, e)| e.key == key && e.keyed == keyed)?;
+  embedded(i, e, rule)
+}
+
+/// The embedded network of the Life-like rule `rule` on the Moore neighbourhood (`birth`, `survive`:
+/// its B and S sets, B0 converted as Golly does), where one was measured to outrun its adder tree
+/// or LUT on a platform, with what computes the rule on each.
+pub(crate) fn life_network(birth: u16, survive: u16, rule: &Rule) -> Option<Arc<Network>> {
+  let key = birth as u64 | (survive as u64) << 16;
+  let (i, e) = super::tables::TABLE_CIRCUITS.iter().enumerate().find(|(_, e)| e.key == key && e.keyed == Keyed::Life)?;
+  embedded(i, e, rule)
+}
+
+/// Entry `i` of the index as `rule`'s network, compared with the rule first.
+fn embedded(i: usize, e: &Embedded, rule: &Rule) -> Option<Arc<Network>> {
+  let net = Network::parse(e.netlist).ok()?.with_kind(super::NetworkKind::Embedded(i as u16)).with_uses([e.cpu, e.gpu]).with_reasons(reason(e.cpu_why), reason(e.gpu_why));
   if net.bits() != rule.planes() || !agrees(&net, rule, 64) {
-    debug_assert!(false, "the embedded network of {name} differs from {}", rule.name());
+    debug_assert!(false, "the embedded network of {} differs from {}", e.name, rule.name());
     return None;
   }
   Some(Arc::new(net))

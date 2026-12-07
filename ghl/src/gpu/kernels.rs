@@ -34,12 +34,14 @@ fn zero(b: u32) -> String {
 pub fn rule_source(rule: &Rule) -> RuleSource {
   let b = rule.planes();
   let all = "gen: u32, c: array<u32, B>, n: array<u32, B>, ne: array<u32, B>, e: array<u32, B>, se: array<u32, B>, s: array<u32, B>, sw: array<u32, B>, w: array<u32, B>, nw: array<u32, B>".replace('B', &b.to_string());
-  if let Some(net) = rule.network() {
+  // the network where it outran the LUT or tree kernel (a Life-like rule's own, or its adder tree);
+  // a rule whose generations alternate (B0 without Smax) has only its networks to tell them apart
+  if let Some(net) = rule.gpu_network() {
     let mut positions = net.positions();
     let mut src = net.wgsl("rule_even", &positions);
     let args = |ps: &[Pos]| ps.iter().map(|p| p.name()).collect::<Vec<_>>().join(", ");
     let body = if rule.alternates() {
-      let odd = rule.for_generation(1).network().expect("the odd rule of a Life-like rule has a network");
+      let odd = rule.for_generation(1).gpu_network().expect("the odd rule of a Life-like rule has a network");
       let po = odd.positions();
       src += &odd.wgsl("rule_odd", &po);
       for p in &po {
@@ -64,7 +66,7 @@ pub fn rule_source(rule: &Rule) -> RuleSource {
   // the state of cell `i` at position `p`: bit k of it is bit i of plane k
   let state = |p: Pos| -> String { (0..b).map(|k| format!("(((({}[{k}] >> i) & 1u) << {k}u))", p.name())).collect::<Vec<_>>().join(" | ") };
   let scatter = |v: &str| -> String { (0..b).map(|k| format!("    o[{k}] |= (({v} >> {k}u) & 1u) << i;\n")).collect::<String>() };
-  if let Some(table) = rule.table() {
+  if let Some(table) = rule.gpu_table() {
     let mut words = vec![0u32; table.len().div_ceil(4)];
     for (i, &v) in table.iter().enumerate() {
       words[i / 4] |= (v as u32) << ((i % 4) * 8);
@@ -78,7 +80,7 @@ pub fn rule_source(rule: &Rule) -> RuleSource {
       z = zero(b),
       sc = scatter("v")
     );
-    return RuleSource { planes: b, positions: fields.to_vec(), step, extra: Some(words), class: KernelClass::ByteLut, name: "byte LUT".into() };
+    return RuleSource { planes: b, positions: fields.to_vec(), step, extra: Some(words), class: KernelClass::Lut, name: "LUT".into() };
   }
   let tree: &RuleTree = rule.tree().expect("a rule has a table or a tree");
   let order = RuleTree::order(tree.neighbours());

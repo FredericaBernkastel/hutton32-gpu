@@ -96,3 +96,56 @@ pub mod circuits {
   use super::Lanes;
   include!("../rule/generated/circuits_generic.rs");
 }
+
+/// An embedded network of a rule table or tree, compiled (`generated/tables_compiled.rs`): entry
+/// points the engines call through a pointer on the neighbour words `nb[plane][position]`
+/// (positions in the order of `leaf::IC`..`leaf::INW`), writing bit-plane `k` of the next states to
+/// `o[k]` for `k < planes`.
+pub struct Compiled {
+  /// the rule's name
+  pub name: &'static str,
+  pub planes: usize,
+  pub gates: usize,
+  /// `(plane, position)` of the neighbour words the network reads
+  pub inputs: &'static [(u8, u8)],
+  /// 64 cells at a time
+  pub u64: fn(&[[u64; 9]; 8], &mut [u64; 8]),
+  /// 256 cells at a time; call only where the CPU has AVX2
+  #[cfg(target_arch = "x86_64")]
+  pub avx2: unsafe fn(&[[Y; 9]; 8], &mut [Y; 8]),
+}
+
+#[cfg(target_arch = "x86_64")]
+impl Compiled {
+  /// Bit-plane `k` of the next states of 256 cells into `out[k]`, for `k < planes` and the length
+  /// of `out`, from their neighbour words. Out of line, so that the kernels it is called from,
+  /// which serve every rule, keep the frames they had without it.
+  ///
+  /// # Safety
+  /// The CPU has AVX2.
+  #[inline(never)]
+  #[target_feature(enable = "avx2")]
+  pub unsafe fn eval_avx2(&self, nb: &[[std::arch::x86_64::__m256i; 9]; 8], out: &mut [std::arch::x86_64::__m256i]) {
+    let mut o = [Y::ZERO; 8];
+    // SAFETY: `Y` is a transparent `__m256i`, and the caller promises AVX2
+    unsafe { (self.avx2)(&*(nb as *const [[std::arch::x86_64::__m256i; 9]; 8] as *const [[Y; 9]; 8]), &mut o) };
+    for (v, ok) in out.iter_mut().zip(o).take(self.planes) {
+      *v = ok.0;
+    }
+  }
+}
+
+impl std::fmt::Debug for Compiled {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    write!(f, "Compiled({}, {} gates)", self.name, self.gates)
+  }
+}
+
+/// The embedded networks of rule tables and trees, compiled (emitted from their netlists).
+#[allow(clippy::all, unused_parens)]
+pub mod tables {
+  #[cfg(target_arch = "x86_64")]
+  use super::Y;
+  use super::{Compiled, Lanes};
+  include!("../rule/generated/tables_compiled.rs");
+}

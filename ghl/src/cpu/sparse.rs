@@ -54,9 +54,17 @@ pub struct Sparse {
   stamp: u64,
   /// the cells of a view being counted generation by generation ([`crate::blend`])
   pub(crate) blend: Option<Box<Recording>>,
+  /// the LUT is looked up where it has at most this many entries, the tree past that
+  /// (`Tuning::lookups.events_lut`)
+  lut_max: usize,
 }
 
 impl Sparse {
+  /// Look the LUT up where it has at most `n` entries, the tree past that.
+  pub fn set_lut_max(&mut self, n: usize) {
+    self.lut_max = n;
+  }
+
   /// The engine for `rule`; `None` for a rule whose odd generations follow another rule.
   pub fn new(rule: &Rule) -> Option<Sparse> {
     if rule.alternates() {
@@ -67,7 +75,7 @@ impl Sparse {
       Some(t) => crate::rule::RuleTree::order(t.neighbourhood().neighbours() as u32).iter().map(|p| p.offset()).collect(),
       None => Vec::new(),
     };
-    Some(Sparse { rule: rule.clone(), offsets, tree_offsets, w: 0, h: 0, x0: 0, y0: 0, cells: Vec::new(), listed: Vec::new(), active: Vec::new(), next: Vec::new(), changes: Vec::new(), blocks: Vec::new(), live: 0, bx0: 0, by0: 0, nbw: 0, gens: 0, events: 0, bver: Vec::new(), stamp: 0, blend: None })
+    Some(Sparse { rule: rule.clone(), offsets, tree_offsets, w: 0, h: 0, x0: 0, y0: 0, cells: Vec::new(), listed: Vec::new(), active: Vec::new(), next: Vec::new(), changes: Vec::new(), blocks: Vec::new(), live: 0, bx0: 0, by0: 0, nbw: 0, gens: 0, events: 0, bver: Vec::new(), stamp: 0, blend: None, lut_max: 1 << 22 })
   }
 
   /// Start from the live cells `(x, y, state)` whose bounding box is `[x0, x1) × [y0, y1)`: every
@@ -454,7 +462,7 @@ impl Sparse {
     // a small table is one lookup in the cache; past that the rule's tree is
     let rule = self.rule.clone();
     let tree = rule.tree();
-    let table = rule.table().filter(|t| t.len() <= 1 << 22 || tree.is_none());
+    let table = rule.cpu_table(self.lut_max);
     let (mut offs, mut tree_offs) = ([0isize; 9], [0isize; 9]);
     let (mut lin_w, mut n_offs, mut n_tree) = (0isize, 0usize, 0usize);
     let mut done = 0u64;

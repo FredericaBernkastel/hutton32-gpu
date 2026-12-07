@@ -55,6 +55,7 @@ pub struct EngineUse {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LevelCounters {
   pub level: u32,
+  /// cells on a side of the level's nodes, `u32::MAX` from level 32 on ([`side_of`])
   pub side: u32,
   /// windows asked for, before deduplication
   pub windows: u64,
@@ -610,4 +611,10 @@ impl Observer {
   pub fn read_planes(&self, x: i64, y: i64) -> Pending<Planes> {
     self.ask(|p| Request::Planes(x, y, p), |c| c.read_planes(x, y))
   }
+}
+
+/// Cells on a side of a node of level `l`: `2^l`, `u32::MAX` from level 32 on (a universe stepped
+/// at full speed for long reaches those levels).
+pub fn side_of(l: u32) -> u32 {
+  1u32.checked_shl(l).unwrap_or(u32::MAX)
 }

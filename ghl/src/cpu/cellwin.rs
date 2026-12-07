@@ -24,6 +24,9 @@ pub struct CellWin {
   spots: [[u8; 9]; 4],
   /// the same in the order of the rule's tree, where it has one
   tree_spots: [[u8; 9]; 4],
+  /// the LUT is looked up where it has at most this many entries, the tree past that
+  /// (`Tuning::lookups.floor_lut`)
+  lut_max: usize,
 }
 
 impl CellWin {
@@ -64,7 +67,13 @@ impl CellWin {
       offsets,
       cells: vec![0; w * w],
       next: vec![0; w * w],
+      lut_max: 1 << 16,
     })
+  }
+
+  /// Look the LUT up where it has at most `n` entries, the tree past that.
+  pub fn set_lut_max(&mut self, n: usize) {
+    self.lut_max = n;
   }
 
   /// The centre tile of the window `[nw, ne, sw, se]` after `gens` generations (at most a quarter
@@ -80,8 +89,8 @@ impl CellWin {
       };
       // a small table is one lookup in the cache; past that the rule's tree is (a few steps in
       // a structure of some kilobytes against a line of a megabyte)
-      match (rule.table(), rule.tree()) {
-        (Some(table), tree) if table.len() <= 1 << 16 || tree.is_none() => {
+      match (rule.cpu_table(self.lut_max), rule.tree()) {
+        (Some(table), _) => {
           self.two(Some(table), None, rule.planes(), geom.planes as usize, tiles, out);
           return;
         }

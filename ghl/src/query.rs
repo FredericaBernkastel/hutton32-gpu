@@ -26,8 +26,9 @@ impl Rect {
   pub fn y1(&self) -> i64 {
     self.y + self.h as i64
   }
+  /// Cells in the rectangle, `u64::MAX` for one of more.
   pub fn area(&self) -> u64 {
-    self.w * self.h
+    self.w.saturating_mul(self.h)
   }
   pub fn is_empty(&self) -> bool {
     self.w == 0 || self.h == 0

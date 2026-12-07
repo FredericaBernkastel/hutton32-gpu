@@ -1,0 +1,12 @@
+# B1357_S1357 (2 states, Moore, 256 transitions) as a bit-sliced gate network, the netlist B1357_S1357.netlist optimised by ruletable2netlist.
+# Checked against the table on 512 neighbourhoods (all of them).
+# 7 gates (AND 0, OR 0, XOR 7, NOT 0), depth 4
+INPUT c0 n0 ne0 e0 se0 s0 sw0 w0 nw0
+t0 = XOR s0 w0
+t1 = XOR e0 t0
+t2 = XOR n0 nw0
+t3 = XOR ne0 t2
+t4 = XOR se0 sw0
+t5 = XOR t1 t4
+t6 = XOR t3 t5
+OUTPUT o0 t6

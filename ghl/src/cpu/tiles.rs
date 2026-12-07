@@ -141,7 +141,7 @@ impl Tiles {
     if !has_avx2() || rule.planes() > 8 {
       return None;
     }
-    let ok = |k: &Kernel| matches!(k, Kernel::Life { .. } | Kernel::C5(_) | Kernel::Network(_, Some(_)));
+    let ok = |k: &Kernel| matches!(k, Kernel::Life { .. } | Kernel::C5(_) | Kernel::Compiled(_) | Kernel::Network(_, Some(_)));
     let even = Kernel::of(rule);
     let odd = if rule.alternates() { Some(Kernel::of(rule.for_generation(1))) } else { None };
     if !ok(&even) || !odd.as_ref().is_none_or(ok) {
@@ -150,6 +150,7 @@ impl Tiles {
     let diag_of = |k: &Kernel| match k {
       Kernel::Life { nbhd, .. } => matches!(nbhd, Neighbourhood::Moore | Neighbourhood::Hexagonal),
       Kernel::C5(_) => false,
+      Kernel::Compiled(c) => c.inputs.iter().any(|&(_, p)| matches!(p as usize, INE | INW | ISE | ISW)),
       Kernel::Network(n, _) => n.inputs().iter().any(|&(p, _)| matches!(p, Pos::NE | Pos::NW | Pos::SE | Pos::SW)),
       Kernel::Cells(_) => true,
     };
@@ -191,6 +192,12 @@ impl Tiles {
       sub_level: 0,
       blend: None,
     })
+  }
+
+  /// Active tiles times bit-planes from which a generation is split among threads
+  /// (`Tuning::plain.par_min`).
+  pub(crate) fn set_par_min(&mut self, n: usize) {
+    self.par_min = n;
   }
 
   /// A write number that was never given before.
@@ -1462,7 +1469,7 @@ unsafe fn compute(kern: &Kernel, planes: usize, diag: bool, rows: *mut u64, t: u
           }
         }
       }
-      Kernel::Network(_, Some(prog)) => {
+      Kernel::Network(_, Some(_)) | Kernel::Compiled(_) => {
         let mut nb = [[z; 9]; 8];
         let mut any = z;
         for k in 0..planes {
@@ -1484,9 +1491,16 @@ unsafe fn compute(kern: &Kernel, planes: usize, diag: bool, rows: *mut u64, t: u
           }
         }
         if _mm256_testz_si256(any, any) == 0 {
-          prog.eval(&nb, slots);
-          for (k, o) in out.iter_mut().enumerate().take(planes) {
-            *o = prog.output(slots, k).0;
+          match kern {
+            // SAFETY: the tiles run only where AVX2 does
+            Kernel::Compiled(c) => unsafe { c.eval_avx2(&nb, &mut out[..planes]) },
+            Kernel::Network(_, Some(prog)) => {
+              prog.eval(&nb, slots);
+              for (k, o) in out.iter_mut().enumerate().take(planes) {
+                *o = prog.output(slots, k).0;
+              }
+            }
+            _ => unreachable!("matched above"),
           }
         }
       }
@@ -1581,8 +1595,13 @@ mod tests {
     if !has_avx2() {
       return;
     }
-    for (name, one_in, threads) in [("B3/S23", 9u64, 1usize), ("B3/S23", 23, 4), ("B36/S23", 11, 1), ("B2/S34H", 31, 1), ("B13/S0V", 97, 4), ("B03/S23", 13, 1), ("B3/S12345", 61, 1), ("Hutton32b", 7, 1), ("Nobili32", 5, 4)] {
-      let rule = Rule::named(name).unwrap();
+    let samples = crate::rule::embedded_samples();
+    let named = [("B3/S23", 9u64, 1usize), ("B3/S23", 23, 4), ("B36/S23", 11, 1), ("B2/S34H", 31, 1), ("B13/S0V", 97, 4), ("B03/S23", 13, 1), ("B3/S12345", 61, 1), ("Hutton32b", 7, 1), ("Nobili32", 5, 4)].map(|(n, o, t)| (Rule::named(n).unwrap(), o, t));
+    // and the compiled networks of embedded rule tables
+    let embedded: Vec<(Rule, u64, usize)> = samples.iter().enumerate().map(|(i, r)| (r.clone(), [3u64, 5, 2, 7, 11, 13][i % 6], 1 + (i % 2) * 3)).collect();
+    for (rule, one_in, threads) in named.into_iter().chain(embedded) {
+      let name = rule.name().to_string();
+      let name = name.as_str();
       let mut t = Tiles::new(&rule).expect("a tile engine");
       t.par_min = if threads > 1 { 1 } else { PAR_MIN };
       let (m, w, h) = (260usize, 230usize, 170usize);

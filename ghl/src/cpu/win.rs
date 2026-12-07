@@ -10,7 +10,7 @@
 use std::arch::x86_64::*;
 
 use super::leaf::{c5_step, life_g, pos_index, C5, IC, IE, IN, INE, INW, IS, ISE, ISW, IW};
-use super::simd::{has_avx2, Lanes, Y};
+use super::simd::{has_avx2, Compiled, Lanes, Y};
 use crate::{
   rule::{GateOp, Neighbourhood, Network, Rule, Signal},
   tile::TileGeom,
@@ -179,21 +179,26 @@ impl Prog {
 enum K {
   C5(C5),
   Life { birth: u16, survive: u16, nbhd: Neighbourhood },
+  Compiled(&'static Compiled),
   Prog(Prog),
 }
 
 impl K {
   fn of(rule: &Rule) -> Option<K> {
+    if let Some(c) = super::leaf::compiled_life(rule) {
+      return Some(K::Compiled(c));
+    }
     if let Some((b, s)) = rule.life_like_masks() {
       if rule.neighbourhood() != Neighbourhood::OneDimensional {
         return Some(K::Life { birth: b, survive: s, nbhd: rule.neighbourhood() });
       }
     }
     let net = rule.network()?;
-    match C5::of(net.kind()) {
-      Some(c) => Some(K::C5(c)),
-      None if net.outputs().len() == rule.planes() as usize => Prog::new(net).map(K::Prog),
-      None => None,
+    match (C5::of(net.kind()), net.kind()) {
+      (Some(c), _) => Some(K::C5(c)),
+      (None, crate::rule::NetworkKind::Embedded(i)) => Some(K::Compiled(&super::simd::tables::TABLES[i as usize])),
+      (None, _) if net.outputs().len() == rule.planes() as usize => Prog::new(net).map(K::Prog),
+      _ => None,
     }
   }
 }
@@ -330,6 +335,26 @@ fn step_life<const LW: usize>(birth: u16, survive: u16, nbhd: Neighbourhood, st:
   }
 }
 
+// (out of line: its neighbour words, 2.5 KB, would else join the frame of `run_avx2`, which every
+// floor window of every rule calls, and push it past a page into a stack probe per call)
+#[inline(never)]
+#[target_feature(enable = "avx2")]
+fn step_compiled<const LW: usize>(c: &Compiled, st: &[__m256i], nx: &mut [__m256i], rn: usize, planes: usize) {
+  let mut nb = [[Y::ZERO; 9]; 8];
+  let mut o = [Y::ZERO; 8];
+  for r in 0..rn {
+    for &(k, pos) in c.inputs {
+      let pl = &st[k as usize * rn..(k as usize + 1) * rn];
+      nb[k as usize][pos as usize] = Y(at::<LW>(pl, r, pos as usize));
+    }
+    // SAFETY: this function runs where AVX2 does, all the entry point asks for
+    unsafe { (c.avx2)(&nb, &mut o) };
+    for (k, ok) in o.iter().enumerate().take(planes) {
+      nx[k * rn + r] = ok.0;
+    }
+  }
+}
+
 #[inline]
 #[target_feature(enable = "avx2")]
 fn step_prog<const LW: usize>(p: &Prog, st: &[__m256i], nx: &mut [__m256i], rn: usize, slots: &mut [Y]) {
@@ -395,6 +420,7 @@ impl Win {
     let k = match &self.even {
       K::C5(c) => c.name().to_string(),
       K::Life { .. } => "adder tree".to_string(),
+      K::Compiled(c) => format!("{} network, compiled ({} gates)", c.name, c.gates),
       K::Prog(p) => format!("netlist of {} instructions", p.len()),
     };
     format!("{k}, {0}x{0} window in {1} AVX2 register(s) per plane", self.lw, self.rn)
@@ -468,6 +494,9 @@ impl Win {
         (K::Life { birth, survive, nbhd }, 16) => step_life::<16>(*birth, *survive, *nbhd, &a, &mut b, rn),
         (K::Life { birth, survive, nbhd }, 32) => step_life::<32>(*birth, *survive, *nbhd, &a, &mut b, rn),
         (K::Life { birth, survive, nbhd }, _) => step_life::<64>(*birth, *survive, *nbhd, &a, &mut b, rn),
+        (K::Compiled(c), 16) => step_compiled::<16>(c, &a, &mut b, rn, planes),
+        (K::Compiled(c), 32) => step_compiled::<32>(c, &a, &mut b, rn, planes),
+        (K::Compiled(c), _) => step_compiled::<64>(c, &a, &mut b, rn, planes),
         (K::Prog(p), 16) => step_prog::<16>(p, &a, &mut b, rn, &mut self.slots),
         (K::Prog(p), 32) => step_prog::<32>(p, &a, &mut b, rn, &mut self.slots),
         (K::Prog(p), _) => step_prog::<64>(p, &a, &mut b, rn, &mut self.slots),
@@ -567,8 +596,9 @@ mod tests {
     if !has_avx2() {
       return;
     }
-    for name in ["Hutton32b", "Hutton32", "B3/S23", "B2/S34H", "B13/S0V", "B03/S23", "B36/S23"] {
-      let rule = Rule::named(name).unwrap();
+    let named = ["Hutton32b", "Hutton32", "B3/S23", "B2/S34H", "B13/S0V", "B03/S23", "B36/S23"].map(|n| Rule::named(n).unwrap());
+    // and the compiled networks of embedded rule tables
+    for rule in named.into_iter().chain(crate::rule::embedded_samples()) {
       for a in 3..=5 {
         let geom = TileGeom::new(a, rule.planes());
         let mut win = Win::new(&rule, &geom).expect("a window kernel");

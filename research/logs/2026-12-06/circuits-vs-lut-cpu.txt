@@ -1,0 +1,944 @@
+=== 2026-12-07 02:58:52 part cpu, 51 rules
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule Hutton32b --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/ring buffer.mc" --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/ruletable tests.mc" --pattern "C:\git\rust\hutton32-gpu\research\patterns\misc/serial display (32x32).mc" --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/advanced counter v2 (synchronous ver.).rle" --no-gpu
+rule Hutton32b states 32 planes 5 gates 317 kind Hutton32b lut 33554432
+content pattern0 49x15 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/ring buffer.mc
+content pattern1 118x55 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/ruletable tests.mc
+content pattern2 938x1824 C:\git\rust\hutton32-gpu\research\patterns\misc/serial display (32x32).mc
+content pattern3 191x197 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/advanced counter v2 (synchronous ver.).rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 3.7768e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 3.8498e8
+measure cpu lut pattern0 1024 cells 1.7777e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 3.5925e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 3.1795e8
+measure cpu lut pattern1 1024 cells 1.7530e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 3.5165e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 3.4209e8
+measure cpu lut pattern2 1024 cells 1.7828e8
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 3.5570e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 3.0703e8
+measure cpu lut pattern3 1024 cells 1.7109e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 3.4895e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 2.9916e8
+measure cpu lut random 1024 cells 9.2628e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule Hutton32 --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/nand.mc" --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/full-adder.mc" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Hutton-replicator.rle" --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/cpu-2.mc" --no-gpu
+rule Hutton32 states 32 planes 5 gates 342 kind Hutton32 lut 33554432
+content pattern0 30x8 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/nand.mc
+content pattern1 90x46 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/full-adder.mc
+content pattern2 3129x4 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\Hutton-replicator.rle
+content pattern3 404x402 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/cpu-2.mc
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 4.0923e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 3.9295e8
+measure cpu lut pattern0 1024 cells 1.7823e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 3.5274e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 3.5399e8
+measure cpu lut pattern1 1024 cells 1.7775e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 3.9297e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 5.5958e8
+measure cpu lut pattern2 1024 cells 1.7944e8
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 3.3923e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 2.9376e8
+measure cpu lut pattern3 1024 cells 1.7881e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 3.3608e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 2.8913e8
+measure cpu lut random 1024 cells 1.0537e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule Nobili32 --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/4bit.mc" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\construction-arm-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon4-auto-retract.rle" --no-gpu
+rule Nobili32 states 32 planes 5 gates 176 kind Nobili32 lut 33554432
+content pattern0 92x54 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/4bit.mc
+content pattern1 96x110 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\construction-arm-demo.rle
+content pattern2 4096x100 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\N-compressed-replicator.rle
+content pattern3 4096x59 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\codon4-auto-retract.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 4.7071e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 6.0340e8
+measure cpu lut pattern0 1024 cells 1.7772e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 4.7204e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 6.5157e8
+measure cpu lut pattern1 1024 cells 1.7929e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 5.8650e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 1.4455e9
+measure cpu lut pattern2 1024 cells 1.7756e8
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 5.8747e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 1.4530e9
+measure cpu lut pattern3 1024 cells 1.7586e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 4.5925e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 5.7765e8
+measure cpu lut random 1024 cells 1.0281e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule JvN29 --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/serial-parallel.mc" --pattern C:\git\rust\hutton32-gpu\research\patterns\Self-Rep\JvN\cell-coders-demo.rle --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\read-arm-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\small-JvN-self-replicator.rle" --no-gpu
+rule JvN29 states 29 planes 5 gates 128 kind JvN29 lut 33554432
+content pattern0 16x11 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Hutton32/misc/weird designs/serial-parallel.mc
+content pattern1 60x66 C:\git\rust\hutton32-gpu\research\patterns\Self-Rep\JvN\cell-coders-demo.rle
+content pattern2 124x88 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\read-arm-demo.rle
+content pattern3 4096x21 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\JvN\small-JvN-self-replicator.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 5.6488e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 9.3706e8
+measure cpu lut pattern0 1024 cells 1.7956e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 5.2893e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 8.7769e8
+measure cpu lut pattern1 1024 cells 1.7929e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 5.1242e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 8.2850e8
+measure cpu lut pattern2 1024 cells 1.6205e8
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 5.8733e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 1.4114e9
+measure cpu lut pattern3 1024 cells 1.7776e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 4.9571e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 7.0416e8
+measure cpu lut random 1024 cells 1.0616e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Banks-I.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Banks/Banks-I-demo.rle --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-I-demo.rle" --no-gpu
+rule Banks-I states 2 planes 1 gates 8 kind Embedded(0) lut 32
+content pattern0 75x123 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Banks/Banks-I-demo.rle
+content pattern1 75x123 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-I-demo.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 7.1393e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 5.0051e9
+measure cpu lut pattern0 1024 cells 1.7982e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 7.3150e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 4.9768e9
+measure cpu lut pattern1 1024 cells 1.7987e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 7.0608e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 4.7067e9
+measure cpu lut random 1024 cells 1.7836e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Banks-II.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-II-demo.rle" --no-gpu
+rule Banks-II states 3 planes 2 gates 43 kind Embedded(1) lut 1024
+content pattern0 59x85 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-II-demo.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 5.1695e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 2.0865e9
+measure cpu lut pattern0 1024 cells 1.7963e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 5.1720e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.9656e9
+measure cpu lut random 1024 cells 1.7858e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Banks-III.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Banks/Banks-III-demo.rle --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-III-demo.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Self-Rep\Banks\Banks-III-demo.rle --no-gpu
+rule Banks-III states 2 planes 1 gates 92 kind Embedded(2) lut 512
+content pattern0 89x54 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Banks/Banks-III-demo.rle
+content pattern1 89x54 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-III-demo.rle
+content pattern2 89x54 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Self-Rep\Banks\Banks-III-demo.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 5.7536e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.4804e9
+measure cpu lut pattern0 1024 cells 1.0728e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 5.7355e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.4850e9
+measure cpu lut pattern1 1024 cells 1.0780e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 5.6962e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 1.5216e9
+measure cpu lut pattern2 1024 cells 1.0858e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 5.5341e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.2810e9
+measure cpu lut random 1024 cells 1.0798e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Banks-IV.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-IV-demo.rle" --pattern C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Banks\Banks-IV-constructor.rle --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Self-Rep\Banks\Banks-IV-constructor.rle --no-gpu
+rule Banks-IV states 4 planes 2 gates 121 kind Embedded(3) lut 1024
+content pattern0 93x112 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Banks\Banks-IV-demo.rle
+content pattern1 4096x66 C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Banks\Banks-IV-constructor.rle
+content pattern2 4096x66 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Self-Rep\Banks\Banks-IV-constructor.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 3.8937e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 9.9283e8
+measure cpu lut pattern0 1024 cells 1.7624e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 5.3812e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 3.3673e9
+measure cpu lut pattern1 1024 cells 1.7886e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 5.2977e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 3.2840e9
+measure cpu lut pattern2 1024 cells 1.7884e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 3.5639e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 8.9084e8
+measure cpu lut random 1024 cells 1.7855e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\Blocks_and_Walls.rule --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Evade Blocker.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/RudimentaryHeadDetector.rle --pattern "C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Generic Detector.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Omniperiodicity.rle --no-gpu
+rule Blocks_and_Walls states 21 planes 5 gates 333 kind Embedded(4) lut 0
+content pattern0 4x14 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Evade Blocker.rle
+content pattern1 13x45 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/RudimentaryHeadDetector.rle
+content pattern2 12x38 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Generic Detector.rle
+content pattern3 17x59 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Blocks_and_Walls/Omniperiodicity.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.6079e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 6.3631e8
+measure cpu tree pattern0 1024 cells 6.1916e7
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 2.4179e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 3.5283e8
+measure cpu tree pattern1 1024 cells 6.2065e7
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 2.2018e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 3.5260e8
+measure cpu tree pattern2 1024 cells 6.1676e7
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 1.9389e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 2.7855e8
+measure cpu tree pattern3 1024 cells 6.1826e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.9276e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 2.8737e8
+measure cpu tree random 1024 cells 6.1712e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Byl-Loop.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Byl-Loop.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Byl-Loop.rle --no-gpu
+rule Byl-Loop states 6 planes 3 gates 318 kind Embedded(5) lut 32768
+content pattern0 4x4 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Byl-Loop.rle
+content pattern1 4x4 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Byl-Loop.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.4157e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 2.8174e8
+measure cpu lut pattern0 1024 cells 1.7979e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 2.4127e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 2.6225e8
+measure cpu lut pattern1 1024 cells 1.7816e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 2.4155e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 3.4932e8
+measure cpu lut random 1024 cells 1.7732e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Chou-Reggia-1.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-1.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-1.rle --no-gpu
+rule Chou-Reggia-1 states 8 planes 3 gates 484 kind Embedded(6) lut 32768
+content pattern0 4x2 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-1.rle
+content pattern1 4x2 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-1.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.6417e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.9522e8
+measure cpu lut pattern0 1024 cells 1.7914e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 1.6736e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.7098e8
+measure cpu lut pattern1 1024 cells 1.7707e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.6810e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.8844e8
+measure cpu lut random 1024 cells 1.7583e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Chou-Reggia-2.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-2.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-2.rle --no-gpu
+rule Chou-Reggia-2 states 8 planes 3 gates 244 kind Embedded(7) lut 32768
+content pattern0 3x2 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Chou-Reggia-Loop-2.rle
+content pattern1 3x2 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Chou-Reggia-Loop-2.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.7178e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 4.2015e8
+measure cpu lut pattern0 1024 cells 1.7930e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 2.7323e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 4.1712e8
+measure cpu lut pattern1 1024 cells 1.7877e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 2.8543e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 4.3665e8
+measure cpu lut random 1024 cells 1.7505e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Circle.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Other-Rules\circle-generator.rle --no-gpu
+rule Circle states 17 planes 5 gates 394 kind Embedded(8) lut 0
+content pattern0 1x1 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Other-Rules\circle-generator.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.5022e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 2.1578e8
+measure cpu tree pattern0 1024 cells 6.0881e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.5052e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 2.4101e8
+measure cpu tree random 1024 cells 3.8288e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Codd.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\signals-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\clocking-on-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\extend-coder-demo.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sheathing-problems.rle" --no-gpu
+rule Codd states 8 planes 3 gates 540 kind Embedded(9) lut 32768
+content pattern0 27x15 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\signals-demo.rle
+content pattern1 39x20 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\clocking-on-demo.rle
+content pattern2 54x20 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\extend-coder-demo.rle
+content pattern3 99x33 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Codd\sheathing-problems.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.6185e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.5894e8
+measure cpu lut pattern0 1024 cells 1.7917e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 1.7082e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.8846e8
+measure cpu lut pattern1 1024 cells 1.7959e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 1.5795e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 1.7365e8
+measure cpu lut pattern2 1024 cells 1.6323e8
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 1.6059e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 1.7178e8
+measure cpu lut pattern3 1024 cells 1.6778e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.4401e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.3785e8
+measure cpu lut random 1024 cells 1.7354e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Codd2.rule" --pattern C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\Goucher-replicator.mc --no-gpu
+rule Codd2 states 8 planes 3 gates 548 kind Embedded(10) lut 32768
+content pattern0 4096x819 C:\git\rust\hutton32-gpu\research\out\bench-xl\Self-Rep\Codd\Goucher-replicator.mc
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.4288e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 2.9370e8
+measure cpu lut pattern0 1024 cells 1.7860e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.5087e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.1258e8
+measure cpu lut random 1024 cells 1.7377e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\CompParticles.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/OR_loop.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/doubled_OR_loop.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/countdown.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/memory_block.mc --no-gpu
+rule CompParticles states 9 planes 4 gates 130 kind Embedded(11) lut 0
+content pattern0 19x5 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/OR_loop.mc
+content pattern1 43x6 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/doubled_OR_loop.mc
+content pattern2 46x48 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/countdown.mc
+content pattern3 72x73 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/memory_block.mc
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 3.1410e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.1733e9
+measure cpu tree pattern0 1024 cells 6.0536e7
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 3.1008e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.1308e9
+measure cpu tree pattern1 1024 cells 6.0475e7
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 3.2247e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 1.2971e9
+measure cpu tree pattern2 1024 cells 6.0896e7
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 2.8280e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 7.9979e8
+measure cpu tree pattern3 1024 cells 6.0637e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 2.7682e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 7.6858e8
+measure cpu tree random 1024 cells 5.9733e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Devore.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\discriminator.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\crossover.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-body.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-rep.rle" --no-gpu
+rule Devore states 8 planes 3 gates 1075 kind Embedded(12) lut 32768
+content pattern0 79x14 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\discriminator.rle
+content pattern1 25x16 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\crossover.rle
+content pattern2 367x243 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-body.rle
+content pattern3 4096x244 C:\Program Files\golly-5.1-win-64bit\Patterns\Self-Rep\Devore\Devore-rep.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 9.1361e8
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 6.2986e7
+measure cpu lut pattern0 1024 cells 1.7362e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 9.4211e8
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 6.1326e7
+measure cpu lut pattern1 1024 cells 1.7604e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 7.7236e8
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 4.8960e7
+measure cpu lut pattern2 1024 cells 1.7535e8
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 1.2776e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 9.1292e7
+measure cpu lut pattern3 1024 cells 1.6976e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 7.5939e8
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 4.5791e7
+measure cpu lut random 1024 cells 1.7206e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Evoloop-finite.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Evoloop-finite.rle --no-gpu
+rule Evoloop-finite states 10 planes 4 gates 674 kind Embedded(13) lut 1048576
+content pattern0 628x533 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Evoloop-finite.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.1965e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.1735e8
+measure cpu lut pattern0 1024 cells 1.7441e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.1831e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.0994e8
+measure cpu lut random 1024 cells 1.4011e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Evoloop.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop.rle" --no-gpu
+rule Evoloop states 9 planes 4 gates 641 kind Embedded(14) lut 1048576
+content pattern0 17x17 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Evoloop.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 3.7560e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.5740e8
+measure cpu lut pattern0 1024 cells 1.7521e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.3181e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.1976e8
+measure cpu lut random 1024 cells 1.7259e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\HPP.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo-small.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Other-Rules\HPP-demo.rle --no-gpu
+rule HPP states 34 planes 6 gates 27 kind Embedded(15) lut 0
+content pattern0 14x10 C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo-small.rle
+content pattern1 256x256 C:\Program Files\golly-5.1-win-64bit\Patterns\Other-Rules\HPP-demo.rle
+content pattern2 256x256 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Other-Rules\HPP-demo.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.5586e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.7043e9
+measure cpu tree pattern0 1024 cells 1.2983e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 2.3214e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.4923e9
+measure cpu tree pattern1 1024 cells 1.3027e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 2.3302e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 1.4934e9
+measure cpu tree pattern2 1024 cells 1.3058e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 2.3499e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.4892e9
+measure cpu tree random 1024 cells 1.3044e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Langtons-Loops.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Langtons-Loops.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Langtons-Loops.rle --no-gpu
+rule Langtons-Loops states 8 planes 3 gates 758 kind Embedded(16) lut 32768
+content pattern0 15x10 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Langtons-Loops.rle
+content pattern1 15x10 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Langtons-Loops.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.0262e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.0238e8
+measure cpu lut pattern0 1024 cells 1.7536e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 1.0245e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.0135e8
+measure cpu lut pattern1 1024 cells 1.7389e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.0235e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 7.0216e7
+measure cpu lut random 1024 cells 1.7224e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\LifeHistory.rule --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Super\pure-nonfiller-LifeHistory.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\two-glider-collisions-lh.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Life/Signal-Circuitry/Herschel-conduit-stamp-collection.rle --no-gpu
+rule LifeHistory states 7 planes 3 gates 55 kind Embedded(17) lut 134217728
+content pattern0 33x27 C:\Program Files\golly-5.1-win-64bit\Patterns\Super\pure-nonfiller-LifeHistory.rle
+content pattern1 379x375 C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\two-glider-collisions-lh.rle
+content pattern2 571x760 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Life/Signal-Circuitry/Herschel-conduit-stamp-collection.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 4.1985e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.3395e9
+measure cpu lut pattern0 1024 cells 9.8706e7
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 4.2622e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.6815e9
+measure cpu lut pattern1 1024 cells 1.0171e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 4.1249e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 1.3931e9
+measure cpu lut pattern2 1024 cells 9.9854e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 4.1444e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.1626e9
+measure cpu lut random 1024 cells 3.1004e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks-3-rep.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-3.rle" --no-gpu
+rule MarBlocks-3-rep states 3 planes 2 gates 102 kind Embedded(18) lut 262144
+content pattern0 54x55 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-3.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 4.1674e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.0197e9
+measure cpu lut pattern0 1024 cells 1.0529e8
+measure cpu tree pattern0 1024 cells 6.0893e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 4.3000e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 9.3511e8
+measure cpu lut random 1024 cells 1.0456e8
+measure cpu tree random 1024 cells 6.0448e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks-5-rep.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-5.rle" --no-gpu
+rule MarBlocks-5-rep states 5 planes 3 gates 232 kind Embedded(19) lut 134217728
+content pattern0 54x55 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-5.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.8656e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 4.5430e8
+measure cpu lut pattern0 1024 cells 1.0228e8
+measure cpu tree pattern0 1024 cells 6.0331e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 2.9199e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 3.9894e8
+measure cpu lut random 1024 cells 1.0335e8
+measure cpu tree random 1024 cells 6.0375e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks-7-rep.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-7.rle" --no-gpu
+rule MarBlocks-7-rep states 7 planes 3 gates 448 kind Embedded(20) lut 134217728
+content pattern0 54x55 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\replicator-mod-7.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.9483e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.8428e8
+measure cpu lut pattern0 1024 cells 9.7690e7
+measure cpu tree pattern0 1024 cells 5.8565e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.7644e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 2.0912e8
+measure cpu lut random 1024 cells 1.0348e8
+measure cpu tree random 1024 cells 6.0487e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks3-OT-2x2-minimal.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-3.rle" --no-gpu
+rule MarBlocks3-OT-2x2-minimal states 3 planes 2 gates 172 kind Embedded(21) lut 262144
+content pattern0 458x2 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-3.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 3.1033e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 5.4984e8
+measure cpu lut pattern0 1024 cells 1.0586e8
+measure cpu tree pattern0 1024 cells 5.6014e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.1311e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 6.1351e9
+measure cpu lut random 1024 cells 1.0558e8
+measure cpu tree random 1024 cells 6.0355e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\MarBlocks5-OT-2x2-minimal.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-5.rle" --no-gpu
+rule MarBlocks5-OT-2x2-minimal states 5 planes 3 gates 5184 kind Embedded(22) lut 134217728
+content pattern0 458x2 C:\Program Files\golly-5.1-win-64bit\Patterns\Non-Totalistic\MarBlocks\modulo-5.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.4013e8
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 8.9574e6
+measure cpu lut pattern0 1024 cells 1.0088e8
+measure cpu tree pattern0 1024 cells 6.0096e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 4.2458e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 4.5187e9
+measure cpu lut random 1024 cells 1.0554e8
+measure cpu tree random 1024 cells 5.9991e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\MRM.rule --no-gpu
+rule MRM states 4 planes 2 gates 130 kind Embedded(23) lut 262144
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 3.7921e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 8.6317e8
+measure cpu lut random 1024 cells 1.0553e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\Particles.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/freq4to12.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/WallCreator.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/adder.mc --no-gpu
+rule Particles states 10 planes 4 gates 205 kind Embedded(24) lut 0
+content pattern0 9x96 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/freq4to12.mc
+content pattern1 11x15 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/WallCreator.mc
+content pattern2 56x20 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/adder.mc
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.7142e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 5.8005e8
+measure cpu tree pattern0 1024 cells 6.0904e7
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 2.5619e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 5.8720e8
+measure cpu tree pattern1 1024 cells 6.0549e7
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 2.4493e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 5.5829e8
+measure cpu tree pattern2 1024 cells 5.9686e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 2.2867e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 4.5521e8
+measure cpu tree random 1024 cells 6.0173e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Perrier.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Loop.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Parenthesis-Checker.rle" --no-gpu
+rule Perrier states 64 planes 6 gates 1895 kind Embedded(25) lut 0
+content pattern0 15x31 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Loop.rle
+content pattern1 34x376 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Perrier-Parenthesis-Checker.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 5.4212e8
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 3.0115e7
+measure cpu tree pattern0 1024 cells 1.3082e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 4.7057e8
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 2.5939e7
+measure cpu tree pattern1 1024 cells 1.3072e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 4.7370e8
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 2.5613e7
+measure cpu tree random 1024 cells 1.2865e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\SDSR-Loop.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\SDSR-Loop.rle" --no-gpu
+rule SDSR-Loop states 9 planes 4 gates 757 kind Embedded(26) lut 1048576
+content pattern0 15x10 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\SDSR-Loop.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 3.7548e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.3454e8
+measure cpu lut pattern0 1024 cells 1.7632e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.2330e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.0621e8
+measure cpu lut random 1024 cells 1.7599e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\SimpleParticles.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/random.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/subtractor.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/MemoryChip.mc --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/virtualMemoryModule.mc --no-gpu
+rule SimpleParticles states 6 planes 3 gates 62 kind Embedded(27) lut 134217728
+content pattern0 65x35 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/random.mc
+content pattern1 163x131 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/subtractor.mc
+content pattern2 332x242 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/MemoryChip.mc
+content pattern3 256x261 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/particles/virtualMemoryModule.mc
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 4.1130e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.5075e9
+measure cpu lut pattern0 1024 cells 1.0368e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 4.5595e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.7364e9
+measure cpu lut pattern1 1024 cells 1.0341e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 3.9763e9
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 1.5434e9
+measure cpu lut pattern2 1024 cells 9.9523e7
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 3.8272e9
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 1.3744e9
+measure cpu lut pattern3 1024 cells 1.0178e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 3.7946e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.3095e9
+measure cpu lut random 1024 cells 6.3107e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Tempesti.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Tempesti-Loop.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Tempesti-Loop.rle --no-gpu
+rule Tempesti states 10 planes 4 gates 3287 kind Embedded(28) lut 0
+content pattern0 22x22 C:\Program Files\golly-5.1-win-64bit\Patterns\Loops\Tempesti-Loop.rle
+content pattern1 22x22 C:\git\rust\hutton32-gpu\research\patterns\golly-5.1\Loops\Tempesti-Loop.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 3.8496e8
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.6233e7
+measure cpu tree pattern0 1024 cells 6.0231e7
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 3.9073e8
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.6487e7
+measure cpu tree pattern1 1024 cells 6.0192e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 3.2046e8
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.5968e7
+measure cpu tree random 1024 cells 5.9287e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\WireWorld.rule" --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WireWorld/3-xor.mc --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\WireWorld\primes.mc" --no-gpu
+rule WireWorld states 4 planes 2 gates 41 kind Embedded(29) lut 262144
+content pattern0 26x28 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WireWorld/3-xor.mc
+content pattern1 568x903 C:\Program Files\golly-5.1-win-64bit\Patterns\WireWorld\primes.mc
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 5.1294e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 2.3335e9
+measure cpu lut pattern0 1024 cells 1.0543e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 5.2745e9
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 2.3240e9
+measure cpu lut pattern1 1024 cells 6.2275e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 4.9797e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 2.0347e9
+measure cpu lut random 1024 cells 8.9758e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\WireWorldMarked.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Turmites/WireWoldMarked/MarkedPrimesComputer.rle --no-gpu
+rule WireWorldMarked states 22 planes 5 gates 110 kind Embedded(30) lut 0
+content pattern0 568x902 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/Turmites/WireWoldMarked/MarkedPrimesComputer.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.4402e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 6.3490e8
+measure cpu tree pattern0 1024 cells 6.0200e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 2.5144e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 6.2199e8
+measure cpu tree random 1024 cells 5.4206e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1040512.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1040512.rle" --no-gpu
+rule Worm-1040512 states 17 planes 5 gates 272 kind Embedded(31) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1040512.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.8512e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 3.0506e8
+measure cpu tree pattern0 1024 cells 5.9740e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.9562e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 2.8517e8
+measure cpu tree random 1024 cells 5.7158e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1042015.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042015.rle" --no-gpu
+rule Worm-1042015 states 17 planes 5 gates 259 kind Embedded(32) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042015.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.9212e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 3.5641e8
+measure cpu tree pattern0 1024 cells 6.0691e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.9202e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 3.5947e8
+measure cpu tree random 1024 cells 6.0653e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1042020.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042020.rle" --no-gpu
+rule Worm-1042020 states 17 planes 5 gates 263 kind Embedded(33) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1042020.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.9897e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 3.2965e8
+measure cpu tree pattern0 1024 cells 6.0513e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.9846e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 3.1031e8
+measure cpu tree random 1024 cells 6.0536e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1252121.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1252121.rle" --no-gpu
+rule Worm-1252121 states 17 planes 5 gates 265 kind Embedded(34) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1252121.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.8939e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 3.2045e8
+measure cpu tree pattern0 1024 cells 6.0736e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.8851e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 3.4223e8
+measure cpu tree random 1024 cells 6.0583e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-1525115.rule" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1525115.rle" --no-gpu
+rule Worm-1525115 states 17 planes 5 gates 245 kind Embedded(35) lut 0
+content pattern0 1x1 C:\Program Files\golly-5.1-win-64bit\Patterns\Patersons-Worms\worm-1525115.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 1.9861e9
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 3.5269e8
+measure cpu tree pattern0 1024 cells 6.0739e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.9725e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 3.5182e8
+measure cpu tree random 1024 cells 6.0648e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule "C:\Program Files\golly-5.1-win-64bit\Rules\Worm-complement.rule" --no-gpu
+rule Worm-complement states 17 planes 5 gates 41 kind Embedded(36) lut 0
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 2.7172e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 1.1834e9
+measure cpu tree random 1024 cells 5.9793e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule C:\git\rust\hutton32-gpu\research\rules\golly-3.2\WWEJ3.rule --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3spacefiller.rle --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3builder.rle --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator3v2.rle --pattern C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator1.rle --no-gpu
+rule WWEJ3 states 18 planes 5 gates 4210 kind Embedded(37) lut 0
+content pattern0 50x20 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3spacefiller.rle
+content pattern1 227x275 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3builder.rle
+content pattern2 3183x12 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator3v2.rle
+content pattern3 4096x100 C:\git\rust\hutton32-gpu\research\patterns\golly-3.2/WWEJ3/WWEJ3HaymanizerReplicator1.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 2.3258e8
+agree cpu interpreted pattern0 true
+measure cpu interpreted pattern0 1024 leaf 1.3271e7
+measure cpu tree pattern0 1024 cells 5.6792e7
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 2.6959e8
+agree cpu interpreted pattern1 true
+measure cpu interpreted pattern1 1024 leaf 1.2031e7
+measure cpu tree pattern1 1024 cells 5.8724e7
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 3.8023e8
+agree cpu interpreted pattern2 true
+measure cpu interpreted pattern2 1024 leaf 2.6058e7
+measure cpu tree pattern2 1024 cells 5.8643e7
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 6.3795e8
+agree cpu interpreted pattern3 true
+measure cpu interpreted pattern3 1024 leaf 3.7393e7
+measure cpu tree pattern3 1024 cells 6.0065e7
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 1.1765e9
+agree cpu interpreted random true
+measure cpu interpreted random 1024 leaf 9.3939e7
+measure cpu tree random 1024 cells 6.0624e7
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B3/S23 --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\ark1.rle" --pattern C:\git\rust\hutton32-gpu\research\patterns\life\wedge-grow.mc --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\corderships.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-osc-p5-plus.rle" --no-gpu
+rule B3/S23 states 2 planes 1 gates 25 kind Embedded(46) lut 512
+content pattern0 32x29 C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Methuselahs\ark1.rle
+content pattern1 4096x4096 C:\git\rust\hutton32-gpu\research\patterns\life\wedge-grow.mc
+content pattern2 244x255 C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Spaceships\corderships.rle
+content pattern3 343x232 C:\Program Files\golly-5.1-win-64bit\Patterns\Life\Syntheses\make-osc-p5-plus.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 6.2001e9
+agree cpu adder pattern0 true
+measure cpu adder pattern0 1024 leaf 1.4285e10
+measure cpu lut pattern0 1024 cells 1.0590e8
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 7.4459e9
+agree cpu adder pattern1 true
+measure cpu adder pattern1 1024 leaf 4.2497e10
+measure cpu lut pattern1 1024 cells 1.0570e8
+agree cpu compiled pattern2 true
+measure cpu compiled pattern2 1024 leaf 6.7055e9
+agree cpu adder pattern2 true
+measure cpu adder pattern2 1024 leaf 1.4175e10
+measure cpu lut pattern2 1024 cells 1.0546e8
+agree cpu compiled pattern3 true
+measure cpu compiled pattern3 1024 leaf 6.7680e9
+agree cpu adder pattern3 true
+measure cpu adder pattern3 1024 leaf 1.6689e10
+measure cpu lut pattern3 1024 cells 1.0555e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.6467e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 1.4296e10
+measure cpu lut random 1024 cells 1.0596e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B0/S8 --no-gpu
+rule B0/S8 states 2 planes 1 gates 15 kind Embedded(38) lut 512
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.9050e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 5.7582e9
+measure cpu lut random 1024 cells 1.0558e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B03/S23 --no-gpu
+rule B03/S23 states 2 planes 1 gates 65 kind LifeLike(502, 499, Moore) lut 512
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.4367e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 8.3442e9
+measure cpu lut random 1024 cells 1.0594e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B0123478/S01234678 --no-gpu
+rule B0123478/S01234678 states 2 planes 1 gates 25 kind Embedded(46) lut 512
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.6503e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 1.4027e10
+measure cpu lut random 1024 cells 1.0592e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B0/S --no-gpu
+rule B0/S states 2 planes 1 gates 8 kind Embedded(39) lut 512
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.9464e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 8.3301e9
+measure cpu lut random 1024 cells 1.0557e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B0125/S0135 --no-gpu
+rule B0125/S0135 states 2 planes 1 gates 30 kind Embedded(42) lut 512
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.5157e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 9.3354e9
+measure cpu lut random 1024 cells 1.0599e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B36/S23 --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\HighLife-replicator-spaceship.rle" --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\highlife-c98o-spaceship-p1728-gun.rle" --no-gpu
+rule B36/S23 states 2 planes 1 gates 25 kind Embedded(45) lut 512
+content pattern0 588x601 C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\HighLife-replicator-spaceship.rle
+content pattern1 583x546 C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\highlife-c98o-spaceship-p1728-gun.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 6.7371e9
+agree cpu adder pattern0 true
+measure cpu adder pattern0 1024 leaf 1.8922e10
+measure cpu lut pattern0 1024 cells 9.3273e7
+agree cpu compiled pattern1 true
+measure cpu compiled pattern1 1024 leaf 6.5619e9
+agree cpu adder pattern1 true
+measure cpu adder pattern1 1024 leaf 1.3766e10
+measure cpu lut pattern1 1024 cells 1.0499e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.7145e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 1.3716e10
+measure cpu lut random 1024 cells 1.0382e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B3678/S34678 --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Day-and-Night-gun-and-antigun.rle" --no-gpu
+rule B3678/S34678 states 2 planes 1 gates 24 kind Embedded(44) lut 512
+content pattern0 107x80 C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\Day-and-Night-gun-and-antigun.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 6.7197e9
+agree cpu adder pattern0 true
+measure cpu adder pattern0 1024 leaf 1.0929e10
+measure cpu lut pattern0 1024 cells 1.0567e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 6.7186e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 9.0351e9
+measure cpu lut random 1024 cells 1.0556e8
+$ C:\git\rust\hutton32-gpu\target\release\examples\formbench.exe --rule B1357/S1357 --pattern "C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\replicator.rle" --no-gpu
+rule B1357/S1357 states 2 planes 1 gates 7 kind Embedded(41) lut 512
+content pattern0 13x6 C:\Program Files\golly-5.1-win-64bit\Patterns\Life-Like\replicator.rle
+agree cpu compiled pattern0 true
+measure cpu compiled pattern0 1024 leaf 7.1946e9
+agree cpu adder pattern0 true
+measure cpu adder pattern0 1024 leaf 9.1007e9
+measure cpu lut pattern0 1024 cells 1.0531e8
+agree cpu compiled random true
+measure cpu compiled random 1024 leaf 7.0284e9
+agree cpu adder random true
+measure cpu adder random 1024 leaf 9.1106e9
+measure cpu lut random 1024 cells 1.0546e8

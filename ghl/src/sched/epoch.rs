@@ -46,11 +46,17 @@ pub struct Racer {
   pub candidates: Vec<Candidate>,
   pub epoch: u64,
   pub current: Option<Regime>,
+  /// the epochs before a candidate that lost is timed again, doubled each time, within
+  pub backoff: (u64, u64),
 }
 
 impl Racer {
   pub fn new(regimes: &[Regime]) -> Racer {
-    Racer { candidates: regimes.iter().map(|&r| Candidate { regime: r, rate: None, next: 0, backoff: 2 }).collect(), epoch: 0, current: None }
+    Racer::with_backoff(regimes, (2, 256))
+  }
+  /// The same with the back-off of the candidates that lost within `backoff`.
+  pub fn with_backoff(regimes: &[Regime], backoff: (u64, u64)) -> Racer {
+    Racer { candidates: regimes.iter().map(|&r| Candidate { regime: r, rate: None, next: 0, backoff: backoff.0 }).collect(), epoch: 0, current: None, backoff }
   }
   /// The regime for the next epoch: an untimed or due candidate, else the fastest.
   pub fn choose(&mut self) -> Regime {
@@ -72,7 +78,7 @@ impl Racer {
       let was_timed = c.rate.is_some();
       c.rate = Some(gens_per_s);
       if was_timed && best_before != Some(r) {
-        c.backoff = (c.backoff * 2).min(256);
+        c.backoff = (c.backoff * 2).min(self.backoff.1);
       }
       c.next = epoch + c.backoff;
     }
@@ -106,13 +112,21 @@ pub fn floor_for(active_cells: f64, t: &DepthThresholds, rule_floor: usize) -> O
 
 /// Detects a globally periodic universe from the canonical state at epoch boundaries: the root
 /// node of the host recursion or a hash of the GPU ID grid.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct CycleDetector {
   seen: rustc_hash::FxHashMap<u64, (u64, i64, i64)>,
+  /// states it keeps at most before it forgets them
+  pub cap: usize,
   /// `(period, dx, dy)` once found
   pub found: Option<(u64, i64, i64)>,
   /// the generation at which the period was found
   pub at: u64,
+}
+
+impl Default for CycleDetector {
+  fn default() -> Self {
+    CycleDetector { seen: Default::default(), cap: 1 << 16, found: None, at: 0 }
+  }
 }
 
 impl CycleDetector {
@@ -129,7 +143,7 @@ impl CycleDetector {
         return self.found;
       }
     }
-    if self.seen.len() > 1 << 16 {
+    if self.seen.len() > self.cap {
       self.seen.clear();
     }
     self.seen.insert(key, (generation, x, y));

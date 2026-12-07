@@ -9,7 +9,7 @@
 
 use std::sync::Arc;
 
-use super::simd::{self, circuits, Lanes};
+use super::simd::{self, circuits, Compiled, Lanes};
 use crate::{
   rule::{Network, NetworkKind, Neighbourhood, Pos, Rule},
   tile::TileGeom,
@@ -190,6 +190,8 @@ pub(super) enum Kernel {
   Life { birth: u16, survive: u16, nbhd: Neighbourhood },
   /// a compiled circuit of a 32-state rule
   C5(C5),
+  /// the compiled network of an embedded rule table or tree
+  Compiled(&'static Compiled),
   /// any other gate network: interpreted, on registers where the CPU has AVX2
   Network(Arc<Network>, ProgRef),
   /// cell by cell through the rule's table or tree
@@ -198,15 +200,24 @@ pub(super) enum Kernel {
 
 impl Kernel {
   pub(super) fn of(rule: &Rule) -> Kernel {
+    // a Life-like rule's embedded network where it outran the adder tree
+    if let Some(c) = compiled_life(rule) {
+      return Kernel::Compiled(c);
+    }
     if let Some((b, s)) = rule.life_like_masks() {
       if rule.neighbourhood() != Neighbourhood::OneDimensional {
         return Kernel::Life { birth: b, survive: s, nbhd: rule.neighbourhood() };
       }
     }
     match rule.network() {
-      Some(n) => match C5::of(n.kind()) {
-        Some(c) => Kernel::C5(c),
-        None => {
+      Some(n) => match (C5::of(n.kind()), n.kind()) {
+        (Some(c), _) => Kernel::C5(c),
+        (None, NetworkKind::Embedded(i)) => {
+          let c = &simd::tables::TABLES[i as usize];
+          debug_assert_eq!((c.planes, c.gates <= n.gates().len()), (rule.planes() as usize, true), "{}", c.name);
+          Kernel::Compiled(c)
+        }
+        _ => {
           #[cfg(target_arch = "x86_64")]
           let prog = if n.outputs().len() == rule.planes() as usize { super::win::Prog::new(n).map(Arc::new) } else { None };
           #[cfg(not(target_arch = "x86_64"))]
@@ -216,6 +227,15 @@ impl Kernel {
       },
       None => Kernel::Cells(rule.clone()),
     }
+  }
+}
+
+/// The compiled network of a Life-like rule, where the CPU runs it rather than the adder tree.
+pub(super) fn compiled_life(rule: &Rule) -> Option<&'static Compiled> {
+  let n = rule.network()?;
+  match (n.kind(), rule.cpu_use(), rule.life_like_masks()) {
+    (NetworkKind::Embedded(i), crate::rule::Use::Network, Some(_)) => Some(&simd::tables::TABLES[i as usize]),
+    _ => None,
   }
 }
 
@@ -382,7 +402,7 @@ mod dense {
               _mm256_storeu_si256(out.add((k * h + y) * ww + j) as *mut __m256i, o[k].0);
             }
           }
-          Kernel::Network(_, Some(prog)) => {
+          Kernel::Network(_, Some(_)) | Kernel::Compiled(_) => {
             let mut nb = [[_mm256_setzero_si256(); 9]; 8];
             let mut any = _mm256_setzero_si256();
             for k in 0..planes {
@@ -407,7 +427,14 @@ mod dense {
               for k in 0..planes {
                 _mm256_storeu_si256(out.add((k * h + y) * ww + j) as *mut __m256i, any);
               }
-            } else {
+            } else if let Kernel::Compiled(c) = kernel {
+              let mut o = [_mm256_setzero_si256(); 8];
+              // SAFETY: the function runs where AVX2 does
+              c.eval_avx2(&nb, &mut o[..planes]);
+              for (k, ok) in o.iter().enumerate().take(planes) {
+                _mm256_storeu_si256(out.add((k * h + y) * ww + j) as *mut __m256i, *ok);
+              }
+            } else if let Kernel::Network(_, Some(prog)) = kernel {
               prog.eval(&nb, slots);
               for k in 0..planes {
                 _mm256_storeu_si256(out.add((k * h + y) * ww + j) as *mut __m256i, prog.output(slots, k).0);
@@ -458,7 +485,7 @@ pub(super) const ISW: usize = 6;
 pub(super) const IW: usize = 7;
 pub(super) const INW: usize = 8;
 
-pub(super) fn pos_index(p: Pos) -> usize {
+pub(crate) fn pos_index(p: Pos) -> usize {
   match p {
     Pos::C => IC,
     Pos::N => IN,
@@ -611,7 +638,7 @@ impl Leaf {
   fn on_registers(&self, kernel: &Kernel, g: &PlaneGrid) -> bool {
     #[cfg(target_arch = "x86_64")]
     {
-      self.simd && g.ww >= 4 && g.planes <= 8 && matches!(kernel, Kernel::Life { .. } | Kernel::C5(_) | Kernel::Network(_, Some(_)))
+      self.simd && g.ww >= 4 && g.planes <= 8 && matches!(kernel, Kernel::Life { .. } | Kernel::C5(_) | Kernel::Compiled(_) | Kernel::Network(_, Some(_)))
     }
     #[cfg(not(target_arch = "x86_64"))]
     {
@@ -701,6 +728,28 @@ impl Leaf {
             let o = if any == 0 { [0u64; 5] } else { c5_step(*c5, c, n, e, s, w) };
             for k in 0..5 {
               out.data[(k * h + y) * ww + j] = o[k];
+            }
+          }
+        }
+      }
+      Kernel::Compiled(c) => {
+        let mut nb = [[0u64; 9]; 8];
+        let mut o = [0u64; 8];
+        for y in 0..h {
+          for j in 0..ww {
+            let mut any = 0u64;
+            for (k, wk) in nb.iter_mut().enumerate().take(p) {
+              *wk = around(g, k, y, j);
+              any |= wk.iter().fold(0, |a, &x| a | x);
+            }
+            // an empty neighbourhood stays empty (no rule of the engines has B0)
+            if any == 0 {
+              o = [0; 8];
+            } else {
+              (c.u64)(&nb, &mut o);
+            }
+            for (k, &ok) in o.iter().enumerate().take(p) {
+              out.data[(k * h + y) * ww + j] = ok;
             }
           }
         }
@@ -837,6 +886,26 @@ mod tests {
         padded = reference_step(&rule, &padded, gen);
       }
       assert_eq!(a.to_cells(a.width(), a.h), padded.cells, "{name} against per-cell stepping");
+    }
+  }
+
+  /// The compiled networks of embedded rule tables on registers and on `u64` words, against
+  /// stepping cell by cell.
+  #[test]
+  fn compiled_networks_equal_per_cell_stepping() {
+    for rule in crate::rule::embedded_samples() {
+      let g = random_grid(600, 41, rule.states(), 13);
+      let mut a = PlaneGrid::from_cells(rule.planes() as usize, g.w, g.h, &g.cells);
+      let mut b = a.clone();
+      let mut t = a.clone();
+      Leaf::new(&rule).with_simd(true).step(&mut a, &mut t, 5, 0);
+      Leaf::new(&rule).with_simd(false).step(&mut b, &mut t, 5, 0);
+      assert_eq!(a, b, "{}", rule.name());
+      let mut padded = g.padded(0, 0, a.width(), g.h);
+      for gen in 0..5 {
+        padded = reference_step(&rule, &padded, gen);
+      }
+      assert_eq!(a.to_cells(a.width(), a.h), padded.cells, "{} against per-cell stepping", rule.name());
     }
   }
 

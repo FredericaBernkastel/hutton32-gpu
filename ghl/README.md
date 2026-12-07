@@ -27,7 +27,7 @@ let ids = obs.ids(ghl::Rect::new(0, 0, 256, 256), 3).wait();
 ```
 
 The default configuration runs on the host: a bulk `step` is a duel of the HashLife recursion and
-plain cells on sparse tiles (or, for a rule without a gate network, plain cells by events), each on
+plain cells on sparse tiles (or, for a rule the CPU runs on its LUT or rule tree, plain cells by events), each on
 threads of its own, and the state of the first to finish is kept. `Config { regime:
 Some(Regime::HostRecursion), .. }` or `Some(Regime::PlainCells)` runs one of the two alone,
 `Config { threads: Some(4), .. }` puts the recursion itself on threads, and `Config { trace: true, .. }`
@@ -35,6 +35,24 @@ runs it level-synchronously and records every step wave by wave. `Engines::Gpu` 
 Algorithm 1 chooses per epoch and `Config { regime: Some(Regime::Memo), .. }` pins an engine;
 `Universe::with_gpu` shares a UI's `wgpu::Device` and `Queue`, and `gpu_view` hands it the engine's
 buffers (the dense grid, or the ID grid, node table and tile store) to draw from in place.
+
+Every choice the engine takes from a measurement or a threshold is a default that a caller can set
+otherwise for a universe, and so for its rule. `Config::cpu_form` and `gpu_form` choose the form
+per platform (`FormChoice::Network`, `AdderTree`, `Lookups`, `Lut`, `RuleTree`; `Rule::forms` says
+which one runs and whether it is the measured default, the engine's default or the caller's).
+`base_tile_log2`, `host_step_log2`, `step_log2` and `epoch_target` set the recursion's tiles and
+steps. `Config::tuning` (`Tuning`, module `tuning`) holds every other threshold and heuristic the
+engine decides by, in groups: `racers` and `plain_cells` (which engines race, tiles or events),
+`race` (the duels: the shortest run that races, the runs the GPU joins, the recursion's solo
+lead, when plain cells join, the incumbent's margins), `pin` (when the engine stayed with is raced
+again), `budget` (runs within a time budget: looks, holds, stride bands), `chase` (the races in the
+background), `gpu` (tile shape and k, variants and their trials, epochs, dispatches), `plain` (what
+content plain cells take), `lookups` (LUT or tree), `tiles` (the base-tile rule), `memory` (node
+budgets, threads, reclaims) and `costs` (the cost model's rates, cycle detection, the racer's
+back-off). The defaults are the values measured on this machine (`research/tools/circuits_vs_lut.py`
+for the forms, the paper's equations (16) and (17) for the races); `Tuning::validate`, run when a
+universe is made, refuses values out of the bounds of correctness (base tiles of 2x2 to 64x64
+cells, shares within (0, 1], margins of at least one, ranges in order).
 
 wgpu's `WGPU_BACKEND` variable (`vulkan`, `dx12`, `metal`) restricts the backends a universe tries; a
 backend whose driver or layers fail while the instance is created takes the process with it, and this
@@ -190,10 +208,10 @@ Features: `gpu` (default; wgpu 30), `png` (the archived application's palette PN
 
 | Module | What it holds | Roadmap |
 |---|---|---|
-| `rule` | B/S notation (H, V, B0 conversion as Golly does), `@TABLE` and `@TREE` on every neighbourhood and symmetry, the canonical Hutton32, Hutton32b, Nobili32 and JvN29 tables, gate networks (the Life-like adder tree; circuits of 318, 344, 825 and 129 gates for Hutton32b, Hutton32, Nobili32 and JvN29, made by `ruletable2netlist` and compiled from `rule/generated/*.netlist` by `emit.py`) | Stage 0, Stage 5 |
+| `rule` | B/S notation (H, V, B0 conversion as Golly does), `@TABLE` and `@TREE` on every neighbourhood and symmetry, the canonical Hutton32, Hutton32b, Nobili32 and JvN29 tables, gate networks (the Life-like adder tree; circuits of 317, 342, 176 and 128 gates for Hutton32b, Hutton32, Nobili32 and JvN29, made by `ruletable2netlist`, their gates put in an order that keeps fewer values live by `netlist-schedule`, and compiled from `rule/generated/*.netlist` by `emit.py`; the networks of other rule tables and trees, keyed by the rule file's first `@TABLE` or `@TREE` section, compiled from `rule/generated/tables/*.netlist` by `emit_tables.py` (in the reordered gate order where that measured 2 % faster or more, `research/logs/2026-12-07/gate-order`) with the platforms each was measured to win on, `research/tools/circuits_vs_lut.py`; and the compiled networks of Life-like rules on the Moore neighbourhood, keyed by their B and S sets, where they outran the adder tree or the LUT on a platform); `Rule::forms`: what computes a generation on the CPU and on the GPU (`Form::Network { gates }`, `Lut`, `RuleTree`) and the measurement behind it | Stage 0, Stage 5 |
 | `io` | RLE (extended states), macrocell read and write (both flavours), palette PNG | Stage 0 |
 | `cpu` | the host recursion on bit-plane base tiles, depth-first or level-synchronous (`hl`), and on threads (`par`); a floor window in AVX2 registers (`win`) or cell by cell for rules without a network (`cellwin`); plain cells on sparse tiles (`tiles`) and by events (`sparse`); the dense grid kernel (`leaf`, `simd`); the positional sweep (`flat`); reclaiming (`reclaim`) | Stages 0, 2, 5 |
-| `gpu` | device and calibration, WGSL generated from the rule (`kernels`): plain and shared-tile kernels for networks, byte-LUT and rule trees (`brute`); memo tables with the claim protocol (`memo`); the sweep with active blocks (`sweep`); the miss path (`miss`); grids and tables beyond one binding (`shard`) | Stages 1–3, 5 |
+| `gpu` | device and calibration, WGSL generated from the rule (`kernels`): plain and shared-tile kernels for networks, LUTs and rule trees (`brute`); memo tables with the claim protocol (`memo`); the sweep with active blocks (`sweep`); the miss path (`miss`); grids and tables beyond one binding (`shard`) | Stages 1–3, 5 |
 | `sched` | Algorithm 1 (regime from the active area, racing), Algorithm 3 and the price-based controller, the region model's prices (eq. 7), the step rule, the sweep tile (eq. 5), cycle detection | Stage 4 |
 | `inspect` | `Observer`, `Sample` per epoch with its history, maps answered at once or at the next epoch boundary (`Pending`), `StepTrace` | Section 8 |
 | `query`, `universe` | the interface of roadmap Section 7 | Section 7 |
@@ -281,6 +299,20 @@ python ghl/tests/fixtures/golly_edge.py <gens>:<step log2>:<file> ...   # Golly 
   holds the display on while it runs). `tests/latency.rs` `a_growing_memo_holds_no_frame_up`: a soup
   of Life at full speed, its memo growing and reclaimed, gets no frame more than 20 ms after the one
   before; `cpu::ahead`'s unit test grows a level and the tile store in parts while nodes are added.
+* `rule::tests::table_circuits`: every embedded network of a rule table or tree is attached to its
+  rule file, keyed by the right section, on the platforms measured for it, and its compiled code
+  equals the rule on every neighbourhood of valid states where there are at most 2^26 of them
+  (MarBlocks-7-rep's 4.0e7) and on 2^26 random ones otherwise; `cpu::leaf`, `cpu::win` and
+  `cpu::tiles` step the compiled networks of three repository rule files against per-cell stepping.
+  `examples/formbench.rs` times a rule's forms on the same contents (the GPU's network and LUT or
+  tree kernels; one core's compiled network, interpreted network, LUT and tree), and
+  `examples/run.rs --network-on` puts a network on the platforms named (`Config::network_on`, `Rule::with_network_on`) and `--adder` a Life-like rule on its adder tree (`Rule::with_adder_tree`):
+  `research/tools/circuits_vs_lut.py` runs both into `research/logs/2026-12-06/circuits-vs-lut.tsv`,
+  from which `emit_tables.py` takes the decisions.
+* `tests/overrides.rs`: the forms, the racers, tiles against events and the tuning set by the
+  caller: reported as the caller's, the engines left out do not run, and with every value of the
+  tuning set otherwise at once the final state is the default configuration's, in long runs and
+  in runs within a time budget; values out of their bounds are refused.
 * `examples/overview.rs`: the keys `palette`, `patterns`, `structures`, `structures_life`, `sweep`,
   `table`, `table_life`, `learning`, `waves` and `controller` equal the harness's.
 

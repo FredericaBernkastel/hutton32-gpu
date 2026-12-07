@@ -19,6 +19,7 @@ use crate::{
   rule::Rule,
   sched::{cost, Controller, KernelClass, Mode, Policy, PolicyKind, Rates, Regime, Scheduler},
   tile::{self, TileId, NONE},
+  tuning::{PlainCells, Tuning},
   Error, Result,
 };
 
@@ -99,7 +100,25 @@ pub struct Config {
   /// windows per level and wave of the GPU's miss path at first; `None`: 4096. They double after
   /// an overflow
   pub gpu_wave_capacity: Option<u32>,
+  /// where the rule's gate network computes it, on the CPU and on the GPU; `None`: where it was
+  /// measured to outrun the platform's lookups ([`crate::rule::Network::platforms`],
+  /// [`Rule::forms`]). A rule without a network ignores it; `cpu_form` and `gpu_form` take
+  /// precedence
+  pub network_on: Option<crate::rule::Platforms>,
+  /// the form that computes the rule on the CPU (network, adder tree, LUT, rule tree), in place of
+  /// the default measured for it ([`Rule::forms`] says which it is and who chose it); a form the
+  /// rule does not have is an error when the universe is made
+  pub cpu_form: Option<crate::rule::FormChoice>,
+  /// the same on the GPU
+  pub gpu_form: Option<crate::rule::FormChoice>,
+  /// every threshold and heuristic the engine decides by ([`crate::tuning`]): which engines race
+  /// and the races' thresholds, the pins, the runs within a time budget, the chases, the GPU's
+  /// kernels and epochs, what plain cells take, the lookups, the base tile, the host's memory and
+  /// threads, the cost model's rates; the defaults are the values measured on this machine, and
+  /// the universe checks them against the bounds of correctness when it is made
+  pub tuning: Tuning,
 }
+
 
 impl Default for Config {
   fn default() -> Self {
@@ -125,6 +144,10 @@ impl Default for Config {
       gpu_grid_shard_words: None,
       gpu_table_log2: None,
       gpu_wave_capacity: None,
+      network_on: None,
+      cpu_form: None,
+      gpu_form: None,
+      tuning: Tuning::default(),
     }
   }
 }
@@ -272,30 +295,17 @@ pub(crate) fn tracing() -> bool {
   *ON.get_or_init(|| std::env::var_os("GHL_TRACE").is_some())
 }
 
-/// The GPU's shortest stride (log2 of generations) in a run within a time budget: a stride has a
-/// dispatch's latency in it whatever its length, and 64 generations of a large grid take longer
-/// than a frame of a fast display.
-const GPU_PACE_LOG2: u32 = 4;
-
 /// Milliseconds since the first traced line, for the traces' lines.
 pub(crate) fn trace_ms() -> f64 {
   static T0: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
   T0.get_or_init(Instant::now).elapsed().as_secs_f64() * 1e3
 }
 
-/// The longest stride (log2 of generations) a run within a time budget takes when it has no end of
-/// its own ([`Universe::step_for`]): a universe in which nothing happens any more would otherwise
-/// double its strides without end. A run with an end ([`Universe::step_within`]) grows its strides
-/// up to that end.
-const MAX_PACE_LOG2: u32 = 30;
 
 /// The generations a run within a time budget that has no end of its own is given
 /// ([`Universe::step_for`]): more than any run reaches.
 const UNENDING: u64 = u64::MAX >> 2;
 
-/// Strides in a row that ran twice as fast or half as fast as strides of their length had, after
-/// which the engine stayed with is raced again (one stride's time says little on a busy machine).
-const STRIKES: u32 = 4;
 
 /// The engine a run of many strides stays with ([`Universe::advance`]), so that the state is not
 /// carried from one engine's structures to another's between two strides.
@@ -311,7 +321,8 @@ struct Pin {
   /// followed slowly since (0: none yet)
   seen: [f32; 32],
   /// strides in a row that ran twice as fast, or half as fast, as strides of their length had
-  /// ([`STRIKES`] of them: its pace changed)
+  /// (`Tuning::pin.strikes` of them: its pace changed; one stride's time says little on a busy
+  /// machine)
   strikes: u32,
   /// the generations it ran since it was chosen and the time its strides took, the slow ones
   /// with the others (a grid made larger, a step given up): what a race measures it against
@@ -473,16 +484,35 @@ pub struct Universe {
   watch: Option<Arc<Watch>>,
 }
 
-fn kernel_class(rule: &Rule) -> KernelClass {
-  if rule.life_like_masks().is_some() && rule.network().is_some() {
-    KernelClass::LifeLike
-  } else if rule.network().is_some() {
-    KernelClass::Circuit
-  } else if rule.table().is_some() {
-    KernelClass::ByteLut
-  } else {
-    KernelClass::Tree
+/// The class of the kernel that computes `rule` on the GPU (`gpu`) or on the CPU, by its form
+/// there ([`Rule::forms`]; without the count of gates, which builds an adder tree: the step
+/// reports ask it every epoch).
+fn kernel_class(rule: &Rule, gpu: bool) -> KernelClass {
+  let p = if gpu { crate::rule::Platform::Gpu } else { crate::rule::Platform::Cpu };
+  match (rule.form_on(p, |_| 0), rule.life_like_masks()) {
+    (crate::rule::Form::Network { .. }, Some(_)) => KernelClass::LifeLike,
+    (crate::rule::Form::Network { .. }, None) => KernelClass::Circuit,
+    (crate::rule::Form::Lut, _) => KernelClass::Lut,
+    (crate::rule::Form::RuleTree, _) => KernelClass::Tree,
   }
+}
+
+/// The paper's rates for `rule`: the GPU's by its form on the GPU, the host's by its form on the
+/// CPU.
+fn paper_rates(rule: &Rule) -> Rates {
+  Rates { host_r_b: Rates::paper(kernel_class(rule, false)).host_r_b, ..Rates::paper(kernel_class(rule, true)) }
+}
+
+/// `rule` with its network on the platforms `config` names, where it names them.
+fn rule_for(rule: Rule, config: &Config) -> Result<Rule> {
+  let rule = match config.network_on {
+    Some(on) => rule.with_network_on(on),
+    None => rule,
+  };
+  if config.cpu_form.is_some() || config.gpu_form.is_some() {
+    return rule.with_forms(config.cpu_form, config.gpu_form);
+  }
+  Ok(rule)
 }
 
 impl Universe {
@@ -508,8 +538,9 @@ impl Universe {
 
   #[cfg(feature = "gpu")]
   fn build(rule: Rule, config: Config, gpu: Option<crate::gpu::GpuContext>) -> Result<Universe> {
-    let class = kernel_class(&rule);
-    let mut rates = Rates::paper(class);
+    config.tuning.validate()?;
+    let rule = rule_for(rule, &config)?;
+    let mut rates = paper_rates(&rule);
     let mut calib_extra = (Vec::new(), Vec::new(), String::new());
     let gpu = match gpu {
       Some(ctx) => {
@@ -525,6 +556,10 @@ impl Universe {
       }
       None => None,
     };
+    // the caller's rates over the paper's and the calibrated ones
+    if let Some(r) = &config.tuning.costs.rates {
+      rates = r.clone();
+    }
     let u = Universe::assemble(rule, config, rates, calib_extra, gpu.is_some())?;
     if let Some(mut g) = gpu {
       let mut core = u.core.write().unwrap();
@@ -536,28 +571,37 @@ impl Universe {
 
   #[cfg(not(feature = "gpu"))]
   fn build(rule: Rule, config: Config, _gpu: Option<()>) -> Result<Universe> {
-    let rates = Rates::paper(kernel_class(&rule));
+    config.tuning.validate()?;
+    let rule = rule_for(rule, &config)?;
+    let rates = config.tuning.costs.rates.clone().unwrap_or_else(|| paper_rates(&rule));
     Universe::assemble(rule, config, rates, (Vec::new(), Vec::new(), String::new()), false)
   }
 
   fn assemble(rule: Rule, config: Config, rates: Rates, extra: (Vec<(String, f64)>, Vec<(u64, f64)>, String), has_gpu: bool) -> Result<Universe> {
-    let class = kernel_class(&rule);
-    // a rule without a gate network is stepped cell by cell through its table or tree: on base
-    // tiles of 2×2 cells (Golly's choice for such rules), so that the table is asked once per
-    // distinct 4×4 window and everything larger is memoized. So is a rule whose network the host
-    // can only interpret gate by gate (an embedded table network, one compiled at run time): on
-    // every table measured, lookups on 2×2 tiles outran the interpreted network on 8×8 tiles, from
-    // 27 gates up; its network serves the plain-cell engines (CPU tiles, the GPU's kernels)
-    let interpreted = rule.network().is_some_and(|n| n.kind() == crate::rule::NetworkKind::Other);
-    let mut a = config.base_tile_log2.unwrap_or_else(|| if rule.network().is_none() || interpreted { 1 } else { rates.base_tile_log2().clamp(3, 6) });
+    let class = kernel_class(&rule, has_gpu);
+    // a rule the CPU runs on its LUT or tree is stepped cell by cell: on base tiles of 2×2 cells
+    // (Golly's choice for such rules), so that the LUT is asked once per distinct 4×4 window and
+    // everything larger is memoized. That is a rule without a gate network, and one whose network
+    // lost to those lookups on the CPU (`Network::platforms`: a network compiled at run time, which
+    // the CPU interprets, and the embedded networks measured slower there); a network that won
+    // runs compiled on 8×8 tiles and up and on the CPU's tiles of plain cells
+    let cpu_network = matches!(rule.cpu_use(), crate::rule::Use::Network | crate::rule::Use::Adder);
+    let tt = config.tuning.tiles;
+    let mut a = config.base_tile_log2.unwrap_or_else(|| if cpu_network { rates.base_tile_log2().clamp(tt.network.0, tt.network.1) } else { tt.lookups });
     if rule.alternates() {
       a = a.max(2);
     }
     if !(1..=6).contains(&a) {
       return Err(Error::Config(format!("base tiles of 2x2 to 64x64 cells, not 2^{a}")));
     }
-    let racing: Vec<Regime> = if has_gpu { vec![Regime::HostRecursion, Regime::SharedTile, Regime::PlainCells] } else { vec![Regime::HostRecursion] };
+    let racing: Vec<Regime> = if has_gpu && config.tuning.racers.gpu { vec![Regime::HostRecursion, Regime::SharedTile, Regime::PlainCells] } else { vec![Regime::HostRecursion] };
     let mut sched = Scheduler::new(rates.clone(), class, a, &racing, config.controller);
+    if let Some(b) = config.tuning.costs.racer_backoff {
+      sched.racer = crate::sched::Racer::with_backoff(&racing, b);
+    }
+    if let Some(n) = config.tuning.costs.cycle_states {
+      sched.cycles.cap = n;
+    }
     if let Some(k) = config.host_step_log2 {
       sched.host_step_log2 = k;
     }
@@ -565,7 +609,8 @@ impl Universe {
       sched.step.step_log2 = k;
     }
     let k0 = sched.host_step_log2 as usize;
-    let host = Engine::new(&rule, a as usize, k0);
+    let mut host = Engine::new(&rule, a as usize, k0);
+    host.set_floor_lut(config.tuning.lookups.floor_lut);
     // the empty tile as the root: nothing is interned before the first pattern, so that a pattern
     // loaded into a fresh universe gets the IDs the harness's engine gives it
     let root = Root { id: 0, level: a as usize, x: 0, y: 0 };
@@ -583,9 +628,12 @@ impl Universe {
     };
     let hub = Arc::new(Hub::new(calibration, cost::floor_table(rho, a), config.history));
     let policy = make_policy(&config, &sched, a as usize);
+    // nor do lookups pay on the CPU's tiles: their plain cells are events
+    let plain = config.tuning.plain_cells;
+    let pin_hold = config.tuning.pin.hold.0;
+    let (look_hold, long_hold) = (config.tuning.budget.look_hold.0, config.tuning.budget.long_hold.0);
     #[cfg(target_arch = "x86_64")]
-    // an interpreted network does not pay on the CPU's tiles either: its plain cells are events
-    let tiles = if a <= 6 && config.align_log2 >= a && !interpreted { cpu::tiles::Tiles::new(&rule) } else { None };
+    let tiles = if a <= 6 && config.align_log2 >= a && (cpu_network || plain == PlainCells::Tiles) && matches!(plain, PlainCells::Auto | PlainCells::Tiles) { cpu::tiles::Tiles::new(&rule) } else { None };
     let core = Core {
       rule,
       config,
@@ -621,7 +669,7 @@ impl Universe {
       interrupt: hub.interrupt.clone(),
       pin: None,
       pace_k: 0,
-      pin_hold: Duration::from_secs(1),
+      pin_hold,
       last_pin: None,
       race_cost: Duration::ZERO,
       race_began: None,
@@ -637,7 +685,7 @@ impl Universe {
       host_alone: false,
       host_stalled: None,
       long_at: None,
-      long_hold: Duration::from_millis(250),
+      long_hold,
       long_now: false,
       striding: false,
       slicing: false,
@@ -650,7 +698,7 @@ impl Universe {
       plain_outgrown: false,
       pace_gen: 0.0,
       look_at: None,
-      look_hold: Duration::from_secs(1),
+      look_hold,
       look_base: 0.0,
       look_strikes: 0,
       chase: Default::default(),
@@ -658,7 +706,24 @@ impl Universe {
       gpu: None,
     };
     #[cfg(target_arch = "x86_64")]
-    let core = Core { sparse: if tiles.is_none() && (core.rule.network().is_none() || interpreted) { cpu::sparse::Sparse::new(&core.rule) } else { None }, tiles, ..core };
+    let events = match plain {
+      PlainCells::Auto => tiles.is_none() && !cpu_network,
+      PlainCells::Tiles => tiles.is_none(),
+      PlainCells::Events => true,
+      PlainCells::Off => false,
+    };
+    #[cfg(target_arch = "x86_64")]
+    let tiles = tiles.map(|mut t| {
+      t.set_par_min(core.config.tuning.plain.par_min);
+      t
+    });
+    #[cfg(target_arch = "x86_64")]
+    let sparse = if events { cpu::sparse::Sparse::new(&core.rule) } else { None }.map(|mut e| {
+      e.set_lut_max(core.config.tuning.lookups.events_lut);
+      e
+    });
+    #[cfg(target_arch = "x86_64")]
+    let core = Core { sparse, tiles, ..core };
     Ok(Universe { core: Arc::new(RwLock::new(core)), hub, watch: None })
   }
 
@@ -1206,7 +1271,7 @@ impl Universe {
     let mut c = self.core_mut();
     c.chase_end();
     gpu.set_base_tile(c.host.a as u32);
-    c.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion, Regime::SharedTile, Regime::PlainCells]);
+    c.sched.racer = crate::sched::Racer::with_backoff(&[Regime::HostRecursion, Regime::SharedTile, Regime::PlainCells], c.config.tuning.costs.racer_backoff.unwrap_or((2, 256)));
     c.gpu = Some(gpu);
     c.gpu_error = None;
     c.pin = None;
@@ -1228,7 +1293,7 @@ impl Universe {
     c.chase_end();
     c.sync_host();
     c.pin = None;
-    c.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion]);
+    c.sched.racer = crate::sched::Racer::with_backoff(&[Regime::HostRecursion], c.config.tuning.costs.racer_backoff.unwrap_or((2, 256)));
     let gpu = c.gpu.take();
     c.note_host();
     gpu
@@ -1438,7 +1503,7 @@ impl Core {
     self.gpu_error = Some(what);
     self.gpu = None;
     self.pin = None;
-    self.sched.racer = crate::sched::Racer::new(&[Regime::HostRecursion]);
+    self.sched.racer = crate::sched::Racer::with_backoff(&[Regime::HostRecursion], self.config.tuning.costs.racer_backoff.unwrap_or((2, 256)));
     self.note_host();
     back
   }
@@ -1525,7 +1590,7 @@ impl Core {
       x1 = x1.max(x + 1);
       y1 = y1.max(y + 1);
     }
-    e.takes(x0, y0, x1, y1, 1 << 24)
+    e.takes(x0, y0, x1, y1, self.config.tuning.plain.events_cells.0 as usize)
   }
 
   #[cfg(target_arch = "x86_64")]
@@ -1572,14 +1637,14 @@ impl Core {
     self.pace_k = 0;
     self.pace_gen = 0.0;
     self.look_at = None;
-    self.look_hold = Duration::from_secs(1);
+    self.look_hold = self.config.tuning.budget.look_hold.0;
     self.look_base = 0.0;
     self.look_strikes = 0;
     self.gave_up_at = None;
     self.host_alone = false;
     self.host_stalled = None;
     self.long_at = None;
-    self.long_hold = Duration::from_millis(250);
+    self.long_hold = self.config.tuning.budget.long_hold.0;
     self.census = (NONE, 0, false, 0);
     self.bbox_cache = (NONE, 0, 0, 0.0);
     self.sched.cycles.reset();
@@ -1712,6 +1777,7 @@ impl Core {
     if let Some(g) = self.gpu.as_ref() {
       if g.holds_state() {
         let mut e = Engine::new(&self.rule, self.host.a, 1);
+        e.set_floor_lut(self.config.tuning.lookups.floor_lut);
         // (a lost device copies nothing: the universe asks again from the host, [`Universe::ask`])
         if let Ok(r) = g.download_copy(&mut e, self.config.align_log2 as usize) {
           return HostView::Owned(Box::new(e), r);
@@ -1858,7 +1924,8 @@ impl Core {
   }
 
   fn bbox_cells(&self) -> f64 {
-    self.bounding_box().map(|r| r.area() as f64).unwrap_or(0.0)
+    // (in floating point: a universe run far grows a box of more than 2^64 cells)
+    self.bounding_box().map(|r| r.w as f64 * r.h as f64).unwrap_or(0.0)
   }
 
   /// [`Core::bbox_cells`] for the reports of a run of many short epochs: measured again when the
@@ -1969,8 +2036,9 @@ impl Core {
         // the recursion cannot reclaim midway: a step is abandoned once it has created as many
         // nodes as the memory limit holds, or once a table may not or cannot grow, and taken in
         // shorter steps after a reclaim
-        let room = (self.config.host_memory_limit / 48).saturating_sub(self.host.nodes_created());
-        self.host.set_node_budget(if k <= 10 { u64::MAX } else { room.max(1 << 20) });
+        let mem = &self.config.tuning.memory;
+        let room = ((self.config.host_memory_limit as f64 * mem.node_share) as u64).saturating_sub(self.host.nodes_created());
+        self.host.set_node_budget(if k <= mem.unbudgeted_k as usize { u64::MAX } else { room.max(1 << 20) });
         self.host.set_memory_limit(mem_limit);
         let r = self.root;
         match self.host.step_root_fast(r.id, r.level, r.x, r.y, min_level) {
@@ -2047,7 +2115,7 @@ impl Core {
         let d = lv.stats.since(before.get(l).unwrap_or(&LevelStats::default()));
         (d.requests > 0 || d.inserts > 0).then(|| LevelCounters {
           level: l as u32,
-          side: 1 << l,
+          side: crate::inspect::side_of(l as u32),
           windows: d.windows,
           distinct: d.requests,
           misses: d.misses,
@@ -2091,7 +2159,7 @@ impl Core {
   /// the limit would make it.)
   fn reclaim_mark(&self) -> u64 {
     let limit = self.config.host_memory_limit;
-    (limit / 8).max(self.held_after_reclaim.saturating_mul(2)).min(limit)
+    ((limit as f64 * self.config.tuning.memory.reclaim_share) as u64).max(self.held_after_reclaim.saturating_mul(2)).min(limit)
   }
 
   /// After a stride: past the limit the memo is reclaimed at once, whoever waits (`sync`: the
@@ -2918,7 +2986,7 @@ impl Core {
         let l = w[0];
         Wave {
           level: l,
-          side: 1 << l,
+          side: crate::inspect::side_of(l),
           generations: 1 << (l as usize - 2).min(t.k),
           requests: w[1] as u64,
           distinct: w[1] as u64,
@@ -2976,10 +3044,6 @@ fn reclaim_keeping(e: &mut Engine, roots: &mut [&mut Root], marks: &mut [Option<
   }
 }
 
-/// Nodes a step may create on one thread before it goes on on several: a step that is done
-/// sooner (most are, once the memo knows the universe) never starts a thread.
-const THREADS_AFTER: u64 = 200_000;
-
 /// Advance `left` generations from `start` by HashLife steps, the largest power of two first
 /// (`cap`: the longest step, lowered when one outgrew the memory). Returns the root reached and the
 /// generations run: all of them, or the whole steps done when `cancel` was set (looked at after a
@@ -2991,11 +3055,11 @@ const THREADS_AFTER: u64 = 200_000;
 /// from there).
 ///
 /// With `threads` of two or more (`Config::threads`), a step goes on on that many once it has
-/// created [`THREADS_AFTER`] nodes on one, if the universe spreads far enough to share (sixteen
+/// created `Tuning::memory.threads_after` nodes on one, if the universe spreads far enough to share (sixteen
 /// squares of the fork level) and `busy` is not set (the tiles are running beside it and need the
 /// cores).
 #[allow(clippy::too_many_arguments)]
-fn host_run(e: &mut Engine, start: &mut Root, mut left: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, busy: Option<&std::sync::atomic::AtomicBool>, cancel: Option<&std::sync::atomic::AtomicBool>, marks: &mut [Option<Mark>]) -> (Root, u64) {
+fn host_run(e: &mut Engine, start: &mut Root, mut left: u64, min_level: usize, cap: &mut u32, memory_limit: u64, mem: &crate::tuning::Memory, threads: usize, busy: Option<&std::sync::atomic::AtomicBool>, cancel: Option<&std::sync::atomic::AtomicBool>, marks: &mut [Option<Mark>]) -> (Root, u64) {
   use std::sync::atomic::Ordering::Relaxed;
   let mut mem_limit = memory_limit;
   let mut root = *start;
@@ -3011,9 +3075,9 @@ fn host_run(e: &mut Engine, start: &mut Root, mut left: u64, min_level: usize, c
       // the recursion cannot reclaim midway: a step is abandoned once it has created as many
       // nodes as the memory limit holds, or once a table may not or cannot grow, and taken in
       // shorter steps after a reclaim
-      let room = (memory_limit / 48).saturating_sub(e.nodes_created());
-      let on_threads = threads >= 2 && e.can_step_on_threads() && room > 4 * THREADS_AFTER && !busy.is_some_and(|b| b.load(Relaxed)) && e.spread(root.id, root.level, e.fork_level(), 16) >= 16;
-      e.set_node_budget(if on_threads { THREADS_AFTER } else if k <= 10 { u64::MAX } else { room.max(1 << 20) });
+      let room = ((memory_limit as f64 * mem.node_share) as u64).saturating_sub(e.nodes_created());
+      let on_threads = threads >= 2 && e.can_step_on_threads() && room > 4 * mem.threads_after && !busy.is_some_and(|b| b.load(Relaxed)) && e.spread(root.id, root.level, e.fork_level(), mem.threads_spread) >= mem.threads_spread;
+      e.set_node_budget(if on_threads { mem.threads_after } else if k <= mem.unbudgeted_k as usize { u64::MAX } else { room.max(1 << 20) });
       if let Some((id, level, x, y)) = e.step_root_fast(root.id, root.level, root.x, root.y, min_level) {
         root = Root { id, level, x, y };
         break;
@@ -3063,7 +3127,7 @@ fn host_run(e: &mut Engine, start: &mut Root, mut left: u64, min_level: usize, c
 /// leaves what it memoized for the next; `start` is renumbered with the memo as by [`host_run`].
 #[allow(clippy::too_many_arguments)]
 #[cfg(feature = "gpu")]
-fn host_lead(e: &mut Engine, start: &mut Root, gens: u64, min_level: usize, cap: &mut u32, memory_limit: u64, threads: usize, lead: Duration, marks: &mut [Option<Mark>]) -> Option<Root> {
+fn host_lead(e: &mut Engine, start: &mut Root, gens: u64, min_level: usize, cap: &mut u32, memory_limit: u64, mem: &crate::tuning::Memory, threads: usize, lead: Duration, marks: &mut [Option<Mark>]) -> Option<Root> {
   use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
   let cancel = Arc::new(AtomicBool::new(false));
   let done = AtomicBool::new(false);
@@ -3081,7 +3145,7 @@ fn host_lead(e: &mut Engine, start: &mut Root, gens: u64, min_level: usize, cap:
         std::thread::yield_now();
       }
     });
-    let (root, ran) = host_run(e, start, gens, min_level, cap, memory_limit, threads, None, Some(flag), marks);
+    let (root, ran) = host_run(e, start, gens, min_level, cap, memory_limit, mem, threads, None, Some(flag), marks);
     finished.store(true, Relaxed);
     (ran == gens).then_some(root)
   });
@@ -3099,10 +3163,29 @@ fn host_lead(e: &mut Engine, start: &mut Root, gens: u64, min_level: usize, cap:
 /// nothing), the tiles run at once, on every thread but the recursion's. Where most were, the
 /// tiles wait until the time passed is an eighth of what they would need for the rest: if the
 /// recursion finishes before, they never disturbed it; if not, they lose an eighth.
+/// What plain cells beside the recursion in a duel go by ([`Tuning::race`], [`Tuning::plain`]).
+#[cfg(target_arch = "x86_64")]
+struct SideKnobs {
+  /// they join once the time passed is this share of what they would need for the rest
+  wait: f64,
+  poll: Duration,
+  /// the tiles start at once below this share of known blocks
+  eager_known: f64,
+  /// they give up past this share of the memory limit
+  give_up_share: f64,
+}
+
+#[cfg(target_arch = "x86_64")]
+impl SideKnobs {
+  fn of(t: &Tuning) -> SideKnobs {
+    SideKnobs { wait: t.race.plain_start, poll: t.race.plain_poll, eager_known: t.race.eager_known, give_up_share: t.plain.give_up_share }
+  }
+}
+
 #[cfg(target_arch = "x86_64")]
 #[allow(clippy::too_many_arguments)]
-fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, over: &std::sync::atomic::AtomicBool, busy: &std::sync::atomic::AtomicBool, few: bool, threads: usize, t0: Instant, ran: &std::sync::atomic::AtomicU64) -> bool {
-  let (out, done) = tiles_side_run(t, gens, generation, memory_limit, cancel, over, busy, few, threads, t0);
+fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, over: &std::sync::atomic::AtomicBool, busy: &std::sync::atomic::AtomicBool, few: bool, knobs: &SideKnobs, threads: usize, t0: Instant, ran: &std::sync::atomic::AtomicU64) -> bool {
+  let (out, done) = tiles_side_run(t, gens, generation, memory_limit, cancel, over, busy, few, knobs, threads, t0);
   // where they stopped they hold a whole generation: an interrupted duel goes on from there
   ran.store(done, std::sync::atomic::Ordering::SeqCst);
   out
@@ -3110,7 +3193,7 @@ fn tiles_side(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limi
 
 #[cfg(target_arch = "x86_64")]
 #[allow(clippy::too_many_arguments)]
-fn tiles_side_run(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, over: &std::sync::atomic::AtomicBool, busy: &std::sync::atomic::AtomicBool, few: bool, threads: usize, t0: Instant) -> (bool, u64) {
+fn tiles_side_run(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, over: &std::sync::atomic::AtomicBool, busy: &std::sync::atomic::AtomicBool, few: bool, knobs: &SideKnobs, threads: usize, t0: Instant) -> (bool, u64) {
   use std::sync::atomic::Ordering::Relaxed;
   let mut done = 0u64;
   let mut eager = few;
@@ -3128,13 +3211,13 @@ fn tiles_side_run(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_
     blocks.clear();
     t.block_hashes(&mut blocks);
     let known = if blocks.is_empty() { 1.0 } else { blocks.iter().filter(|h| seen.contains(h)).count() as f64 / blocks.len() as f64 };
-    eager = known < 0.5;
+    eager = known < knobs.eager_known;
     per_gen = c0.elapsed().as_secs_f64() / 2.0;
   }
   // many tiles stepped at once take every core: the recursion stays on its one thread then
   busy.store(eager && t.active() >= 64, Relaxed);
   while done < gens {
-    if cancel.load(Relaxed) || t.memory_bytes() > memory_limit / 4 {
+    if cancel.load(Relaxed) || t.memory_bytes() as f64 > memory_limit as f64 * knobs.give_up_share {
       return (false, done);
     }
     if t.active() == 0 {
@@ -3142,8 +3225,8 @@ fn tiles_side_run(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_
       t.run(gens - done, generation + done, 1, None);
       return (true, gens);
     }
-    if !eager && t0.elapsed().as_secs_f64() * 8.0 < per_gen * (gens - done) as f64 {
-      std::thread::sleep(Duration::from_micros(500));
+    if !eager && t0.elapsed().as_secs_f64() < knobs.wait * per_gen * (gens - done) as f64 {
+      std::thread::sleep(knobs.poll);
       continue;
     }
     if !eager {
@@ -3167,28 +3250,29 @@ fn tiles_side_run(t: &mut cpu::tiles::Tiles, gens: u64, generation: u64, memory_
 /// the events run at once on a small universe and otherwise once the time passed is an eighth of
 /// what they would need for the rest, measured on chunks that start at one generation.
 #[cfg(target_arch = "x86_64")]
-fn sparse_side(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, few: bool, t0: Instant, ran: &std::sync::atomic::AtomicU64) -> bool {
-  let (out, done) = sparse_side_run(e, gens, memory_limit, cancel, few, t0);
+#[expect(clippy::too_many_arguments, reason = "the duel's flags and clocks, as `tiles_side` takes them")]
+fn sparse_side(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, few: bool, knobs: &SideKnobs, t0: Instant, ran: &std::sync::atomic::AtomicU64) -> bool {
+  let (out, done) = sparse_side_run(e, gens, memory_limit, cancel, few, knobs, t0);
   ran.store(done, std::sync::atomic::Ordering::SeqCst);
   out
 }
 
 #[cfg(target_arch = "x86_64")]
-fn sparse_side_run(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, few: bool, t0: Instant) -> (bool, u64) {
+fn sparse_side_run(e: &mut cpu::sparse::Sparse, gens: u64, memory_limit: u64, cancel: &std::sync::atomic::AtomicBool, few: bool, knobs: &SideKnobs, t0: Instant) -> (bool, u64) {
   use std::sync::atomic::Ordering::Relaxed;
   let mut done = 0u64;
   let mut per_gen = 0.0f64;
   let mut chunk = 1u64;
   while done < gens {
-    if cancel.load(Relaxed) || e.memory_bytes() > memory_limit / 4 {
+    if cancel.load(Relaxed) || e.memory_bytes() as f64 > memory_limit as f64 * knobs.give_up_share {
       return (false, done);
     }
     if e.active() == 0 {
       e.run(gens - done, None);
       return (true, gens);
     }
-    if !few && per_gen > 0.0 && t0.elapsed().as_secs_f64() * 8.0 < per_gen * (gens - done) as f64 {
-      std::thread::sleep(Duration::from_micros(500));
+    if !few && per_gen > 0.0 && t0.elapsed().as_secs_f64() < knobs.wait * per_gen * (gens - done) as f64 {
+      std::thread::sleep(knobs.poll);
       continue;
     }
     let c0 = Instant::now();
@@ -3233,13 +3317,14 @@ impl Core {
     let fits = r.level <= 36 && r.x.abs() < 1 << 36 && r.y.abs() < 1 << 36;
     // with the empty node of every level at hand, an empty node is told by its ID
     self.host.empty(r.level);
-    let (mut ok, places) = match self.host.census(r.id, r.level, 1 << 18) {
-      Some((places, distinct)) if fits => (places <= 256 || distinct * 4 >= places, places),
+    let tp = &self.config.tuning.plain;
+    let (mut ok, places) = match self.host.census(r.id, r.level, tp.census_places) {
+      Some((places, distinct)) if fits => (places <= tp.distinct.0 || distinct as f64 >= places as f64 * tp.distinct.1, places),
       _ => (false, 0),
     };
     // plain cells are given up at a quarter of the memory limit ([`Core::plain_fits`]): content
     // is theirs only where it starts at an eighth or less
-    let limit = self.config.host_memory_limit / 8;
+    let limit = (self.config.host_memory_limit as f64 * tp.start_share) as u64;
     if self.tiles.is_some() {
       // a tile of 64x64 cells: two states of every plane
       let tiles = places.saturating_mul(1 << (2 * self.host.a)) / 4096 + 64;
@@ -3248,7 +3333,7 @@ impl Core {
     if self.tiles.is_none() && fits {
       // the events keep one state per cell of the bounding box: at most 2^24 cells, whatever
       // repeats in them
-      let cap = (1i64 << 24).min((limit / 2) as i64);
+      let cap = (tp.events_cells.0 as i64).min((limit / 2) as i64);
       ok = places > 0 && self.host.bbox(r.id, r.level, r.x, r.y).is_some_and(|(x0, y0, x1, y1)| (x1 - x0 + 16).saturating_mul(y1 - y0 + 16) <= cap);
     }
     self.census = (r.id, r.level, ok, places);
@@ -3258,10 +3343,11 @@ impl Core {
   /// Whether plain cells still hold what they are for: a quarter of the memory limit at most, and
   /// for the events, which keep a state per cell of a rectangle, 2^25 cells.
   fn plain_fits(&self) -> bool {
-    let limit = self.config.host_memory_limit / 4;
+    let tp = &self.config.tuning.plain;
+    let limit = (self.config.host_memory_limit as f64 * tp.give_up_share) as u64;
     match (&self.tiles, &self.sparse) {
       (Some(t), _) => t.memory_bytes() <= limit,
-      (None, Some(e)) => e.memory_bytes() <= limit && e.area() <= 1 << 25,
+      (None, Some(e)) => e.memory_bytes() <= limit && e.area() as u64 <= tp.events_cells.1,
       (None, None) => true,
     }
   }
@@ -3447,7 +3533,7 @@ impl Core {
     let fits = |c: &Core| {
       let bl = 6.max(c.host.a);
       let blocks = c.host.count_nonempty(c.root.id, c.root.level, bl) << (2 * (bl - 6));
-      c.root.level <= 36 && c.root.x.abs() < 1 << 36 && c.root.y.abs() < 1 << 36 && (blocks + 64).saturating_mul(c.rule.planes() as u64 * 1024) <= c.config.host_memory_limit / 8
+      c.root.level <= 36 && c.root.x.abs() < 1 << 36 && c.root.y.abs() < 1 << 36 && (blocks + 64).saturating_mul(c.rule.planes() as u64 * 1024) <= (c.config.host_memory_limit as f64 * c.config.tuning.plain.start_share) as u64
     };
     if self.tiles.is_some() && (self.tiles_ahead || self.tiles_eligible() || fits(self)) {
       self.tiles_load();
@@ -3482,7 +3568,7 @@ impl Core {
     let mut epoch = self.host.reclaim_epoch();
     let mut cap = self.host_step_cap;
     let all = cpu::leaf::threads();
-    let few = self.census.3 <= 256;
+    let few = self.census.3 <= self.config.tuning.race.few_tiles;
     // the GPU joins a run long enough to pay for its upload and short enough for plain cells to
     // finish it (from 2^21 generations on, a dispatch's latency alone, a microsecond a generation,
     // loses to the memo), from the host's state (the tiles' lead does not move it). The recursion
@@ -3497,11 +3583,13 @@ impl Core {
     // plain cells held the state when the duel began: a twin on the GPU is then one they fed it
     let plain_held = self.tiles_ahead;
     #[cfg(feature = "gpu")]
-    let gpu_wanted = (host || twin) && (twin || (64..=1 << 21).contains(&gens)) && self.config.regime.is_none() && self.gpu.is_some();
+    let (g_lo, g_hi) = self.config.tuning.race.gpu_generations;
+    #[cfg(feature = "gpu")]
+    let gpu_wanted = (host || twin) && (twin || (g_lo..=g_hi).contains(&gens)) && self.config.regime.is_none() && self.config.tuning.racers.gpu && self.gpu.is_some();
     #[cfg(feature = "gpu")]
     if gpu_wanted && !twin && (!tiles || few) {
       let tl = Instant::now();
-      let lead = host_lead(&mut self.host, &mut start, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), Duration::from_millis(1), &mut self.marks);
+      let lead = host_lead(&mut self.host, &mut start, gens, min_level, &mut cap, limit, &self.config.tuning.memory, self.config.threads.unwrap_or(1), self.config.tuning.race.host_solo, &mut self.marks);
       self.host_renumbered(start, &mut epoch);
       if std::env::var("GHL_GPU_TRACE").is_ok() {
         eprintln!("duel: host lead {:.3} ms, finished: {}", tl.elapsed().as_secs_f64() * 1e3, lead.is_some());
@@ -3566,7 +3654,7 @@ impl Core {
       (true, false, false) => {
         // the recursion alone: an interrupt makes it give up its step
         self.host.set_cancel(Some(self.interrupt.clone()));
-        let out = host_run(&mut self.host, &mut start, gens, min_level, &mut cap, limit, self.config.threads.unwrap_or(1), None, Some(&self.interrupt), &mut self.marks);
+        let out = host_run(&mut self.host, &mut start, gens, min_level, &mut cap, limit, &self.config.tuning.memory, self.config.threads.unwrap_or(1), None, Some(&self.interrupt), &mut self.marks);
         self.host.set_cancel(None);
         if out.1 == gens {
           winner.store(1, SeqCst);
@@ -3615,6 +3703,9 @@ impl Core {
         let over = AtomicBool::new(false);
         let tiles_busy = AtomicBool::new(false);
         let host_threads = self.config.threads.unwrap_or(1);
+        let (margin, share) = (self.config.tuning.race.incumbent_margin, self.config.tuning.race.challenger_share);
+        let knobs = &SideKnobs::of(&self.config.tuning);
+        let mem = &self.config.tuning.memory;
         let e = &mut self.host;
         let marks = &mut self.marks[..];
         let (mut tl, mut ev) = if tiles { (self.tiles.as_mut(), self.sparse.as_mut()) } else { (None, None) };
@@ -3639,7 +3730,7 @@ impl Core {
             if stayed != 0 && stayed != who && !stayed_done.load(SeqCst) {
               // whoever is stayed with keeps its place if it is done within a quarter more of the
               // time: two engines of one pace would else take turns, the state going to and fro
-              let until = tr + tr.elapsed().mul_f64(1.25);
+              let until = tr + tr.elapsed().mul_f64(margin);
               while Instant::now() < until && win.load(SeqCst) == 0 && !flag.load(SeqCst) {
                 std::thread::yield_now();
               }
@@ -3648,7 +3739,7 @@ impl Core {
               // strides with the others, which one stride of a duel does not show: a challenger
               // that is done before four fifths of that time takes its place
               stayed_done.store(true, SeqCst);
-              let until = tr + Duration::from_secs_f64(par * 0.8);
+              let until = tr + Duration::from_secs_f64(par * share);
               while Instant::now() < until && win.load(SeqCst) == 0 && !flag.load(SeqCst) {
                 std::thread::yield_now();
               }
@@ -3664,8 +3755,8 @@ impl Core {
                 // a core for the recursion, and one for the GPU's thread when it runs: a thread
                 // that records and waits for the GPU's epochs loses whole epochs when it waits
                 // for a core
-                (Some(tl), _) => tiles_side(tl, gens - tiles_done, generation + tiles_done, limit, flag, over, busy, few, all.saturating_sub(1 + gpu_side as usize).max(1), t0, beside),
-                (None, Some(ev)) => sparse_side(ev, gens - tiles_done, limit, flag, few, t0, beside),
+                (Some(tl), _) => tiles_side(tl, gens - tiles_done, generation + tiles_done, limit, flag, over, busy, few, knobs, all.saturating_sub(1 + gpu_side as usize).max(1), t0, beside),
+                (None, Some(ev)) => sparse_side(ev, gens - tiles_done, limit, flag, few, knobs, t0, beside),
                 (None, None) => false,
               };
               if done {
@@ -3681,7 +3772,7 @@ impl Core {
               Err(err) => *gerr.lock().unwrap() = Some(err.to_string()),
             })
           });
-          let out = host.then(|| host_run(e, &mut start, gens, min_level, &mut cap, limit, host_threads, Some(busy), Some(flag), marks));
+          let out = host.then(|| host_run(e, &mut start, gens, min_level, &mut cap, limit, mem, host_threads, Some(busy), Some(flag), marks));
           let done = out.is_some_and(|o| o.1 == gens);
           if done {
             finish(1);
@@ -3870,7 +3961,7 @@ impl Core {
     let mut left = generations;
     // a few generations at a time (a UI stepping): no race, and tiles that hold the state keep it;
     // so do plain cells that run alone
-    let small = generations < 64;
+    let small = generations < self.config.tuning.race.min_generations;
     // the race is held without the recursion: plain cells hold the state, the GPU has it from
     // them ([`Core::feed_gpu`]), and the quadtree is not made within the pause
     let mut no_host = false;
@@ -3922,10 +4013,12 @@ impl Core {
         if rest == 0 {
           break;
         }
-        let for_tiles = only != Some(Regime::HostRecursion) && (self.tiles_ahead || self.tiles_eligible());
+        let racers = self.config.tuning.racers;
+        // (plain cells that hold the state run whoever races, as they alone have it)
+        let for_tiles = only != Some(Regime::HostRecursion) && (self.tiles_ahead || (racers.plain && self.tiles_eligible()));
         let (host, tiles) = if (only == Some(Regime::PlainCells) && for_tiles) || (no_host && self.tiles_ahead) {
           (false, true)
-        } else if small {
+        } else if small || (!racers.host && for_tiles) {
           (!for_tiles, for_tiles)
         } else {
           (true, for_tiles)
@@ -4026,6 +4119,8 @@ impl Core {
     }
     let k = log2_floor(gens);
     let began = Instant::now();
+    let tp = self.config.tuning.pin;
+    let (first_hold, strikes) = (tp.first_hold, tp.strikes);
     #[cfg(feature = "gpu")]
     let gen0 = self.generation;
     // the engine to go back to where the race cannot be held, and whether the GPU lent its grid
@@ -4048,7 +4143,7 @@ impl Core {
         // would wait for the engine, a challenger at a lower priority than this thread)
         let holder = if self.tiles_ahead { Some(EngineKind::HostCells) } else { self.gpu_holds_dense().then_some(EngineKind::GpuSharedTile) };
         if let Some(engine) = holder {
-          self.pin = Some(Pin { engine, k, since: began, hold: Duration::from_millis(500), seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
+          self.pin = Some(Pin { engine, k, since: began, hold: first_hold, seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
         }
       }
     }
@@ -4068,8 +4163,8 @@ impl Core {
         None => None,
       };
       if let Some(engine) = due {
-        let p = *self.pin.get_or_insert(Pin { engine, k, since: began, hold: Duration::from_millis(500), seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
-        if p.strikes >= STRIKES {
+        let p = *self.pin.get_or_insert(Pin { engine, k, since: began, hold: first_hold, seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
+        if p.strikes >= strikes {
           // the content changed: how long the last winners lasted says nothing any more
           self.last_pin = None;
           if self.look_base > 0.0 {
@@ -4077,7 +4172,7 @@ impl Core {
           }
         }
         if self.chase_rested() && self.chase_start(engine, k, chase::Why::Due) && tracing() {
-          eprintln!("stride: {engine:?} is raced again after {:.3} s ({}), in the background", p.since.elapsed().as_secs_f64(), if p.strikes >= STRIKES { "its pace changed" } else if p.since.elapsed() > p.hold { "its time is over" } else { "its strides changed" });
+          eprintln!("stride: {engine:?} is raced again after {:.3} s ({}), in the background", p.since.elapsed().as_secs_f64(), if p.strikes >= strikes { "its pace changed" } else if p.since.elapsed() > p.hold { "its time is over" } else { "its strides changed" });
         }
       }
     }
@@ -4090,7 +4185,7 @@ impl Core {
       Some(p) => (in_stride && self.race_due(&p, gens)).then_some(p),
       None if gens >= 64 && self.config.regime.is_none() => {
         let holder = if self.tiles_ahead { Some(EngineKind::HostCells) } else { self.gpu_holds_dense().then_some(EngineKind::GpuSharedTile) };
-        holder.map(|engine| Pin { engine, k, since: began, hold: Duration::from_millis(500), seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY })
+        holder.map(|engine| Pin { engine, k, since: began, hold: first_hold, seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY })
       }
       None => None,
     };
@@ -4099,7 +4194,7 @@ impl Core {
     // time
     let incumbent = match incumbent {
       Some(p) if gens >= 64 && !self.race_now && self.config.regime.is_none() && p.engine == EngineKind::HostCells && self.too_large() && !self.has_gpu() => {
-        self.pin = Some(Pin { since: began, strikes: 0, hold: (p.hold * 2).clamp(Duration::from_secs(1), Duration::from_secs(16)), ..p });
+        self.pin = Some(Pin { since: began, strikes: 0, hold: (p.hold * 2).clamp(tp.hold.0, tp.hold.1), ..p });
         None
       }
       other => other,
@@ -4109,7 +4204,7 @@ impl Core {
         // a race that was asked for takes the time it takes; so does the state's way to plain
         // cells for strides too short for a duel, which is no race
         let pause = ((gens >= 64 || p.engine == EngineKind::GpuSharedTile) && !self.race_now && self.config.regime.is_none()).then_some(self.race_pause);
-        if p.strikes >= STRIKES {
+        if p.strikes >= strikes {
           // the content changed: how long the last winners lasted says nothing any more
           self.last_pin = None;
           if self.look_base > 0.0 {
@@ -4118,7 +4213,7 @@ impl Core {
         }
         self.pin = None;
         // (a race that cannot be held is tried again after twice the time)
-        back = Some(Pin { since: began, strikes: 0, hold: (p.hold * 2).clamp(Duration::from_secs(1), Duration::from_secs(16)), ..p });
+        back = Some(Pin { since: began, strikes: 0, hold: (p.hold * 2).clamp(tp.hold.0, tp.hold.1), ..p });
         // (the pace of its time so far goes with it into the race; its next time starts anew)
         self.race_until = pause.map(|d| began + d);
         #[cfg(feature = "gpu")]
@@ -4150,7 +4245,7 @@ impl Core {
           }
         }
         if tracing() {
-          eprintln!("stride: {:?} is raced again after {:.3} s ({}){}", p.engine, p.since.elapsed().as_secs_f64(), if p.strikes >= STRIKES { "its pace changed" } else if self.race_now { "asked for" } else if p.since.elapsed() > p.hold { "its time is over" } else { "nobody was stayed with" }, if lent { format!(", from a copy taken in {:.3} ms", began.elapsed().as_secs_f64() * 1e3) } else if self.pin.is_some() { ": no copy of its state within the pause, it goes on".to_string() } else { String::new() });
+          eprintln!("stride: {:?} is raced again after {:.3} s ({}){}", p.engine, p.since.elapsed().as_secs_f64(), if p.strikes >= strikes { "its pace changed" } else if self.race_now { "asked for" } else if p.since.elapsed() > p.hold { "its time is over" } else { "nobody was stayed with" }, if lent { format!(", from a copy taken in {:.3} ms", began.elapsed().as_secs_f64() * 1e3) } else if self.pin.is_some() { ": no copy of its state within the pause, it goes on".to_string() } else { String::new() });
         }
       }
     }
@@ -4165,7 +4260,7 @@ impl Core {
       self.race_incumbent = back.map(|p| p.engine);
       // (the recursion's pace is another at every stride's length: no par for it)
       self.race_par = match back {
-        Some(p) if p.engine != EngineKind::Host && p.ran >= 256 && p.busy >= Duration::from_millis(50) => gens as f64 * p.busy.as_secs_f64() / p.ran as f64,
+        Some(p) if p.engine != EngineKind::Host && p.ran >= self.config.tuning.race.par_after.0 && p.busy >= self.config.tuning.race.par_after.1 => gens as f64 * p.busy.as_secs_f64() / p.ran as f64,
         _ => 0.0,
       };
       let rep = self.run_cpu(gens, self.config.regime, hub);
@@ -4227,7 +4322,7 @@ impl Core {
         // (a race from the GPU's grid has a winner whatever the stride's length)
         if let (true, Some(engine), false, None) = (gens >= 64 || lent, winner, rep.interrupted, self.config.regime) {
           if matches!(engine, EngineKind::Host | EngineKind::HostCells | EngineKind::GpuSharedTile) {
-            self.pin_hold = if self.last_pin == Some(engine) { (self.pin_hold * 2).min(Duration::from_secs(16)) } else { Duration::from_secs(1) };
+            self.pin_hold = if self.last_pin == Some(engine) { (self.pin_hold * 2).min(tp.hold.1) } else { tp.hold.0 };
             self.last_pin = Some(engine);
             self.pin = Some(Pin { engine, k, since: Instant::now(), hold: self.pin_hold, seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
           }
@@ -4264,7 +4359,7 @@ impl Core {
     if let Some(p) = self.pin.as_mut() {
       p.ran += rep.generations;
       p.busy += rep.wall;
-      if rep.generations > 0 && rep.wall >= Duration::from_micros(50) {
+      if rep.generations > 0 && rep.wall >= tp.min_timed {
         p.best = p.best.min(rep.wall.as_secs_f64() / rep.generations as f64);
       }
     }
@@ -4272,16 +4367,16 @@ impl Core {
       // strides of one length tell whether the content changed (a longer stride runs at another
       // pace by itself: the recursion's results, the GPU's latency); those too short to time say
       // nothing
-      if rep.generations == gens && rep.wall >= Duration::from_micros(50) && p.engine != EngineKind::Host {
+      if rep.generations == gens && rep.wall >= tp.min_timed && p.engine != EngineKind::Host {
         let (r, at) = (rep.gens_per_s() as f32, (k as usize).min(31));
         let was = p.seen[at];
         if was == 0.0 {
           p.seen[at] = r;
-        } else if r > 2.0 * was || r < 0.5 * was {
+        } else if r > tp.off_pace as f32 * was || r < was / tp.off_pace as f32 {
           p.strikes += 1;
         } else {
           p.strikes = 0;
-          p.seen[at] = was + (r - was) / 8.0;
+          p.seen[at] = was + (r - was) * tp.pace_weight as f32;
         }
       }
     }
@@ -4318,11 +4413,12 @@ impl Core {
     let k = log2_floor(gens);
     // (the recursion's pace is the pace of its step: one chosen at a duel's stride or a longer
     // one says nothing about strides shorter than a duel's, where it steps every cell)
-    if self.config.regime.is_some() || (p.engine == EngineKind::HostCells && k >= p.k + 4) || (p.engine == EngineKind::Host && k < 6 && p.k >= 6) {
+    let tp = &self.config.tuning.pin;
+    if self.config.regime.is_some() || (p.engine == EngineKind::HostCells && k >= p.k + tp.rerace_k_step) || (p.engine == EngineKind::Host && k < 6 && p.k >= 6) {
       return true;
     }
     let age = p.since.elapsed();
-    self.race_now || self.long_now || (age >= self.race_cost * 50 && (p.strikes >= STRIKES || age > p.hold)) || (p.engine == EngineKind::GpuSharedTile && self.gpu_outgrown())
+    self.race_now || self.long_now || (age >= self.race_cost * tp.rerace_age && (p.strikes >= tp.strikes || age > p.hold)) || (p.engine == EngineKind::GpuSharedTile && self.gpu_outgrown())
   }
 
   /// The GPU's grid has grown beyond what a run of strides keeps there (content that spreads):
@@ -4345,7 +4441,8 @@ impl Core {
   /// grid's words are written within that pause or not at all.
   #[cfg(feature = "gpu")]
   fn feed_gpu(&mut self, gens: u64) -> bool {
-    if !self.tiles_ahead || !(64..=1 << 21).contains(&gens) || self.config.regime.is_some() {
+    let (lo, hi) = self.config.tuning.race.gpu_generations;
+    if !self.tiles_ahead || !(lo..=hi).contains(&gens) || self.config.regime.is_some() || !self.config.tuning.racers.gpu {
       return false;
     }
     let (until, generation) = (self.race_until, self.generation);
@@ -4436,7 +4533,7 @@ impl Core {
   /// Plain cells hold a state at least seven tenths as large as the one whose way to the
   /// quadtree was last given up for the pause.
   fn too_large(&self) -> bool {
-    self.tiles_ahead && self.gave_up_at.is_some_and(|n| self.plain_size() * 10 >= n * 7)
+    self.tiles_ahead && self.gave_up_at.is_some_and(|n| self.plain_size() as f64 >= n as f64 * self.config.tuning.pin.too_large)
   }
 
   /// The state the GPU holds, into the quadtree as well: the host holds it from here on, and the
@@ -4493,7 +4590,7 @@ impl Core {
       // stay with the GPU
       let live: u64 = blocks.words.chunks_exact(blocks.planes).map(|w| w.iter().fold(0u32, |a, &v| a | v).count_ones() as u64).sum();
       let in_time = self.race_until.is_none_or(|t| Instant::now() + Duration::from_secs_f64(live as f64 * 4e-8 + ((x1 - x0) * (y1 - y0)) as f64 * 1e-9) <= t);
-      if in_time && e.takes(x0, y0, x1, y1, 1 << 24) {
+      if in_time && e.takes(x0, y0, x1, y1, self.config.tuning.plain.events_cells.0 as usize) {
         e.load((x0, y0, x1, y1), &mut |f| {
           for (s, &(bx, by)) in blocks.pos.iter().enumerate() {
             blocks.rows(s, &mut rows);
@@ -4558,8 +4655,10 @@ impl Core {
   /// A look for a faster engine found none, or none that lasted: the next one waits twice as long
   /// as the last (a second at first, sixteen at most), and fifty times what this one cost.
   fn look_failed(&mut self, cost: Duration) {
-    self.look_at = Some(Instant::now() + self.look_hold.max(cost * 50));
-    self.look_hold = (self.look_hold * 2).min(Duration::from_secs(16));
+    let tb = &self.config.tuning.budget;
+    let (wait, most) = (cost * tb.look_wait, tb.look_hold.1);
+    self.look_at = Some(Instant::now() + self.look_hold.max(wait));
+    self.look_hold = (self.look_hold * 2).min(most);
     self.look_base = 0.0;
     self.look_strikes = 0;
   }
@@ -4641,7 +4740,9 @@ impl Core {
     // there, and its strides may grow up to it (a step to a generation far ahead is crossed in
     // strides the recursion makes as long as it can, not in strides of 2^30)
     // (62: the generation a run stops at is below 2^62)
-    let max_pace = if cap >= UNENDING { MAX_PACE_LOG2 } else { 62 };
+    let tb = self.config.tuning.budget;
+    let (gpu_pace, host_pace) = tb.min_pace_log2;
+    let max_pace = if cap >= UNENDING { tb.max_pace_log2 } else { 62 };
     // a shorter stride that fills what the budget leaves
     let mut fill: Option<u32> = None;
     self.chase.budget = budget;
@@ -4669,7 +4770,7 @@ impl Core {
       let on_host = matches!(self.pin, Some(p) if p.engine == EngineKind::Host) || (self.pin.is_none() && self.host_alone && !self.tiles_ahead);
       // (the recursion's pace is that of its step: a generation at a time costs it every cell,
       // so it takes a duel's 64 generations at the least)
-      let pace = self.pace_k.min(max_pace).max(if on_gpu { GPU_PACE_LOG2 } else if on_host { 6 } else { 0 });
+      let pace = self.pace_k.min(max_pace).max(if on_gpu { gpu_pace } else if on_host { host_pace } else { 0 });
       // a look: nobody is stayed with, single generations set the pace, and there is somebody to
       // find (the recursion and the GPU beside plain cells; the GPU beside the recursion)
       // (a look is a chase: plain cells go on with their single generations while the others
@@ -4678,10 +4779,10 @@ impl Core {
       if fill.is_none() && pace < 6 && left >= 64 && self.pin.is_none() && self.config.regime.is_none() && self.pace_gen > 0.0 && self.tiles_ahead && !self.chase_busy() {
         match self.look_at {
           // the first of this run
-          None => self.look_at = Some(Instant::now() + Duration::from_millis(250)),
+          None => self.look_at = Some(Instant::now() + tb.first_look),
           Some(t) if Instant::now() >= t && self.chase_rested() => {
             let k = pace.min(log2_floor(left));
-            self.pin = Some(Pin { engine: EngineKind::HostCells, k, since: Instant::now(), hold: Duration::from_secs(16), seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
+            self.pin = Some(Pin { engine: EngineKind::HostCells, k, since: Instant::now(), hold: self.config.tuning.pin.hold.1, seen: [0.0; 32], strikes: 0, ran: 0, busy: Duration::ZERO, best: f64::INFINITY });
             if !self.chase_start(EngineKind::HostCells, k, chase::Why::Look(self.pace_gen)) {
               self.pin = None;
               self.look_failed(Duration::ZERO);
@@ -4714,7 +4815,7 @@ impl Core {
           self.long_at = Some(now + self.long_hold);
           false
         }
-        (Some(t), Some(p)) => now >= t && p.since.elapsed() >= self.race_cost * 50,
+        (Some(t), Some(p)) => now >= t && p.since.elapsed() >= self.race_cost * self.config.tuning.pin.rerace_age,
         _ => false,
       };
       // (such a race is a chase as well: the recursion runs after the engine stayed with, and
@@ -4722,7 +4823,7 @@ impl Core {
       if long_due && self.chase_rested() {
         if let Some(p) = self.pin {
           if !self.chase_start(p.engine, k, chase::Why::Long) {
-            self.long_hold = (self.long_hold * 2).min(Duration::from_secs(4));
+            self.long_hold = (self.long_hold * 2).min(tb.long_hold.1);
             self.long_at = Some(Instant::now() + self.long_hold);
           }
         }
@@ -4751,10 +4852,10 @@ impl Core {
       if long {
         self.long_now = false;
         if matches!(self.pin, Some(p) if p.engine == EngineKind::Host) {
-          self.long_hold = Duration::from_millis(250);
+          self.long_hold = tb.long_hold.0;
           self.long_at = None;
         } else {
-          self.long_hold = (self.long_hold * 2).min(Duration::from_secs(4));
+          self.long_hold = (self.long_hold * 2).min(tb.long_hold.1);
           self.long_at = Some(Instant::now() + self.long_hold);
         }
       }
@@ -4774,7 +4875,7 @@ impl Core {
             // found: stayed with from here on, as long as it runs faster than plain cells did
             self.look_base = base;
             self.look_strikes = 0;
-            self.look_hold = Duration::from_secs(1);
+            self.look_hold = tb.look_hold.0;
             self.look_at = None;
             self.pace_k = 6;
           }
@@ -4790,7 +4891,7 @@ impl Core {
       if late {
         // the stride was too long for the budget: shorter ones from here on
         self.interrupt.store(false, SeqCst);
-        if on_host && !look && !long && r.generations == 0 && self.look_base > 0.0 && { self.look_strikes += 1; self.look_strikes >= 3 } {
+        if on_host && !look && !long && r.generations == 0 && self.look_base > 0.0 && { self.look_strikes += 1; self.look_strikes >= tb.look_strikes.0 } {
           // the recursion was found by a look, at the strides of plain cells, and gives up the
           // longer ones it gets since: what it was found by tells nothing about those, and plain
           // cells go on (as with one found that ran no faster)
@@ -4803,7 +4904,7 @@ impl Core {
           // comes meanwhile: nothing changed, and the session cuts none); a stride that has not
           // been finished for a second is made half as long, and gets a second in its turn
           match self.host_stalled {
-            Some(t) if t.elapsed() >= Duration::from_secs(1) => {
+            Some(t) if t.elapsed() >= tb.stall => {
               self.pace_k = k.saturating_sub(1);
               self.host_stalled = Some(Instant::now());
               // (and whoever else can take the state gets a race for it)
@@ -4842,8 +4943,8 @@ impl Core {
       if !look && !duel && !switched {
         if self.look_base > 0.0 && self.pin.is_some() && fill.is_none() {
           // what a look found has to be faster than what it replaced, or it is let go again
-          self.look_strikes = if per > 0.7 * self.look_base { self.look_strikes + 1 } else { self.look_strikes.saturating_sub(1) };
-          if self.look_strikes >= 3 {
+          self.look_strikes = if per > tb.look_strikes.1 * self.look_base { self.look_strikes + 1 } else { self.look_strikes.saturating_sub(1) };
+          if self.look_strikes >= tb.look_strikes.0 {
             self.pin = None;
             self.pace_k = 0;
             self.look_failed(dt);
@@ -4856,7 +4957,7 @@ impl Core {
           // (a stride with a dispatch's latency in it is as well twice as long; a stride the
           // recursion finished is not made shorter: a shorter one is another step, of which it
           // knows nothing)
-          let (grow, shrink) = if on_gpu { (0.45, 0.8) } else { (0.3, 0.75) };
+          let (grow, shrink) = if on_gpu { tb.stride_band_gpu } else { tb.stride_band };
           if dt < budget.mul_f64(grow) {
             // (the recursion's stride grows fourfold: a stride of another length is another step,
             // of which it has learned nothing at the levels above the step's, and it gets from 64
@@ -4884,8 +4985,8 @@ impl Core {
         Some(p) => p.engine == EngineKind::Host,
         None => !self.tiles_ahead,
       };
-      let least = if on_gpu { (1u64 << GPU_PACE_LOG2) as f64 } else { 1.0 };
-      let fit = rest * 0.9 / per;
+      let least = if on_gpu { (1u64 << gpu_pace) as f64 } else { 1.0 };
+      let fit = rest * tb.fill / per;
       if recursion || fit < least || want == 0 {
         break;
       }
@@ -4951,10 +5052,10 @@ impl HostView<'_> {
 }
 
 fn leaf_name(rule: &Rule) -> String {
-  match kernel_class(rule) {
+  match kernel_class(rule, false) {
     KernelClass::LifeLike => "adder tree".into(),
     KernelClass::Circuit => format!("circuit ({} gates)", rule.network().map(|n| n.gates().len()).unwrap_or(0)),
-    KernelClass::ByteLut => "table".into(),
+    KernelClass::Lut => "LUT".into(),
     KernelClass::Tree => "rule tree".into(),
   }
 }

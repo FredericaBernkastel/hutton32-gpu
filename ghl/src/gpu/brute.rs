@@ -38,11 +38,13 @@ pub struct DenseKernels {
   tile_layout: wgpu::BindGroupLayout,
   /// the scan that lists the active tiles before a dispatch over the list
   scan: wgpu::ComputePipeline,
+  /// dispatches recorded in one pass at most (`Tuning::gpu.max_dispatches`)
+  pub max_dispatches: u64,
+  /// active tiles from which the scan lists them (`Tuning::gpu.list_from`)
+  pub list_from: u32,
   scan_layout: wgpu::BindGroupLayout,
 }
 
-/// Dispatches of the active-tile kernel per compute pass: as many uniform records.
-const MAX_DISPATCHES: u64 = 1024;
 /// Bytes of one uniform record of the active-tile kernel.
 const RECORD: u64 = 48;
 /// Tiles in a dispatch's rectangle from which the active tiles are listed first and only they are
@@ -86,6 +88,15 @@ fn shape_fits((tw, th, k): (u32, u32, u32), b: u32, limits: &wgpu::Limits) -> bo
 /// `GHL_TILE_SHAPE=tw,th,k`, which tries another): narrow tiles follow small activity closely and
 /// spread it over more of the GPU's multiprocessors, where a wide tile puts it all on one.
 pub fn active_shape(b: u32, limits: &wgpu::Limits) -> (u32, u32, u32) {
+  active_shape_or(None, b, limits)
+}
+
+/// The active tile: `chosen` where it fits the device (`Tuning::gpu_tile_shape`), else as
+/// [`active_shape`].
+pub fn active_shape_or(chosen: Option<(u32, u32, u32)>, b: u32, limits: &wgpu::Limits) -> (u32, u32, u32) {
+  if let Some(s) = chosen.filter(|&s| shape_fits(s, b, limits)) {
+    return s;
+  }
   if let Some(v) = std::env::var("GHL_TILE_SHAPE").ok().map(|v| v.split(',').filter_map(|x| x.parse::<u32>().ok()).collect::<Vec<_>>()).filter(|v| v.len() == 3) {
     if shape_fits((v[0], v[1], v[2]), b, limits) {
       return (v[0], v[1], v[2]);
@@ -96,10 +107,21 @@ pub fn active_shape(b: u32, limits: &wgpu::Limits) -> (u32, u32, u32) {
 
 impl DenseKernels {
   pub fn new(ctx: &GpuContext, rule: &Rule) -> Result<DenseKernels> {
+    DenseKernels::with_shape(ctx, rule, None)
+  }
+
+  /// The kernels with the active tile `shape` where the device fits it ([`active_shape_or`]).
+  pub fn with_shape(ctx: &GpuContext, rule: &Rule, shape: Option<(u32, u32, u32)>) -> Result<DenseKernels> {
+    DenseKernels::with_tuning(ctx, rule, &crate::tuning::Gpu { tile_shape: shape, ..Default::default() })
+  }
+
+  /// The kernels as `tuning` says: the active tile, the second variant of 12 generations, the
+  /// dispatches of a pass, the scan's threshold.
+  pub fn with_tuning(ctx: &GpuContext, rule: &Rule, tuning: &crate::tuning::Gpu) -> Result<DenseKernels> {
     let src = kernels::rule_source(rule);
     let b = src.planes;
     let plain = ctx.pipeline("plain", &kernels::plain(&src), "main", true)?;
-    let tile_shape = active_shape(b, &ctx.limits);
+    let tile_shape = active_shape_or(tuning.tile_shape, b, &ctx.limits);
     // an explicit layout: the uniform takes an offset per dispatch
     let buffer = |binding: u32, ty: wgpu::BufferBindingType, dynamic: bool| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::COMPUTE, ty: wgpu::BindingType::Buffer { ty, has_dynamic_offset: dynamic, min_binding_size: None }, count: None };
     let (ro, rw) = (wgpu::BufferBindingType::Storage { read_only: true }, wgpu::BufferBindingType::Storage { read_only: false });
@@ -124,7 +146,7 @@ impl DenseKernels {
     // while its neighbourhood repeats with a period that divides them, and the signals of a
     // Hutton32 machine repeat every 6 or 12 generations as often as every 8 or 16
     let mut tile_ks = vec![tile_shape.2];
-    if tile_shape.2 == 16 && shape_fits((tile_shape.0, tile_shape.1, 12), b, &ctx.limits) {
+    if tuning.k12 && tile_shape.2 == 16 && shape_fits((tile_shape.0, tile_shape.1, 12), b, &ctx.limits) {
       tile_ks.push(12);
     }
     let tiles = tile_ks.iter().map(|&kk| ctx.pipeline_in(&format!("active-tile k{kk}"), &kernels::active_tile(&src, tile_shape.0, tile_shape.1, kk, quiet), "main", true, Some(&layout))).collect::<Result<Vec<_>>>()?;
@@ -144,7 +166,8 @@ impl DenseKernels {
     let scatter = ctx.pipeline("scatter", &kernels::scatter_tiles(), "main", true)?;
     let gather = ctx.pipeline("gather", &kernels::gather_blocks(), "main", true)?;
     let extra = src.extra.as_ref().map(|w| ctx.storage_init("rule", w));
-    Ok(DenseKernels { src, plain, tiles, tile_ks, plain_region, plain_layout, tile_shape, census, bound, blit, scatter, gather, extra, tile_layout, scan, scan_layout })
+    let list_from = tuning.list_from.or_else(|| std::env::var("GHL_LIST_FROM").ok().and_then(|v| v.parse().ok())).unwrap_or(LIST_FROM);
+    Ok(DenseKernels { src, plain, tiles, tile_ks, plain_region, plain_layout, tile_shape, census, bound, blit, scatter, gather, extra, tile_layout, scan, scan_layout, max_dispatches: tuning.max_dispatches, list_from })
   }
   pub fn name(&self) -> String {
     self.src.name.clone()
@@ -306,6 +329,8 @@ pub struct DenseGrid {
   small_staging: wgpu::Buffer,
   bound_bg: [wgpu::BindGroup; 2],
   epoch_dispatches: u32,
+  /// dispatches recorded in one pass at most ([`DenseKernels::max_dispatches`])
+  max_dispatches: u64,
   /// the tiles the last dispatch covered (first, and one past the last, each way): a flag may be
   /// set there and nowhere else
   flagged: Option<(u32, u32, u32, u32)>,
@@ -401,13 +426,13 @@ impl DenseGrid {
     let tiles = ntx as u64 * nty as u64;
     let flags = [ctx.storage("flags A", tiles * 4), ctx.storage("flags B", tiles * 4)];
     let stride = (ctx.limits.min_uniform_buffer_offset_alignment as u64).max(RECORD);
-    let tile_uni = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("tiles"), size: MAX_DISPATCHES * stride, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let tile_uni = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("tiles"), size: k.max_dispatches * stride, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     let list = ctx.storage("active tiles", tiles * 4);
     let acc = ctx.storage("epoch record", 32);
     let bound_out = ctx.storage("bound", 16);
     let small_staging = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("small read"), size: 32, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     let bound_bg = [ctx.bind(&k.bound, &[&uni[0], &bufs[0], &bound_out]), ctx.bind(&k.bound, &[&uni[0], &bufs[1], &bound_out])];
-    let args = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("dispatch counts"), size: MAX_DISPATCHES * 16, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::INDIRECT | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let args = ctx.device.create_buffer(&wgpu::BufferDescriptor { label: Some("dispatch counts"), size: k.max_dispatches * 16, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::INDIRECT | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     let sb = |s: usize| {
       let entries = [
         wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &tile_uni, offset: 0, size: std::num::NonZeroU64::new(RECORD) }) },
@@ -451,7 +476,7 @@ impl DenseGrid {
     let plain_r_bg = [pb(0), pb(1)];
     let live = cells.and_then(|g| g.bbox()).map(|(a, b, c, d)| (x0 + a as i64, y0 + b as i64, x0 + c as i64, y0 + d as i64));
     let census = cells.map(|c| Census { population: c.population() as u64, bbox: live });
-    Ok(DenseGrid { ww, h: hh, x0, y0, b, bufs, cur: 0, uni, census_out, plain_bg, census_bg, shape, ntx, nty, flags, tile_uni, stride, tile_bg, list, args, scan_bg, acc, bound_out, small_staging, bound_bg, epoch_dispatches: 0, list_from: std::env::var("GHL_LIST_FROM").ok().and_then(|v| v.parse().ok()).unwrap_or(LIST_FROM), flagged: None, force: true, variant: 0, plain_r_bg, fresh: 0, start_live: None, census: Mutex::new(census), live, activity: Activity::default() })
+    Ok(DenseGrid { ww, h: hh, x0, y0, b, bufs, cur: 0, uni, census_out, plain_bg, census_bg, shape, ntx, nty, flags, tile_uni, stride, tile_bg, list, args, scan_bg, acc, bound_out, small_staging, bound_bg, epoch_dispatches: 0, list_from: k.list_from, max_dispatches: k.max_dispatches, flagged: None, force: true, variant: 0, plain_r_bg, fresh: 0, start_live: None, census: Mutex::new(census), live, activity: Activity::default() })
   }
 
   /// Base tiles into the grid made empty: `words`, their bit-planes one tile after another
@@ -548,7 +573,7 @@ impl DenseGrid {
     let keep = if self.force { self.flagged } else { None };
     let mut j = 0u64;
     loop {
-      let n = dispatches.min(MAX_DISPATCHES);
+      let n = dispatches.min(self.max_dispatches);
       // the whole grid's plain kernel only when the active tile was not asked for; after active
       // dispatches, the light cone's (below)
       let plain = !active && dispatches == n && g + n * kk < gens;
@@ -671,7 +696,7 @@ impl DenseGrid {
     };
     let mut g = 0u64;
     while g < gens {
-      let n = (gens - g).min(MAX_DISPATCHES);
+      let n = (gens - g).min(self.max_dispatches);
       let mut records = vec![0u8; (n * self.stride) as usize];
       let mut rects = Vec::with_capacity(n as usize);
       for i in 0..n {

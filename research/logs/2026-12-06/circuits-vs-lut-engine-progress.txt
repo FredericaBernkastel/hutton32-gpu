@@ -1,0 +1,115 @@
+Hutton32b ring buffer.mc: lookups 0.000677 network 0.000492
+Hutton32b ruletable tests.mc: lookups 0.002244 network 0.000327
+Hutton32b serial display (32x32).mc: lookups 0.117686 network 0.108099
+Hutton32b advanced counter v2 (synchronous ver.).rle: lookups 0.454388 network 0.262869
+Hutton32b oscillator-stamp-collection-24Nov2021.rle: lookups 0.106128 network 0.082957
+Hutton32b lotr1.ANSI-1M.rle: lookups 83.80761 network 14.346483
+Hutton32 nand.mc: lookups 0.000272 network 0.00033
+Hutton32 full-adder.mc: lookups 0.002002 network 0.00043
+Hutton32 Hutton-replicator.rle: lookups 2.517445 network 2.501935
+Hutton32 cpu-2.mc: lookups 0.001556 network 0.000425
+Hutton32 16x16 movie.mc: lookups 0.424679 network 0.442234
+Hutton32 deprecated stuff.rle: lookups 0.129349 network 0.076052
+Nobili32 4bit.mc: lookups 0.001413 network 0.000296
+Nobili32 construction-arm-demo.rle: lookups 0.000414 network 7.1e-05
+Nobili32 N-compressed-replicator.rle: lookups 0.076279 network 0.040283
+Nobili32 codon4-auto-retract.rle: lookups 0.033732 network 0.022064
+Nobili32 codon4-auto-retract.rle: lookups 0.034115 network 0.022015
+Nobili32 NP-mutation.rle: lookups 0.029523 network 0.031206
+JvN29 serial-parallel.mc: lookups 0.000286 network 1.7e-05
+JvN29 cell-coders-demo.rle: lookups 0.001487 network 0.000347
+JvN29 read-arm-demo.rle: lookups 0.00477 network 0.000646
+JvN29 small-JvN-self-replicator.rle: lookups 1.464547 network 1.549353
+JvN29 partial-constructor.mc: lookups 2.08419 network 1.257701
+JvN29 sphinx-spark.mc: lookups 0.029582 network 0.02518
+B3/S23 ark1.rle: lookups 0.139103 network 0.078084 adder 0.032663
+B3/S23 wedge-grow.mc: lookups 0.059162 network 0.034502 adder 0.014533
+B3/S23 corderships.rle: lookups 0.008647 network 0.007796 adder 0.003438
+B3/S23 make-osc-p5-plus.rle: lookups 0.012305 network 0.011629 adder 0.006138
+B3/S23 p148-B29-gun.rle: lookups 0.078794 network 0.12402 adder 0.049711
+B3/S23 sparse_ulc.mc: lookups 0.028391 network 0.044351 adder 0.021816
+B36/S23 HighLife-replicator-spaceship.rle: lookups 0.005523 network 0.008757 adder 0.004436
+B36/S23 highlife-c98o-spaceship-p1728-gun.rle: lookups 0.031228 network 0.058734 adder 0.027952
+B3678/S34678 Day-and-Night-gun-and-antigun.rle: lookups 0.004636 network 0.003421 adder 0.002653
+B1357/S1357 replicator.rle: lookups 0.00109 network 0.000403 adder 0.00034
+part engine: 148 s
+Banks-I Banks-I-demo.rle: lookups 0.000861 network 0.000428
+Banks-I Banks-I-demo.rle: lookups 0.000907 network 0.000473
+Banks-II Banks-II-demo.rle: lookups 0.013341 network 0.014651
+Banks-III Banks-III-demo.rle: lookups 0.005717 network 0.006137
+Banks-III Banks-III-demo.rle: lookups 0.005635 network 0.006105
+Banks-III Banks-III-demo.rle: lookups 0.00602 network 0.006648
+Banks-IV Banks-IV-demo.rle: lookups 0.000803 network 0.000252
+Banks-IV Banks-IV-constructor.rle: lookups 0.037302 network 0.041317
+Banks-IV Banks-IV-constructor.rle: lookups 0.0403 network 0.041114
+Blocks_and_Walls Evade Blocker.rle: lookups 0.000176 network 0.000266
+Blocks_and_Walls RudimentaryHeadDetector.rle: lookups 0.000485 network 0.000472
+Blocks_and_Walls Generic Detector.rle: lookups 0.000325 network 0.000292
+Blocks_and_Walls Omniperiodicity.rle: lookups 0.000839 network 0.000935
+Blocks_and_Walls Block Mover.rle: lookups 0.000534 network 0.000594
+Byl-Loop Byl-Loop.rle: lookups 0.010113 network 0.011547
+Byl-Loop Byl-Loop.rle: lookups 0.010417 network 0.012345
+Chou-Reggia-1 Chou-Reggia-Loop-1.rle: lookups 0.006226 network 0.008417
+Chou-Reggia-1 Chou-Reggia-Loop-1.rle: lookups 0.006761 network 0.008178
+Chou-Reggia-2 Chou-Reggia-Loop-2.rle: lookups 0.004825 network 0.005978
+Chou-Reggia-2 Chou-Reggia-Loop-2.rle: lookups 0.005111 network 0.005178
+Circle circle-generator.rle: lookups 5.662763 network 2.394976
+Codd signals-demo.rle: lookups 0.000359 network 0.000252
+Codd clocking-on-demo.rle: lookups 0.000425 network 0.00033
+Codd extend-coder-demo.rle: lookups 0.001794 network 0.002097
+Codd sheathing-problems.rle: lookups 0.000423 network 0.000296
+Codd echo-switch-demo.rle: lookups 0.034517 network 0.048653
+Codd decoder-4bit-demo.rle: lookups 0.035877 network 0.070328
+Codd2 Goucher-replicator.mc: lookups 0.081745 network 0.113314
+CompParticles OR_loop.mc: lookups 0.000249 network 0.00034
+CompParticles doubled_OR_loop.mc: lookups 0.000279 network 0.000324
+CompParticles countdown.mc: lookups 0.00087 network 0.000357
+CompParticles memory_block.mc: lookups 0.000404 network 5.6e-05
+CompParticles memoryBackup_12_26_12.mc: lookups 0.067526 network 0.093198
+CompParticles memory.mc: lookups 0.074829 network 0.095306
+Devore discriminator.rle: lookups 0.001318 network 0.002771
+Devore crossover.rle: lookups 0.000895 network 0.001313
+Devore Devore-body.rle: lookups 0.002111 network 0.0004
+Devore Devore-rep.rle: lookups 0.08661 network 0.169468
+Evoloop-finite Evoloop-finite.rle: lookups 18.258786 network 24.204136
+Evoloop Evoloop.rle: lookups None network None
+HPP HPP-demo-small.rle: lookups 0.025361 network 0.027323
+HPP HPP-demo.rle: lookups None network 1.351096
+HPP HPP-demo.rle: lookups None network 1.359272
+Langtons-Loops Langtons-Loops.rle: lookups 0.124943 network 0.175513
+Langtons-Loops Langtons-Loops.rle: lookups 0.122266 network 0.171426
+LifeHistory pure-nonfiller-LifeHistory.rle: lookups 0.002859 network 0.001896
+LifeHistory two-glider-collisions-lh.rle: lookups 0.021067 network 0.00913
+LifeHistory Herschel-conduit-stamp-collection.rle: lookups 0.058809 network 0.041188
+MarBlocks-3-rep replicator-mod-3.rle: lookups 0.946392 network 0.070357
+MarBlocks-5-rep replicator-mod-5.rle: lookups 1.790785 network 0.114438
+MarBlocks-7-rep replicator-mod-7.rle: lookups 0.01277 network 0.016332
+MarBlocks3-OT-2x2-minimal modulo-3.rle: lookups 0.079166 network 0.126093
+MarBlocks5-OT-2x2-minimal modulo-5.rle: lookups 0.31865 network 1.893815
+Particles freq4to12.mc: lookups 0.000354 network 0.000394
+Particles WallCreator.mc: lookups 0.000495 network 0.000423
+Particles adder.mc: lookups 0.000457 network 0.000356
+Perrier Perrier-Loop.rle: lookups 0.008112 network 0.020101
+Perrier Perrier-Parenthesis-Checker.rle: lookups 0.017265 network 0.053061
+SDSR-Loop SDSR-Loop.rle: lookups None network None
+SimpleParticles random.mc: lookups 0.006123 network 0.009022
+SimpleParticles subtractor.mc: lookups 0.002583 network 0.001915
+SimpleParticles MemoryChip.mc: lookups 0.002897 network 0.002308
+SimpleParticles virtualMemoryModule.mc: lookups 0.004599 network 0.004644
+Tempesti Tempesti-Loop.rle: lookups 0.175852 network 0.400534
+Tempesti Tempesti-Loop.rle: lookups 0.1774 network 0.395132
+WireWorld 3-xor.mc: lookups 0.000209 network 8e-06
+WireWorld primes.mc: lookups 0.11974 network 0.136357
+WireWorldMarked MarkedPrimesComputer.rle: lookups 0.128395 network 0.205163
+Worm-1040512 worm-1040512.rle: lookups 0.018475 network 0.031138
+Worm-1042015 worm-1042015.rle: lookups 0.021844 network 0.030255
+Worm-1042020 worm-1042020.rle: lookups 0.023199 network 0.031261
+Worm-1252121 worm-1252121.rle: lookups 0.018317 network 0.032454
+Worm-1525115 worm-1525115.rle: lookups 0.017152 network 0.031977
+WWEJ3 WWEJ3spacefiller.rle: lookups 0.00771 network 0.031803
+WWEJ3 WWEJ3builder.rle: lookups 0.019647 network 0.095888
+WWEJ3 WWEJ3HaymanizerReplicator3v2.rle: lookups 0.589011 network 1.240375
+WWEJ3 WWEJ3HaymanizerReplicator1.rle: lookups 0.030222 network 0.096574
+WWEJ3 WWEJ3HaymanizerBuilder2.rle: lookups 0.039025 network 0.122204
+WWEJ3 WWEJ3HaymanizerBuilder3.rle: lookups 0.021834 network 0.047908
+part engine: 1069 s

@@ -3,7 +3,7 @@
 //!
 //!     cargo run --release -p ghl --example run -- <pattern> <generations> [--rule NAME|FILE]
 //!         [--config auto|auto4|cpu|host|host4|tiles|cpu:K|plain|shared|memo|memo-host] [--min-time S] [--max-runs N]
-//!         [--base-tile A] [--no-state]
+//!         [--base-tile A] [--network-on cpu,gpu|cpu|gpu|none] [--adder] [--no-state]
 //!
 //! Each run starts from a fresh universe (cold memo); creating the universe and loading the pattern
 //! are not timed, as Golly's loading is not. The median of the runs that add up to `--min-time`
@@ -27,17 +27,22 @@ fn main() {
   let max_runs: usize = take("--max-runs").map(|s| s.parse().unwrap()).unwrap_or(5);
   // base tiles of 2^A cells on a side instead of the rule's choice (experiments)
   let base_tile: Option<u32> = take("--base-tile").map(|s| s.parse().expect("--base-tile A"));
+  // the platforms the rule's network runs on instead of the measured ones (measurements)
+  let network_on = take("--network-on").map(|s| ghl::rule::Platforms { cpu: s.split(',').any(|p| p == "cpu"), gpu: s.split(',').any(|p| p == "gpu") });
   // the time alone, without the final state's fingerprint (which visits every live cell: hours for
   // a universe of 10^10 cells)
   let no_state = args.iter().position(|a| a == "--no-state").map(|i| args.remove(i)).is_some();
+  // a Life-like rule on its adder tree, its embedded network set aside (measurements)
+  let adder = args.iter().position(|a| a == "--adder").map(|i| args.remove(i)).is_some();
   if args.len() != 2 {
-    eprintln!("usage: run <pattern> <generations> [--rule NAME|FILE] [--config auto|auto4|cpu|host|host4|tiles|cpu:K|plain|shared|memo|memo-host] [--min-time S] [--max-runs N] [--base-tile A] [--no-state]");
+    eprintln!("usage: run <pattern> <generations> [--rule NAME|FILE] [--config auto|auto4|cpu|host|host4|tiles|cpu:K|plain|shared|memo|memo-host] [--min-time S] [--max-runs N] [--base-tile A] [--network-on cpu,gpu|cpu|gpu|none] [--adder] [--no-state]");
     std::process::exit(2);
   }
   let gens: u64 = args[1].parse().expect("generations");
   let loaded = Pattern::load(&args[0]).unwrap_or_else(|e| panic!("{}: {e}", args[0]));
   let rule_name = rule_arg.unwrap_or_else(|| if loaded.rule.is_empty() { "Hutton32b".into() } else { loaded.rule.clone() });
   let rule = if Path::new(&rule_name).is_file() { Rule::load(&rule_name) } else { Rule::named(&rule_name) }.unwrap_or_else(|e| panic!("rule {rule_name}: {e}"));
+  let rule = if adder { rule.with_adder_tree() } else { rule };
   let gpu = |r: Regime| Config { engines: Engines::Gpu, regime: Some(r), ..Config::default() };
   let config = match config_arg.as_str() {
     "auto" => Config::default(),
@@ -57,7 +62,7 @@ fn main() {
     c if c.starts_with("cpu:") => Config::cpu_step(c[4..].parse().expect("cpu:K")),
     c => panic!("unknown config {c}"),
   };
-  let config = Config { base_tile_log2: base_tile.or(config.base_tile_log2), ..config };
+  let config = Config { base_tile_log2: base_tile.or(config.base_tile_log2), network_on: network_on.or(config.network_on), ..config };
   let mut times = Vec::new();
   let mut last = None;
   while times.len() < max_runs && times.iter().sum::<f64>() < min_time {

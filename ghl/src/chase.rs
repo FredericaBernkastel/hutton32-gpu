@@ -19,12 +19,12 @@
 //!   exactness); one that stands at the end of a stride the engine stayed with is still running
 //!   ends that stride, once a quarter more of the time it took has passed, and takes its place
 //!   there, as the first to finish a duel would; one that is not faster, falls behind, takes twice
-//!   as long a generation, or has not caught up within [`RUN_TIME`] is dropped (and drops out by
+//!   as long a generation, or has not caught up within `Tuning::chase.run_time` is dropped (and drops out by
 //!   itself between strides when nobody looks);
 //! * in a chase for the recursion's long strides, which plain cells and the GPU never reach, the
 //!   recursion leaps past the strides of the engine stayed with: sixteen times their length from
 //!   `G`, four times as far again each time it lands not faster, and once more as far from where
-//!   it landed faster, which has to be faster as well and fit [`LEAP_FRAMES`] frames; then a stride
+//!   it landed faster, which has to be faster as well and fit `Tuning::chase.leap_frames` frames; then a stride
 //!   is made to end where it stands ([`Core::chase_lead`]), and it ends that stride at once and
 //!   takes it over.
 //!
@@ -52,38 +52,13 @@ use super::*;
 /// what lives in them (1 to 3 ms for the 6 MB of a ROM of 9.5 million cells of 32 states).
 /// Measured as [`crate::query::Races::longest_hold`].
 pub const CHASE_SLICE: Duration = Duration::from_millis(1);
-/// How long the state of `G` may take to reach the challengers (the quadtree's slices, the GPU's
-/// read-back) before the chase is given up.
-const COPY_TIME: Duration = Duration::from_secs(1);
-/// How long a challenger may take to bring the state into its structures on its thread.
-const LOAD_TIME: Duration = Duration::from_secs(2);
-/// How long a challenger may run without taking the place of the engine stayed with.
-const RUN_TIME: Duration = Duration::from_secs(2);
-/// A challenger that has run this long and is further behind than when it began is dropped.
-const LOSING_AFTER: Duration = Duration::from_millis(250);
-/// Blocks of 64×64 cells beyond which the quadtree's state is not copied for the others (2^28
-/// cells: more than plain cells and the GPU's grids are for in a run of strides).
-const MAX_BLOCKS: usize = 1 << 16;
 /// Blocks in a part of the quadtree's copy: the copy goes into parts of this many that are
 /// never grown, since a grown buffer is moved (16 MB in a slice: 6 ms).
 const PART: usize = 1 << 10;
+
 /// The buffer of a copy of plain cells is kept for the next one up to this size (bytes): a copy
 /// into fresh memory spends half its time in page faults, which more threads do not share.
 const KEEP_BYTES: usize = 64 << 20;
-/// A challenger that caught up takes the place of the engine stayed with if a generation took it
-/// less than the engine's time by this factor (two engines of one pace would else take turns).
-const MARGIN: f64 = 1.25;
-/// A leap of the recursion that landed faster is made once more, as far, from where it landed:
-/// it takes the place of plain cells or the GPU only if that one is faster as well and its step
-/// took no more than this many frames' time. A step of the recursion is given up at a deadline
-/// only now and then on content new to it (a ROM, `squares.rle`: a hundred milliseconds and more),
-/// and the strides it takes over are of the leap's length.
-const LEAP_FRAMES: u32 = 8;
-/// The margin of the recursion over plain cells or the GPU: its pace at their strides says little
-/// of its pace at the longer ones it gets once it holds the state (a ROM that is no faster in
-/// leaps, where its steps are given up at every deadline), so it takes their place only where it
-/// is clearly faster (the counter, a gun: tenfold and more).
-const HOST_MARGIN: f64 = 2.0;
 
 /// The state of one generation as blocks of 64×64 cells on the lattice of 64 cells: what every
 /// engine takes.
@@ -202,25 +177,32 @@ impl Drop for Source {
 }
 
 /// The buffers of the last copy of plain cells, already in memory, for the next one ([`KEEP_BYTES`]).
-#[derive(Default)]
 pub(crate) struct Buffers {
   rows: Vec<u64>,
   cells: Vec<u8>,
+  /// bytes kept at most ([`crate::tuning::Chase::keep_bytes`])
+  limit: usize,
   /// a thread of the pool makes them ready ([`Core::chase_prepare`])
   preparing: bool,
+}
+
+impl Default for Buffers {
+  fn default() -> Self {
+    Buffers { rows: Vec::new(), cells: Vec::new(), limit: KEEP_BYTES, preparing: false }
+  }
 }
 
 impl Buffers {
   // (kept at their full length, written to the end on the thread that hands them back, so that
   // the copy into them writes no more than it copies)
   fn keep_rows(&mut self, mut v: Vec<u64>) {
-    if v.capacity() * 8 <= KEEP_BYTES && v.capacity() > self.rows.len() {
+    if v.capacity() * 8 <= self.limit && v.capacity() > self.rows.len() {
       v.resize(v.capacity(), 0);
       self.rows = v;
     }
   }
   fn keep_cells(&mut self, mut v: Vec<u8>) {
-    if v.capacity() <= KEEP_BYTES && v.capacity() > self.cells.len() {
+    if v.capacity() <= self.limit && v.capacity() > self.cells.len() {
       v.resize(v.capacity(), 0);
       self.cells = v;
     }
@@ -321,7 +303,7 @@ struct Side {
   /// so once it holds the state)
   leap: u64,
   /// a leap made once more, as far, to confirm one that landed faster: where it began, and the
-  /// side's busy time then ([`LEAP_FRAMES`])
+  /// side's busy time then (`Tuning::chase.leap_frames`)
   confirm: Option<(u64, u64)>,
   /// the leap was confirmed: the side takes the place of the engine stayed with where it stands
   confirmed: bool,
@@ -543,6 +525,10 @@ struct Params {
   memory_limit: u64,
   /// how much faster a generation must take this challenger to end a stride
   margin: f64,
+  /// a challenger gives up by itself this long after it was started
+  give_up: Duration,
+  /// the recursion's memory and threads
+  memory: crate::tuning::Memory,
 }
 
 /// The cells of node `node` of 64×64 cells (its top-left cell at `(nx, ny)`) into `out`, 64 rows
@@ -761,7 +747,7 @@ fn side_main(slot: Arc<Mutex<Option<Eng>>>, p: Params, src: Arc<Source>, sh: Arc
   // or not the universe looks (a step of the recursion is long: a watch ends it). Within a stride
   // it goes on: the engine stayed with may never finish one (2^40 generations of plain cells),
   // and the challenger may, as in a duel
-  let deadline = t0 + LOAD_TIME + RUN_TIME;
+  let deadline = t0 + p.give_up;
   let done = Arc::new(AtomicBool::new(false));
   if host {
     let (stop, done, sh) = (stop.clone(), done.clone(), sh.clone());
@@ -837,7 +823,8 @@ fn side_main(slot: Arc<Mutex<Option<Eng>>>, p: Params, src: Arc<Source>, sh: Arc
         // with the memo, whether or not the step was given up)
         let ts = Instant::now();
         let mut start = *root;
-        let (r, ran) = host_run(e, &mut start, n, p.min_level, cap, p.memory_limit / 8, p.host_threads, None, Some(&*stop), marks);
+        let reclaim = (p.memory_limit as f64 * p.memory.reclaim_share) as u64;
+        let (r, ran) = host_run(e, &mut start, n, p.min_level, cap, reclaim, &p.memory, p.host_threads, None, Some(&*stop), marks);
         *root = r;
         if tracing() && ran >= 256 {
           eprintln!("{:10.3} chase: the recursion stepped {ran} generations from generation {at} in {:.3} ms", trace_ms(), ts.elapsed().as_secs_f64() * 1e3);
@@ -989,6 +976,9 @@ impl Core {
     {
       want.gpu = incumbent != EngineKind::GpuSharedTile && !gpu_has && self.gpu.is_some();
     }
+    // the engines the caller lets race
+    let racers = self.config.tuning.racers;
+    (want.host, want.plain, want.gpu) = (want.host && racers.host, want.plain && racers.plain, want.gpu && racers.gpu);
     match why {
       Why::Due => {}
       Why::Look(_) => want.plain = false,
@@ -1057,9 +1047,9 @@ impl Core {
     if let Some(f) = frozen {
       self.chase_spawn(f);
     } else {
-      self.chase_copy(t0 + CHASE_SLICE);
+      self.chase_copy(t0 + self.config.tuning.chase.slice);
     }
-    if tracing() && t0.elapsed() > CHASE_SLICE {
+    if tracing() && t0.elapsed() > self.config.tuning.chase.slice {
       eprintln!("{:10.3} chase: begun in {:.3} ms ({:.3} ms of it the copy of plain cells)", trace_ms(), t0.elapsed().as_secs_f64() * 1e3, (t2 - t1).as_secs_f64() * 1e3);
     }
     self.chase_note(t0);
@@ -1087,7 +1077,8 @@ impl Core {
     // (only the one that is short)
     let rows = if rows > b.rows.len() { rows + rows / 4 } else { 0 };
     let cells = if cells > b.cells.len() { cells + cells / 4 } else { 0 };
-    if rows * 8 > KEEP_BYTES || cells > KEEP_BYTES {
+    let keep = self.config.tuning.chase.keep_bytes;
+    if rows * 8 > keep || cells > keep {
       return;
     }
     b.preparing = true;
@@ -1145,6 +1136,7 @@ impl Core {
   /// The copy's next slice, until `until`: the quadtree's nodes, or a look at the GPU's read-back.
   /// When the copy is complete the challengers are sent on their way.
   fn chase_copy(&mut self, until: Instant) {
+    let max_blocks = self.config.tuning.chase.max_blocks;
     let Some(c) = self.chase.cur.as_mut() else { return };
     match &mut c.copy {
       Copying::Done => {}
@@ -1205,7 +1197,7 @@ impl Core {
             continue;
           }
           if l <= 6 {
-            if t.rows.pos.len() >= MAX_BLOCKS {
+            if t.rows.pos.len() >= max_blocks {
               break None;
             }
             if t.rows.rows.len() == PART * bw {
@@ -1245,6 +1237,7 @@ impl Core {
     let Some(c) = self.chase.cur.as_mut() else { return };
     c.copy = Copying::Done;
     let (want, g0, incumbent) = (c.want, c.g0, c.incumbent);
+    self.chase.buffers.lock().unwrap().limit = self.config.tuning.chase.keep_bytes;
     let src = Arc::new(Source { frozen: Mutex::new(Some(frozen)), rows: OnceLock::new(), planes, keep: self.chase.buffers.clone() });
     let all = cpu::leaf::threads();
     let p = Params {
@@ -1257,7 +1250,9 @@ impl Core {
       // a core for the engine stayed with, and one for the recursion when it chases as well
       plain_threads: all.saturating_sub(1 + want.host as usize).max(1),
       memory_limit: self.config.host_memory_limit,
-      margin: MARGIN,
+      margin: self.config.tuning.chase.margin.0,
+      give_up: self.config.tuning.chase.load_time + self.config.tuning.chase.run_time,
+      memory: self.config.tuning.memory,
     };
     let mut engines: Vec<Eng> = Vec::new();
     if want.host {
@@ -1265,7 +1260,12 @@ impl Core {
         // plain cells hold the same state as the quadtree, which leaves: theirs is the state
         self.tiles_ahead = true;
       }
-      let spare = self.chase.spare.take().unwrap_or_else(|| Box::new(Engine::new(&self.rule, self.host.a, 1)));
+      let floor_lut = self.config.tuning.lookups.floor_lut;
+      let spare = self.chase.spare.take().unwrap_or_else(|| {
+        let mut e = Box::new(Engine::new(&self.rule, self.host.a, 1));
+        e.set_floor_lut(floor_lut);
+        e
+      });
       let e = std::mem::replace(&mut self.host, *spare);
       let mut marks = std::mem::take(&mut self.marks);
       // (the universe's own root goes along, last: a reclaim on the challenger's thread
@@ -1316,13 +1316,14 @@ impl Core {
       let slot = Arc::new(Mutex::new(Some(eng)));
       let (src, sh2, slot2) = (src.clone(), sh.clone(), slot.clone());
       let worker = self.chase.pool.take();
-      let p = Params { margin: if host && incumbent != EngineKind::Host { HOST_MARGIN } else { MARGIN }, ..p };
+      let (margin, host_margin) = self.config.tuning.chase.margin;
+      let p = Params { margin: if host && incumbent != EngineKind::Host { host_margin } else { margin }, ..p };
       worker.tx.send(Box::new(move || side_main(slot2, p, src, sh2))).expect("a thread of the pool");
       let c = self.chase.cur.as_mut().expect("the chase");
       // the recursion shows its pace in long strides only, which plain cells and the GPU never
       // reach: in a chase for those it leaps sixteen times their stride ahead of the copied
       // generation, as the duel's long race did
-      let leap = if host && matches!(c.why, Why::Long) && incumbent != EngineKind::Host { 1u64 << (c.k + 4).min(40) } else { 0 };
+      let leap = if host && matches!(c.why, Why::Long) && incumbent != EngineKind::Host { 1u64 << (c.k + self.config.tuning.chase.leap.0).min(40) } else { 0 };
       let lead = if leap > 0 { g0.saturating_add(leap) } else { 0 };
       if leap > 0 {
         sh.end_rule.store(1, SeqCst);
@@ -1337,7 +1338,7 @@ impl Core {
   /// Time spent on the universe's thread for the chase since `t0`.
   fn chase_note(&mut self, t0: Instant) {
     let dt = t0.elapsed();
-    if tracing() && dt > CHASE_SLICE {
+    if tracing() && dt > self.config.tuning.chase.slice {
       eprintln!("{:10.3} chase: held a stride up for {:.3} ms", trace_ms(), dt.as_secs_f64() * 1e3);
     }
     if let Some(c) = self.chase.cur.as_mut() {
@@ -1357,14 +1358,14 @@ impl Core {
     self.chase_reap(false);
     let reaped = t0.elapsed();
     if self.chase.cur.is_none() {
-      if tracing() && reaped > CHASE_SLICE {
+      if tracing() && reaped > self.config.tuning.chase.slice {
         eprintln!("{:10.3} chase: held a stride up for {:.3} ms taking engines back", trace_ms(), reaped.as_secs_f64() * 1e3);
       }
       self.races.longest_hold = self.races.longest_hold.max(reaped);
       return;
     }
-    self.chase_copy(t0 + CHASE_SLICE);
-    if tracing() && t0.elapsed() > CHASE_SLICE {
+    self.chase_copy(t0 + self.config.tuning.chase.slice);
+    if tracing() && t0.elapsed() > self.config.tuning.chase.slice {
       eprintln!("{:10.3} chase: {:.3} ms taking engines back, {:.3} ms of copy", trace_ms(), reaped.as_secs_f64() * 1e3, (t0.elapsed() - reaped).as_secs_f64() * 1e3);
     }
     let gen = self.generation;
@@ -1373,7 +1374,8 @@ impl Core {
       return;
     };
     let copying = !matches!(c.copy, Copying::Done);
-    if copying && c.began.elapsed() > COPY_TIME {
+    let tc = self.config.tuning.chase;
+    if copying && c.began.elapsed() > tc.copy_time {
       self.chase_drop_all("the state did not reach the challengers in time");
       self.chase_note(t0);
       return;
@@ -1386,7 +1388,7 @@ impl Core {
         continue;
       }
       if !s.sh.running.load(SeqCst) {
-        if c.began.elapsed() > COPY_TIME + LOAD_TIME {
+        if c.began.elapsed() > tc.copy_time + tc.load_time {
           out.push((i, "it did not take the state in time"));
         }
         continue;
@@ -1396,11 +1398,11 @@ impl Core {
       let (from, behind0) = *s.ran_from.get_or_insert((now, behind));
       let ran = now.duration_since(from);
       let slower = c.inc_ran > 0 && s.pace(c.g0) > 2.0 * (c.inc_busy.as_secs_f64() / c.inc_ran as f64).min(c.inc_best);
-      if ran > RUN_TIME {
+      if ran > tc.run_time {
         out.push((i, "it did not catch up in time"));
-      } else if ran > LOSING_AFTER && behind > 2 * behind0.max(64) && !s.sh.parked.load(SeqCst) && at >= s.lead {
+      } else if ran > tc.losing_after && behind > tc.behind.0 * behind0.max(tc.behind.1) && !s.sh.parked.load(SeqCst) && at >= s.lead {
         out.push((i, "it falls behind"));
-      } else if ran > LOSING_AFTER && slower && at > c.g0 && s.lead == 0 {
+      } else if ran > tc.losing_after && slower && at > c.g0 && s.lead == 0 {
         // (a paced engine stayed with leaves time over: a challenger keeps up with it although a
         // generation takes it twice as long, and would never take its place)
         out.push((i, "a generation takes it twice as long"));
@@ -1662,7 +1664,7 @@ impl Core {
       }
       let parked = s.sh.parked.load(SeqCst);
       let at = s.sh.at.load(SeqCst);
-      let margin = if s.host && c.incumbent != EngineKind::Host { HOST_MARGIN } else { MARGIN };
+      let margin = if s.host && c.incumbent != EngineKind::Host { self.config.tuning.chase.margin.1 } else { self.config.tuning.chase.margin.0 };
       // (a leap done, and not faster: the next one is four times as long, from where the
       // engine stayed with stands at the least)
       let leap_on = |s: &mut Side| {
@@ -1670,7 +1672,7 @@ impl Core {
           eprintln!("{:10.3} chase: the recursion landed at {at} not faster ({:.3e} s a generation against {:.3e}): it leaps again", trace_ms(), s.pace(c.g0), inc);
         }
         s.confirm = None;
-        s.leap = s.leap.saturating_mul(4).min(1 << 40);
+        s.leap = s.leap.saturating_mul(self.config.tuning.chase.leap.1).min(1 << 40);
         s.lead = at.max(end).saturating_add(s.leap);
         s.aim(s.lead);
       };
@@ -1687,7 +1689,7 @@ impl Core {
           Some((from, b0)) => {
             let step = Duration::from_nanos(busy.saturating_sub(b0));
             let pace = step.as_secs_f64() / at.saturating_sub(from).max(1) as f64;
-            let fits = step <= budget * LEAP_FRAMES;
+            let fits = step <= budget * self.config.tuning.chase.leap_frames;
             if tracing() {
               eprintln!("{:10.3} chase: the recursion leapt once more to {at} in {:.3} ms ({:.3e} s a generation against {:.3e}){}", trace_ms(), step.as_secs_f64() * 1e3, pace, inc, if fits { "" } else { ": longer than its frames" });
             }
@@ -1739,7 +1741,7 @@ impl Core {
     if let Some(c) = self.chase.cur.as_mut() {
       c.spent += dt;
     }
-    if tracing() && dt > CHASE_SLICE {
+    if tracing() && dt > self.config.tuning.chase.slice {
       eprintln!("{:10.3} chase: held a stride up for {:.3} ms after it", trace_ms(), dt.as_secs_f64() * 1e3);
     }
     self.races.longest_hold = self.races.longest_hold.max(dt);
@@ -1824,13 +1826,13 @@ impl Core {
     if kind != EngineKind::Host && pace > 0.0 && !self.chase.budget.is_zero() {
       self.pace_gen = pace;
       let fit = (self.chase.budget.as_secs_f64() * 0.5 / pace) as u64;
-      self.pace_k = log2_floor(fit.max(1)).min(MAX_PACE_LOG2);
+      self.pace_k = log2_floor(fit.max(1)).min(self.config.tuning.budget.max_pace_log2);
     } else if kind == EngineKind::Host {
       self.pace_k = self.pace_k.max(6);
       if leapt {
         // (it was found faster at the length of its leap: its strides begin there, where its
         // memo knows the step)
-        self.pace_k = self.pace_k.max(log2_floor(leap.max(1)).min(MAX_PACE_LOG2));
+        self.pace_k = self.pace_k.max(log2_floor(leap.max(1)).min(self.config.tuning.budget.max_pace_log2));
       }
       // it took over at the strides of the engine it chased: it has to stay faster at the longer
       // ones it gets from here on, or it is let go, as an engine a look found is

@@ -6,14 +6,36 @@ Each netlist (`INPUT ...`, `tN = NOT a | AND a b | OR a b | XOR a b`, `OUTPUT oK
 Rust function generic in the word type (`Lanes`: 64 cells in a `u64`, 256 in an AVX2 register):
 element k of an argument is bit k of the state of the cell at that position. The netlists are
 checked against the rules' tables on all 2^25 neighbourhoods by the tests of `rule::hutton`.
+
+The gate order comes from research/logs/2026-12-07/gate-order/order.tsv (the timing in GHL's build,
+without pins): where it says `after`, the netlist of research/out/schedule/after (the same gates, put
+in an order that keeps fewer values live by `netlist-schedule`, proven equal) is copied over the one
+here, where it says `before` that of research/out/schedule/before, so that the netlist of this
+folder and the code stay one source; where those folders are missing the netlist here is used as it
+is. The gates are written in that order, and LLVM schedules them as it will.
 """
+import csv
 import os
 import re
+import shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+ORDER = os.path.join(ROOT, "research", "logs", "2026-12-07", "gate-order", "order.tsv")
+ORDERS = os.path.join(ROOT, "research", "out", "schedule")
 # (function, netlist file)
 CIRCUITS = [("hutton32b_step", "hutton32b.netlist"), ("hutton32_step", "hutton32.netlist"), ("nobili32_step", "nobili32.netlist"), ("jvn29_step", "jvn29.netlist")]
 POSITIONS = "cnesw"
+
+
+def orders():
+    """network -> order (`before` or `after`) from order.tsv."""
+    out = {}
+    if os.path.exists(ORDER):
+        with open(ORDER, encoding="utf-8") as f:
+            for r in csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"):
+                out[r["network"]] = r["order"]
+    return out
 
 
 def signal(name, gates):
@@ -57,14 +79,20 @@ def emit(fn, path):
 
 
 def main():
+    dec = orders()
     out = ["// The circuits of the canonical rules, generic in the word type (`Lanes`); emitted from the netlists", "// of this folder by `emit.py`. Do not edit."]
     for fn, name in CIRCUITS:
         path = os.path.join(HERE, name)
+        net = name[: -len(".netlist")]
+        order = dec.get(net)
+        src = os.path.join(ORDERS, order, name) if order else None
+        if src and os.path.exists(src):
+            shutil.copyfile(src, path)
         if not os.path.exists(path):
             continue
         text, n = emit(fn, path)
         out.append(text)
-        print(f"{fn}: {n} gates from {name}")
+        print(f"{fn}: {n} gates from {name} ({order or 'as it is'})")
     with open(os.path.join(HERE, "circuits_generic.rs"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out))
 

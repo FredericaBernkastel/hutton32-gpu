@@ -26,7 +26,50 @@ pub enum Kind {
   JvN29,
   /// the adder tree of a Life-like rule
   LifeLike(u16, u16, Neighbourhood),
+  /// an embedded network of a rule table or tree other than the canonical four (entry `i` of
+  /// `generated/tables.rs`), compiled for the CPU in `generated/tables_compiled.rs`
+  Embedded(u16),
+  /// a network given at run time ([`Network::parse`], `Rule::load_compiled`): interpreted on the CPU
   Other,
+}
+
+impl Kind {
+  /// Whether the CPU runs the network as compiled code (a circuit, the adder tree, an embedded
+  /// network) rather than interpreting it gate by gate.
+  pub fn compiled(self) -> bool {
+    self != Kind::Other
+  }
+}
+
+/// The platforms a network computes its rule on: those where it outran the platform's own
+/// lookups (the CPU: the table or tree looked up on base tiles of 2×2 cells; the GPU: its byte-LUT
+/// or tree kernel). Elsewhere the rule runs on its table or tree.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Platforms {
+  pub cpu: bool,
+  pub gpu: bool,
+}
+
+impl Platforms {
+  pub const BOTH: Platforms = Platforms { cpu: true, gpu: true };
+  /// A network compiled at run time: the GPU compiles it, the CPU would interpret it, which loses
+  /// to lookups on every table measured (research/logs/2026-12-01/table-networks-cpu.tsv).
+  pub const GPU: Platforms = Platforms { cpu: false, gpu: true };
+}
+
+/// What computes a rule that has a network, on one platform.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Use {
+  /// the network itself
+  Network,
+  /// the adder tree of the rule's B and S sets (a Life-like rule whose embedded network lost to it)
+  Adder,
+  /// the rule's LUT or tree, as the engine picks (a LUT that fits, the tree past that)
+  Lookups,
+  /// the rule's LUT, whatever its size (a caller's choice)
+  Lut,
+  /// the rule's tree (a caller's choice)
+  Tree,
 }
 
 /// A netlist and the fast path that computes it.
@@ -34,6 +77,10 @@ pub enum Kind {
 pub struct Network {
   net: Netlist,
   kind: Kind,
+  /// on the CPU, on the GPU
+  uses: [Use; 2],
+  /// why it runs or does not run on the CPU and on the GPU, where that was measured
+  why: (Option<&'static str>, Option<&'static str>),
 }
 
 /// Builds a network gate by gate, folding constants and sharing identical gates.
@@ -88,19 +135,35 @@ impl Network {
 
   /// A network from a netlist (e.g. one compiled by `ruletable2netlist`).
   pub fn from_netlist(net: Netlist) -> Network {
-    Network { net, kind: Kind::Other }
+    Network { net, kind: Kind::Other, uses: [Use::Lookups, Use::Network], why: (None, None) }
   }
 
-  /// The same network, computed by the fast path `kind`.
+  /// The same network, computed by the fast path `kind`: on both platforms where the CPU has
+  /// compiled code for it, on the GPU alone otherwise ([`Network::on`] says otherwise).
   pub fn with_kind(mut self, kind: Kind) -> Network {
     self.kind = kind;
+    self = self.on(if kind.compiled() { Platforms::BOTH } else { Platforms::GPU });
+    self
+  }
+
+  /// The same network, run on the platforms `on` and on their lookups elsewhere.
+  pub fn on(mut self, on: Platforms) -> Network {
+    let of = |b: bool| if b { Use::Network } else { Use::Lookups };
+    self.uses = [of(on.cpu), of(on.gpu)];
+    self.why = (None, None);
+    self
+  }
+
+  /// The same network with the reasons for its platforms: on the CPU, on the GPU.
+  pub(crate) fn with_reasons(mut self, cpu: Option<&'static str>, gpu: Option<&'static str>) -> Network {
+    self.why = (cpu, gpu);
     self
   }
 
   /// Parse a netlist. The compiled fast path of an embedded circuit is named with
   /// [`Network::with_kind`].
   pub fn parse(text: &str) -> Result<Network, String> {
-    Ok(Network { net: Netlist::parse(text)?, kind: Kind::Other })
+    Ok(Network { net: Netlist::parse(text)?, kind: Kind::Other, uses: [Use::Lookups, Use::Network], why: (None, None) })
   }
 
   /// The adder tree of a Life-like rule: the live neighbours are counted by full and half adders,
@@ -163,7 +226,7 @@ impl Network {
     let x = b.and(c, keep);
     let y = b.and(nc, born);
     let out = b.or(x, y);
-    Network { net: Netlist { bits: 1, inputs, gates: b.gates, outputs: vec![out] }, kind: Kind::LifeLike(birth, survive, nbhd) }
+    Network { net: Netlist { bits: 1, inputs, gates: b.gates, outputs: vec![out] }, kind: Kind::LifeLike(birth, survive, nbhd), uses: [Use::Network; 2], why: (None, None) }
   }
 
   // ---- accessors ------------------------------------------------------------------------------
@@ -186,6 +249,24 @@ impl Network {
   }
   pub fn kind(&self) -> Kind {
     self.kind
+  }
+  /// The platforms the network computes its rule on.
+  pub fn platforms(&self) -> Platforms {
+    Platforms { cpu: self.uses[0] == Use::Network, gpu: self.uses[1] == Use::Network }
+  }
+  /// What computes the rule on the CPU and on the GPU: the network, the adder tree, the lookups.
+  pub(crate) fn uses(&self) -> [Use; 2] {
+    self.uses
+  }
+  /// The same network with what computes the rule on the CPU and on the GPU (reasons cleared).
+  pub(crate) fn with_uses(mut self, uses: [Use; 2]) -> Network {
+    self.uses = uses;
+    self.why = (None, None);
+    self
+  }
+  /// Why it runs or does not run on the CPU and on the GPU, where known.
+  pub(crate) fn reasons(&self) -> (Option<&'static str>, Option<&'static str>) {
+    self.why
   }
   /// The positions the network reads, in the order of [`Pos::ALL`].
   pub fn positions(&self) -> Vec<Pos> {
